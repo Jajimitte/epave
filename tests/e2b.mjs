@@ -58,6 +58,8 @@ ok(capaciteSoute() === 4, 'soute : capacité 4 (une seule fonction)');
 async function ouvrir({ largeur, hauteur, tactile = false, echelle = 1, contexte = null }) {
   const ctx = contexte || await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: echelle });
   const page = await ctx.newPage();
+  // E2e : pas de proposition de qualité (elle se poserait sous les doigts du test).
+  await page.addInitScript(() => { window.EPAVE_SANS_PROPOSITION = true; });
   page.erreurs = [];
   page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/GL Driver Message|GPU stall due to ReadPixels/.test(m.text())) page.erreurs.push(m.text()); });
   page.on('pageerror', (e) => page.erreurs.push(e.message));
@@ -331,10 +333,10 @@ async function mesurerFluidite(page, ms = 3000) {
   ok(Math.abs((await etat(page)).champVise - CAMERA.champMin * CAMERA.pas) < 1, 'bouton − : un cran');
   await page.locator('.exp-zoom-bouton[aria-label="Zoom avant"]').click({ force: true });
   await page.focus('.exp-carte');
-  await page.keyboard.press('f');
-  await page.keyboard.press('f');
+  await page.keyboard.press('t');
+  await page.keyboard.press('t');
   const zf = (await etat(page)).champVise;
-  ok(Math.abs(zf - CAMERA.champMin * CAMERA.pas ** 2) < 2, 'touche F (zoom arrière) : deux crans');
+  ok(Math.abs(zf - CAMERA.champMin * CAMERA.pas ** 2) < 2, 'touche T (zoom arrière) : deux crans');
   await page.keyboard.press('r');
   await page.keyboard.press('-');
   ok(Math.abs((await etat(page)).champVise - zf) < 2, 'touches R et - (toujours actives)');

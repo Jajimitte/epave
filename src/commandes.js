@@ -4,7 +4,8 @@
 // (data/regles.js, COMMANDES) : son nom et un bouton qui montre la touche. Activer le bouton
 // (clic, toucher, Entrée) attend la prochaine touche (entree.capturer) ; Échap ou un second
 // appui annule. Les conflits (même touche pour deux actions) sont signalés sur les deux
-// lignes et sous la liste, sans rien bloquer. « Par défaut » rétablit tout. Chaque
+// lignes et sous la liste, sans rien bloquer (Maj gauche et Maj droite comptent comme la
+// même touche : une action sur Maj gauche répond aux deux). « Par défaut » rétablit tout. Chaque
 // changement est enregistré tout de suite dans les réglages (reglages.changer('touches')).
 // Touches réservées (flèches, Échap, Entrée, Espace, Tab, modificateurs) : refusées.
 
@@ -32,19 +33,8 @@ export function ouvrirCommandes() {
     return el('li', { class: 'commandes-ligne' }, el('span', { class: 'commandes-nom', id: `cmd-${c.id}` }, c.nom), b);
   }));
 
-  function conflits() {
-    const t = reglages.valeurs.touches;
-    const vus = new Map();
-    const paires = [];
-    for (const c of COMMANDES) {
-      const code = t[c.id]?.code;
-      if (vus.has(code)) paires.push([vus.get(code), c]); else vus.set(code, c);
-    }
-    return paires;
-  }
-
   function afficher(message = '') {
-    const paires = conflits();
+    const paires = reglages.conflits();
     const enConflit = new Set(paires.flat().map((c) => c.id));
     for (const c of COMMANDES) {
       const b = boutons.get(c.id);

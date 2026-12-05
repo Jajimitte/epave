@@ -10,6 +10,8 @@
 // c.journal(texte, genre?) ajoute une ligne (genre : 'alerte', 'gain', 'info'),
 // c.majTouches(nomTouche) affiche les touches réattribuables (légende de la grille),
 // c.majEtat({ etat, vitesse }) met à jour le panneau central (sans réécrire ce qui n'a pas changé).
+// E2e : c.el.ips (compteur d'images par seconde, coin de la minicarte, caché par défaut) et
+// c.el.bBoost (bouton Boost à maintenir, montré au doigt seulement, en bas à droite de la carte).
 // La jauge d'assaut du combat (E4) existe en composant prêt : creerJaugeAssaut().
 
 import { el, svg } from './outils.js';
@@ -29,6 +31,7 @@ const PICTOS = {
   interagir: 'M5 15h11M12 10l5 5-5 5M22 7v16',
   radar: 'M15 23a8 8 0 1 1 8-8M15 19a4 4 0 1 1 4-4M15 15l7-7',
   distorsion: 'M5 8l7 7-7 7M14 8l7 7-7 7M23 8v14',
+  boost: 'M8 22l7-7-7-7M15 22l7-7-7-7',
   zoomPlus: 'M13 6a7 7 0 1 0 .1 0M10 13h6M13 10v6M18 18l6 6',
   zoomMoins: 'M13 6a7 7 0 1 0 .1 0M10 13h6M18 18l6 6',
   rentrer: 'M12 25h6l-1-13h-4zM10 8h10v4H10zM15 4v4M6 25h18',
@@ -86,7 +89,8 @@ export function creerConsole(actions) {
   const bEchelle = el('button', { class: 'bouton-petit', type: 'button', 'aria-label': C.echelleGalaxie, title: C.echelleGalaxie, onclick: () => actions.echelleCarte?.() },
     svg('<circle cx="10" cy="10" r="6"/><path d="M14.5 14.5l5 5"/>', 'viewBox="0 0 24 24" class="icone"'));
   const horlogeExp = el('span', { class: 'console-horloge' }, '00:00');
-  const mm = el('div', { class: 'console-mm metal' }, horlogeExp, el('div', { class: 'hachures', 'aria-hidden': 'true' }), miniCanvas, bEchelle);
+  const ips = el('span', { class: 'console-ips', hidden: true, 'aria-hidden': 'true' });
+  const mm = el('div', { class: 'console-mm metal' }, horlogeExp, ips, el('div', { class: 'hachures', 'aria-hidden': 'true' }), miniCanvas, bEchelle);
 
   // --- Panneau central -----------------------------------------------------------------
   const etatTexte = el('span', { class: 'info-etat' }, '');
@@ -142,7 +146,11 @@ export function creerConsole(actions) {
   const toucheAction = el('kbd', { class: 'touche-clavier', 'aria-hidden': 'true' });
   const bAction = el('button', { class: 'bouton bouton-principal exp-action', type: 'button', hidden: true, onclick: () => actions.interagir() }, libelleAction, toucheAction);
 
-  const hud = el('div', { class: 'exp-hud' }, onglets, cargo, journalEl, cote, bAction, consoleBas);
+  // --- Boost au doigt (E2e) : à maintenir, sous le pouce libre (l'autre tient le joystick).
+  const bBoost = el('button', { class: 'exp-boost', type: 'button', 'aria-label': T.boostAide, title: T.boostAide },
+    svg(`<path d="${PICTOS.boost}"/>`, 'viewBox="0 0 30 30" class="icone"'), el('span', {}, T.boost));
+
+  const hud = el('div', { class: 'exp-hud' }, onglets, cargo, journalEl, cote, bAction, bBoost, consoleBas);
 
   let etatAffiche = '', vitesseAffichee = '';
   return {
@@ -151,6 +159,7 @@ export function creerConsole(actions) {
     el: {
       miniCanvas, bEchelle, horlogeExp, bGalaxie, nomGalaxie, metaGalaxie, cargo, valeursCargo, valContamination, niveau, rempli, jauge,
       valSoute, cellules, soute, bAction, libelleAction, toucheAction, consoleBas, onglets, cote, journal: journalEl, metierHeros, nomHeros, legende,
+      ips, bBoost,
     },
     definirHorodateur(fn) { horodateur = fn; },
     journal(texte, genre = '') {

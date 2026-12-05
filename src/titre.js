@@ -1,13 +1,12 @@
 // Écran titre : ÉPAVE, Continuer (si une sauvegarde existe), Nouvelle partie, Options.
 
-import { el, duree } from './outils.js';
+import { el, duree, texteVersion } from './outils.js';
 import { ecrans } from './ecrans.js';
 import { partie } from './sauvegarde.js';
 import { horloge } from './horloge.js';
 import { fond } from './fond.js';
 import { ouvrirOptions } from './options.js';
 import { TEXTES } from '../data/textes.js';
-import { VERSION_JEU } from '../data/regles.js';
 import { metaGalaxie } from './galaxie.js';
 
 const T = TEXTES.titre;
@@ -34,7 +33,7 @@ export function creerTitre({ commencer, continuer }) {
       el('h1', { class: 'titre-jeu' }, 'ÉPAVE'),
       el('p', { class: 'titre-sous' }, T.sousTitre)),
     el('nav', { class: 'titre-menu', 'aria-label': 'Menu principal' }, bContinuer, bNouvelle, bOptions),
-    el('p', { class: 'titre-version' }, `Version ${VERSION_JEU}`));
+    el('p', { class: 'titre-version', title: 'Version du jeu' }, texteVersion()));
 
   function rafraichir() {
     const existe = partie.existe();

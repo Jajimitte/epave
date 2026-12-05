@@ -1,5 +1,5 @@
 // Essai de l'étape E2c « comme un vrai joueur » : node tests/e2c.mjs [dossier-captures]
-// Galaxies immenses, distorsion (bouton, touche Maj, lancement automatique, coupures), fin de
+// Galaxies immenses, distorsion (bouton, touche F depuis E2e, lancement automatique, coupures), fin de
 // galaxie sans limite tracée, brouillard en morceaux sans trou, sauvegarde compacte,
 // migration d'une sauvegarde d'E2b, fluidité, téléphones.
 // Nécessite Playwright (require('playwright') disponible). Compte les échecs, ne s'arrête pas.
@@ -62,6 +62,8 @@ ok(TAILLES.map((t) => t.rayon).join() === '300000,600000,900000', `rayons : ${TA
 async function ouvrir({ largeur, hauteur, tactile = false, echelle = 1, contexte = null }) {
   const ctx = contexte || await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: echelle });
   const page = await ctx.newPage();
+  // E2e : pas de proposition de qualité (elle se poserait sous les doigts du test).
+  await page.addInitScript(() => { window.EPAVE_SANS_PROPOSITION = true; });
   page.erreurs = [];
   page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/GL Driver Message|GPU stall due to ReadPixels/.test(m.text())) page.erreurs.push(m.text()); });
   page.on('pageerror', (e) => page.erreurs.push(e.message));
@@ -238,7 +240,7 @@ let tailleSauvegarde = 0;
   let e = await etat(page);
   ok(e.taille === 'grande' && e.rayon === 900000, `grande galaxie ${e.nom} (rayon ${e.rayon}, ${e.pois.length} points d'intérêt)`);
   await page.waitForTimeout(600);
-  ok((await page.locator('.exp-distorsion').getAttribute('aria-label')).includes('Distorsion') && (await page.locator('.exp-distorsion').getAttribute('aria-keyshortcuts')) === 'Maj', 'bouton « Distorsion » avec sa touche (Maj)');
+  ok((await page.locator('.exp-distorsion').getAttribute('aria-label')).includes('Distorsion') && (await page.locator('.exp-distorsion').getAttribute('aria-keyshortcuts')) === 'F', 'bouton « Distorsion » avec sa touche (F depuis E2e)');
   await verifierTailles(page, 'expédition 1366');
   ok(await vaisseauDegage(page) === true, 'vaisseau dégagé (1366)');
   await page.screenshot({ path: `${dossier}/1366-depart.png` });
@@ -248,8 +250,8 @@ let tailleSauvegarde = 0;
   await teleporter(page, -bordX + 300, y0);
   await page.focus('.exp-carte');
   await page.keyboard.down('ArrowRight');
-  await page.keyboard.press('Shift');
-  ok(await etatD(page) === 'charge', 'Maj : la distorsion se charge');
+  await page.keyboard.press('f');
+  ok(await etatD(page) === 'charge', 'F : la distorsion se charge');
   await page.waitForTimeout(700);
   await page.screenshot({ path: `${dossier}/1366-charge.png` });
   const t0 = Date.now();
@@ -268,7 +270,7 @@ let tailleSauvegarde = 0;
       const b = (await bandeauTexte(page)).trim();
       if (b) messages.add(b);
       coupures++;
-      await page.keyboard.press('Shift');
+      await page.keyboard.press('f');
     }
   }
   const total = (Date.now() - t0) / 1000;
@@ -286,7 +288,7 @@ let tailleSauvegarde = 0;
   const tr = await trous(page, -bordX + 900, bordX - 900, y0, e.rayonScanner);
   ok(tr.n === 0, `aucun trou dans le brouillard après la traversée (${tr.n} cases manquantes sur ${tr.tests} sondées)`);
   await page.waitForTimeout(1500);
-  await page.keyboard.press('Shift');
+  await page.keyboard.press('f');
   await page.waitForTimeout(DISTORSION.charge * 1000 + 1200);
   e = await etat(page);
   ok(e.zoneMorte && e.distorsion === 'active' && e.vitesse > DISTORSION.vitesse * 0.9, `relance dans la zone morte (${Math.round(e.vitesse)} km/s)`);
@@ -429,13 +431,13 @@ let tailleSauvegarde = 0;
   await teleporter(page, 1e7, 3.3e6);
   await page.waitForTimeout(300); // une image : entrée dans la zone morte annoncée
   await page.keyboard.down('ArrowUp');
-  await page.keyboard.press('Shift');
+  await page.keyboard.press('f');
   // Rendu logiciel lent : le pas de temps est plafonné, on attend la condition plutôt qu'une durée.
   await page.waitForFunction(() => { const e = window.EPAVE.expedition.etat; return e.distorsion === 'active' && e.y < 3.3e6 - 5000; }, null, { timeout: 30000 }).catch(() => {});
   e = await etat(page);
   await page.screenshot({ path: `${dossier}/1366-dix-millions.png` });
   ok([e.x, e.y, e.cam.x, e.cam.y].every(Number.isFinite) && e.distorsion === 'active' && Math.abs(e.cam.y - e.y) < 2000 && e.y < 3.3e6 - 5000, `10 millions de km : distorsion, caméra et nombres sains (y ${Math.round(e.y)})`);
-  await page.keyboard.press('Shift');
+  await page.keyboard.press('f');
   await page.keyboard.up('ArrowUp');
   await page.waitForTimeout(1800);
   ok((await etatD(page)) === 'arret', 'rappuyer coupe la distorsion (sortie en douceur)');
@@ -471,7 +473,7 @@ let tailleSauvegarde = 0;
   await page.getByRole('button', { name: 'Régler les touches' }).click();
   await page.waitForTimeout(250);
   const b = page.locator('.touche-bouton[data-action="distorsion"]');
-  ok((await b.textContent()) === 'Maj', 'Commandes : Distorsion sur Maj par défaut');
+  ok((await b.textContent()) === 'F', 'Commandes : Distorsion sur F par défaut (E2e)');
   await page.screenshot({ path: `${dossier}/1366-commandes.png` });
   await verifierTailles(page, 'Commandes 1366');
   await b.click();
@@ -492,8 +494,8 @@ let tailleSauvegarde = 0;
   await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 30000 });
   ok((await page.locator('.exp-distorsion').getAttribute('aria-keyshortcuts')) === 'V', 'après rechargement : le bouton indique V');
   await page.focus('.exp-carte');
-  await page.keyboard.press('Shift');
-  ok((await etatD(page)) === 'arret', 'Maj ne lance plus la distorsion');
+  await page.keyboard.press('f');
+  ok((await etatD(page)) === 'arret', 'F ne lance plus la distorsion');
   await page.keyboard.press('v');
   ok((await etatD(page)) === 'charge', 'V lance la distorsion');
   await page.keyboard.press('v');

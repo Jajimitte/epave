@@ -1,14 +1,18 @@
 // Rendu 3D de l'exploration (étape E2d). Aucune logique ici : on règle l'image en changeant
 // ces valeurs. Distances en unités du monde (1 unité = 1 km affiché).
 
-// Qualité graphique (Options). densite : pixels de rendu par pixel CSS au plus ;
-// bloom : halo lumineux (null = sans) avec sa résolution relative ; asteroides : nombre
-// maximal de rochers dessinés à la fois ; poussiere, etoiles : points du champ proche ;
-// etincelles : particules des épaves ; antialias : lissage des bords (au démarrage de la scène).
+// Qualité graphique (Options). densite : pixels de rendu par pixel CSS au plus (jamais
+// au-dessus de celle de l'écran) ; bloom : halo lumineux (null = sans), resolution = taille
+// de son premier calque par rapport à l'image (0,5 = moitié de chaque côté), force ; asteroides :
+// nombre maximal de rochers dessinés à la fois ; poussiere, etoiles : points du champ proche ;
+// etincelles : particules des épaves ; antialias : lissage des bords (au démarrage de la
+// scène ; sans effet avec le bloom, qui dessine dans des calques sans lissage) ; planete :
+// largeur (texels) de la surface précalculée de la planète géante (E2e : ciel, planète et
+// bruit des objets sont calculés une fois, puis seulement lus à chaque image).
 export const QUALITES = {
-  basse: { nom: 'Basse', densite: 0.75, bloom: null, asteroides: 140, poussiere: 500, etoiles: 900, etincelles: 40, segments: 0.5, antialias: false },
-  moyenne: { nom: 'Moyenne', densite: 1, bloom: { resolution: 0.5, force: 0.8 }, asteroides: 360, poussiere: 1100, etoiles: 1800, etincelles: 90, segments: 0.75, antialias: true },
-  haute: { nom: 'Haute', densite: 1.75, bloom: { resolution: 1, force: 0.85 }, asteroides: 700, poussiere: 1800, etoiles: 3000, etincelles: 160, segments: 1, antialias: true },
+  basse: { nom: 'Basse', densite: 0.75, bloom: null, asteroides: 140, poussiere: 500, etoiles: 900, etincelles: 40, segments: 0.5, antialias: false, planete: 1024 },
+  moyenne: { nom: 'Moyenne', densite: 1, bloom: { resolution: 0.5, force: 0.8 }, asteroides: 360, poussiere: 1100, etoiles: 1800, etincelles: 90, segments: 0.75, antialias: false, planete: 2048 },
+  haute: { nom: 'Haute', densite: 1.5, bloom: { resolution: 0.5, force: 0.85 }, asteroides: 700, poussiere: 1800, etoiles: 3000, etincelles: 160, segments: 1, antialias: false, planete: 4096 },
 };
 // Par défaut : moyenne sur téléphone et tablette (écran tactile), haute sur ordinateur.
 export const QUALITE_DEFAUT = { tactile: 'moyenne', ordinateur: 'haute' };
@@ -21,10 +25,26 @@ export const CAMERA_3D = { fov: 38, elevation: 53.5 };
 
 // Taille des objets : grandeurs de référence (unités du monde) au zoom par défaut ; au zoom
 // large, tout grandit un peu (exposant) pour rester lisible, jusqu'à echelleMax.
+// E2e : chaque type de point d'intérêt a son facteur (echelles), pour des échelles cohérentes
+// avec le vaisseau (environ 12,5 unités de modèle de long, soit 119 unités du monde) : une
+// épave fait 3 à 4 fois sa longueur (comme le croiseur du prototype), la station marchande
+// et le nid-mère sont grands, le signal (balise) petit.
 export const OBJETS = {
   echelleExposant: 0.6, echelleMin: 0.8, echelleMax: 2,
-  vaisseau: 9.5,          // facteur du modèle du vaisseau (son modèle mesure environ 13 x 15)
-  poi: 4,               // facteur des modèles des points d'intérêt
+  vaisseau: 9.5,          // facteur du modèle du vaisseau (son modèle mesure environ 12,5 x 15)
+  poi: 4,                 // facteur par défaut des modèles des points d'intérêt
+  echelles: {
+    epave: 7.5,           // coque d'environ 62 unités de modèle (465 du monde, 3,9 vaisseaux), poupe arrachée comprise : 5,5 vaisseaux
+    marchand: 9,          // station d'environ 36 de large (325 du monde, 2,7 vaisseaux)
+    nidmere: 8,           // masse d'environ 50 de large (400 du monde)
+    nid: 4.5,             // nid ordinaire : 1,6 vaisseau
+    planete: 6,           // planète (rayon 7 à 12, anneau compris : 2 à 3 vaisseaux)
+    anomalie: 5,
+    signal: 2.4,          // balise : un peu plus petite que le vaisseau
+    troudenoir: 6,
+    faille: 6,
+    porte: 6,
+  },
   profondeur: -22,      // hauteur des points d'intérêt sous le plan du vaisseau
   distanceVue: 1.6,     // objets construits jusqu'à cette fraction de la vue au-delà du bord
 };
@@ -49,7 +69,14 @@ export const VOILE = { inconnu: 0.84, resolution: 256, couleur: [3, 5, 6] };
 
 // Minicarte : rayon montré autour du vaisseau (unités) en vue locale ; la vue « galaxie »
 // montre tout le disque. Rafraîchie au plus « frequence » fois par seconde.
-export const MINICARTE = { rayonLocal: 9000, frequence: 15 };
+export const MINICARTE = { rayonLocal: 9000, frequence: 10 };
 
 // Journal des événements : lignes gardées et durée avant qu'elles s'estompent (secondes).
 export const JOURNAL = { lignes: 5, duree: 14 };
+
+// Fluidité (E2e). compteur : rafraîchissement du compteur d'images par seconde (Options).
+// Baisse automatique : si la moyenne reste sous seuil i/s pendant duree secondes (fenêtre
+// glissante, mesurée seulement quand la page est visible et sans fenêtre ouverte), la densité
+// de pixels baisse d'un cran (pasDensite, jusqu'à densiteMin) ; une fois au plancher, le jeu
+// propose (sans l'imposer) la qualité inférieure, au plus une fois par expédition.
+export const FLUIDITE = { compteur: 0.5, seuil: 45, duree: 3, pasDensite: 0.25, densiteMin: 0.75, attenteDepart: 2 };

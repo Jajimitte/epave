@@ -2,7 +2,7 @@
 // Commandes, commandes.js), export et import de la sauvegarde.
 // ouvrirOptions({ apresImport }) : apresImport est appelé quand un code a été chargé.
 
-import { el } from './outils.js';
+import { el, texteVersion } from './outils.js';
 import { ecrans } from './ecrans.js';
 import { reglages } from './reglages.js';
 import { partie } from './sauvegarde.js';
@@ -31,6 +31,19 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
     },
   }, el('span', { class: 'interrupteur-piste', 'aria-hidden': 'true' }, el('span', { class: 'interrupteur-bouton' })));
   const etatCalme = el('span', { class: 'option-etat' }, v.modeCalme ? 'Activé' : 'Désactivé');
+
+  // Compteur d'images par seconde (E2e) : interrupteur, éteint par défaut.
+  const etatIps = el('span', { class: 'option-etat' }, v.ips ? 'Activé' : 'Désactivé');
+  const interIps = el('button', {
+    class: 'interrupteur', type: 'button', role: 'switch', id: 'opt-ips',
+    'aria-checked': String(!!v.ips), 'aria-label': `${T.ips}. ${T.ipsAide}`,
+    onclick: () => {
+      const n = !reglages.valeurs.ips;
+      reglages.changer('ips', n);
+      interIps.setAttribute('aria-checked', String(n));
+      etatIps.textContent = n ? 'Activé' : 'Désactivé';
+    },
+  }, el('span', { class: 'interrupteur-piste', 'aria-hidden': 'true' }, el('span', { class: 'interrupteur-bouton' })));
 
   // Taille du texte : groupe de choix.
   const tailles = el('div', { class: 'choix-groupe', role: 'radiogroup', 'aria-labelledby': 'opt-taille' },
@@ -133,7 +146,11 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
     el('div', { class: 'option' },
       el('div', { class: 'option-nom', id: 'opt-qualite' }, T.qualite),
       qualites,
-      el('p', { id: 'opt-qualite-aide', class: 'option-aide' }, T.qualiteAide)),
+      el('p', { id: 'opt-qualite-aide', class: 'option-aide' }, T.qualiteAide),
+      // Compteur d'images par seconde (E2e), rangé avec la qualité graphique.
+      el('div', { class: 'option-tete option-sous' },
+        el('label', { for: 'opt-ips', class: 'option-sous-nom', title: T.ipsAide }, T.ips),
+        el('div', { class: 'option-commande' }, etatIps, interIps))),
     el('div', { class: 'option' },
       el('div', { class: 'option-tete' },
         el('label', { for: 'opt-volume', class: 'option-nom' }, T.volume), valeurVolume),
@@ -148,7 +165,8 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
       el('div', { class: 'option-nom' }, T.sauvegarde),
       el('p', { class: 'option-aide' }, T.sauvegardeAide),
       el('div', { class: 'rangee' }, bExport, bImport),
-      zoneCode));
+      zoneCode),
+    texteVersion() ? el('p', { class: 'options-version' }, T.version.replace('{v}', texteVersion())) : null);
 
   const fermer = ecrans.fenetre({ titre: T.titre, contenu, classe: 'fenetre-options' });
   return fermer;

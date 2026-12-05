@@ -75,7 +75,9 @@
   bottom: max(10px, env(safe-area-inset-bottom));
   left: 0; right: 0;
   font-family: var(--police-ui);
-  color: #6b6158;
+  color: #8a7f74;
+  font-size: 1rem;
+  letter-spacing: .04em;
 }
 
 @media (orientation: landscape) and (max-height: 540px) {
@@ -876,6 +878,116 @@ html[data-peripherique="souris"] .touche-clavier { display: inline-block; }
 .exp-bandeau strong { letter-spacing: .12em; text-transform: uppercase; color: var(--console); }
 .exp-bandeau span { color: var(--texte-2); }
 
+/* --- E2e : lisibilité des noms et des repères, boost, compteur, proposition ---------- */
+/* Noms des objets : fond plus opaque, icône du type à la couleur de la minicarte. */
+.etiquette-nom {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  background: rgba(2, 5, 4, .9);
+  border-color: rgba(98, 227, 108, .4);
+  color: #eefbef;
+}
+.etiquette-icone { width: 1.1em; height: 1.1em; flex: none; color: var(--type, var(--console)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.etiquette-3d.visite .etiquette-nom { color: #b9c4be; }
+[data-type="epave"] { --type: #ffb347; }
+[data-type="planete"] { --type: #8fdcff; }
+[data-type="marchand"] { --type: #62e36c; }
+[data-type="nid"] { --type: #ff6a5d; }
+[data-type="nidmere"] { --type: #ff4a3d; }
+[data-type="signal"] { --type: #ffd99a; }
+[data-type="anomalie"] { --type: #b9bdf0; }
+[data-type="troudenoir"], [data-type="faille"], [data-type="porte"] { --type: #c9a2ff; }
+[data-type="galaxie"] { --type: #ffb347; }
+
+/* Repères : plus de contraste, distance en clair, icône du type quand il est connu. */
+.exp-repere { background: rgba(2, 6, 5, .92); border-color: rgba(98, 227, 108, .7); }
+.repere-dist { color: #dfe9e3; }
+.repere-icone { display: grid; width: 1.35rem; height: 1.35rem; flex: none; color: var(--type, var(--console)); }
+.repere-icone[hidden] { display: none; }
+.repere-icone svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.exp-repere[data-type]:not([data-type=""]) { border-color: color-mix(in srgb, var(--type) 70%, transparent); }
+.repere-galaxie { border-color: rgba(255, 179, 71, .85); }
+.repere-echo { border-color: rgba(185, 189, 240, .75); }
+
+/* Boost au doigt : rond, sous le pouce libre (en bas à droite de la carte). */
+.exp-boost {
+  display: none;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(var(--console-h) + 14px);
+  width: 4.25rem; height: 4.25rem;
+  min-width: var(--cible); min-height: var(--cible);
+  place-items: center;
+  align-content: center;
+  gap: 0;
+  padding: 0;
+  border: 2px solid rgba(255, 179, 71, .7);
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #3a2b18, #120c06);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .6);
+  color: #ffd99a;
+  font: 700 1rem/1 var(--police-ui);
+  text-transform: uppercase;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+}
+.exp-boost .icone { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+html[data-peripherique="tactile"] .exp-boost { display: grid; }
+.exp-boost.tenu { border-color: #fff0c8; background: radial-gradient(circle at 40% 35%, #8a5a20, #2a1a08); color: #fff; box-shadow: 0 0 16px rgba(255, 200, 120, .6); }
+
+/* Compteur d'images par seconde : coin haut droit de la minicarte, discret. */
+.console-ips {
+  position: absolute;
+  right: 14px; top: 18px;
+  z-index: 1;
+  color: #9fd9a4;
+  font: 600 1rem/1 var(--police-ui);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 4px #000, 0 1px 2px #000;
+  pointer-events: none;
+}
+
+/* Proposition de qualité inférieure : bandeau à deux boutons, en haut de la carte. */
+.exp-proposition {
+  left: 50%;
+  top: 80px;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: .45rem;
+  width: max-content;
+  max-width: min(28rem, calc(100% - 24px));
+  padding: .55rem .8rem .6rem;
+  border: 1px solid #3a4248;
+  border-left: 3px solid #ffb347;
+  background: rgba(6, 10, 9, .92);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .5);
+  font-family: var(--police-ui);
+  text-align: center;
+  transform: translateX(-50%);
+}
+.exp-proposition[hidden] { display: none; }
+.exp-proposition .rangee { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; }
+.exp-proposition .bouton { min-height: var(--cible); }
+/* Téléphone couché : peu de hauteur, le vaisseau est juste en dessous ; la proposition se
+   range à gauche, sous les onglets, loin du vaisseau. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .exp-proposition {
+    left: calc(8px + env(safe-area-inset-left, 0px));
+    transform: none;
+    max-width: min(19rem, 38%);
+    justify-items: start;
+    text-align: left;
+    padding: .4rem .6rem .45rem;
+    gap: .35rem;
+  }
+  .exp-proposition .rangee { justify-content: flex-start; flex-wrap: nowrap; }
+  .exp-proposition .bouton { padding-inline: .6em; white-space: nowrap; }
+}
+
 /* PC moyen : la console se resserre (portrait plus étroit). */
 @media (max-width: 1180px) {
   .exp-console { grid-template-columns: 190px minmax(14rem, 22rem) 88px minmax(0, 1fr); }
@@ -928,6 +1040,17 @@ html[data-peripherique="souris"] .touche-clavier { display: inline-block; }
   .exp-action { max-width: calc(100% - 24px); }
   /* Le journal remonte au-dessus du bouton Examiner quand il est affiché. */
   .exp-hud:has(> .exp-action:not([hidden])) .exp-journal { bottom: calc(var(--console-h) + 12px + 3rem + 8px); }
+}
+
+/* Petit téléphone (défauts d'E2d) : sous 390 px, la cargaison passait sous la soute ; elle
+   descend d'un cran, à droite. À 320 px, la grille de six boutons dépassait de l'écran. */
+@media (max-width: 389px) and (orientation: portrait) {
+  .exp-cargaison { top: calc(max(10px, env(safe-area-inset-top)) + 52px + 56px); }
+}
+@media (max-width: 359px) and (orientation: portrait) {
+  .cmd-grille { grid-template-columns: repeat(6, 46px); grid-auto-rows: 46px; gap: 2px; }
+  .cmd-bouton { width: 46px; height: 46px; }
+  .cmd-bouton .o { width: 44px; height: 44px; }
 }
 
 /* Téléphone couché : console basse sur une rangée (minicarte, panneau allégé, grille). */
@@ -989,7 +1112,9 @@ html[data-peripherique="souris"] .touche-clavier { display: inline-block; }
 .commandes-statut { flex: 1 1 14rem; align-self: center; margin: 0 auto 0 0; min-height: 1.45em; color: var(--texte-2); font-family: var(--police-ui); }
 .commandes-statut.alerte { color: var(--alerte); }
 @media (max-width: 560px) {
-  /* E2d : deux touches de plus (Stop, radar) ; lignes serrées pour tenir sans défiler. */
+  /* E2d : deux touches de plus (Stop, radar) ; lignes serrées pour tenir sans défiler.
+     E2e : une de plus (Boost) ; le corps de la fenêtre se resserre. */
+  .fenetre-commandes .fenetre-corps { padding-block: .8rem .6rem; }
   .commandes { gap: .45rem; }
   .commandes-liste { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
   .commandes-ligne { padding: 0; }
@@ -1132,7 +1257,7 @@ html[data-peripherique="souris"] .touche-clavier { display: inline-block; }
 .options { display: grid; gap: 0; }
 .option { display: grid; gap: .55rem; padding: .9rem 0; border-bottom: 1px solid var(--ligne); }
 .option:first-child { padding-top: 0; }
-.option:last-child { border-bottom: 0; padding-bottom: 0; }
+.option:last-of-type { border-bottom: 0; padding-bottom: 0; }
 .option-tete { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .option-nom { font: 600 1.05rem/1.2 var(--police-ui); letter-spacing: .04em; }
 .option-aide { color: var(--texte-2); }
@@ -1228,13 +1353,19 @@ html[data-peripherique="souris"] .touche-clavier { display: inline-block; }
 .champ-code:focus-visible { outline-offset: 1px; }
 
 /* Options sur écran large ou couché : deux colonnes de trois réglages, rien ne défile
-   (E2d : la qualité graphique s'ajoute). */
+   (E2d : la qualité graphique ; E2e : le compteur d'images par seconde, rangé avec elle). */
 @media (min-width: 760px) {
   .fenetre-options { width: min(56rem, calc(100vw - 24px)); }
-  .options { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(3, auto); grid-auto-flow: column; column-gap: 1.8rem; align-items: start; }
+  /* La version se range sous Sauvegarde, à côté du bas du bloc Qualité (qui couvre deux rangées). */
+  .options { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(4, auto); grid-auto-flow: column; column-gap: 1.8rem; align-items: start; }
+  .option:nth-child(3) { grid-column: 1; grid-row: 3 / span 2; border-bottom: 0; padding-bottom: 0; }
   .option:nth-child(4) { padding-top: 0; }
-  .option:nth-child(3) { border-bottom: 0; padding-bottom: 0; }
+  .options-version { grid-column: 2; grid-row: 4; align-self: end; }
 }
+.option-sous { padding-top: .2rem; }
+.option-sous-nom { font: 500 1rem/1.2 var(--police-ui); color: var(--texte); }
+/* Numéro de version (E2e), discret. */
+.options-version { margin: .3rem 0 0; color: #6f7a74; font: 400 1rem/1.2 var(--police-ui); text-align: right; }
 @media (orientation: landscape) and (max-height: 540px) {
   .fenetre-options .fenetre-entete { padding-block: .15rem; }
   .fenetre-options .fenetre-corps { padding-block: .4rem .45rem; }
@@ -1247,8 +1378,22 @@ html[data-peripherique="souris"] .touche-clavier { display: inline-block; }
 @media (max-width: 759px) {
   .option { padding: .6rem 0; gap: .4rem; }
   #opt-volume-aide, .option-commandes-aide { display: none; }
+  /* E2e : le compteur d'images par seconde prend la place de l'aide de la qualité. */
+  #opt-qualite-aide { display: none; }
 }
 @media (max-width: 759px) {
   .options .rangee { flex-wrap: nowrap; }
   .options .rangee > .bouton { flex: 1 1 0; min-width: 0; padding-inline: .5em; white-space: nowrap; }
+}
+
+/* E2e, exploration sur téléphone : le bouton Boost passe au-dessus du bouton Examiner et
+   le journal lui laisse sa place ; le compteur suit l'horloge de la minicarte. */
+@media (max-width: 640px) {
+  .exp-boost { bottom: calc(var(--console-h) + 12px + 3rem + 10px); }
+  html[data-peripherique="tactile"] .exp-journal { width: calc(100% - 24px - 5rem); }
+  .console-ips { right: 8px; top: 14px; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .exp-boost { width: 4rem; height: 4rem; bottom: calc(var(--console-h) + 10px); }
+  .console-ips { right: 8px; top: 12px; }
 }

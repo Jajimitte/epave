@@ -52,6 +52,8 @@ const graine = (taille, part) => tailles[taille].find((s) => !part || genererGal
 async function ouvrir({ largeur, hauteur, tactile = false, echelle = 1, contexte = null }) {
   const ctx = contexte || await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: echelle });
   const page = await ctx.newPage();
+  // E2e : pas de proposition de qualité (elle se poserait sous les doigts du test).
+  await page.addInitScript(() => { window.EPAVE_SANS_PROPOSITION = true; });
   page.erreurs = [];
   page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/GL Driver Message|GPU stall due to ReadPixels/.test(m.text())) page.erreurs.push(m.text()); });
   page.on('pageerror', (e) => page.erreurs.push(e.message));
@@ -143,6 +145,15 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
     const p = await ecran(page, cible.x, cible.y);
     const sousInterface = await page.evaluate(([x, y]) => !document.elementFromPoint(x, y)?.classList.contains('exp-canvas'), [p.x, p.y]);
     const repere = page.locator(`.exp-repere[data-cible="${'type' in cible && ['troudenoir', 'faille', 'porte'].includes(cible.type) ? 'sortie' : 'poi'}${cible.i}"]`);
+    // E2e : point caché par un autre repère (ils évitent le vaisseau, pas les objets) : on
+    // s'approche par un autre côté, comme un joueur le ferait.
+    if (sousInterface && !(await repere.count()) && k < 5) {
+      const e1 = await etat(page), a = Math.PI / 3;
+      const ox = e1.x - cible.x, oy = e1.y - cible.y;
+      await teleporter(page, cible.x + ox * Math.cos(a) - oy * Math.sin(a), cible.y + ox * Math.sin(a) + oy * Math.cos(a));
+      await attendre(250);
+      continue;
+    }
     if (sousInterface && await repere.count()) { if (tactile) await repere.tap(); else await repere.click(); } else await toucher(page, tactile, cible.x, cible.y);
     if (await attendrePanneau(page, 3500)) break;
   }

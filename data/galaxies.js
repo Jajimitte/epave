@@ -134,6 +134,11 @@ export const VAISSEAU = {
     toleranceCap: 0.3,       // radians : au-delà, c'est un changement de cap
     approche: 900,           // distance à la destination où la croisière retombe
   },
+  // Boost (E2e) : tant qu'on maintient la touche (Maj par défaut) ou le bouton tactile, la
+  // vitesse maximale gagne (multiplicateur - 1) x vitesseMax : 2,5 fois la vitesse normale
+  // (750), et 450 de plus en croisière (1470 au lieu de 1020, loin de la distorsion) ;
+  // l'accélération est multipliée. Jamais de distorsion ; sans effet pendant celle-ci.
+  boost: { multiplicateur: 2.5, acceleration: 2 },
   // Distorsion (distorsion.js) : voir DISTORSION.
   acceleration: 560,
   freinage: 820,              // freiner ou changer de cap
