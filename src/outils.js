@@ -23,6 +23,12 @@ export function svg(contenu, attrs = 'viewBox="0 0 24 24"') {
 }
 
 const FORMAT_NOMBRE = new Intl.NumberFormat('fr-FR');
+// Version affichée (écran titre, Options) : lue dans version.json par index.html (E2e).
+export function texteVersion() {
+  const v = typeof window !== 'undefined' ? window.EPAVE_VERSION : null;
+  return v ? `${v.etape} · ${v.date}` : '';
+}
+
 export function nombre(n) {
   return FORMAT_NOMBRE.format(Math.floor(n));
 }

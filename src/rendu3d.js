@@ -12,10 +12,13 @@
 // niveau du vaisseau) ; r.mesures (temps de la dernière image, en ms).
 //
 // scene = { cam: { x, y } (point regardé), champ, decalage (pixels : centre de la zone libre
-//   par rapport au centre de l'écran), t, dt, vaisseau: { x, y, vx, vy, angle, poussee },
+//   par rapport au centre de l'écran), t, dt, vaisseau: { x, y, vx, vy, angle, poussee, boost (0 à 1, E2e) },
 //   cible: { x, y } | null, rayonScanner, pois: [{ p, etat, visite }], sorties: [{ s, etat }],
 //   survol: objet | null, lointain: { fraction, eclat }, impulsion: { age, rayon } | null,
-//   distorsion: { charge, intensite, eclair }, vibration (pixels), moinsAnim (booléen) }.
+//   distorsion: { charge, intensite, eclair }, vibration (pixels), moinsAnim (booléen),
+//   obstacles: [{ x0, y0, x1, y1 }] (E2e : rectangles que les noms évitent, repères compris),
+//   limites: { h, b } (E2e : bande verticale libre entre les bandeaux et la console) }.
+//   L'appelant réutilise le même objet d'une image à l'autre (rien n'est créé par image).
 //
 // Coordonnées : le monde du jeu est en (x, y) ; en 3D, x reste x et y devient z (vers le bas
 // de l'écran), la hauteur est y. Précision : le monde est recentré à chaque image sur le
@@ -29,14 +32,35 @@
 // (scanner, destination, charge de la distorsion, onde du radar), étincelles, puis le voile
 // du brouillard (texture calculée comme en 2D, posée sur le plan, bord doux), et le bloom.
 // Rien n'est recréé à chaque image : les objets sont construits à la découverte puis gardés.
+//
+// Performance (E2e) : ce qui ne change pas d'une image à l'autre est calculé une seule fois.
+// - Ciel : la caméra ne tourne jamais (vue plongeante fixe, elle ne fait que se déplacer),
+//   donc la nébuleuse vue à l'écran est toujours la même image. Elle est calculée dans une
+//   texture à la taille de l'image (à l'arrivée dans la galaxie et quand la fenêtre change de
+//   taille), puis seulement recopiée en fond à chaque image.
+// - Planète géante : sa surface est précalculée dans une texture (projection équirectangulaire,
+//   largeur QUALITES.planete) ; à chaque image ne restent que l'éclairage, le bord lumineux et
+//   la rotation lente.
+// - Shaders animés des objets (trou noir, faille, anomalie, porte, planètes) : bruit lu dans
+//   une petite texture précalculée au lieu de cinq octaves de bruit par pixel (objets3d.js).
+// - Maillages fixes d'un même modèle fusionnés par matériau (beaucoup moins d'appels de dessin).
+// - Voile du brouillard : redessiné seulement quand la vue a assez bougé ou qu'une case a été
+//   découverte ; le trou du scanner autour du vaisseau est calculé dans le shader.
+// - Bloom à la résolution donnée par la qualité ; densité de pixels jamais au-dessus de celle
+//   de l'écran ; taille du canvas suivie par un ResizeObserver (aucune mesure de mise en page
+//   à chaque image) ; étiquettes DOM touchées seulement quand elles changent et cachées hors
+//   de l'écran.
 
 import { creerObjets } from './objets3d.js';
+import { ICONES } from './icones.js';
 import { peindreGalaxie } from './peinture.js';
 import { creerAlea, deriver } from './alea.js';
 import { attenuationBord, densiteEtoiles } from './galaxie.js';
 import { ALPHA_INCONNU } from './brouillard.js';
 import { TYPES_POI, SORTIES, FIN_GALAXIE } from '../data/galaxies.js';
-import { PLANETE, QUALITES, CAMERA_3D, OBJETS, AMBIANCES, VOILE } from '../data/rendu3d.js';
+import { PLANETE, QUALITES, CAMERA_3D, OBJETS, AMBIANCES, VOILE, FLUIDITE } from '../data/rendu3d.js';
+
+const echelleType = (type) => OBJETS.echelles[type] ?? OBJETS.poi;
 
 const CASE_ROCHERS = 1200;
 const ROCHERS_MAX = 700;
@@ -47,6 +71,9 @@ const LUMIERES = 3;
 export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moyenne' }) {
   let Q = QUALITES[qualite] || QUALITES.moyenne;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.antialias, powerPreference: 'high-performance' });
+  // Textures précalculées en sRGB 8 bits (le matériel encode à l'écriture et décode à la
+  // lecture : pas de bandes dans les teintes sombres) ; WebGL 1 : linéaire.
+  const ESPACE_CUIT = renderer.capabilities.isWebGL2 ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.setClearColor(0x000000, 1);
@@ -55,7 +82,7 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
   const ELEV = THREE.MathUtils.degToRad(CAMERA_3D.elevation);
   const DIR_CAM = new THREE.Vector3(0, Math.sin(ELEV), Math.cos(ELEV));
   const TAN = Math.tan(THREE.MathUtils.degToRad(CAMERA_3D.fov) / 2);
-  const o = creerObjets(THREE, { segments: Q.segments, elevation: CAMERA_3D.elevation });
+  const o = creerObjets(THREE, { segments: Q.segments, elevation: CAMERA_3D.elevation, fusion: extras.mergeGeometries });
 
   let L = 1, H = 1, dpr = 1, densiteMax = 2;
   let distance = 2000, zoomCourant = 1, echelle = 1;
@@ -99,22 +126,48 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
   // --- Ciel : nébuleuse en shader, étoiles lointaines ----------------------------------
   const uCiel = {
     uC1: { value: new THREE.Color(0.3, 0.04, 0.14) }, uC2: { value: new THREE.Color(0.1, 0.03, 0.16) },
-    uDens: { value: 1 }, uEclat: { value: 1 }, uDecal: { value: new THREE.Vector3(3.1, 0, 0) },
+    uDens: { value: 1 }, uDecal: { value: new THREE.Vector3(3.1, 0, 0) },
   };
+  // Calcul (une fois) : la sphère du ciel, seule dans sa scène, rendue dans rtCiel.
   const ciel = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: uCiel,
     vertexShader: 'varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: o.NOISE + `uniform vec3 uC1;uniform vec3 uC2;uniform float uDens;uniform float uEclat;uniform vec3 uDecal;varying vec3 vD;void main(){vec3 d=normalize(vD);
+    fragmentShader: o.NOISE + `uniform vec3 uC1;uniform vec3 uC2;uniform float uDens;uniform vec3 uDecal;varying vec3 vD;void main(){vec3 d=normalize(vD);
       float n=fbm(d*2.2+uDecal);float m=fbm(d*5.0+n*1.5);
       vec3 c=vec3(.004,.003,.008);
       c+=uC1*smoothstep(.45,.85,n)*m*1.3*uDens;
       c+=uC2*smoothstep(.35,.7,m)*.8*uDens;
       c*=1.0-.6*smoothstep(.55,.75,fbm(d*9.0));
-      gl_FragColor=vec4(c*uEclat,1.);}`,
+      gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
   }));
-  ciel.renderOrder = -10;
   ciel.frustumCulled = false;
-  scene.add(ciel);
+  const sceneCiel = new THREE.Scene();
+  sceneCiel.add(ciel);
+  let rtCiel = null, cleCiel = '', versionAmbiance = 0;
+  // Fond de chaque image : la texture du ciel recopiée pixel pour pixel (éclat variable).
+  const uFond = { uTex: { value: null }, uTaille: { value: new THREE.Vector2(1, 1) }, uEclat: { value: 1 } };
+  const fondCiel = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    depthTest: false, depthWrite: false, uniforms: uFond,
+    vertexShader: 'void main(){gl_Position=vec4(position.xy,1.,1.);}',
+    fragmentShader: 'uniform sampler2D uTex;uniform vec2 uTaille;uniform float uEclat;void main(){gl_FragColor=vec4(texture2D(uTex,gl_FragCoord.xy/uTaille).rgb*uEclat,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
+  }));
+  fondCiel.renderOrder = -10;
+  fondCiel.frustumCulled = false;
+  scene.add(fondCiel);
+  function cuireCiel() {
+    const t = renderer.getDrawingBufferSize(new THREE.Vector2());
+    if (!rtCiel) {
+      rtCiel = new THREE.WebGLRenderTarget(t.x, t.y, { depthBuffer: false, colorSpace: ESPACE_CUIT });
+      rtCiel.texture.generateMipmaps = false;
+    } else rtCiel.setSize(t.x, t.y);
+    uFond.uTex.value = rtCiel.texture;
+    uFond.uTaille.value.copy(t);
+    ciel.position.copy(camera.position);
+    ciel.scale.setScalar(distance * 40);
+    renderer.setRenderTarget(rtCiel);
+    renderer.render(sceneCiel, camera);
+    renderer.setRenderTarget(null);
+  }
   const etoilesLoin = (() => {
     const n = 4000, a = new Float32Array(n * 3), c = new Float32Array(n * 3);
     const al = creerAlea(1789);
@@ -141,15 +194,44 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
     uChaud: { value: new THREE.Color(0.85, 0.08, 0.12) }, uBord: { value: new THREE.Color(1, 0.06, 0.16) }, uEclat: { value: 1 },
   };
   const planeteVert = 'varying vec3 vN;varying vec3 vP;varying vec3 vW;void main(){vN=normalize(mat3(modelMatrix)*normal);vP=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
+  // Surface (couleur avant éclairage) calculée une fois par galaxie dans une texture
+  // équirectangulaire : u = longitude, v = latitude (même correspondance à la lecture).
+  const uSurface = { uSombre: uPlanete.uSombre, uMilieu: uPlanete.uMilieu, uChaud: uPlanete.uChaud };
+  const cuissonSurface = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    depthTest: false, depthWrite: false, uniforms: uSurface,
+    vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: o.NOISE + `uniform vec3 uSombre;uniform vec3 uMilieu;uniform vec3 uChaud;varying vec2 vU;void main(){
+      float lo=(vU.x-.5)*6.2831853,la=(vU.y-.5)*3.1415927;vec3 p=vec3(cos(la)*cos(lo),sin(la),cos(la)*sin(lo));
+      float n=fbm(p*vec3(3.,9.,3.));float d=fbm(p*14.+n*2.);
+      vec3 c=mix(uSombre,uMilieu,smoothstep(.3,.7,n));c=mix(c,uChaud,smoothstep(.66,.82,d)*.6);
+      c*=.6+.6*d;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
+  }));
+  cuissonSurface.frustumCulled = false;
+  const sceneCuisson = new THREE.Scene();
+  sceneCuisson.add(cuissonSurface);
+  const camCuisson = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  let rtSurface = null;
+  function cuireSurface() {
+    const l = Math.min(Q.planete, renderer.capabilities.maxTextureSize);
+    if (rtSurface && rtSurface.width !== l) { rtSurface.dispose(); rtSurface = null; }
+    if (!rtSurface) {
+      rtSurface = new THREE.WebGLRenderTarget(l, l / 2, { depthBuffer: false, colorSpace: ESPACE_CUIT, wrapS: THREE.RepeatWrapping });
+      rtSurface.texture.generateMipmaps = false; // pas de couture à la longitude 0
+    }
+    uPlanete.uSurface.value = rtSurface.texture;
+    renderer.setRenderTarget(rtSurface);
+    renderer.render(sceneCuisson, camCuisson);
+    renderer.setRenderTarget(null);
+  }
+  uPlanete.uSurface = { value: null };
   const planete = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), new THREE.ShaderMaterial({
     uniforms: uPlanete, vertexShader: planeteVert,
-    fragmentShader: o.NOISE + `uniform vec3 uSun;uniform float uT;uniform vec3 uSombre;uniform vec3 uMilieu;uniform vec3 uChaud;uniform vec3 uBord;uniform float uEclat;varying vec3 vN;varying vec3 vP;varying vec3 vW;void main(){
-      vec3 p=normalize(vP);float n=fbm(p*vec3(3.,9.,3.)+vec3(0.,0.,uT*.01));float d=fbm(p*14.+n*2.);
-      vec3 c=mix(uSombre,uMilieu,smoothstep(.3,.7,n));c=mix(c,uChaud,smoothstep(.66,.82,d)*.6);
-      c*=.6+.6*d;
+    fragmentShader: `uniform sampler2D uSurface;uniform vec3 uSun;uniform vec3 uBord;uniform float uEclat;varying vec3 vN;varying vec3 vP;varying vec3 vW;void main(){
+      vec3 p=normalize(vP);vec2 uv=vec2(atan(p.z,p.x)*.15915494+.5,asin(clamp(p.y,-1.,1.))*.31830989+.5);
+      vec3 c=texture2D(uSurface,uv).rgb;
       vec3 V=normalize(cameraPosition-vW);float l=max(dot(vN,uSun),0.);float fr=pow(1.-max(dot(vN,V),0.),2.5);
       c=c*(.15+.8*l)+uBord*fr*.55;
-      gl_FragColor=vec4(c*uEclat,1.);}`,
+      gl_FragColor=vec4(c*uEclat,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
   }));
   planete.frustumCulled = false;
   scene.add(planete);
@@ -157,7 +239,7 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
   const atmo = new THREE.Mesh(new THREE.SphereGeometry(1.07, 96, 64), new THREE.ShaderMaterial({
     side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, uniforms: uAtmo,
     vertexShader: 'varying vec3 vN;varying vec3 vW;void main(){vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: 'uniform vec3 uC;uniform float uEclat;varying vec3 vN;varying vec3 vW;void main(){vec3 V=normalize(cameraPosition-vW);float i=pow(max(.0,.62+dot(vN,V)),6.0);gl_FragColor=vec4(uC*i*3.2*uEclat,1.);}',
+    fragmentShader: 'uniform vec3 uC;uniform float uEclat;varying vec3 vN;varying vec3 vW;void main(){vec3 V=normalize(cameraPosition-vW);float i=pow(max(.0,.62+dot(vN,V)),6.0);gl_FragColor=vec4(uC*i*3.2*uEclat,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
   }));
   atmo.frustumCulled = false;
   scene.add(atmo);
@@ -168,7 +250,7 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
   const lavis = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, uniforms: uLavis,
     vertexShader: 'varying vec2 vL;void main(){vec4 w=modelMatrix*vec4(position,1.);vL=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: 'uniform sampler2D uTex;uniform vec2 uCentre;uniform float uEtendue;uniform float uForce;varying vec2 vL;void main(){vec2 uv=(vL-uCentre)/(2.*uEtendue)+.5;uv.y=1.-uv.y;vec4 t=texture2D(uTex,uv);gl_FragColor=vec4(t.rgb*t.a*uForce,1.);}',
+    fragmentShader: 'uniform sampler2D uTex;uniform vec2 uCentre;uniform float uEtendue;uniform float uForce;varying vec2 vL;void main(){vec2 uv=(vL-uCentre)/(2.*uEtendue)+.5;uv.y=1.-uv.y;vec4 t=texture2D(uTex,uv);gl_FragColor=vec4(t.rgb*t.a*uForce,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
   }));
   lavis.rotation.x = -Math.PI / 2;
   lavis.renderOrder = -5;
@@ -206,7 +288,7 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
   const vertNuage = `attribute float seuil;attribute float bout;attribute float eclat;uniform vec2 uDecal;uniform float uBoite;uniform float uDens;uniform vec3 uEtir;uniform float uTaille;varying float vA;
     void main(){vec3 p=position;p.xz=mod(p.xz-uDecal,uBoite)-uBoite*.5;p+=uEtir*bout;vA=seuil<uDens?eclat:0.;
     vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=uTaille;}`;
-  const fragNuage = 'uniform vec3 uC;uniform float uOp;varying float vA;void main(){if(vA<=0.)discard;gl_FragColor=vec4(uC*vA,uOp*min(1.,vA));}';
+  const fragNuage = 'uniform vec3 uC;uniform float uOp;varying float vA;void main(){if(vA<=0.)discard;gl_FragColor=vec4(uC*vA,uOp*min(1.,vA));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
   function matNuage(couleur, taille, boite) {
     return new THREE.ShaderMaterial({
       uniforms: { uDecal: { value: new THREE.Vector2() }, uBoite: { value: boite }, uDens: { value: 1 }, uEtir: { value: new THREE.Vector3() }, uTaille: { value: taille }, uC: { value: new THREE.Color(couleur) }, uOp: { value: 1 } },
@@ -343,12 +425,15 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
   const texVoile = new THREE.CanvasTexture(voileCanvas);
   texVoile.generateMipmaps = false;
   texVoile.minFilter = THREE.LinearFilter;
-  const uVoile = { uTex: { value: texVoile }, uC: { value: new THREE.Color(...VOILE.couleur.map((c) => c / 255)) }, uCentre: { value: new THREE.Vector2() }, uR: { value: 1 }, uFin: { value: 1 } };
+  const uVoile = { uTex: { value: texVoile }, uC: { value: new THREE.Color(...VOILE.couleur.map((c) => c / 255)) }, uCentre: { value: new THREE.Vector2() }, uR: { value: 1 }, uFin: { value: 1 }, uScan: { value: new THREE.Vector3(0, 0, 1) } };
   const voile = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     transparent: true, depthTest: false, depthWrite: false, uniforms: uVoile,
     vertexShader: 'varying vec2 vU;varying vec2 vL;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vL=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    // Hors de la galaxie, le voile s'efface doucement (il ne couvre que la galaxie).
-    fragmentShader: 'uniform sampler2D uTex;uniform vec3 uC;uniform vec2 uCentre;uniform float uR;uniform float uFin;varying vec2 vU;varying vec2 vL;void main(){float a=texture2D(uTex,vU).a;float r=length(vL-uCentre);a*=1.-smoothstep(uR-uFin,uR+uFin*.6,r);gl_FragColor=vec4(uC,a);}',
+    // Hors de la galaxie, le voile s'efface doucement (il ne couvre que la galaxie). Le
+    // scanner retire le voile autour du vaisseau (dégradé : 100 % au centre, 92 % aux 72 %
+    // du rayon, 0 au bord), calculé ici pour suivre le vaisseau sans redessiner la texture.
+    fragmentShader: 'uniform sampler2D uTex;uniform vec3 uC;uniform vec2 uCentre;uniform float uR;uniform float uFin;uniform vec3 uScan;varying vec2 vU;varying vec2 vL;void main(){float a=texture2D(uTex,vU).a;float r=length(vL-uCentre);a*=1.-smoothstep(uR-uFin,uR+uFin*.6,r);'
+      + 'float t=length(vL-uScan.xy)/uScan.z;float g=t<.72?1.-.08*t/.72:max(0.,.92*(1.-(t-.72)/.28));a*=1.-g;gl_FragColor=vec4(uC,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
   }));
   voile.rotation.x = -Math.PI / 2;
   voile.renderOrder = 50;
@@ -357,6 +442,10 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
   // --- Points d'intérêt et sorties -----------------------------------------------------
   const objets = new Map(); // cle -> { groupe, inconnu, type, genre, ref, etat, etiquette }
   const lampesVisibles = [];
+  const poolLampes = []; // entrées réutilisées (rien de créé par image)
+  const parDistance = (a, b) => a.gr.position.lengthSq() - b.gr.position.lengthSq();
+  const lampesEp = new Map();
+  const sourcesEtincelles = [];
   function objetDe(genre, ref) {
     const k = `${genre}${ref.i}`;
     let e = objets.get(k);
@@ -371,14 +460,27 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
     }
     objets.clear();
   }
-  // Étiquette DOM : nom dans un cadre sombre sous l'objet, barre de vie en blocs au-dessus
-  // pour ce qui en aura une (nids, nid-mère, vaisseau).
-  function creerEtiquette(nom, vie) {
+  // Étiquette DOM : icône du type et nom dans un cadre sombre sous l'objet, barre de vie en
+  // blocs au-dessus pour ce qui en aura une (nids, nid-mère, vaisseau). Sa taille est mesurée
+  // une fois (et après un changement de taille du texte) : la résolution des chevauchements
+  // n'a besoin d'aucune mesure par image.
+  function creerEtiquette(nom, vie, type) {
     const racine = document.createElement('div');
     racine.className = 'etiquette-3d';
+    if (type) racine.dataset.type = type;
     const t = document.createElement('div');
     t.className = 'etiquette-nom';
-    t.textContent = nom;
+    if (type && ICONES[type]) {
+      const i = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      i.setAttribute('viewBox', '0 0 24 24');
+      i.setAttribute('class', 'etiquette-icone');
+      i.setAttribute('aria-hidden', 'true');
+      i.innerHTML = ICONES[type];
+      t.append(i);
+    }
+    const n = document.createElement('span');
+    n.textContent = nom;
+    t.append(n);
     racine.append(t);
     let barre = null;
     if (vie) {
@@ -389,12 +491,17 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
       etiquettes.append(barre);
     }
     etiquettes.append(racine);
-    return { racine, nom: t, barre, x: NaN, y: NaN, bx: NaN, by: NaN, visible: true, remove() { racine.remove(); barre?.remove(); } };
+    return { racine, nom: n, barre, x: NaN, y: NaN, bx: NaN, by: NaN, l: 0, h: 0, bl: 0, bh: 0, visible: true, cache: false, montre: true, remove() { racine.remove(); barre?.remove(); } };
+  }
+  function mesurerEtiquette(et) {
+    et.l = et.racine.offsetWidth; et.h = et.racine.offsetHeight + 4;
+    if (et.barre) { et.bl = et.barre.offsetWidth; et.bh = et.barre.offsetHeight; }
   }
   const nomObjet = (genre, ref) => (genre === 'sortie' ? SORTIES.types[ref.type].nom : ref.type === 'planete' ? ref.nom : TYPES_POI[ref.type].nom);
   const VIE = { nid: 12, nidmere: 20 };
   const etiquetteVaisseau = creerEtiquette('', 12);
-  etiquetteVaisseau.racine.hidden = true;
+  etiquetteVaisseau.racine.style.visibility = 'hidden';
+  etiquetteVaisseau.cache = true;
 
   // --- Ambiance de la galaxie ----------------------------------------------------------
   function appliquerAmbiance() {
@@ -412,6 +519,8 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
     uPlanete.uChaud.value.setHSL((hp + 0.02) % 1, 0.83, 0.47);
     uPlanete.uBord.value.setHSL(hp, 1, 0.53);
     uAtmo.uC.value.setHSL(hp, 1, 0.53);
+    versionAmbiance++;
+    cuireSurface();
   }
 
   // --- Calculs de vue ------------------------------------------------------------------
@@ -436,33 +545,38 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
   }
 
   // --- Mise à jour du voile ------------------------------------------------------------
+  // La texture couvre un carré un peu plus grand que la vue, centré là où elle a été
+  // dessinée ; le plan reste à cet endroit du monde quand la caméra bouge. On ne la redessine
+  // que si la vue en approche du bord, si le champ change nettement, ou si le scanner a
+  // découvert des cases (b.vues change).
+  const dessinVoile = { x: NaN, y: NaN, demi: 0, vues: -1 };
   function majVoile(scene3, demi, rayonScanner) {
-    const N = VOILE.resolution;
-    const x0 = camMonde.x - demi, y0 = camMonde.y - demi, cote = demi * 2;
-    vctx.globalCompositeOperation = 'source-over';
-    vctx.clearRect(0, 0, N, N);
-    vctx.fillStyle = `rgba(0,0,0,${VOILE.inconnu})`;
-    vctx.fillRect(0, 0, N, N);
-    vctx.globalCompositeOperation = 'destination-out';
-    const e = N / cote;
-    vctx.imageSmoothingEnabled = true;
-    for (const b of brouillard.morceaux(x0, y0, x0 + cote, y0 + cote)) {
-      vctx.drawImage(b.texture(), (b.x - x0) * e, (b.y - y0) * e, b.cote * e, b.cote * e);
-    }
     const v = scene3.vaisseau;
-    const gx = (v.x - x0) * e, gy = (v.y - y0) * e, r = rayonScanner * e;
-    const gr = vctx.createRadialGradient(gx, gy, 0, gx, gy, r);
-    gr.addColorStop(0, 'rgba(0,0,0,1)');
-    gr.addColorStop(0.72, 'rgba(0,0,0,0.92)');
-    gr.addColorStop(1, 'rgba(0,0,0,0)');
-    vctx.fillStyle = gr;
-    vctx.fillRect(gx - r, gy - r, r * 2, r * 2);
-    texVoile.needsUpdate = true;
-    voile.scale.set(cote, cote, 1);
-    voile.position.set(0, 0, 0);
+    uVoile.uScan.value.set(v.x - camMonde.x, v.y - camMonde.y, Math.max(1, rayonScanner));
     uVoile.uCentre.value.set(-camMonde.x, -camMonde.y);
     uVoile.uR.value = g.rayon;
     uVoile.uFin.value = Math.max(1500, g.rayon * 0.03);
+    const d = dessinVoile;
+    const ecart = Math.max(Math.abs(camMonde.x - d.x), Math.abs(camMonde.y - d.y));
+    const aJour = brouillard.vues === d.vues && ecart <= d.demi * 0.18 && demi <= d.demi * 0.98 && demi >= d.demi * 0.6;
+    if (!aJour) {
+      d.x = camMonde.x; d.y = camMonde.y; d.demi = demi * 1.25; d.vues = brouillard.vues;
+      const N = VOILE.resolution;
+      const x0 = d.x - d.demi, y0 = d.y - d.demi, cote = d.demi * 2;
+      vctx.globalCompositeOperation = 'source-over';
+      vctx.clearRect(0, 0, N, N);
+      vctx.fillStyle = `rgba(0,0,0,${VOILE.inconnu})`;
+      vctx.fillRect(0, 0, N, N);
+      vctx.globalCompositeOperation = 'destination-out';
+      const e = N / cote;
+      vctx.imageSmoothingEnabled = true;
+      for (const b of brouillard.morceaux(x0, y0, x0 + cote, y0 + cote)) {
+        vctx.drawImage(b.texture(), (b.x - x0) * e, (b.y - y0) * e, b.cote * e, b.cote * e);
+      }
+      texVoile.needsUpdate = true;
+      voile.scale.set(cote, cote, 1);
+    }
+    voile.position.set(d.x - camMonde.x, 0, d.y - camMonde.y);
   }
 
   // --- Une image -----------------------------------------------------------------------
@@ -493,13 +607,15 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
 
     // Ciel, planète, couleur de la galaxie.
     const lo = sc.lointain || { fraction: 1, eclat: 1 };
-    ciel.scale.setScalar(distance * 40);
-    ciel.position.copy(camera.position);
+    // Le ciel ne dépend que de la forme de l'image et de la galaxie : recalculé seulement
+    // quand l'une change (la caméra ne tourne jamais).
+    const cle = `${L}x${H}@${dpr}|${Math.round(sc.decalage || 0)}|${versionAmbiance}`;
+    if (cle !== cleCiel) { cleCiel = cle; cuireCiel(); }
     etoilesLoin.scale.setScalar(distance * 36);
     etoilesLoin.position.copy(camera.position);
     etoilesLoin.geometry.setDrawRange(0, Math.floor(4000 * lo.fraction));
     etoilesLoin.material.opacity = lo.eclat;
-    uCiel.uEclat.value = ambiance.eclat * (0.35 + 0.65 * lo.eclat);
+    uFond.uEclat.value = ambiance.eclat * (0.35 + 0.65 * lo.eclat);
     // Planète géante : sous le plan, dans le coin bas droit de la vue (quelle que soit la forme
     // de l'écran), à une profondeur fixe en unités de la caméra : même taille à tout zoom.
     const P = PLANETE;
@@ -608,10 +724,12 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
     vaisseau.rotation.y = -v.angle;
     vaisseau.userData.corps.rotation.x = roulis;
     const ud = vaisseau.userData;
+    // Boost (E2e) : flammes plus grandes et plus blanches, petite lueur derrière.
+    const b = v.boost || 0;
     for (const m of ud.moteurs) {
-      const s = 2.4 + v.poussee * 1.6 + k * 4 + Math.sin(t * 30) * 0.25;
+      const s = 2.4 + v.poussee * 1.6 + b * 2.4 + k * 4 + Math.sin(t * (30 + b * 20)) * (0.25 + b * 0.35);
       m.scale.set(s, s, 1);
-      m.material.color.setRGB(1, 0.66 - k * 0.25, 0.38 - k * 0.2);
+      m.material.color.setRGB(1, 0.66 - k * 0.25 + b * 0.26 * (1 - k), 0.38 - k * 0.2 + b * 0.42 * (1 - k));
     }
     for (const f of ud.feux) {
       f.sprite.material.opacity = f.rythme ? (t % 1.4 < 0.08 ? 1 : 0) : f.base * (0.75 + 0.25 * Math.sin(t * 2));
@@ -622,13 +740,13 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
     anneauScanner.position.copy(anneauSelection.position);
     anneauScanner.scale.setScalar(sc.rayonScanner);
     // Lueur rouille derrière le vaisseau en distorsion ; anneau de charge qui se resserre.
-    lueurMoteur.visible = k > 0.02;
+    lueurMoteur.visible = k > 0.02 || b > 0.02;
     if (lueurMoteur.visible) {
       const lx = v.x - Math.cos(v.angle) * ec * 6, ly = v.y - Math.sin(v.angle) * ec * 6;
       placer(lueurMoteur, lx, ly, 8);
-      const tl = (40 + 50 * k) / zoomCourant * 2;
+      const tl = (k > b * 0.4 ? 40 + 50 * k : 22 + 10 * b) / zoomCourant * 2;
       lueurMoteur.scale.set(tl, tl, 1);
-      lueurMoteur.material.opacity = 0.75 * k;
+      lueurMoteur.material.opacity = Math.max(0.75 * k, 0.4 * b);
     }
     charge.visible = dis.charge > 0;
     if (charge.visible) {
@@ -678,9 +796,8 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
 
     // Points d'intérêt et sorties : construits à la découverte, montrés près de la vue.
     lampesVisibles.length = 0;
+    lampesEp.clear();
     const portee2 = (demi * OBJETS.distanceVue + 400) ** 2;
-    const hPoi = OBJETS.profondeur * echelle;
-    const ep = OBJETS.poi * echelle;
     const montrer = (genre, ref, etat, visite) => {
       const proche = (ref.x - camMonde.x) ** 2 + (ref.y - camMonde.y) ** 2 < portee2;
       if (!etat || (!proche && !objets.has(`${genre}${ref.i}`))) return;
@@ -706,9 +823,12 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
         if (!montre) positionnerEtiquette(e.etiquette, 0, 0, 0, 0); // la cache
       }
       if (!montre) return;
-      if (!e.etiquette) e.etiquette = creerEtiquette(nomObjet(genre, ref), genre === 'poi' ? VIE[ref.type] : 0);
-      e.etiquette.racine.classList.toggle('visite', Boolean(visite));
+      if (!e.etiquette) e.etiquette = creerEtiquette(nomObjet(genre, ref), genre === 'poi' ? VIE[ref.type] : 0, ref.type);
+      if (e.etiquette.visite !== Boolean(visite)) { e.etiquette.visite = Boolean(visite); e.etiquette.racine.classList.toggle('visite', e.etiquette.visite); }
       const gr = e.groupe;
+      // Échelle propre au type ; le haut du modèle reste sous le plan du vaisseau.
+      const ep = echelleType(ref.type) * echelle;
+      const hPoi = OBJETS.profondeur * echelle - (gr.userData.haut || 0) * ep;
       placer(gr, ref.x, ref.y, hPoi);
       gr.scale.setScalar(ep);
       const u = gr.userData;
@@ -717,13 +837,18 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
       if (u.pulse) for (const p of u.pulse) p.materiau.emissiveIntensity = p.base * (0.55 + 0.45 * Math.sin(t * p.vitesse + ref.i));
       if (u.onde) { const f = (t * 0.6 + ref.i * 0.13) % 1; u.onde.scale.setScalar(1 + f * 2.2); u.onde.material.opacity = 0.8 * (1 - f); }
       if (u.lampes) {
+        lampesEp.set(gr, ep);
         for (const l of u.lampes) {
           let f;
           if (l.clignote) f = (t + ref.i * 0.3) % 1.6 < 0.18 ? 1 : 0.12;
           else if (l.doux) f = 0.7 + 0.3 * Math.sin(t * 1.7 + l.ph + ref.i);
           else f = Math.sin(t * 3 + l.ph) > -0.85 && Math.random() > 0.03 ? 1 : 0.15; // grésille
           l.sprite.material.opacity = l.base * f;
-          if (l.pos) lampesVisibles.push({ l, gr, f });
+          if (l.pos) {
+            const o = poolLampes[lampesVisibles.length] || (poolLampes[lampesVisibles.length] = { l: null, gr: null, f: 0 });
+            o.l = l; o.gr = gr; o.f = f;
+            lampesVisibles.push(o);
+          }
         }
       }
       // Étiquette sous l'objet, barre de vie au-dessus.
@@ -736,37 +861,42 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
     }
     // Étiquette du vaisseau : seulement sa barre de vie (en blocs).
     positionnerEtiquette(etiquetteVaisseau, v.x, v.y, ec * 9, 8);
+    placerEtiquettes(sc.obstacles || [], sc.limites);
 
     // Mise en évidence.
     crans.visible = Boolean(sc.survol);
     if (sc.survol) {
       const e = objets.get(`${'saut' in sc.survol ? 'sortie' : 'poi'}${sc.survol.i}`);
-      const r = Math.max(30 / zoomCourant, ((e?.groupe?.userData.rayon || 12) * ep) * 1.15);
+      const r = Math.max(30 / zoomCourant, ((e?.groupe?.userData.rayon || 12) * echelleType(sc.survol.type) * echelle) * 1.15);
       placer(crans, sc.survol.x, sc.survol.y, 4);
       crans.scale.setScalar(r * (1 + 0.04 * Math.sin(t * 4)));
       crans.rotation.y = t * 0.4;
     }
 
     // Lampes des épaves : les plus proches du vaisseau reçoivent les vraies lumières.
-    lampesVisibles.sort((a, b) => (a.gr.position.lengthSq() - b.gr.position.lengthSq()));
+    lampesVisibles.sort(parDistance);
     for (let i = 0; i < LUMIERES; i++) {
       const lv = lampesVisibles[i];
       const lum = lumieres[i];
       if (!lv) { lum.intensity = 0; continue; }
       lum.position.copy(lv.l.pos).applyMatrix4(lv.gr.matrixWorld);
+      const ep = lampesEp.get(lv.gr) || OBJETS.poi * echelle;
       lum.position.y += 1.5 * ep;
       lum.distance = 40 * ep;
       lum.intensity = 40 * ep * ep * lv.f;
     }
     // Étincelles : elles partent des épaves visibles.
-    const sources = [];
-    for (const e of objets.values()) if (e.groupe?.visible && e.groupe.userData.etincelles) for (const p of e.groupe.userData.etincelles) sources.push([p, e.groupe]);
+    const sources = sourcesEtincelles;
+    sources.length = 0;
+    for (const e of objets.values()) if (e.groupe?.visible && e.groupe.userData.etincelles) for (const p of e.groupe.userData.etincelles) sources.push(p, e.groupe);
+    const ep = echelleType('epave') * echelle;
     const NS = Math.min(ETINCELLES_MAX, Q.etincelles);
     for (let i = 0; i < ETINCELLES_MAX; i++) {
       const s = etinVie[i];
       s.vie -= dt;
       if (i < NS && s.vie <= 0 && sources.length && Math.random() < 0.08) {
-        const [p, gr] = sources[i % sources.length];
+        const k = (i % (sources.length / 2)) * 2;
+        const p = sources[k], gr = sources[k + 1];
         vec.copy(p).applyMatrix4(gr.matrixWorld);
         s.x = vec.x; s.y = vec.y; s.z = vec.z;
         s.vx = (Math.random() - 0.5) * 8 * ep; s.vy = Math.random() * 7 * ep; s.vz = (Math.random() - 0.5) * 8 * ep;
@@ -792,24 +922,76 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
     mesures = { image: performance.now() - debut, rochers: n, objets: objets.size };
   }
 
+  // Étiquettes : chaque image, on calcule la place voulue (positionnerEtiquette), puis
+  // placerEtiquettes() règle les chevauchements et n'écrit dans le DOM que ce qui change.
+  // Une étiquette reste entière dans l'écran (décalée vers l'intérieur près d'un bord) ;
+  // hors de l'écran, sous un repère ou sous une autre étiquette impossible à décaler, elle
+  // est cachée.
+  const aPlacer = [];
   function positionnerEtiquette(et, wx, wy, r, h) {
-    if (!et.visible) {
-      if (!et.cache) { et.racine.style.visibility = 'hidden'; if (et.barre) et.barre.style.visibility = 'hidden'; et.cache = true; }
-      return;
-    }
-    if (et.cache) { et.racine.style.visibility = ''; if (et.barre) et.barre.style.visibility = ''; et.cache = false; }
+    if (!et.visible) { et.veut = false; aPlacer.push(et); return; }
+    if (!et.l) mesurerEtiquette(et);
     const bas = versEcran(wx, wy + r * 0.8, h);
-    if (!(Math.abs(bas.x - et.x) <= 0.4 && Math.abs(bas.y - et.y) <= 0.4)) {
-      et.x = bas.x; et.y = bas.y;
-      et.racine.style.transform = `translate(${bas.x.toFixed(1)}px, ${bas.y.toFixed(1)}px) translate(-50%, 4px)`;
-    }
-    if (et.barre) {
-      const haut = versEcran(wx, wy - r * 0.8, h);
-      if (!(Math.abs(haut.x - et.bx) <= 0.4 && Math.abs(haut.y - et.by) <= 0.4)) {
-        et.bx = haut.x; et.by = haut.y;
-        et.barre.style.transform = `translate(${haut.x.toFixed(1)}px, ${haut.y.toFixed(1)}px) translate(-50%, -100%)`;
+    et.veut = true;
+    et.cx = bas.x; et.cy = bas.y + 4; // haut du cadre du nom, centré en x
+    if (et.barre) { const haut = versEcran(wx, wy - r * 0.8, h); et.cbx = haut.x; et.cby = haut.y; }
+    aPlacer.push(et);
+  }
+  // Rectangles déjà pris (réutilisés d'une image à l'autre : rien de créé par image).
+  const pris = [];
+  let nPris = 0, obstaclesCourants = [];
+  const prendre = (x0, x1, y0, y1) => {
+    const o = pris[nPris] || (pris[nPris] = { x0: 0, x1: 0, y0: 0, y1: 0 });
+    nPris++;
+    o.x0 = x0; o.x1 = x1; o.y0 = y0; o.y1 = y1;
+  };
+  const chevauche = (x0, y0, x1, y1) => {
+    for (const o of obstaclesCourants) if (x0 < o.x1 && x1 > o.x0 && y0 < o.y1 && y1 > o.y0) return true;
+    for (let i = 0; i < nPris; i++) { const o = pris[i]; if (x0 < o.x1 + 2 && x1 > o.x0 - 2 && y0 < o.y1 + 2 && y1 > o.y0 - 2) return true; }
+    return false;
+  };
+  // Le vaisseau d'abord, puis du haut vers le bas de l'écran.
+  const ordreEtiquettes = (a, b) => (a === etiquetteVaisseau ? -1 : b === etiquetteVaisseau ? 1 : (a.cy || 0) - (b.cy || 0));
+  function placerEtiquettes(obstacles, limites) {
+    nPris = 0; obstaclesCourants = obstacles;
+    const marge = 4;
+    // Bande verticale libre (entre les bandeaux du haut et la console) : un nom n'en sort pas.
+    const yMin = limites ? Math.max(marge, limites.h - 4) : marge, yMax = limites ? Math.min(H - marge, limites.b + 4) : H - marge;
+    aPlacer.sort(ordreEtiquettes);
+    for (const et of aPlacer) {
+      let montre = et.veut && et.cx > -et.l * 0.25 && et.cx < L + et.l * 0.25 && et.cy > yMin - 3 * et.h && et.cy < yMax + et.h;
+      let x = 0, y = 0;
+      if (montre && et !== etiquetteVaisseau) {
+        x = Math.min(L - marge - et.l / 2, Math.max(marge + et.l / 2, et.cx));
+        y = Math.min(yMax - et.h, Math.max(yMin, et.cy));
+        // Chevauchement : on essaie juste en dessous, puis juste au-dessus de l'objet.
+        let ok = !chevauche(x - et.l / 2, y, x + et.l / 2, y + et.h);
+        for (let k = 0; k < 2 && !ok; k++) {
+          y += k === 0 ? et.h + 2 : -2 * (et.h + 2);
+          ok = y >= yMin && y + et.h <= yMax && !chevauche(x - et.l / 2, y, x + et.l / 2, y + et.h);
+        }
+        montre = ok;
+        if (montre) prendre(x - et.l / 2, x + et.l / 2, y, y + et.h);
+      }
+      let barre = et.barre && et.veut && et.cbx > 0 && et.cbx < L && (et === etiquetteVaisseau ? et.cby > 0 && et.cby < H : et.cby - et.bh > yMin && et.cby < yMax);
+      if (barre) {
+        const x0 = et.cbx - et.bl / 2, y0 = et.cby - et.bh;
+        barre = !chevauche(x0, y0, x0 + et.bl, et.cby) || et === etiquetteVaisseau;
+        if (barre) prendre(x0, x0 + et.bl, y0, et.cby);
+      }
+      const cacheNom = !montre || et === etiquetteVaisseau;
+      if (cacheNom !== et.cache) { et.cache = cacheNom; et.racine.style.visibility = cacheNom ? 'hidden' : ''; }
+      if (et.barre && Boolean(barre) !== et.barreMontree) { et.barreMontree = Boolean(barre); et.barre.style.visibility = barre ? '' : 'hidden'; }
+      if (montre && !cacheNom && !(Math.abs(x - et.x) <= 0.4 && Math.abs(y - et.y) <= 0.4)) {
+        et.x = x; et.y = y;
+        et.racine.style.transform = `translate3d(${(x - et.l / 2).toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      }
+      if (barre && !(Math.abs(et.cbx - et.bx) <= 0.4 && Math.abs(et.cby - et.by) <= 0.4)) {
+        et.bx = et.cbx; et.by = et.cby;
+        et.barre.style.transform = `translate3d(${(et.cbx - et.bl / 2).toFixed(1)}px, ${(et.cby - et.bh).toFixed(1)}px, 0)`;
       }
     }
+    aPlacer.length = 0;
   }
 
   function appliquerDensite() {
@@ -819,9 +1001,17 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
     if (composer) {
       composer.setPixelRatio(dpr);
       composer.setSize(L, H);
-      if (bloom && Q.bloom) bloom.resolution.set(Math.round(L * Q.bloom.resolution), Math.round(H * Q.bloom.resolution));
+      // UnrealBloomPass ignore sa « resolution » après sa création (défaut d'E2d : le réglage
+      // n'avait aucun effet) : on lui donne directement la taille voulue. Son premier calque
+      // fait la moitié de ce qu'on lui donne.
+      if (bloom && Q.bloom) bloom.setSize(Math.max(2, Math.round(L * dpr * Q.bloom.resolution * 2)), Math.max(2, Math.round(H * dpr * Q.bloom.resolution * 2)));
     }
   }
+  // Taille du canvas suivie sans mesure à chaque image.
+  let tailleSale = true;
+  const observateur = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { tailleSale = true; }) : null;
+  observateur?.observe(canvas);
+  if (!observateur) window.addEventListener('resize', () => { tailleSale = true; });
 
   return {
     get zoom() { return zoomCourant; },
@@ -852,6 +1042,7 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
           poisParCase.get(k).push(p);
         }
       }
+      dessinVoile.vues = -1;
       peinture = peindreGalaxie(g);
       texGalaxie?.dispose(); texSilhouette?.dispose();
       texGalaxie = new THREE.CanvasTexture(peinture.canvas);
@@ -865,34 +1056,47 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
     },
     get peinture() { return peinture; },
     dimensionner() {
+      const nd = Math.min(window.devicePixelRatio || 1, Q.densite, densiteMax);
+      if (!tailleSale && nd === dpr) return false;
+      tailleSale = false;
       const r = canvas.getBoundingClientRect();
       const nL = Math.max(1, Math.round(r.width)), nH = Math.max(1, Math.round(r.height));
-      const nd = Math.min(window.devicePixelRatio || 1, Q.densite, densiteMax);
       if (nL === L && nH === H && nd === dpr) return false;
       L = nL; H = nH;
       camera.aspect = L / H;
       appliquerDensite();
       return true;
     },
+    // Baisse automatique (expedition.js) : un cran de densité de moins ; false au plancher.
     reduireDensite() {
-      if (densiteMax <= 0.75 || dpr <= 0.75) return false;
-      densiteMax = Math.max(0.75, dpr - 0.25);
+      if (dpr <= FLUIDITE.densiteMin + 0.01) return false;
+      densiteMax = Math.max(FLUIDITE.densiteMin, dpr - FLUIDITE.pasDensite);
       appliquerDensite();
       return true;
     },
     changerQualite(id) {
       if (!QUALITES[id]) return;
+      const avant = Q;
       Q = QUALITES[id];
       densiteMax = 2;
       preparerBloom();
       appliquerDensite();
+      if (avant.planete !== Q.planete && g) cuireSurface();
     },
     // Rayon approximatif (pixels) d'un objet à l'écran, pour viser au doigt.
-    rayonEcran(genre) { return (genre === 'sortie' ? 18 : 12) * OBJETS.poi * echelle * zoomCourant; },
+    rayonEcran(genre, ref) {
+      const e = ref && objets.get(`${genre}${ref.i}`);
+      const r = e?.groupe?.userData.rayon || (genre === 'sortie' ? 18 : 12);
+      return r * 0.75 * echelleType(ref?.type) * echelle * zoomCourant;
+    },
     marquerClic(x, y) { clic.x = x; clic.y = y; tMarqueur = 0; marqueur.visible = true; },
     nomVaisseau(nom) { etiquetteVaisseau.nom.textContent = nom; },
+    // Après un changement de taille du texte : les étiquettes seront remesurées.
+    remesurer() { for (const e of objets.values()) if (e.etiquette) e.etiquette.l = 0; etiquetteVaisseau.l = 0; },
     dessiner,
     detruire() {
+      observateur?.disconnect();
+      rtCiel?.dispose(); rtSurface?.dispose();
       vider();
       etiquetteVaisseau.remove();
       composer?.dispose?.();

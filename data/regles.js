@@ -1,7 +1,5 @@
 // Chiffres de départ et réglages. Aucune logique ici : on équilibre en changeant ces valeurs.
 
-export const VERSION_JEU = '0.3.0 (E2d)';
-
 // Ressources au début d'une nouvelle partie (réserves du Phare). Le carburant n'en fait
 // plus partie : c'est la soute du vaisseau (SOUTE).
 export const RESSOURCES_DEPART = {
@@ -37,21 +35,25 @@ export const OPTIONS_DEFAUT = {
   volume: 70,
   champ: 1800,
   qualite: null, // qualité graphique (data/rendu3d.js) ; null : moyenne au doigt, haute sinon
+  ips: false,    // compteur d'images par seconde (E2e), dans un coin de la minicarte
 };
 
 // Commandes au clavier : touche par défaut de chaque action, par position physique
 // (KeyboardEvent.code : KeyW est Z sur un clavier AZERTY). Réattribuables dans les Options.
 // Toujours actives en plus : flèches (déplacements), Échap (fermer), Entrée et Espace
-// (valider), + et - (zoom).
+// (valider), + et - (zoom). maintenue : l'action dure tant que la touche reste enfoncée.
+// E2e : la distorsion passe de Maj à F, Maj devient le boost (maintenu), et le zoom arrière
+// quitte F pour T (les réglages d'E2d sont migrés dans reglages.js).
 export const COMMANDES = [
   { id: 'haut', nom: 'Monter', defaut: 'KeyW' },
   { id: 'bas', nom: 'Descendre', defaut: 'KeyS' },
   { id: 'gauche', nom: 'Aller à gauche', defaut: 'KeyA' },
   { id: 'droite', nom: 'Aller à droite', defaut: 'KeyD' },
   { id: 'interagir', nom: 'Interagir', defaut: 'KeyE' },
-  { id: 'distorsion', nom: 'Distorsion', defaut: 'ShiftLeft' }, // Maj (les deux touches Maj)
+  { id: 'boost', nom: 'Boost (maintenir)', defaut: 'ShiftLeft', maintenue: true }, // Maj (les deux touches Maj)
+  { id: 'distorsion', nom: 'Distorsion', defaut: 'KeyF' },
   { id: 'zoomPlus', nom: 'Zoom avant', defaut: 'KeyR' },
-  { id: 'zoomMoins', nom: 'Zoom arrière', defaut: 'KeyF' },
+  { id: 'zoomMoins', nom: 'Zoom arrière', defaut: 'KeyT' },
   { id: 'stop', nom: 'Stop', defaut: 'KeyX' },
   { id: 'radar', nom: 'Balayage radar', defaut: 'KeyC' },
   { id: 'fermer', nom: 'Fermer', defaut: 'Escape' },

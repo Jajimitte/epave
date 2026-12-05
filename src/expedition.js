@@ -53,6 +53,7 @@ import { creerMinicarte } from './minicarte.js';
 import { ouvrirOptions } from './options.js';
 import { radar, capaciteSoute } from './vaisseau.js';
 import { creerDistorsion, VITESSE_CROISIERE } from './distorsion.js';
+import { creerFluidite } from './fluidite.js';
 import { ouvrirPanneauPoi, ouvrirPanneauSortie } from './panneaux.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TEXTES } from '../data/textes.js';
@@ -163,7 +164,13 @@ export function creerExpedition({ terminer }) {
   const bandeauTitre = el('strong', {});
   const bandeauTexte = el('span', {});
   const bandeau = el('div', { class: 'exp-bandeau', role: 'status', 'aria-live': 'polite' }, bandeauTitre, bandeauTexte);
+  // Proposition de qualité inférieure (E2e) : discrète, jamais imposée, une fois par expédition.
+  const propTexte = el('span', { class: 'exp-proposition-texte' });
+  const propOui = el('button', { class: 'bouton bouton-principal', type: 'button', onclick: () => accepterProposition() });
+  const propNon = el('button', { class: 'bouton', type: 'button', onclick: () => fermerProposition() }, T.proposeNon);
+  const proposition = el('div', { class: 'exp-proposition', role: 'status', hidden: true }, propTexte, el('div', { class: 'rangee' }, propOui, propNon));
   const hud = ihm.hud;
+  hud.append(proposition);
   const element = el('section', { id: 'ecran-expedition', class: 'ecran', 'aria-label': T.titre }, carte, calqueReperes, bandeau, hud);
 
   // Rendu 3D : Three.js est chargé à la première expédition (le titre et le Phare n'en ont
@@ -179,7 +186,7 @@ export function creerExpedition({ terminer }) {
   let brouillard = null;
   let etatsPois = null;   // Uint8Array : 0 inconnu, 1 détecté, 2 identifié, 3 visité
   let etatsSorties = null;
-  const v = { x: 0, y: 0, vx: 0, vy: 0, angle: 0, poussee: 0 };
+  const v = { x: 0, y: 0, vx: 0, vy: 0, angle: 0, poussee: 0, boost: 0 };
   const cam = { x: 0, y: 0 };
   let cible = null;       // { x, y, objet: { genre: 'poi'|'sortie', ref } | null, radar?: { genre, ref } }
   let trainee = [];
@@ -214,9 +221,24 @@ export function creerExpedition({ terminer }) {
   let repereGalaxie = null;
   let obstacleBandeau = null;
   let minuterieBandeau = null;
-  // Résolution adaptative : moyenne du temps par image sur des fenêtres de 120 images,
-  // pendant les 10 premières secondes ; trop lente (moins de 52 i/s) : moins de pixels.
-  let lentes = 0, mesurees = 0;
+  // Fluidité (E2e, src/fluidite.js) : compteur d'i/s, baisse automatique de la densité de
+  // pixels puis proposition de la qualité inférieure. fluiditeAuto : coupée par les mesures.
+  const fluidite = creerFluidite();
+  // Les anciens tests (E1 à E2d) coupent seulement la proposition avant le chargement
+  // (window.EPAVE_SANS_PROPOSITION = true) : sur le rendu logiciel, elle viendrait se poser
+  // sous leurs doigts ; la baisse de densité, elle, joue comme en E2d.
+  let fluiditeAuto = true, qualiteProposee = null, obstacleProposition = null;
+  const sansProposition = window.EPAVE_SANS_PROPOSITION === true;
+  // Boost (E2e) : action maintenue (Maj, ou bouton au doigt) ; boost lissé de 0 à 1 (effet).
+  let boostVoulu = false;
+  // Paramètres de l'image passés au rendu : un seul objet, réutilisé (rien de créé par image).
+  const sceneRendu = { distorsion: { charge: 0, intensite: 0, eclair: 0 }, impulsion: null, vibration: DISTORSION.vibration };
+  const impulsionRendu = { age: 0, rayon: 0 };
+  const refsReperes = [], refsEchos = [];
+  // Étiquettes et repères ne se recouvrent pas : les repères (image précédente), le bandeau
+  // et la proposition sont des obstacles pour les noms des objets.
+  const obstaclesEtiquettes = [];
+  const journal = { x0: 0, x1: 0, bas: 0, h: 0, n: -1 };
 
   function synchroniser(etat) {
     if (!etat.expedition || etat.expedition !== ex || !g) return;
@@ -246,7 +268,7 @@ export function creerExpedition({ terminer }) {
     croisiere = 0; capRef = null; tCap = 0;
     dist.arreter(); signales.clear(); ecartCam.x = 0; ecartCam.y = 0;
     sortiesProches.clear();
-    lentes = 0; mesurees = 0;
+    v.boost = 0; boostVoulu = false;
     // Reprise à côté d'une sortie : son panneau ne se rouvre pas tout seul.
     for (const s of g.sorties) if (Math.hypot(s.x - v.x, s.y - v.y) < VAISSEAU.porteeSortie * 1.6) sortiesProches.add(s.i);
     scenePois = g.pois.map((p) => ({ p, etat: 0, visite: false }));
@@ -454,12 +476,14 @@ export function creerExpedition({ terminer }) {
     const nom = el('span', { class: 'repere-nom' });
     const dist = el('span', { class: 'repere-dist' });
     const fleche = el('span', { class: 'repere-fleche' }, svg(genre === 'echo' ? FLECHE_ECHO : FLECHE, 'viewBox="0 0 24 24"'));
-    const r = { genre: genreCible, ref, nom, dist, fleche, texte: '', l: 0, h: 0, px: NaN, py: NaN, angle: NaN,
+    // Icône du type (E2e) : seulement quand le type est connu (radar identifiant, galaxie).
+    const icone = el('span', { class: 'repere-icone', hidden: true });
+    const r = { genre: genreCible, ref, nom, dist, fleche, icone, type: '', texte: '', l: 0, h: 0, px: NaN, py: NaN, angle: NaN,
       aria: genre === 'echo' ? T.repereEcho : genre === 'galaxie' ? T.repereGalaxie : T.repereRadar };
     r.bouton = el('button', {
       class: `exp-repere repere-${genre}`, type: 'button', 'data-cible': ref ? `${genre === 'echo' ? 'echo-' : ''}${genreCible}${ref.i}` : 'galaxie',
       onclick: (e) => { e.stopPropagation(); suivreRepere(r, genre); },
-    }, fleche, el('span', { class: 'repere-textes' }, nom, dist));
+    }, fleche, icone, el('span', { class: 'repere-textes' }, nom, dist));
     calqueReperes.append(r.bouton);
     return r;
   }
@@ -470,6 +494,7 @@ export function creerExpedition({ terminer }) {
     echos = [];
     repereGalaxie?.bouton.remove();
     repereGalaxie = null;
+    obstaclesEtiquettes.length = 0;
   }
 
   function suivreRepere(r, genre) {
@@ -486,26 +511,50 @@ export function creerExpedition({ terminer }) {
     carte.focus({ preventScroll: true });
   }
 
+  // Rectangles réutilisés d'une image à l'autre (aucun objet créé par image) : obstacles des
+  // repères (vaisseau, panneaux, bandeau, proposition, repères déjà placés).
+  const rects = [];
+  let nRects = 0;
+  function rect(x0, y0, x1, y1) {
+    const o = rects[nRects] || (rects[nRects] = { x0: 0, y0: 0, x1: 0, y1: 0 });
+    nRects++;
+    o.x0 = x0; o.y0 = y0; o.x1 = x1; o.y1 = y1;
+    return o;
+  }
+  function rectLibre(cx, cy, l, h) {
+    const x0 = cx - l / 2, x1 = cx + l / 2, y0 = cy - h / 2, y1 = cy + h / 2;
+    for (let i = 0; i < nRects; i++) {
+      const o = rects[i];
+      if (x1 >= o.x0 && x0 <= o.x1 && y1 >= o.y0 && y0 <= o.y1) return false;
+    }
+    return true;
+  }
+
   // Place un repère au bord de la zone libre, dans la direction de (wx, wy).
-  function placerRepere(r, wx, wy, nomTexte, distance, occupes) {
+  function placerRepere(r, wx, wy, nomTexte, distance, type) {
     // distance : un nombre (km) ou un texte déjà prêt (écho : « lointain », « proche »).
     const dTexte = typeof distance === 'string' ? distance : texteDistance(distance);
-    const texte = `${nomTexte}|${dTexte}`;
-    if (texte !== r.texte) {
-      r.texte = texte;
-      r.nom.textContent = nomTexte;
+    if (type !== r.type) {
+      r.type = type;
+      r.icone.hidden = !type;
+      r.bouton.dataset.type = type || '';
+      if (type) r.icone.replaceChildren(svg(ICONES[type] || ICONES.inconnu, 'viewBox="0 0 24 24"'));
+      r.texte = '';
+    }
+    if (nomTexte !== r.nomTexte || dTexte !== r.dTexte) {
+      const mesurer = nomTexte !== r.nomTexte || dTexte.length !== r.dTexte?.length || !r.l;
+      r.nomTexte = nomTexte; r.dTexte = dTexte;
+      if (r.nom.textContent !== nomTexte) r.nom.textContent = nomTexte;
       r.dist.textContent = dTexte;
       r.bouton.setAttribute('aria-label', r.aria.replace('{nom}', nomTexte).replace('{d}', dTexte));
       // Mesure (mise en page forcée) seulement si la largeur peut changer : chiffres à
       // chasse fixe, donc seulement quand le nom ou le nombre de caractères change.
-      if (texte.length !== r.longueur || nomTexte !== r.nomMesure) {
-        r.longueur = texte.length; r.nomMesure = nomTexte;
-        r.l = r.bouton.offsetWidth; r.h = r.bouton.offsetHeight;
-      }
+      if (mesurer) { r.l = r.bouton.offsetWidth; r.h = r.bouton.offsetHeight; }
     }
     const s = rendu.versEcran(v.x, v.y);
+    const sx = s.x, sy = s.y;
     const p = rendu.versEcran(wx, wy);
-    const dx = p.x - s.x, dy = p.y - s.y;
+    const dx = p.x - sx, dy = p.y - sy;
     const angle = Math.atan2(dy, dx);
     const z = zoneLibre;
     const gx = z.g + r.l / 2, dxm = z.d - r.l / 2, hy = z.h + r.h / 2, by = z.b - r.h / 2;
@@ -513,33 +562,28 @@ export function creerExpedition({ terminer }) {
     if (p.x >= gx && p.x <= dxm && p.y >= hy && p.y <= by) { x = p.x; y = p.y; } else {
       // Intersection du rayon vaisseau -> cible avec le rectangle libre.
       let t = Infinity;
-      if (dx > 0) t = Math.min(t, (dxm - s.x) / dx); else if (dx < 0) t = Math.min(t, (gx - s.x) / dx);
-      if (dy > 0) t = Math.min(t, (by - s.y) / dy); else if (dy < 0) t = Math.min(t, (hy - s.y) / dy);
+      if (dx > 0) t = Math.min(t, (dxm - sx) / dx); else if (dx < 0) t = Math.min(t, (gx - sx) / dx);
+      if (dy > 0) t = Math.min(t, (by - sy) / dy); else if (dy < 0) t = Math.min(t, (hy - sy) / dy);
       if (!Number.isFinite(t) || t < 0) t = 0;
-      x = Math.min(dxm, Math.max(gx, s.x + dx * t));
-      y = Math.min(by, Math.max(hy, s.y + dy * t));
+      x = Math.min(dxm, Math.max(gx, sx + dx * t));
+      y = Math.min(by, Math.max(hy, sy + dy * t));
     }
-    // Pas de chevauchement (autres repères, vaisseau, boutons de zoom, bandeau) : parmi des
-    // places proches dans la zone libre, on prend la plus proche de la place idéale qui est
-    // libre. Sur un petit écran, les repères s'empilent au lieu de se superposer.
-    const obstacles = [{ x0: s.x - 36, x1: s.x + 36, y0: s.y - 36, y1: s.y + 36 }];
-    for (const o of z.obstacles) obstacles.push(o);
-    if (obstacleBandeau) obstacles.push(obstacleBandeau);
-    for (const o of occupes) obstacles.push({ x0: o.x - o.l / 2 - 4, x1: o.x + o.l / 2 + 4, y0: o.y - o.h / 2 - 4, y1: o.y + o.h / 2 + 4 });
-    const libre = (cx, cy) => obstacles.every((o) => cx + r.l / 2 < o.x0 || cx - r.l / 2 > o.x1 || cy + r.h / 2 < o.y0 || cy - r.h / 2 > o.y1);
-    if (!libre(x, y)) {
+    // Pas de chevauchement (autres repères, vaisseau, panneaux, bandeau) : parmi des places
+    // proches dans la zone libre, on prend la plus proche de la place idéale qui est libre.
+    // Sur un petit écran, les repères s'empilent au lieu de se superposer.
+    if (!rectLibre(x, y, r.l, r.h)) {
       const px = (r.l + 8) / 3, py = (r.h + 8) / 2;
-      let mieux = null, dMieux = Infinity;
+      let mx = NaN, my = NaN, dMieux = Infinity;
       for (let i = -9; i <= 9; i++) {
         for (let j = -12; j <= 12; j++) {
           const cx = Math.min(dxm, Math.max(gx, x + i * px)), cy = Math.min(by, Math.max(hy, y + j * py));
           const d = (cx - x) ** 2 + (cy - y) ** 2;
-          if (d < dMieux && libre(cx, cy)) { mieux = [cx, cy]; dMieux = d; }
+          if (d < dMieux && rectLibre(cx, cy, r.l, r.h)) { mx = cx; my = cy; dMieux = d; }
         }
       }
-      if (mieux) [x, y] = mieux;
+      if (dMieux < Infinity) { x = mx; y = my; }
     }
-    occupes.push({ x, y, l: r.l, h: r.h });
+    rect(x - r.l / 2 - 4, y - r.h / 2 - 4, x + r.l / 2 + 4, y + r.h / 2 + 4);
     if (Math.abs(x - r.px) > 0.4 || Math.abs(y - r.py) > 0.4 || Number.isNaN(r.px)) {
       r.px = x; r.py = y;
       r.bouton.style.transform = `translate(${(x - r.l / 2).toFixed(1)}px, ${(y - r.h / 2).toFixed(1)}px)`;
@@ -551,28 +595,47 @@ export function creerExpedition({ terminer }) {
   }
 
   function majReperes() {
-    const occupes = [];
+    // Obstacles fixes : vaisseau, panneaux posés dans la zone libre, bandeau, proposition.
+    nRects = 0;
+    const s = rendu.versEcran(v.x, v.y);
+    // Vaisseau et sa barre de vie : deux rectangles serrés (sur un écran de 320 px, les
+    // repères doivent encore tenir à côté du vaisseau).
+    rect(s.x - 47, s.y - 62, s.x + 47, s.y - 38);
+    rect(s.x - 36, s.y - 38, s.x + 36, s.y + 36);
+    for (const o of zoneLibre.obstacles) rect(o.x0, o.y0, o.x1, o.y1);
+    if (obstacleBandeau) rect(obstacleBandeau.x0, obstacleBandeau.y0, obstacleBandeau.x1, obstacleBandeau.y1);
+    if (obstacleProposition) rect(obstacleProposition.x0, obstacleProposition.y0, obstacleProposition.x1, obstacleProposition.y1);
+    const nj = E.journal.childElementCount;
+    if (nj !== journal.n) { journal.n = nj; journal.h = nj ? E.journal.offsetHeight + 12 : 0; }
+    if (journal.h) rect(journal.x0, journal.bas - journal.h, journal.x1, journal.bas);
     // Repère de la galaxie, dans la zone morte.
     if (zoneMorte) {
       repereGalaxie ??= creerRepere('galaxie', 'galaxie', null);
       const d = Math.hypot(v.x, v.y);
-      placerRepere(repereGalaxie, 0, 0, g.nom, Math.max(0, d - g.rayon), occupes);
+      placerRepere(repereGalaxie, 0, 0, g.nom, Math.max(0, d - g.rayon), 'galaxie');
     } else if (repereGalaxie) { repereGalaxie.bouton.remove(); repereGalaxie = null; }
     const R = radar();
-    reperes = reperes.filter((r) => {
+    let garde = 0;
+    for (const r of reperes) {
       const etats = r.genre === 'poi' ? etatsPois : etatsSorties;
-      if (etats[r.ref.i] !== 0 || zoneMorte) { r.bouton.remove(); return false; }
+      if (etats[r.ref.i] !== 0 || zoneMorte) { r.bouton.remove(); continue; }
       const nom = R.identifie ? (r.genre === 'poi' ? TYPES_POI[r.ref.type].nom : SORTIES.types[r.ref.type].nom) : T.inconnu;
-      placerRepere(r, r.ref.x, r.ref.y, nom, Math.hypot(r.ref.x - v.x, r.ref.y - v.y), occupes);
-      return true;
-    });
+      placerRepere(r, r.ref.x, r.ref.y, nom, Math.hypot(r.ref.x - v.x, r.ref.y - v.y), R.identifie ? r.ref.type : '');
+      reperes[garde++] = r;
+    }
+    reperes.length = garde;
     // Échos ensuite (les repères radar, plus précis, gardent leur place idéale).
-    echos = echos.filter((r) => {
-      if (etatsSorties[r.ref.i] !== 0 || zoneMorte) { r.bouton.remove(); return false; }
+    garde = 0;
+    for (const r of echos) {
+      if (etatsSorties[r.ref.i] !== 0 || zoneMorte) { r.bouton.remove(); continue; }
       const d = Math.hypot(r.ref.x - v.x, r.ref.y - v.y);
-      placerRepere(r, r.ref.x, r.ref.y, T.echo, d <= RADAR.echo.proche ? T.echoProche : T.echoLointain, occupes);
-      return true;
-    });
+      placerRepere(r, r.ref.x, r.ref.y, T.echo, d <= RADAR.echo.proche ? T.echoProche : T.echoLointain, '');
+      echos[garde++] = r;
+    }
+    echos.length = garde;
+    // Pour les noms des objets (image suivante) : panneaux, repères placés, bandeau, proposition.
+    obstaclesEtiquettes.length = 0;
+    for (let i = 2; i < nRects; i++) obstaclesEtiquettes.push(rects[i]);
   }
 
   // --- Zone morte -------------------------------------------------------------------
@@ -581,6 +644,7 @@ export function creerExpedition({ terminer }) {
     bandeauTitre.textContent = titre;
     bandeauTexte.textContent = texte;
     bandeau.classList.add('visible');
+    if (!proposition.hidden) mesurerZoneLibre();
     // Tant qu'elle est affichée, l'annonce est un obstacle pour les repères.
     const l = bandeau.offsetWidth, h = bandeau.offsetHeight, x = carte.clientWidth / 2;
     obstacleBandeau = { x0: x - l / 2 - 6, x1: x + l / 2 + 6, y0: bandeau.offsetTop - 6, y1: bandeau.offsetTop + h + 6 };
@@ -750,8 +814,11 @@ export function creerExpedition({ terminer }) {
         if (objet) ouvrir(objet);
       } else { dirX = dx / d; dirY = dy / d; voulu = 1; }
     }
+    // Boost (E2e) : tant que l'action est maintenue et qu'on avance, hors distorsion.
+    boostVoulu = voulu > 0 && !dist.engagee && entree.maintenue('boost');
     // Distorsion : elle déplace le vaisseau elle-même (le cap tourne doucement).
     if (dist.avancer(dt, v, voulu > 0 ? { x: dirX, y: dirY } : null, reste)) {
+      boostVoulu = false;
       croisiere = 1;
       capRef = Math.atan2(v.vy, v.vx); tCap = C.attente + 1;
       finMouvement(dt, 1.6);
@@ -766,7 +833,7 @@ export function creerExpedition({ terminer }) {
     } else { capRef = null; tCap = 0; }
     const monte = capRef !== null && tCap > C.attente && reste > C.approche;
     croisiere = monte ? Math.min(1, croisiere + dt / C.montee) : Math.max(0, croisiere - dt / C.descente);
-    const vMax = V.vitesseMax * (1 + croisiere * croisiere * (C.multiplicateur - 1));
+    const vMax = V.vitesseMax * (1 + croisiere * croisiere * (C.multiplicateur - 1) + (boostVoulu ? V.boost.multiplicateur - 1 : 0));
     let vx = 0, vy = 0; // vitesse voulue
     if (voulu > 0) {
       // Arrivée en douceur : vitesse limitée pour pouvoir freiner à temps.
@@ -781,7 +848,7 @@ export function creerExpedition({ terminer }) {
     const accelere = vVoulue > vActuelle - 1;
     const aligne = vActuelle < 20 || (vx * v.vx + vy * v.vy) > 0.8 * vVoulue * vActuelle;
     const frein = V.freinage * Math.max(1, vActuelle / V.vitesseMax);
-    const maxDv = (accelere && aligne ? V.acceleration : frein) * dt;
+    const maxDv = (accelere && aligne ? V.acceleration * (boostVoulu ? V.boost.acceleration : 1) : frein) * dt;
     if (dv > maxDv) { v.vx += (dvx / dv) * maxDv; v.vy += (dvy / dv) * maxDv; } else { v.vx = vx; v.vy = vy; }
     v.x += v.vx * dt;
     v.y += v.vy * dt;
@@ -802,6 +869,8 @@ export function creerExpedition({ terminer }) {
       v.angle = Math.atan2(Math.sin(v.angle), Math.cos(v.angle));
     }
     v.poussee += (pousseeVoulue - v.poussee) * Math.min(1, dt * 8);
+    v.boost += ((boostVoulu ? 1 : 0) - v.boost) * Math.min(1, dt * 6);
+    if (v.boost < 0.001) v.boost = 0;
     // Traînée : un point toutes les 40 ms ; elle se résorbe à l'arrêt. En distorsion, les
     // étoiles étirées la remplacent (elle traverserait tout l'écran).
     tTrainee += dt;
@@ -827,30 +896,48 @@ export function creerExpedition({ terminer }) {
     return { rc, haut, bas };
   }
 
-  // Bandeaux : en haut, les onglets et la cargaison (et, sur téléphone, la jauge) ; en bas,
-  // la console. Le vaisseau est centré entre les deux (décalage de la caméra).
+  // Bandeaux : en haut, les onglets (et, sur téléphone, la jauge) ; en bas, la console. Le
+  // vaisseau est centré entre les deux (décalage de la caméra). La cargaison n'est qu'un
+  // obstacle (E2e) : sur un petit téléphone, elle descend sous la jauge, à droite, et la place
+  // à sa gauche reste aux repères.
   function mesurerDecalage() {
-    const { rc, haut, bas } = bandeaux([E.onglets, cargo, E.cote, E.consoleBas]);
+    const { rc, haut, bas } = bandeaux([E.onglets, E.cote, E.consoleBas]);
     decalage = bas > haut + 80 ? (haut + bas) / 2 - rc.height / 2 : 0;
     mesurerZoneLibre();
   }
 
   function mesurerZoneLibre() {
-    const { rc, haut, bas } = bandeaux([E.onglets, cargo, E.cote, E.consoleBas]);
-    // Obstacles pour les repères : panneaux posés dans la zone libre (jauge, Examiner).
+    const { rc, haut, bas } = bandeaux([E.onglets, E.cote, E.consoleBas]);
+    // Obstacles pour les repères : panneaux posés dans la zone libre (jauge, cargaison,
+    // Examiner, Boost).
     const obstacles = [];
-    for (const n of [E.cote, bAction]) {
+    let hautMessages = haut; // bandeau et proposition passent aussi sous la cargaison
+    for (const n of [E.cote, cargo, bAction, E.bBoost]) {
       if (n.hidden) continue;
       const r = n.getBoundingClientRect();
       if (r.width && r.bottom - rc.top > haut + 1 && r.top - rc.top < bas - 1) obstacles.push({ x0: r.left - rc.left - 6, x1: r.right - rc.left + 6, y0: r.top - rc.top - 6, y1: r.bottom - rc.top + 6 });
+      if (n === cargo && r.height && r.bottom - rc.top < rc.height / 2) hautMessages = Math.max(haut, r.bottom - rc.top);
     }
     zoneLibre = { g: 8, d: rc.width - 8, h: haut + 8, b: bas - 8, obstacles };
-    bandeau.style.top = `${Math.round(haut + 10)}px`;
+    // Journal (E2e) : ses lignes sont un obstacle tant qu'il y en a (hauteur relue seulement
+    // quand leur nombre change, dans majReperes).
+    const rj = E.journal.getBoundingClientRect();
+    journal.x0 = rj.left - rc.left - 6; journal.x1 = rj.right - rc.left + 6; journal.bas = rj.bottom - rc.top + 6;
+    journal.n = -1;
+    bandeau.style.top = `${Math.round(hautMessages + 10)}px`;
+    // Proposition de qualité : en haut de la zone libre ; obstacle des repères et des noms.
+    proposition.style.top = `${Math.round(hautMessages + 10)}px`;
+    if (proposition.hidden) obstacleProposition = null; else {
+      const r = proposition.getBoundingClientRect();
+      obstacleProposition = { x0: r.left - rc.left - 6, x1: r.right - rc.left + 6, y0: r.top - rc.top - 6, y1: r.bottom - rc.top + 6 };
+      if (bandeau.classList.contains('visible')) bandeau.style.top = `${Math.round(r.bottom - rc.top + 8)}px`;
+    }
   }
 
   function zoom() {
+    if (rendu) return Math.min(rendu.largeur || 1, rendu.hauteur || 1) / champ;
     const r = carte.getBoundingClientRect();
-    return Math.min(rendu?.largeur || r.width || 1, rendu?.hauteur || r.height || 1) / champ;
+    return Math.min(r.width || 1, r.height || 1) / champ;
   }
 
   function zoomer(facteur) {
@@ -953,7 +1040,7 @@ export function creerExpedition({ terminer }) {
           ligne(T.sortiesTrouvees, String(sortiesVues)),
           ligne(T.tempsPasse, duree(ex.dureeMs))),
         el('div', { class: 'encart' }, el('p', {}, el('strong', {}, `${g.particularite.nom} : `), g.particularite.resume)),
-        el('p', { class: 'texte-secondaire' }, T.aideCommandes)),
+        el('p', { class: 'texte-secondaire' }, aideCommandes)),
       actions: [{ texte: TEXTES.phare.fermer, principal: true }],
     });
   }
@@ -978,7 +1065,7 @@ export function creerExpedition({ terminer }) {
     if (fenetreOuverte()) return;
     ecrans.fenetre({
       titre: TEXTES.console.aideTitre,
-      contenu: el('div', { class: 'fiche-galaxie' }, el('p', {}, T.aideCommandes)),
+      contenu: el('div', { class: 'fiche-galaxie' }, el('p', {}, aideCommandes)),
       actions: [{ texte: TEXTES.phare.fermer, principal: true }],
     });
   }
@@ -1014,11 +1101,27 @@ export function creerExpedition({ terminer }) {
     terminer(bilan);
   }
 
+  // Touches (E2e) : migration des réglages d'E2d (une fois) et conflits (à chaque départ).
+  let migrationSignalee = false, aideCommandes = '';
+  function signalerTouches() {
+    const C = TEXTES.console;
+    if (!migrationSignalee && reglages.migration.length) {
+      ihm.journal(C.touchesMigrees.replace('{distorsion}', entree.nomTouche('distorsion')).replace('{boost}', entree.nomTouche('boost')), 'info');
+    }
+    migrationSignalee = true;
+    for (const [a, b] of reglages.conflits()) ihm.journal(C.touchesConflit.replace('{a}', a.nom).replace('{b}', b.nom), 'alerte');
+  }
+
   function majToucheAction() {
     const n = entree.nomTouche('interagir');
     toucheAction.textContent = n;
     bAction.setAttribute('aria-keyshortcuts', n);
     ihm.majTouches((id) => (['interagir', 'distorsion', 'zoomPlus', 'zoomMoins', 'stop', 'radar'].includes(id) ? entree.nomTouche(id) : ''));
+    // Aides : noms des touches actuelles (boost, distorsion).
+    const k = (t) => t.replace('{boost}', entree.nomTouche('boost') || '-').replace('{distorsion}', entree.nomTouche('distorsion') || '-');
+    carte.setAttribute('aria-label', k(T.aideCarte));
+    aideCommandes = k(T.aideCommandes);
+    E.bBoost.setAttribute('aria-keyshortcuts', entree.nomTouche('boost'));
   }
 
   // Ce qui avance avec le temps (pilotage, scanner, zone morte, radar, contamination).
@@ -1038,14 +1141,7 @@ export function creerExpedition({ terminer }) {
   // --- Boucle -----------------------------------------------------------------------
   function image(dt) {
     if (!ex || partie.etat?.expedition !== ex) return;
-    if (dt > 0 && mesurees < 600 && !document.hidden) {
-      mesurees++;
-      lentes += dt;
-      if (mesurees % 120 === 0) {
-        if (lentes / 120 > 1 / 45) rendu.reduireDensite();
-        lentes = 0;
-      }
-    }
+    majFluidite(dt);
     if (rendu.dimensionner()) mesurerDecalage();
     if (!fenetreOuverte() && !document.hidden) logique(dt);
     tAnim += dt;
@@ -1061,33 +1157,88 @@ export function creerExpedition({ terminer }) {
     }
     for (const o of scenePois) { const e = etatsPois[o.p.i]; o.etat = Math.min(2, e); o.visite = e === 3; }
     for (const o of sceneSorties) o.etat = etatsSorties[o.s.i];
-    ihm.majEtat({ etat: etatVaisseau(), vitesse: TEXTES.console.vitesse.replace('{v}', nombre(Math.round(Math.hypot(v.vx, v.vy) / 10) * 10)) });
+    // Panneau central : réécrit seulement quand l'état ou la vitesse affichée change.
+    const etatTexte = etatVaisseau(), vit10 = Math.round(Math.hypot(v.vx, v.vy) / 10) * 10;
+    if (etatTexte !== etatAffiche || vit10 !== vitesseAffichee) {
+      etatAffiche = etatTexte; vitesseAffichee = vit10;
+      ihm.majEtat({ etat: etatTexte, vitesse: TEXTES.console.vitesse.replace('{v}', nombre(vit10)) });
+    }
     tHorloge += dt;
     if (tHorloge > 0.5 || dt === 0) { tHorloge = 0; E.horlogeExp.textContent = horodate(true); }
     tMinicarte += dt;
     if (tMinicarte >= 1 / MINICARTE.frequence || dt === 0) {
       tMinicarte = 0;
-      minicarte.dessiner({ x: v.x, y: v.y, angle: v.angle, pois: scenePois, sorties: sceneSorties, reperes: reperes.map((r) => r.ref), echos: echos.map((r) => r.ref), empreinte: rendu.empreinte(), zoneMorte });
+      refsReperes.length = 0; for (const r of reperes) refsReperes.push(r.ref);
+      refsEchos.length = 0; for (const r of echos) refsEchos.push(r.ref);
+      minicarte.dessiner({ x: v.x, y: v.y, angle: v.angle, pois: scenePois, sorties: sceneSorties, reperes: refsReperes, echos: refsEchos, empreinte: rendu.empreinte(), zoneMorte });
     }
-    rendu.dessiner({
-      cam, champ, decalage, dt, moinsAnim: moinsAnim.matches, t: tAnim, vaisseau: v, trainee, rayonScanner: g.rayonScanner,
-      cible: cible && !cible.objet ? cible : null,
-      survol: cible?.objet ? cible.objet.ref : proche ? proche.ref : null,
-      pois: scenePois, sorties: sceneSorties, lointain,
-      impulsion: ageImpulsion < 1 && !moinsAnim.matches ? { age: ageImpulsion, rayon: radar().portee } : null,
-      distorsion: { charge: dist.etat === 'charge' ? dist.charge : 0, intensite: dist.intensite, eclair: dist.eclair },
-      vibration: DISTORSION.vibration,
-    });
+    const s = sceneRendu, ma = moinsAnim.matches;
+    s.cam = cam; s.champ = champ; s.decalage = decalage; s.dt = dt; s.moinsAnim = ma; s.t = tAnim; s.vaisseau = v; s.trainee = trainee;
+    s.rayonScanner = g.rayonScanner;
+    s.cible = cible && !cible.objet ? cible : null;
+    s.survol = cible?.objet ? cible.objet.ref : proche ? proche.ref : null;
+    s.pois = scenePois; s.sorties = sceneSorties; s.lointain = lointain;
+    if (ageImpulsion < 1 && !ma) { s.impulsion = impulsionRendu; impulsionRendu.age = ageImpulsion; impulsionRendu.rayon = radar().portee; } else s.impulsion = null;
+    s.distorsion.charge = dist.etat === 'charge' ? dist.charge : 0; s.distorsion.intensite = dist.intensite; s.distorsion.eclair = dist.eclair;
+    s.obstacles = obstaclesEtiquettes; s.limites = zoneLibre;
+    rendu.dessiner(s);
     majReperes();
   }
 
-  let tHorloge = 0, tMinicarte = 0;
+  // Fluidité : compteur (écrit seulement quand le nombre change) et baisse automatique.
+  function majFluidite(dt) {
+    const compte = dt > 0 && !document.hidden && !fenetreOuverte();
+    const a = fluidite.image(dt, compte);
+    if (fluidite.ipsChange && reglages.valeurs.ips) E.ips.textContent = TEXTES.console.ips.replace('{n}', fluidite.ips);
+    if (!a || !fluiditeAuto) return;
+    if (a === 'densite' && rendu.reduireDensite()) return;
+    if (a === 'densite') fluidite.plancher();
+    if (sansProposition) return;
+    if (a === 'proposer' || fluidite.proposer()) proposerQualite();
+  }
+
+  function proposerQualite() {
+    const ids = Object.keys(QUALITES);
+    const i = ids.indexOf(rendu.qualite);
+    if (i <= 0 || !proposition.hidden) return;
+    qualiteProposee = ids[i - 1];
+    const nom = QUALITES[qualiteProposee].nom;
+    propTexte.textContent = T.proposeQualite.replace('{q}', nom);
+    propOui.textContent = T.proposeOui.replace('{q}', nom);
+    proposition.hidden = false;
+    mesurerZoneLibre();
+  }
+
+  function fermerProposition() {
+    if (proposition.hidden) return;
+    proposition.hidden = true;
+    qualiteProposee = null;
+    mesurerZoneLibre();
+    if (document.activeElement && proposition.contains(document.activeElement)) carte.focus({ preventScroll: true });
+  }
+
+  function accepterProposition() {
+    const q = qualiteProposee;
+    fermerProposition();
+    if (!q) return;
+    reglages.changer('qualite', q);
+    ihm.journal(T.proposeFait.replace('{q}', QUALITES[q].nom), 'info');
+  }
+
+  function majCompteur() {
+    const oui = Boolean(reglages.valeurs.ips);
+    E.ips.hidden = !oui;
+    if (oui) E.ips.textContent = fluidite.ips ? TEXTES.console.ips.replace('{n}', fluidite.ips) : '…';
+  }
+
+  let tHorloge = 0, tMinicarte = 0, etatAffiche = '', vitesseAffichee = -1;
   function etatVaisseau() {
     const C = TEXTES.console;
     if (zoneMorte) return C.etatZoneMorte;
     if (dist.etat === 'charge') return C.etatCharge;
     if (dist.etat === 'active') return C.etatDistorsion;
     if (dist.etat === 'sortie') return C.etatSortie;
+    if (v.boost > 0.5) return C.etatBoost;
     if (croisiere > 0.5) return C.etatCroisiere;
     return Math.hypot(v.vx, v.vy) > 8 ? C.etatRoute : C.etatArret;
   }
@@ -1105,15 +1256,16 @@ export function creerExpedition({ terminer }) {
     if (!chargementRendu) {
       chargementRendu = (async () => {
         if (!webglDisponible()) throw new Error('webgl');
-        const [THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }, { creerRendu3D }] = await Promise.all([
+        const [THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }, { mergeGeometries }, { creerRendu3D }] = await Promise.all([
           import('three'),
           import('three/addons/postprocessing/EffectComposer.js'),
           import('three/addons/postprocessing/RenderPass.js'),
           import('three/addons/postprocessing/UnrealBloomPass.js'),
           import('three/addons/postprocessing/OutputPass.js'),
+          import('three/addons/utils/BufferGeometryUtils.js'),
           import('./rendu3d.js'),
         ]);
-        rendu = creerRendu3D(THREE, { EffectComposer, RenderPass, UnrealBloomPass, OutputPass }, {
+        rendu = creerRendu3D(THREE, { EffectComposer, RenderPass, UnrealBloomPass, OutputPass, mergeGeometries }, {
           canvas, etiquettes: calqueEtiquettes, qualite: reglages.valeurs.qualite,
         });
         return rendu;
@@ -1142,7 +1294,7 @@ export function creerExpedition({ terminer }) {
         distorsion: dist.etat, intensiteDistorsion: dist.intensite, morceauxBrouillard: brouillard.nombreMorceaux,
         cible: cible ? { x: cible.x, y: cible.y, objet: cible.objet ? `${cible.objet.genre}${cible.objet.ref.i}` : null, radar: cible.radar ? `${cible.radar.genre}${cible.radar.ref.i}` : null } : null,
         graine: g.graine, profondeur: g.profondeur, nom: g.nom, taille: g.taille.id, particularite: g.particularite.id, rayon: g.rayon,
-        rayonScanner: g.rayonScanner, zoom: rendu.zoom, qualite: rendu.qualite, distanceCamera: rendu.distance, mesures: rendu.mesures, champ, champVise, densite: rendu.densite, decorEnCache: rendu.decorEnCache,
+        boost: v.boost, rayonScanner: g.rayonScanner, zoom: rendu.zoom, qualite: rendu.qualite, distanceCamera: rendu.distance, mesures: rendu.mesures, champ, champVise, densite: rendu.densite, decorEnCache: rendu.decorEnCache,
         cam: { ...cam }, zoneMorte, lointain: { ...lointain },
         reperes: reperes.map((r) => `${r.genre}${r.ref.i}`), echos: echos.map((r) => `sortie${r.ref.i}`), repereGalaxie: Boolean(repereGalaxie),
         pois: g.pois.map((p) => ({ i: p.i, type: p.type, x: p.x, y: p.y, etat: etatsPois[p.i] })),
@@ -1184,6 +1336,9 @@ export function creerExpedition({ terminer }) {
     },
     // Essais : lance un balayage radar tout de suite.
     balayer() { balayer(); },
+    // Essais de fluidité : coupe (ou remet) la baisse automatique de la densité.
+    set fluiditeAuto(oui) { fluiditeAuto = Boolean(oui); },
+    get fluidite() { return { ips: fluidite.ips, proposition: proposition.hidden ? null : qualiteProposee }; },
 
     entrer() {
       if (!partie.etat?.expedition) { ecrans.afficher('phare'); return; }
@@ -1236,9 +1391,22 @@ export function creerExpedition({ terminer }) {
         entree.surAction('radar', (e) => { e.preventDefault(); tRadar = 0; balayer(); }),
         reglages.surChangement((cle) => {
           if (cle === 'touches') majToucheAction();
-          if (cle === 'qualite') { rendu.changerQualite(reglages.valeurs.qualite); lentes = 0; mesurees = 0; }
+          if (cle === 'qualite') { rendu.changerQualite(reglages.valeurs.qualite); fluidite.repartir(); fermerProposition(); }
+          if (cle === 'ips') majCompteur();
+          if (cle === 'tailleTexte') {
+            // Le texte change de taille : noms des objets et repères à remesurer.
+            rendu.remesurer();
+            for (const r of [...reperes, ...echos, repereGalaxie]) if (r) { r.l = 0; r.nomTexte = null; }
+            mesurerDecalage();
+          }
         }),
+        entree.boutonMaintenu(E.bBoost, 'boost'),
+        entree.surPeripherique(() => requestAnimationFrame(() => { if (stop) mesurerZoneLibre(); })),
       );
+      fluidite.oublier();
+      fermerProposition();
+      majCompteur();
+      signalerTouches();
       tSauvegarde = 0;
       rendu.dimensionner();
       mesurerDecalage();

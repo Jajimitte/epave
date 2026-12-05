@@ -18,6 +18,8 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'ÉCHEC'} ${msg}`); i
 async function ouvrir({ largeur, hauteur, tactile = false, contexte = null }) {
   const ctx = contexte || await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile });
   const page = await ctx.newPage();
+  // E2e : pas de proposition de qualité (elle se poserait sous les doigts du test).
+  await page.addInitScript(() => { window.EPAVE_SANS_PROPOSITION = true; });
   page.erreurs = [];
   page.on('console', (m) => { if (m.type() === 'error') page.erreurs.push(m.text()); });
   page.on('pageerror', (e) => page.erreurs.push(e.message));
@@ -265,8 +267,8 @@ const auditTailles = (page) => page.evaluate(() => {
     await page.keyboard.press('Escape');
   }
   await page.getByRole('button', { name: 'Options' }).click();
-  for (let i = 0; i < 10; i++) await page.locator('.interrupteur').click();
-  ok(await page.locator('.interrupteur').getAttribute('aria-checked') === 'true', 'mode calme : activé par défaut, toujours cohérent après 10 clics');
+  for (let i = 0; i < 10; i++) await page.locator('#opt-calme').click();
+  ok(await page.locator('#opt-calme').getAttribute('aria-checked') === 'true', 'mode calme : activé par défaut, toujours cohérent après 10 clics');
   await page.keyboard.press('Escape');
   ok(!(await page.locator('dialog').count()), 'aucune fenêtre restée ouverte');
   const exp = await page.evaluate(() => window.EPAVE.partie.etat.expeditions);

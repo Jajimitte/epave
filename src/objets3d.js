@@ -1,7 +1,10 @@
 // Objets 3D de l'exploration (E2d), tous construits en code : géométries, shaders et
 // textures procédurales (aucune image importée). Utilisé par rendu3d.js.
 //
-// const o = creerObjets(THREE, { segments }) ; segments (0,5 à 1) : finesse des sphères.
+// const o = creerObjets(THREE, { segments, fusion }) ; segments (0,5 à 1) : finesse des
+// sphères ; fusion : mergeGeometries (three/addons/utils/BufferGeometryUtils.js), qui fond
+// les pièces fixes d'un même matériau en un seul maillage (un appel de dessin au lieu de
+// dizaines) ; sans elle, les pièces restent séparées.
 // - o.vaisseau() -> Group du vaisseau du joueur (nez vers +x) ; userData : corps (Group
 //   incliné en virage), moteurs (sprites), feux (feux de navigation), cabine.
 // - o.poi(type, graine) -> Group d'un point d'intérêt (épave, planète, marchand, nid,
@@ -12,7 +15,12 @@
 // - o.inconnu() -> sprite « ? » (point détecté pas encore identifié).
 // - o.glow(couleur, taille, opacite) -> sprite lumineux additif.
 // - o.temps : uniforme partagé (secondes) des shaders animés ; o.maj(t) le fait avancer.
-// - o.NOISE : bruit GLSL partagé (ciel, planètes).
+// - o.NOISE : bruit GLSL partagé (calculs faits une fois : ciel, surface de la planète géante).
+// - Shaders animés (E2e) : leur bruit est lu dans o.bruit, une texture de bruit fractal
+//   (5 octaves, raccord sans couture) calculée une fois au démarrage : fbmT(p) remplace
+//   fbm(p) pour deux lectures de texture au lieu de 40 calculs de bruit par pixel.
+// - userData.haut : hauteur du sommet du modèle (unités du modèle), pour le garder sous le
+//   plan du vaisseau quel que soit son agrandissement.
 // Les géométries et matériaux sont partagés entre exemplaires (clone() des Group) ; seuls
 // les matériaux qui changent par exemplaire (lampes, teinte d'une planète) sont copiés.
 
@@ -25,9 +33,102 @@ return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(
 mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n3(p);p*=2.03;a*=.5;}return v;}`;
 
-export function creerObjets(THREE, { segments = 1, elevation = 53.5 } = {}) {
+// Bruit fractal lu dans la texture uBruit (période : 16 unités en x et y) ; en z, deux
+// tranches décalées, mélangées en douceur. Même allure que fbm(p), pour bien moins cher.
+export const BRUIT_T = `
+uniform sampler2D uBruit;
+float fbmT(vec3 p){vec2 q=p.xy*.0625;float i=floor(p.z),f=p.z-i;f=f*f*(3.-2.*f);
+return mix(texture2D(uBruit,q+i*vec2(.3713,.6179)).r,texture2D(uBruit,q+(i+1.)*vec2(.3713,.6179)).r,f);}`;
+
+// Texture de bruit fractal sans couture : 5 octaves de bruit de valeur sur une grille
+// périodique (16 cases au premier octave), 256 x 256, calculée une fois en JavaScript.
+function texteBruit(THREE) {
+  const N = 256, P = 16;
+  const data = new Uint8Array(N * N * 4);
+  const a = creerAlea(90731);
+  const grilles = [];
+  for (let o = 0, p = P; o < 5; o++, p *= 2) {
+    const g = new Float32Array(p * p);
+    for (let i = 0; i < g.length; i++) g[i] = a();
+    grilles.push({ g, p });
+  }
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      let v = 0, amp = 0.5;
+      for (const { g, p } of grilles) {
+        const fx = (x / N) * p, fy = (y / N) * p;
+        const ix = Math.floor(fx), iy = Math.floor(fy);
+        let tx = fx - ix, ty = fy - iy;
+        tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+        const x1 = (ix + 1) % p, y1 = (iy + 1) % p;
+        const h = (i, j) => g[j * p + i];
+        const v0 = h(ix, iy) + (h(x1, iy) - h(ix, iy)) * tx;
+        const v1 = h(ix, y1) + (h(x1, y1) - h(ix, y1)) * tx;
+        v += amp * (v0 + (v1 - v0) * ty);
+        amp *= 0.5;
+      }
+      const k = (y * N + x) * 4;
+      data[k] = data[k + 1] = data[k + 2] = Math.round(v * 255); data[k + 3] = 255;
+    }
+  }
+  const t = new THREE.DataTexture(data, N, N);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
+
+export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = null } = {}) {
   const seg = (n) => Math.max(6, Math.round(n * segments));
   const temps = { value: 0 };
+  const bruit = { value: texteBruit(THREE) };
+
+  // Fond les maillages fixes, enfants directs de « parent », par matériau. exclus : objets
+  // qui bougent seuls (pièces qui tournent, chair qui pulse à part, onde...).
+  function fondre(parent, exclus = []) {
+    if (!fusion) return;
+    const parMat = new Map();
+    for (const c of [...parent.children]) {
+      if (!c.isMesh || exclus.includes(c) || c.children.length) continue;
+      if (!parMat.has(c.material)) parMat.set(c.material, []);
+      parMat.get(c.material).push(c);
+    }
+    for (const [mat, liste] of parMat) {
+      if (liste.length < 2) continue;
+      const geos = liste.map((c) => {
+        c.updateMatrix();
+        let geo = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone();
+        geo = geo.applyMatrix4(c.matrix);
+        for (const n of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(n)) geo.deleteAttribute(n);
+        geo.clearGroups();
+        return geo;
+      });
+      const fondu = fusion(geos, false);
+      if (!fondu) continue;
+      for (const c of liste) parent.remove(c);
+      const m = new THREE.Mesh(fondu, mat);
+      m.castShadow = false;
+      parent.add(m);
+    }
+  }
+  // Hauteur du sommet du modèle (repère du groupe, sans sa propre rotation).
+  function sommet(g) {
+    const r = g.rotation.clone();
+    g.rotation.set(0, 0, 0);
+    g.updateMatrixWorld(true);
+    const b = new THREE.Box3(), bm = new THREE.Box3();
+    g.traverse((o) => {
+      if (!o.isMesh || o.material.blending === THREE.AdditiveBlending) return; // lueurs et voiles exclus
+      o.geometry.computeBoundingBox();
+      bm.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+      b.union(bm);
+    });
+    g.rotation.copy(r);
+    g.updateMatrixWorld(true);
+    return Number.isFinite(b.max.y) ? b.max.y : 0;
+  }
   const inclinaison = -THREE.MathUtils.degToRad(elevation); // plan tourné vers la caméra
 
   // --- Textures procédurales ------------------------------------------------------------
@@ -195,6 +296,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5 } = {}) {
       corps.add(boite(0.3 + a() * 0.8, 0.25 + a() * 0.4, 0.3 + a() * 0.7, a() < 0.5 ? m.sombre : m.coque, -3.2 + a() * 5, 1.6 + a() * 0.2, (a() - 0.5) * 2.2));
     }
     for (let i = 0; i < 6; i++) corps.add(boite(0.9 + a() * 1.4, 0.2, 0.2, m.sombre, -2 + a() * 4, 0.82, (a() < 0.5 ? -1 : 1) * (1.5 + a() * 0.4)));
+    fondre(corps);
     g.userData = { corps, moteurs, feux, cabine: verriere, rayon: 8 };
     return g;
   }
@@ -236,31 +338,32 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5 } = {}) {
       d.rotation.x = a() * 3; g.add(d);
       tourne.push({ objet: d, axe: 'x', vitesse: (a() - 0.5) * 0.6 });
     }
+    fondre(g, tourne.map((t) => t.objet));
     g.rotation.z = -0.06; g.rotation.x = 0.05;
-    g.userData = { rayon: 40 * L, lampes, tourne, etincelles: [new THREE.Vector3(-8 * L, 4, 6), new THREE.Vector3(20 * L, 4, -6.5)], derive: 0.004 };
+    g.userData = { rayon: 40 * L, haut: sommet(g), lampes, tourne, etincelles: [new THREE.Vector3(-8 * L, 4, 6), new THREE.Vector3(20 * L, 4, -6.5)], derive: 0.004 };
     return g;
   }
 
   // --- Planète : sphère en shader (bandes, taches), atmosphère, anneau --------------------
   const planeteVert = 'varying vec3 vN;varying vec3 vP;varying vec3 vW;void main(){vN=normalize(mat3(modelMatrix)*normal);vP=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
   const matPlanete = new THREE.ShaderMaterial({
-    uniforms: { uT: temps, uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(-0.6, 0.55, 0.3).normalize() }, uGraine: { value: 0 } },
+    uniforms: { uT: temps, uBruit: bruit, uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(-0.6, 0.55, 0.3).normalize() }, uGraine: { value: 0 } },
     vertexShader: planeteVert,
-    fragmentShader: NOISE + `uniform vec3 uA;uniform vec3 uB;uniform vec3 uSun;uniform float uT;uniform float uGraine;varying vec3 vN;varying vec3 vP;varying vec3 vW;void main(){
-      vec3 p=normalize(vP);float n=fbm(p*vec3(2.5,8.,2.5)+vec3(uGraine,0.,uT*.02));float d=fbm(p*9.+n*2.+uGraine);
+    fragmentShader: BRUIT_T + `uniform vec3 uA;uniform vec3 uB;uniform vec3 uSun;uniform float uT;uniform float uGraine;varying vec3 vN;varying vec3 vP;varying vec3 vW;void main(){
+      vec3 p=normalize(vP);float n=fbmT(p*vec3(2.5,8.,2.5)+vec3(uGraine,0.,uT*.02));float d=fbmT(p*9.+n*2.+uGraine);
       vec3 c=mix(uA*.25,uA,smoothstep(.3,.7,n));c=mix(c,uB,smoothstep(.6,.8,d)*.7);
       vec3 V=normalize(cameraPosition-vW);float l=max(dot(vN,uSun),0.);float fr=pow(1.-max(dot(vN,V),0.),2.5);
-      c=c*(.12+.9*l)+uB*fr*.6;gl_FragColor=vec4(c,1.);}`,
+      c=c*(.12+.9*l)+uB*fr*.6;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
   });
   const matAtmo = new THREE.ShaderMaterial({
     uniforms: { uC: { value: new THREE.Color() } }, side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
     vertexShader: 'varying vec3 vN;varying vec3 vW;void main(){vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: 'uniform vec3 uC;varying vec3 vN;varying vec3 vW;void main(){vec3 V=normalize(cameraPosition-vW);float i=pow(max(.0,.62+dot(vN,V)),5.0);gl_FragColor=vec4(uC*i*2.2,1.);}',
+    fragmentShader: 'uniform vec3 uC;varying vec3 vN;varying vec3 vW;void main(){vec3 V=normalize(cameraPosition-vW);float i=pow(max(.0,.62+dot(vN,V)),5.0);gl_FragColor=vec4(uC*i*2.2,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
   });
   const matAnneau = new THREE.ShaderMaterial({
     uniforms: { uC: { value: new THREE.Color() } }, side: THREE.DoubleSide, transparent: true, depthWrite: false,
     vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'uniform vec3 uC;varying vec2 vU;void main(){vec2 q=vU-.5;float r=length(q)*2.;float b=.5+.5*sin(r*90.);float a=smoothstep(.62,.66,r)*(1.-smoothstep(.96,1.,r))*(.25+.45*b);gl_FragColor=vec4(uC*(.6+.6*b),a);}',
+    fragmentShader: 'uniform vec3 uC;varying vec2 vU;void main(){vec2 q=vU-.5;float r=length(q)*2.;float b=.5+.5*sin(r*90.);float a=smoothstep(.62,.66,r)*(1.-smoothstep(.96,1.,r))*(.25+.45*b);gl_FragColor=vec4(uC*(.6+.6*b),a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
   });
   const geoSphere = new THREE.SphereGeometry(1, seg(64), seg(48));
   const geoAnneau = new THREE.RingGeometry(1.3, 2.1, seg(96), 1);
@@ -275,6 +378,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5 } = {}) {
     const h = a(), r = 7 + a() * 5;
     const mat = matPlanete.clone();
     mat.uniforms.uT = temps;
+    mat.uniforms.uBruit = bruit;
     mat.uniforms.uA.value.setHSL(h, 0.45 + a() * 0.3, 0.28 + a() * 0.12);
     mat.uniforms.uB.value.setHSL((h + 0.08 + a() * 0.15) % 1, 0.6, 0.55);
     mat.uniforms.uGraine.value = a() * 50;
@@ -289,7 +393,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5 } = {}) {
       an.scale.setScalar(r); an.rotation.x = -Math.PI / 2 + 0.35 + a() * 0.4; an.rotation.y = (a() - 0.5) * 0.6;
       g.add(an);
     }
-    g.userData = { rayon: r * 1.6, tourne: [{ objet: sph, axe: 'y', vitesse: 0.05 + a() * 0.08 }] };
+    g.userData = { rayon: r * 1.6, haut: r * 1.1, tourne: [{ objet: sph, axe: 'y', vitesse: 0.05 + a() * 0.08 }] };
     return g;
   }
 
@@ -310,7 +414,8 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5 } = {}) {
     }
     const fanal = glow(0x7dff8a, 10, 0.8); fanal.position.y = 5; g.add(fanal);
     const toit = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 4, 3, 6), m.vert); toit.position.y = 5; g.add(toit);
-    g.userData = { rayon: 16, tourne: [{ objet: g, axe: 'y', vitesse: 0.08 }], lampes: [{ sprite: fanal, base: 0.8, ph: 0, doux: true }] };
+    fondre(g);
+    g.userData = { rayon: 16, haut: sommet(g), tourne: [{ objet: g, axe: 'y', vitesse: 0.08 }], lampes: [{ sprite: fanal, base: 0.8, ph: 0, doux: true }] };
     return g;
   }
 
@@ -348,7 +453,8 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5 } = {}) {
     const coeur = glow(0xff2a20, mere ? 16 : 8, 0.8); coeur.position.y = mere ? 6 : 4; g.add(coeur);
     const lampes = [{ sprite: coeur, base: 0.8, ph: a() * 6, doux: true }];
     if (mere) { const h = glow(0xb0101a, 70, 0.45); h.position.y = -4; g.add(h); lampes.push({ sprite: h, base: 0.45, ph: 1, doux: true }); }
-    g.userData = { rayon: R * 1.3, pulse: [{ materiau: mat, base: mere ? 0.8 : 0.55, vitesse: mere ? 1.6 : 2.1 }], lampes, tourne: [{ objet: corps, axe: 'y', vitesse: 0.03 }] };
+    fondre(g, [corps]);
+    g.userData = { rayon: R * 1.3, haut: sommet(g), pulse: [{ materiau: mat, base: mere ? 0.8 : 0.55, vitesse: mere ? 1.6 : 2.1 }], lampes, tourne: [{ objet: corps, axe: 'y', vitesse: 0.03 }] };
     return g;
   }
 
@@ -363,18 +469,19 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5 } = {}) {
     // Anneau d'onde au sol (pulse).
     const onde = new THREE.Mesh(new THREE.RingGeometry(5, 5.6, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.6, 0.6), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
     onde.rotation.x = -Math.PI / 2; g.add(onde);
-    g.userData = { rayon: 10, lampes: [{ sprite: f, base: 1, ph: 0, clignote: true }], onde };
+    fondre(g, [onde]);
+    g.userData = { rayon: 10, haut: sommet(g), lampes: [{ sprite: f, base: 1, ph: 0, clignote: true }], onde };
     return g;
   }
 
   // --- Anomalie : distorsion lumineuse (disque qui tourbillonne) --------------------------
   const matAnomalie = new THREE.ShaderMaterial({
-    uniforms: { uT: temps }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { uT: temps, uBruit: bruit }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: NOISE + `uniform float uT;varying vec2 vU;void main(){vec2 q=vU-.5;float r=length(q)*2.;float a=atan(q.y,q.x);
-      float s=fbm(vec3(a*1.6+r*5.-uT*.9,r*3.,uT*.2));float b=smoothstep(1.,.15,r)*smoothstep(.0,.25,r);
+    fragmentShader: BRUIT_T + `uniform float uT;varying vec2 vU;void main(){vec2 q=vU-.5;float r=length(q)*2.;float a=atan(q.y,q.x);
+      float s=fbmT(vec3(a*1.6+r*5.-uT*.9,r*3.,uT*.2));float b=smoothstep(1.,.15,r)*smoothstep(.0,.25,r);
       float fil=pow(.5+.5*sin(a*3.+r*14.-uT*2.+s*5.),6.);
-      vec3 c=mix(vec3(.25,.55,1.3),vec3(1.2,.5,1.4),s)*(s*.9+fil*.8)*b;gl_FragColor=vec4(c,1.);}`,
+      vec3 c=mix(vec3(.25,.55,1.3),vec3(1.2,.5,1.4),s)*(s*.9+fil*.8)*b;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
   });
   const geoPlan = new THREE.PlaneGeometry(1, 1);
   function anomalie() {
@@ -384,32 +491,32 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5 } = {}) {
     const d2 = new THREE.Mesh(geoPlan, matAnomalie);
     d2.scale.setScalar(20); d2.rotation.x = inclinaison; d2.position.y = 4; g.add(d2);
     const c = glow(0x9fb8ff, 12, 0.7); c.position.y = 4; g.add(c);
-    g.userData = { rayon: 14, tourne: [{ objet: d, axe: 'z', vitesse: 0.4 }], lampes: [{ sprite: c, base: 0.7, ph: 2, doux: true }] };
+    g.userData = { rayon: 14, haut: sommet(g), tourne: [{ objet: d, axe: 'z', vitesse: 0.4 }], lampes: [{ sprite: c, base: 0.7, ph: 2, doux: true }] };
     return g;
   }
 
   // --- Sorties -----------------------------------------------------------------------------
   const matDisque = new THREE.ShaderMaterial({
-    uniforms: { uT: temps }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { uT: temps, uBruit: bruit }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: NOISE + `uniform float uT;varying vec2 vU;void main(){vec2 q=vU-.5;float r=length(q)*2.;float a=atan(q.y,q.x);
-      float n=fbm(vec3(a*2.+uT*.8-r*6.,r*8.,uT*.1));float band=smoothstep(.34,.42,r)*(1.-smoothstep(.8,1.,r));
-      float hot=1.-smoothstep(.36,.75,r);vec3 c=mix(vec3(1.6,.35,.05),vec3(3.2,1.9,.8),hot)*(.35+n*1.1)*band;gl_FragColor=vec4(c,1.);}`,
+    fragmentShader: BRUIT_T + `uniform float uT;varying vec2 vU;void main(){vec2 q=vU-.5;float r=length(q)*2.;float a=atan(q.y,q.x);
+      float n=fbmT(vec3(a*2.+uT*.8-r*6.,r*8.,uT*.1));float band=smoothstep(.34,.42,r)*(1.-smoothstep(.8,1.,r));
+      float hot=1.-smoothstep(.36,.75,r);vec3 c=mix(vec3(1.6,.35,.05),vec3(3.2,1.9,.8),hot)*(.35+n*1.1)*band;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
   });
   const matFaille = new THREE.ShaderMaterial({
-    uniforms: { uT: temps }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { uT: temps, uBruit: bruit }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: NOISE + `uniform float uT;varying vec2 vU;void main(){vec2 q=vU-.5;
-      float bord=fbm(vec3(q.y*7.,uT*.4,1.))-.5;float x=q.x-bord*.18*(1.-abs(q.y)*2.);
+    fragmentShader: BRUIT_T + `uniform float uT;varying vec2 vU;void main(){vec2 q=vU-.5;
+      float bord=fbmT(vec3(q.y*7.,uT*.4,1.))-.5;float x=q.x-bord*.18*(1.-abs(q.y)*2.);
       float largeur=.035*(1.-pow(abs(q.y)*2.,2.));float coeur=1.-smoothstep(0.,largeur,abs(x));
       float halo=(1.-smoothstep(0.,largeur*6.+.02,abs(x)))*(1.-abs(q.y)*2.);
-      float n=fbm(vec3(q*12.,uT*.6));vec3 c=vec3(2.6,2.,3.2)*coeur+vec3(.7,.35,1.2)*halo*(.5+n);gl_FragColor=vec4(c,1.);}`,
+      float n=fbmT(vec3(q*12.,uT*.6));vec3 c=vec3(2.6,2.,3.2)*coeur+vec3(.7,.35,1.2)*halo*(.5+n);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
   });
   const matPortail = new THREE.ShaderMaterial({
-    uniforms: { uT: temps }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { uT: temps, uBruit: bruit }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: NOISE + `uniform float uT;varying vec2 vU;void main(){vec2 q=vU-.5;float r=length(q)*2.;
-      float n=fbm(vec3(q*5.,uT*.25));float b=(1.-smoothstep(.7,1.,r));vec3 c=vec3(.25,.6,.9)*n*b*.9+vec3(.6,.9,1.2)*pow(n,3.)*b;gl_FragColor=vec4(c,1.);}`,
+    fragmentShader: BRUIT_T + `uniform float uT;varying vec2 vU;void main(){vec2 q=vU-.5;float r=length(q)*2.;
+      float n=fbmT(vec3(q*5.,uT*.25));float b=(1.-smoothstep(.7,1.,r));vec3 c=vec3(.25,.6,.9)*n*b*.9+vec3(.6,.9,1.2)*pow(n,3.)*b;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
   });
   const texG = texGlyphes();
   function troudenoir() {
@@ -421,7 +528,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5 } = {}) {
     const lentille = new THREE.Mesh(geoPlan, matDisque);
     lentille.scale.setScalar(30); lentille.rotation.x = inclinaison; g.add(lentille);
     const h = glow(0xff7a2a, 46, 0.45); g.add(h);
-    g.userData = { rayon: 30, tourne: [{ objet: disque, axe: 'z', vitesse: 0.5 }, { objet: lentille, axe: 'z', vitesse: -0.3 }] };
+    g.userData = { rayon: 30, haut: sommet(g), tourne: [{ objet: disque, axe: 'z', vitesse: 0.5 }, { objet: lentille, axe: 'z', vitesse: -0.3 }] };
     return g;
   }
   function faille() {
@@ -433,7 +540,8 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5 } = {}) {
       const e = boite(1 + k * 0.3, 0.5, 0.8, m.sombre, (k % 2 ? 1 : -1) * (5 + k * 2), -3 + k, (k - 3) * 4, k);
       g.add(e);
     }
-    g.userData = { rayon: 26, lampes: [{ sprite: h, base: 0.4, ph: 0, doux: true }] };
+    fondre(g, [f]);
+    g.userData = { rayon: 26, haut: sommet(g), lampes: [{ sprite: h, base: 0.4, ph: 0, doux: true }] };
     return g;
   }
   function porte() {
@@ -450,7 +558,8 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5 } = {}) {
       const p = boite(4, 7, 4, m.sombre, Math.cos(ang) * 23, 0, Math.sin(ang) * 23, -ang); support.add(p);
     }
     const h = glow(0x7fc8ff, 30, 0.35); h.position.y = 10; g.add(h);
-    g.userData = { rayon: 26, tourne: [{ objet: glyphes, axe: 'y', vitesse: 0.12 }] };
+    fondre(support, [glyphes, voile]);
+    g.userData = { rayon: 26, haut: sommet(g), tourne: [{ objet: glyphes, axe: 'y', vitesse: 0.12 }] };
     return g;
   }
 
@@ -498,6 +607,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5 } = {}) {
 
   return {
     temps,
+    bruit,
     NOISE,
     glow,
     materiaux: m,

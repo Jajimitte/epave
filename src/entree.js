@@ -7,6 +7,10 @@
 //   seul doigt) appelle fn({ x, y }) en pixels relatifs à l'élément. Sert au « va là tout seul ».
 // - entree.surAction(nom, fn) : actions ponctuelles, ignorées quand une fenêtre est ouverte :
 //   'valider' (Entrée, Espace), 'interagir', 'distorsion', 'zoomPlus', 'zoomMoins', 'fermer'.
+// - entree.maintenue(nom) : action maintenue (E2e : 'boost'), vraie tant qu'une de ses touches
+//   reste enfoncée ou qu'un bouton à maintenir (entree.boutonMaintenu) est tenu.
+// - entree.boutonMaintenu(bouton, nom) : un bouton tactile (ou à la souris) qui tient
+//   l'action tant que le doigt reste posé ; renvoie une fonction qui le débranche.
 //   Fenêtre ouverte : la touche « Fermer » ferme la fenêtre du dessus et « Interagir » appuie
 //   sur son bouton marqué [data-touche="interagir"] (par exemple « Sonder »).
 // - entree.surZoom(element, fn) : molette et pincement à deux doigts sur l'élément ;
@@ -23,7 +27,7 @@
 // - entree.capturer(fn) : la prochaine touche est donnée à fn(code, nom) au lieu d'agir
 //   (écran Commandes) ; Échap donne fn(null). Renvoie une fonction d'annulation.
 // - entree.toucheReservee(code) : touches qu'on ne peut pas attribuer.
-// Maj (E2c, distorsion par défaut) s'attribue comme une touche ordinaire ; attribuée à
+// Maj (boost par défaut depuis E2e) s'attribue comme une touche ordinaire ; attribuée à
 // « Maj gauche », la touche Maj droite fait la même chose. Ctrl, Alt et Méta restent réservées.
 // Les touches ne sont pas lues quand le focus est dans un champ de saisie.
 
@@ -46,6 +50,9 @@ const NOMS = {
 const AZERTY = { KeyQ: 'A', KeyA: 'Q', KeyW: 'Z', KeyZ: 'W', KeyM: ',', Semicolon: 'M' };
 
 const enfoncees = new Map(); // code -> directions
+const tenues = new Map();    // code -> actions maintenues (clavier)
+const boutonsTenus = new Map(); // pointeur -> action maintenue (boutons tactiles)
+const MAINTENUES = new Set(COMMANDES.filter((c) => c.maintenue).map((c) => c.id));
 const joystick = { x: 0, y: 0 };
 const abonnesAction = new Map();
 const abonnesPeripherique = new Set();
@@ -130,8 +137,10 @@ window.addEventListener('keydown', (e) => {
   const dirs = liees.filter((a) => DIRECTIONS.has(a));
   if (FLECHES[e.key]) dirs.push(FLECHES[e.key]);
   if (dirs.length && !fenetreOuverte()) enfoncees.set(e.code || e.key, dirs);
+  const maintenues = liees.filter((a) => MAINTENUES.has(a));
+  if (maintenues.length && !fenetreOuverte()) tenues.set(e.code, maintenues);
   // Actions ponctuelles.
-  const ponctuelles = new Set(liees.filter((a) => !DIRECTIONS.has(a)));
+  const ponctuelles = new Set(liees.filter((a) => !DIRECTIONS.has(a) && !MAINTENUES.has(a)));
   if (FIXES[e.key]) ponctuelles.add(FIXES[e.key]);
   for (const a of ponctuelles) {
     if (e.repeat && !REPETABLES.has(a)) continue;
@@ -141,9 +150,15 @@ window.addEventListener('keydown', (e) => {
   }
 }, true);
 
-window.addEventListener('keyup', (e) => { enfoncees.delete(e.code || e.key); });
+window.addEventListener('keyup', (e) => {
+  enfoncees.delete(e.code || e.key);
+  tenues.delete(e.code);
+  // Maj : relâcher l'une des deux touches Maj relâche aussi l'autre côté (le navigateur
+  // n'envoie pas toujours le second keyup quand les deux étaient enfoncées).
+  if (e.key === 'Shift') { tenues.delete('ShiftLeft'); tenues.delete('ShiftRight'); }
+});
 
-window.addEventListener('blur', () => { enfoncees.clear(); joystick.x = 0; joystick.y = 0; });
+window.addEventListener('blur', () => { enfoncees.clear(); tenues.clear(); boutonsTenus.clear(); joystick.x = 0; joystick.y = 0; });
 
 window.addEventListener('pointerdown', (e) => {
   definirPeripherique(e.pointerType === 'touch' || e.pointerType === 'pen' ? 'tactile' : 'souris');
@@ -189,6 +204,42 @@ export const entree = {
     return v.x !== 0 || v.y !== 0;
   },
 
+  maintenue(nom) {
+    if (fenetreOuverte()) return false;
+    for (const l of tenues.values()) if (l.includes(nom)) return true;
+    for (const a of boutonsTenus.values()) if (a === nom) return true;
+    return false;
+  },
+
+  boutonMaintenu(bouton, nom) {
+    const bas = (e) => {
+      if (e.button > 0) return;
+      e.preventDefault();
+      boutonsTenus.set(e.pointerId, nom);
+      bouton.classList.add('tenu');
+      try { bouton.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ }
+    };
+    const haut = (e) => {
+      if (!boutonsTenus.delete(e.pointerId)) return;
+      if (![...boutonsTenus.values()].includes(nom)) bouton.classList.remove('tenu');
+    };
+    const menu = (e) => e.preventDefault(); // appui long : pas de menu contextuel
+    bouton.addEventListener('pointerdown', bas);
+    bouton.addEventListener('pointerup', haut);
+    bouton.addEventListener('pointercancel', haut);
+    bouton.addEventListener('lostpointercapture', haut);
+    bouton.addEventListener('contextmenu', menu);
+    return () => {
+      bouton.removeEventListener('pointerdown', bas);
+      bouton.removeEventListener('pointerup', haut);
+      bouton.removeEventListener('pointercancel', haut);
+      bouton.removeEventListener('lostpointercapture', haut);
+      bouton.removeEventListener('contextmenu', menu);
+      for (const [id, a] of boutonsTenus) if (a === nom) boutonsTenus.delete(id);
+      bouton.classList.remove('tenu');
+    };
+  },
+
   touche(action) { return reglages.valeurs.touches[action]?.code || ''; },
 
   nomTouche(action) {
@@ -204,6 +255,7 @@ export const entree = {
   capturer(fn) {
     capture = fn;
     enfoncees.clear();
+    tenues.clear();
     return () => { if (capture === fn) capture = null; };
   },
 

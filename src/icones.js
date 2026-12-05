@@ -22,6 +22,20 @@ export const ICONES = {
   infirmerie: `<g ${T}><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></g>`,
   baie: `<g ${T}><path d="M4 14l8-9 8 9"/><path d="M8 14v5h8v-5"/><path d="M12 9v6"/></g>`,
 
+  // Types de points d'intérêt et de sorties (étiquettes, repères du radar), E2e.
+  epave: `<g ${T}><path d="M3 13l4-4h7l3 2h4l-2 4h-5l-2 2H7z"/><path d="M10 9v-3M14 9l2-3"/><path d="M5 18l2-1M17 17l2 1"/></g>`,
+  planete: `<g ${T}><circle cx="12" cy="12" r="5.5"/><path d="M4.5 15.5c-2.5 2 1 3 6.5 1.4s10-5.4 9-7.6c-.4-.9-2-1.1-3.9-.6"/></g>`,
+  signal: `<g ${T}><path d="M12 21V11"/><circle cx="12" cy="8" r="1.8"/><path d="M8 4.5a5 5 0 000 7M16 4.5a5 5 0 010 7M5.5 2a9 9 0 000 12M18.5 2a9 9 0 010 12"/></g>`,
+  nid: `<g ${T}><path d="M5 15c-1-5 3-9 7-9s8 4 7 9c-.6 3-3.5 5-7 5s-6.4-2-7-5z"/><circle cx="12" cy="13" r="2.2"/><path d="M8 8l-2-3M16 8l2-3"/></g>`,
+  nidmere: `<g ${T}><path d="M3.5 14c-1-6 3.5-10.5 8.5-10.5S21.5 8 20.5 14c-.7 4-4.4 6.5-8.5 6.5S4.2 18 3.5 14z"/><circle cx="12" cy="12.5" r="3"/><circle cx="12" cy="12.5" r=".8"/><path d="M7 7L4.5 3.5M17 7l2.5-3.5M12 3.5V1.5"/></g>`,
+  marchand: `<g ${T}><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M12 14.5V21M4.2 7.5l5.6 3.2M14.2 13.3l5.6 3.2"/></g>`,
+  anomalie: `<g ${T}><path d="M12 12m-1.5 0a1.5 1.5 0 103 0a1.5 1.5 0 10-3 0"/><path d="M12 6.5a5.5 5.5 0 015.5 5.5M12 17.5A5.5 5.5 0 016.5 12M17 4.5a9 9 0 012.5 9M7 19.5a9 9 0 01-2.5-9"/></g>`,
+  troudenoir: `<g ${T}><circle cx="12" cy="12" r="3.5" fill="currentColor" fill-opacity=".35"/><ellipse cx="12" cy="12" rx="10" ry="4"/></g>`,
+  faille: `<g ${T}><path d="M12 2c-2 4 2 6 0 10s2 6 0 10"/><path d="M8 6c-1.5 3 1 4 0 6.5M16 6c1.5 3-1 4 0 6.5" opacity=".6"/></g>`,
+  porte: `<g ${T}><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5" stroke-dasharray="2 2"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></g>`,
+  galaxie: `<g ${T}><path d="M12 12c0-3 3-4.5 5.5-3.5M12 12c0 3-3 4.5-5.5 3.5M12 12c3 0 4.5 3 3.5 5.5M12 12c-3 0-4.5-3-3.5-5.5"/><path d="M17.5 8.5C20 10 20 15 16 18M6.5 15.5C4 14 4 9 8 6" opacity=".6"/><circle cx="12" cy="12" r="1"/></g>`,
+  inconnu: `<g ${T}><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 114 2c-1 .7-1.6 1.2-1.6 2.5"/><circle cx="12" cy="17" r=".6"/></g>`,
+
   // Interface
   partir: `<g ${T}><path d="M5 19l4-4M12 4c4 0 8 4 8 8l-6 6-8-8z"/><circle cx="14" cy="10" r="1.5"/><path d="M6 14l-2 2 4 4 2-2"/></g>`,
   options: `<g ${T}><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></g>`,

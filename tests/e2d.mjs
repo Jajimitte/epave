@@ -47,6 +47,8 @@ async function ouvrir({ largeur, hauteur, tactile = false, echelle = 1, initScri
   const ctx = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: echelle });
   if (initScript) await ctx.addInitScript(initScript);
   const page = await ctx.newPage();
+  // E2e : pas de proposition de qualité (elle se poserait sous les doigts du test).
+  await page.addInitScript(() => { window.EPAVE_SANS_PROPOSITION = true; });
   page.erreurs = [];
   page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !bruitPilote(m.text())) page.erreurs.push(m.text()); });
   page.on('pageerror', (e) => page.erreurs.push(e.message));
@@ -357,7 +359,7 @@ async function poserVitrine(page) {
     ok(e.distorsion === 'active' && e.intensiteDistorsion > 0.3, `distorsion engagée (intensité ${s1(e.intensiteDistorsion)})`);
     ok(await page.locator('.cmd-bouton[data-id="distorsion"][data-etat="active"]').count() === 1, 'bouton de distorsion de la grille allumé');
     await page.screenshot({ path: `${dossier}/1366-distorsion.png` });
-    await page.keyboard.press('Shift');
+    await page.keyboard.press('f');
     await page.keyboard.up('ArrowRight');
     await page.waitForTimeout(300);
   }
@@ -568,7 +570,14 @@ for (const [l, h, tactile, echelle] of [[1366, 768, false, 1], [390, 844, true, 
     const apres = (await etat(page)).champVise;
     ok(apres < avant * 0.8, `pincement : zoom avant (champ ${Math.round(avant)} -> ${Math.round(apres)}) (${l}x${h})`);
     // Joystick : le pouce glisse vers la droite.
-    const pouce = { x: l * 0.3, y: h * 0.4 };
+    // E2e : le pouce se pose sur la carte, pas sur un repère (il y en a plus qu'en E2d).
+    const pouce = await page.evaluate(([l, h]) => {
+      for (let dy = 0; dy < h * 0.3; dy += 12) for (const s of [1, -1]) {
+        const x = l * 0.3, y = h * 0.4 + s * dy;
+        if ([0, 24, 48, 72].every((d) => { const n = document.elementFromPoint(x + d, y); return n && n.closest('.exp-carte') && !n.closest('button'); })) return { x, y };
+      }
+      return { x: l * 0.3, y: h * 0.4 };
+    }, [l, h]);
     const un = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 3 }] });
     const j0 = await etat(page);
     await un('touchStart', pouce.x, pouce.y);

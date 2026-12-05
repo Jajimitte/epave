@@ -9,18 +9,51 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700&family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Saira+Stencil+One&display=swap">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/ecrans.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0a09'/%3E%3Cpath d='M13 30h6l-1-18h-4z' fill='%235a524a'/%3E%3Crect x='12' y='6' width='8' height='6' fill='%23ffd99a'/%3E%3C/svg%3E">
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  <script>
+  // Chargement versionné (E2e). La seule chose à changer à chaque étape : version.json.
+  // Ce fichier est relu à chaque ouverture (jamais pris dans le cache) ; sa version est
+  // ajoutée à l'adresse de chaque module et feuille de style (?v=...), au moyen d'une carte
+  // d'imports écrite ici. Après une mise à jour, le navigateur charge donc tout de suite la
+  // nouvelle version au lieu de mélanger des fichiers anciens et nouveaux.
+  // Nouveau module dans src/ ou data/ : l'ajouter à la liste (tests/e2e.mjs le vérifie).
+  (function () {
+    var MODULES = {
+      src: ['alea', 'audio', 'bilan', 'brouillard', 'commandes', 'console', 'dessins', 'distorsion', 'ecrans', 'entree', 'expedition',
+        'fluidite', 'fond', 'galaxie', 'horloge', 'icones', 'main', 'minicarte', 'objets3d', 'options', 'outils', 'panneaux', 'peinture',
+        'phare', 'reglages', 'rendu3d', 'sauvegarde', 'titre', 'vaisseau'],
+      data: ['evenements', 'galaxies', 'modules', 'regles', 'rendu3d', 'ressources', 'textes'],
+    };
+    var STYLES = ['css/base.css', 'css/ecrans.css'];
+    var THREE = 'https://cdn.jsdelivr.net/npm/three@0.160.0/';
+    function demarrer(v) {
+      window.EPAVE_VERSION = v;
+      var q = v ? '?v=' + encodeURIComponent(v.etape + '-' + v.date + '-' + v.jeu) : '';
+      var carte = { imports: { three: THREE + 'build/three.module.js', 'three/addons/': THREE + 'examples/jsm/' } };
+      Object.keys(MODULES).forEach(function (d) {
+        MODULES[d].forEach(function (m) { var f = './' + d + '/' + m + '.js'; carte.imports[f] = f + q; });
+      });
+      var im = document.createElement('script');
+      im.type = 'importmap';
+      im.textContent = JSON.stringify(carte);
+      document.head.appendChild(im);
+      var attentes = STYLES.map(function (href) {
+        return new Promise(function (ok) {
+          var l = document.createElement('link');
+          l.rel = 'stylesheet'; l.href = href + q; l.onload = ok; l.onerror = ok;
+          document.head.appendChild(l);
+        });
+      });
+      Promise.all(attentes).then(function () {
+        var m = document.createElement('script');
+        m.type = 'module'; m.src = './src/main.js' + q;
+        document.head.appendChild(m);
+      });
     }
-  }
+    fetch('version.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; }).then(demarrer);
+  })();
   </script>
-  <script type="module" src="src/main.js"></script>
 </head>
 <body>
   <canvas id="fond" aria-hidden="true"></canvas>
