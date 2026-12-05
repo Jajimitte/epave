@@ -1,15 +1,22 @@
 // Rendu 3D d'une galaxie (étape E2d), vue plongeante façon RTS, avec Three.js 0.160.
 //
-// const r = creerRendu3D(THREE, extras, { canvas, etiquettes, qualite }) ;
+// const r = creerRendu3D(THREE, extras, { canvas, etiquettes }) ;
 //   extras = { EffectComposer, RenderPass, UnrealBloomPass, OutputPass } (chargés par
 //   expedition.js) ; etiquettes : calque DOM des noms et barres de vie.
 // r.galaxie(g, brouillard) au chargement d'une galaxie ; r.dimensionner() suit la taille du
 // canvas (true si elle a changé) ; r.dessiner(scene) calcule et dessine une image ;
 // r.versEcran(x, y) / r.versMonde(x, y) convertissent monde <-> pixels CSS (plan du jeu) ;
 // r.empreinte() -> les 4 coins (monde) de la vue au sol, pour la minicarte ;
-// r.marquerClic(x, y) : anneau vert à l'endroit touché ; r.changerQualite(id) ;
-// r.reduireDensite() : moins de pixels si l'appareil peine ; r.zoom (pixels par unité au
-// niveau du vaisseau) ; r.mesures (temps de la dernière image, en ms).
+// r.marquerClic(x, y) : anneau vert à l'endroit touché ;
+// r.grossirPixels() : pixels du jeu un cran plus gros si l'appareil peine (false au dernier
+// cran) ; r.zoom (pixels CSS par unité au niveau du vaisseau) ; r.mesures (temps de la
+// dernière image, en ms) ; r.pixel : taille d'un pixel du jeu (pixels CSS).
+//
+// Rendu pixelisé (E2e.1, PIXEL dans data/rendu3d.js) : le canvas est dessiné en basse
+// définition (un pixel du canvas = un pixel du jeu = un nombre entier de pixels de l'écran),
+// puis agrandi sans lissage (image-rendering: pixelated). Le canvas déborde au plus d'un
+// pixel du jeu à droite et en bas de la carte (calée en haut à gauche) ; largeur et hauteur
+// (L, H) sont celles du canvas en pixels CSS, et toutes les conversions s'y rapportent.
 //
 // scene = { cam: { x, y } (point regardé), champ, decalage (pixels : centre de la zone libre
 //   par rapport au centre de l'écran), t, dt, vaisseau: { x, y, vx, vy, angle, poussee, boost (0 à 1, E2e) },
@@ -58,7 +65,7 @@ import { creerAlea, deriver } from './alea.js';
 import { attenuationBord, densiteEtoiles } from './galaxie.js';
 import { ALPHA_INCONNU } from './brouillard.js';
 import { TYPES_POI, SORTIES, FIN_GALAXIE } from '../data/galaxies.js';
-import { PLANETE, QUALITES, CAMERA_3D, OBJETS, AMBIANCES, VOILE, FLUIDITE } from '../data/rendu3d.js';
+import { PLANETE, RENDU, PIXEL, CAMERA_3D, OBJETS, AMBIANCES, VOILE } from '../data/rendu3d.js';
 
 const echelleType = (type) => OBJETS.echelles[type] ?? OBJETS.poi;
 
@@ -68,9 +75,10 @@ const ETOILES_MAX = 3000, POUSSIERE_MAX = 1800, ETINCELLES_MAX = 160;
 const BOITE_ETOILES = 14000, BOITE_POUSSIERE = 5000;
 const LUMIERES = 3;
 
-export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moyenne' }) {
-  let Q = QUALITES[qualite] || QUALITES.moyenne;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.antialias, powerPreference: 'high-performance' });
+export function creerRendu3D(THREE, extras, { canvas, etiquettes }) {
+  const Q = RENDU;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(1); // le canvas est dimensionné à la main (pixels du jeu)
   // Textures précalculées en sRGB 8 bits (le matériel encode à l'écriture et décode à la
   // lecture : pas de bandes dans les teintes sombres) ; WebGL 1 : linéaire.
   const ESPACE_CUIT = renderer.capabilities.isWebGL2 ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace;
@@ -84,7 +92,9 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
   const TAN = Math.tan(THREE.MathUtils.degToRad(CAMERA_3D.fov) / 2);
   const o = creerObjets(THREE, { segments: Q.segments, elevation: CAMERA_3D.elevation, fusion: extras.mergeGeometries });
 
-  let L = 1, H = 1, dpr = 1, densiteMax = 2;
+  // L, H : taille du canvas (pixels CSS) ; dpr : pixels du canvas par pixel CSS (1 / pixel) ;
+  // cran : rang dans PIXEL.tailles ; ecranPx : pixels de l'écran par pixel du jeu (entier).
+  let L = 1, H = 1, dpr = 1, cran = 0, ecranPx = 2, bw = 1, bh = 1;
   let distance = 2000, zoomCourant = 1, echelle = 1;
   const camMonde = { x: 0, y: 0 };
   let g = null, brouillard = null, ambiance = AMBIANCES.lourde;
@@ -452,6 +462,29 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
     if (!e) { e = { cle: k, genre, ref, groupe: null, inconnu: null, etiquette: null, vu: false }; objets.set(k, e); }
     return e;
   }
+  // Préchauffage (E2e.1) : au chargement d'une galaxie, un exemplaire de chaque sorte d'objet
+  // qu'elle contient est construit et ses shaders sont compilés tout de suite (pour le calque
+  // où la scène est dessinée), au lieu de l'être au premier passage, en plein vol (à-coup).
+  // Les modèles restent en cache (objets3d.js) : les exemplaires suivants ne sont que des copies.
+  function prechauffer() {
+    const chauffe = new THREE.Group();
+    const vus = new Set();
+    for (const p of g.pois) {
+      const graine = p.graine ?? p.i;
+      const k = p.type === 'epave' ? `epave${graine % 3}` : p.type;
+      if (!vus.has(k)) { vus.add(k); chauffe.add(o.poi(p.type, graine)); }
+    }
+    for (const sortie of g.sorties) if (!vus.has(sortie.type)) { vus.add(sortie.type); chauffe.add(o.sortie(sortie.type)); }
+    chauffe.add(o.inconnu());
+    chauffe.position.set(0, -1e6, 0); // hors de la vue
+    scene.add(chauffe);
+    const avant = renderer.getRenderTarget();
+    renderer.setRenderTarget(composer ? composer.readBuffer : null);
+    renderer.compile(scene, camera);
+    renderer.setRenderTarget(avant);
+    scene.remove(chauffe);
+  }
+
   function vider() {
     for (const e of objets.values()) {
       if (e.groupe) scene.remove(e.groupe);
@@ -918,7 +951,7 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
     if (brouillard) majVoile(sc, demi, sc.rayonScanner);
 
     // Rendu.
-    if (composer && Q.bloom) composer.render(dt); else renderer.render(scene, camera);
+    composer.render(dt);
     mesures = { image: performance.now() - debut, rochers: n, objets: objets.size };
   }
 
@@ -994,23 +1027,32 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
     aPlacer.length = 0;
   }
 
-  function appliquerDensite() {
-    dpr = Math.min(window.devicePixelRatio || 1, Q.densite, densiteMax);
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(L, H, false);
+  // Taille du canvas en pixels du jeu : chaque pixel du jeu couvre ecranPx pixels de l'écran
+  // (entier), et le canvas couvre toute la carte (il déborde d'au plus un pixel du jeu).
+  function appliquerTaille(cL, cH) {
+    const ecran = window.devicePixelRatio || 1;
+    ecranPx = Math.max(1, Math.round(PIXEL.tailles[cran] * ecran));
+    bw = Math.max(1, Math.ceil((cL * ecran) / ecranPx));
+    bh = Math.max(1, Math.ceil((cH * ecran) / ecranPx));
+    const taille = ecranPx / ecran;
+    L = bw * taille; H = bh * taille; dpr = 1 / taille;
+    camera.aspect = bw / bh;
+    renderer.setSize(bw, bh, false);
+    canvas.style.width = `${L}px`;
+    canvas.style.height = `${H}px`;
     if (composer) {
-      composer.setPixelRatio(dpr);
-      composer.setSize(L, H);
-      // UnrealBloomPass ignore sa « resolution » après sa création (défaut d'E2d : le réglage
-      // n'avait aucun effet) : on lui donne directement la taille voulue. Son premier calque
-      // fait la moitié de ce qu'on lui donne.
-      if (bloom && Q.bloom) bloom.setSize(Math.max(2, Math.round(L * dpr * Q.bloom.resolution * 2)), Math.max(2, Math.round(H * dpr * Q.bloom.resolution * 2)));
+      composer.setPixelRatio(1);
+      composer.setSize(bw, bh);
+      // UnrealBloomPass ignore sa « resolution » après sa création : on lui donne directement
+      // la taille voulue. Son premier calque fait la moitié de ce qu'on lui donne.
+      bloom.setSize(Math.max(2, Math.round(bw * Q.bloom.resolution * 2)), Math.max(2, Math.round(bh * Q.bloom.resolution * 2)));
     }
   }
   // Taille du canvas suivie sans mesure à chaque image.
   let tailleSale = true;
+  const cadre = canvas.parentElement || canvas;
   const observateur = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { tailleSale = true; }) : null;
-  observateur?.observe(canvas);
+  observateur?.observe(cadre);
   if (!observateur) window.addEventListener('resize', () => { tailleSale = true; });
 
   return {
@@ -1020,11 +1062,12 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
     get hauteur() { return H; },
     get distance() { return distance; },
     get mesures() { return mesures; },
-    get qualite() { return Object.keys(QUALITES).find((k) => QUALITES[k] === Q); },
+    get pixel() { return 1 / dpr; },
+    get cranPixel() { return cran; },
     get decorEnCache() { return casesRochers.size; },
     get info() { return renderer.info.render; },
     // Essais seulement (tests/e2d.mjs) : accès aux objets internes de la scène.
-    get _debug() { return { voileCanvas, voile, uVoile, camera, scene, planete, atmo, onde, composer, renderer }; },
+    get _debug() { return { voileCanvas, voile, uVoile, camera, scene, planete, atmo, onde, anneauScanner, composer, renderer }; },
     versEcran: (x, y) => versEcran(x, y, 0),
     versMonde,
     empreinte,
@@ -1053,35 +1096,25 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
       halo.material.map = texSilhouette;
       halo.material.needsUpdate = true;
       appliquerAmbiance();
+      prechauffer();
     },
     get peinture() { return peinture; },
     dimensionner() {
-      const nd = Math.min(window.devicePixelRatio || 1, Q.densite, densiteMax);
-      if (!tailleSale && nd === dpr) return false;
+      if (!tailleSale) return false;
       tailleSale = false;
-      const r = canvas.getBoundingClientRect();
+      const r = cadre.getBoundingClientRect();
       const nL = Math.max(1, Math.round(r.width)), nH = Math.max(1, Math.round(r.height));
-      if (nL === L && nH === H && nd === dpr) return false;
-      L = nL; H = nH;
-      camera.aspect = L / H;
-      appliquerDensite();
-      return true;
+      const avant = `${bw}x${bh}@${ecranPx}`;
+      appliquerTaille(nL, nH);
+      return avant !== `${bw}x${bh}@${ecranPx}`;
     },
-    // Baisse automatique (expedition.js) : un cran de densité de moins ; false au plancher.
-    reduireDensite() {
-      if (dpr <= FLUIDITE.densiteMin + 0.01) return false;
-      densiteMax = Math.max(FLUIDITE.densiteMin, dpr - FLUIDITE.pasDensite);
-      appliquerDensite();
+    // Allègement automatique (expedition.js) : pixels du jeu un cran plus gros ; false au
+    // dernier cran.
+    grossirPixels() {
+      if (cran >= PIXEL.tailles.length - 1) return false;
+      cran++;
+      tailleSale = true;
       return true;
-    },
-    changerQualite(id) {
-      if (!QUALITES[id]) return;
-      const avant = Q;
-      Q = QUALITES[id];
-      densiteMax = 2;
-      preparerBloom();
-      appliquerDensite();
-      if (avant.planete !== Q.planete && g) cuireSurface();
     },
     // Rayon approximatif (pixels) d'un objet à l'écran, pour viser au doigt.
     rayonEcran(genre, ref) {

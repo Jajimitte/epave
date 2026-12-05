@@ -18,8 +18,6 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'ÉCHEC'} ${msg}`); i
 async function ouvrir({ largeur, hauteur, tactile = false, contexte = null }) {
   const ctx = contexte || await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile });
   const page = await ctx.newPage();
-  // E2e : pas de proposition de qualité (elle se poserait sous les doigts du test).
-  await page.addInitScript(() => { window.EPAVE_SANS_PROPOSITION = true; });
   page.erreurs = [];
   page.on('console', (m) => { if (m.type() === 'error') page.erreurs.push(m.text()); });
   page.on('pageerror', (e) => page.erreurs.push(e.message));
@@ -120,7 +118,14 @@ const auditTailles = (page) => page.evaluate(() => {
   const zone = await page.locator('.exp-carte').boundingBox();
   const avant = await page.evaluate(() => window.EPAVE.expedition.etat);
   const pv = await page.evaluate(({ x, y }) => window.EPAVE.expedition.versEcran(x, y), avant);
-  await page.touchscreen.tap(pv.x + 100, pv.y - 120);
+  // E2e.1 : on touche un endroit libre (pas un repère d'objet), comme un joueur le ferait.
+  const libre = await page.evaluate(({ x, y }) => {
+    for (const [dx, dy] of [[100, -120], [80, -150], [130, -90], [70, -100], [150, -140], [110, -170]]) {
+      if (document.elementFromPoint(x + dx, y + dy)?.classList.contains('exp-canvas')) return { x: x + dx, y: y + dy };
+    }
+    return { x: x + 100, y: y - 120 };
+  }, pv);
+  await page.touchscreen.tap(libre.x, libre.y);
   await page.waitForTimeout(1500);
   const apres = await page.evaluate(() => window.EPAVE.expedition.etat);
   ok(apres.x > avant.x + 50 && apres.y < avant.y - 50, 'toucher un point : le vaisseau y va seul');

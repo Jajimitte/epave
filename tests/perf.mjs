@@ -1,8 +1,9 @@
 // Mesures de fluidité de l'exploration (E2e) : node tests/perf.mjs [etiquette] [--detail]
-// Pour chaque qualité (une page chacune) : zoom normal, distorsion et zoom le plus large, processeur normal puis
+// E2e.1 : une seule qualité (Haute), rendu pixelisé au premier cran (allègement coupé).
+// Pour chaque écran (une page chacun) : zoom normal, distorsion et zoom le plus large, processeur normal puis
 // ralenti 4 fois (CDP) : intervalle moyen entre deux images (i/s), coût JS d'une image de jeu
 // (logique, interface, envoi de la scène) et nombre d'appels de dessin (renderer.info, toutes
-// passes du bloom comprises). --detail : coût de chaque couche en qualité Haute (on la retire
+// passes du bloom comprises). --detail : coût de chaque couche (on la retire
 // et on compare). Rendu WebGL logiciel (SwiftShader) : le « GPU » est le processeur, donc
 // les temps sont bien plus longs que sur une vraie carte graphique, mais ils montrent ce qui
 // coûte (les shaders qui calculent beaucoup par pixel pèsent ici comme sur un GPU modeste).
@@ -18,10 +19,10 @@ const navigateur = await lancerNavigateur();
 const VITRINE = 1063;
 const s1 = (x) => (Number.isFinite(x) ? x.toFixed(1) : '-');
 
-async function ouvrir(largeur, hauteur, echelle, tactile, qualite) {
+async function ouvrir(largeur, hauteur, echelle, tactile) {
   const ctx = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, deviceScaleFactor: echelle, hasTouch: tactile, isMobile: tactile });
   const page = await ctx.newPage();
-  await page.addInitScript((q) => localStorage.setItem('epave.options', JSON.stringify({ version: 2, qualite: q })), qualite);
+  await page.addInitScript(() => localStorage.setItem('epave.options', JSON.stringify({ version: 2, qualite: 'haute' })));
   page.erreurs = [];
   page.on('pageerror', (e) => page.erreurs.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/GL Driver|ReadPixels/.test(m.text())) page.erreurs.push(m.text()); });
@@ -30,7 +31,7 @@ async function ouvrir(largeur, hauteur, echelle, tactile, qualite) {
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
   await page.evaluate((g) => window.EPAVE.partir(g), VITRINE);
   await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 60000 });
-  // La baisse automatique de densité (E2e) fausserait la comparaison : coupée ici.
+  // L'allègement automatique fausserait la comparaison : coupé ici.
   await page.evaluate(() => { window.EPAVE.expedition.fluiditeAuto = false; });
   return { ctx, page, cdp: await ctx.newCDPSession(page) };
 }
@@ -69,7 +70,7 @@ async function mesurer(page, ms) {
       const t0 = performance.now(); window.EPAVE.expedition.mesurerImage(); m.push(performance.now() - t0);
       appels += ren.info.render.calls; tri += ren.info.render.triangles;
       ren.info.autoReset = true;
-      if (++n < 20) requestAnimationFrame(f); else fin({ js: m.reduce((a, b) => a + b, 0) / m.length, appels: appels / n, tri: tri / n, densite: r.densite });
+      if (++n < 20) requestAnimationFrame(f); else fin({ js: m.reduce((a, b) => a + b, 0) / m.length, appels: appels / n, tri: tri / n, pixel: r.pixel ?? 1 / r.densite });
     };
     requestAnimationFrame(f);
   }));
@@ -79,13 +80,13 @@ async function mesurer(page, ms) {
 const lignes = [];
 function noter(m) {
   lignes.push(m);
-  console.log(`${m.ecran.padEnd(14)} ${m.qualite.padEnd(8)} ${m.cas.padEnd(11)} x${m.cpu}  ${s1(m.image).padStart(7)} ms ${s1(m.ips).padStart(6)} i/s  JS ${s1(m.js).padStart(6)} ms  appels ${String(Math.round(m.appels)).padStart(4)}  tri ${String(Math.round(m.tri / 1000)).padStart(5)}k  dpr ${m.densite}`);
+  console.log(`${m.ecran.padEnd(14)} ${m.cas.padEnd(11)} x${m.cpu}  ${s1(m.image).padStart(7)} ms ${s1(m.ips).padStart(6)} i/s  JS ${s1(m.js).padStart(6)} ms  appels ${String(Math.round(m.appels)).padStart(4)}  tri ${String(Math.round(m.tri / 1000)).padStart(5)}k  pixel ${s1(m.pixel)} px CSS`);
 }
 
-for (const [l, h, dpr, tactile, qualites] of [[1366, 768, 1.5, false, ['basse', 'moyenne', 'haute']], [390, 844, 3, true, ['moyenne', 'haute']]]) {
-  // Une page par qualité (la scène est créée à cette qualité, au zoom normal du départ).
-  for (const q of qualites) {
-    const { ctx, page, cdp } = await ouvrir(l, h, dpr, tactile, q);
+// 1912x986 à 100 % : l'écran d'Andreas (vidéo du 5 décembre).
+for (const [l, h, dpr, tactile] of [[1912, 986, 1, false], [1366, 768, 1.5, false], [390, 844, 3, true]]) {
+  {
+    const { ctx, page, cdp } = await ouvrir(l, h, dpr, tactile);
     // Zoom normal, distorsion, puis le zoom le plus large (boutons de zoom, comme un joueur).
     for (const cas of ['normal', 'distorsion', 'large']) {
       if (cas === 'large') {
@@ -102,20 +103,19 @@ for (const [l, h, dpr, tactile, qualites] of [[1366, 768, 1.5, false, ['basse', 
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
         const m = await mesurer(page, cpu === 1 ? 2000 : 3000);
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-        noter({ ecran: `${l}x${h}@${dpr}`, qualite: q, cas, cpu, ...m });
+        noter({ ecran: `${l}x${h}@${dpr}`, cas, cpu, ...m });
       }
     }
     if (page.erreurs.length) console.log('Erreurs :', page.erreurs.join(' | '));
     await ctx.close();
   }
   if (detail && !tactile) {
-    // Coût de chaque couche (qualité Haute, zoom normal, processeur normal).
-    const { ctx, page } = await ouvrir(l, h, dpr, tactile, 'haute');
+    // Coût de chaque couche (zoom normal, processeur normal).
+    const { ctx, page } = await ouvrir(l, h, dpr, tactile);
     await vitrine(page);
     for (const nom of ['aucune', 'ciel', 'planete', 'bloom', 'voile']) {
       await page.evaluate((nom) => {
         const r = window.EPAVE.expedition.rendu; const d = r._debug;
-        r.changerQualite('haute');
         d.scene.traverse((o) => { if (o.userData.__cache) { o.visible = true; delete o.userData.__cache; } });
         const f = { aucune: () => {}, ciel: () => d.scene.children.filter((o) => o.renderOrder === -10).forEach((o) => { o.visible = false; o.userData.__cache = 1; }),
           planete: () => { d.planete.visible = false; d.atmo.visible = false; d.planete.userData.__cache = 1; d.atmo.userData.__cache = 1; },
@@ -126,7 +126,7 @@ for (const [l, h, dpr, tactile, qualites] of [[1366, 768, 1.5, false, ['basse', 
       }, nom);
       await page.waitForTimeout(500);
       const m = await mesurer(page, 2000);
-      noter({ ecran: `${l}x${h}@${dpr}`, qualite: 'haute', cas: `sans ${nom}`, cpu: 1, ...m });
+      noter({ ecran: `${l}x${h}@${dpr}`, cas: `sans ${nom}`, cpu: 1, ...m });
     }
     if (page.erreurs.length) console.log('Erreurs :', page.erreurs.join(' | '));
     await ctx.close();

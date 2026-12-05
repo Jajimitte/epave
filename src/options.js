@@ -1,4 +1,4 @@
-// Fenêtre Options : mode calme, taille du texte, qualité graphique, volume, commandes du clavier (écran
+// Fenêtre Options : mode calme, taille du texte, compteur d'images par seconde, volume, commandes du clavier (écran
 // Commandes, commandes.js), export et import de la sauvegarde.
 // ouvrirOptions({ apresImport }) : apresImport est appelé quand un code a été chargé.
 
@@ -9,7 +9,6 @@ import { partie } from './sauvegarde.js';
 import { ouvrirCommandes } from './commandes.js';
 import { TEXTES } from '../data/textes.js';
 import { TAILLES_TEXTE } from '../data/regles.js';
-import { QUALITES } from '../data/rendu3d.js';
 
 const T = TEXTES.options;
 let apresImportParDefaut = () => {};
@@ -36,7 +35,7 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
   const etatIps = el('span', { class: 'option-etat' }, v.ips ? 'Activé' : 'Désactivé');
   const interIps = el('button', {
     class: 'interrupteur', type: 'button', role: 'switch', id: 'opt-ips',
-    'aria-checked': String(!!v.ips), 'aria-label': `${T.ips}. ${T.ipsAide}`,
+    'aria-checked': String(!!v.ips), 'aria-describedby': 'opt-ips-aide',
     onclick: () => {
       const n = !reglages.valeurs.ips;
       reglages.changer('ips', n);
@@ -63,25 +62,6 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
     const i = liste.indexOf(document.activeElement);
     const n = liste[(i + (e.key === 'ArrowRight' ? 1 : liste.length - 1)) % liste.length];
     n.click();
-  });
-
-  // Qualité graphique : groupe de choix (résolution, halo lumineux, rochers, particules).
-  const qualites = el('div', { class: 'choix-groupe', role: 'radiogroup', 'aria-labelledby': 'opt-qualite', 'aria-describedby': 'opt-qualite-aide' },
-    Object.entries(QUALITES).map(([id, q]) => el('button', {
-      class: 'choix', type: 'button', role: 'radio', 'aria-checked': String(v.qualite === id),
-      'data-id': id,
-      onclick: (e) => {
-        reglages.changer('qualite', id);
-        for (const b of qualites.children) b.setAttribute('aria-checked', String(b.dataset.id === id));
-        e.currentTarget.focus();
-      },
-    }, q.nom)));
-  for (const groupe of [qualites]) groupe.addEventListener('keydown', (e) => {
-    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-    e.preventDefault();
-    const liste = [...groupe.children];
-    const i = liste.indexOf(document.activeElement);
-    liste[(i + (e.key === 'ArrowRight' ? 1 : liste.length - 1)) % liste.length].click();
   });
 
   // Volume.
@@ -143,14 +123,12 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
     el('div', { class: 'option' },
       el('div', { class: 'option-nom', id: 'opt-taille' }, T.tailleTexte),
       tailles),
+    // Compteur d'images par seconde (E2e). E2e.1 : une seule qualité graphique, plus de choix.
     el('div', { class: 'option' },
-      el('div', { class: 'option-nom', id: 'opt-qualite' }, T.qualite),
-      qualites,
-      el('p', { id: 'opt-qualite-aide', class: 'option-aide' }, T.qualiteAide),
-      // Compteur d'images par seconde (E2e), rangé avec la qualité graphique.
-      el('div', { class: 'option-tete option-sous' },
-        el('label', { for: 'opt-ips', class: 'option-sous-nom', title: T.ipsAide }, T.ips),
-        el('div', { class: 'option-commande' }, etatIps, interIps))),
+      el('div', { class: 'option-tete' },
+        el('label', { for: 'opt-ips', class: 'option-nom' }, T.ips),
+        el('div', { class: 'option-commande' }, etatIps, interIps)),
+      el('p', { id: 'opt-ips-aide', class: 'option-aide' }, T.ipsAide)),
     el('div', { class: 'option' },
       el('div', { class: 'option-tete' },
         el('label', { for: 'opt-volume', class: 'option-nom' }, T.volume), valeurVolume),

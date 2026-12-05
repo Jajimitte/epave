@@ -1,16 +1,16 @@
 // Essai de l'étape E2e « comme un vrai joueur » : node tests/e2e.mjs [dossier-captures]
-// Fluidité (densité de pixels, compteur d'images par seconde, baisse automatique puis
-// proposition de la qualité inférieure), boost (clavier et bouton tactile), distorsion sur F,
-// migration des touches d'E2d, changement de qualité, rechargement en pleine expédition puis
+// Fluidité (E2e.1 : une seule qualité, rendu pixelisé, compteur d'images par seconde,
+// allègement automatique sans question), boost (clavier et bouton tactile), distorsion sur F,
+// migration des touches d'E2d, rechargement en pleine expédition puis
 // Continuer, version affichée et adresses versionnées, échelles des objets, lisibilité des
 // noms et des repères, captures téléphone et PC. Compte les échecs, ne s'arrête pas.
 // Chromium y tourne avec un WebGL logiciel (voir navigateur.mjs) : l'affichage y est lent,
-// ce qui sert justement à déclencher la baisse automatique.
+// ce qui sert justement à déclencher l'allègement automatique.
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
 import { VAISSEAU } from '../data/galaxies.js';
-import { OBJETS, FLUIDITE } from '../data/rendu3d.js';
+import { OBJETS, PIXEL } from '../data/rendu3d.js';
 
 const dossier = process.argv[2] || 'captures';
 mkdirSync(dossier, { recursive: true });
@@ -130,13 +130,15 @@ async function vitrine(page) {
   await ctx.close();
 }
 
-// --- 1. PC 1366x768 (écran 2x) : qualité Haute par défaut, boost, distorsion, compteur --------
+// --- 1. PC 1366x768 (écran 2x) : rendu pixelisé, boost, distorsion, compteur -----------------
 {
   const { ctx, page } = await ouvrir({ largeur: 1366, hauteur: 768, echelle: 2 });
   await partir(page, VITRINE);
   await auto(page, false);
   let e = await etat(page);
-  ok(e.qualite === 'haute' && e.densite === 1.5, `Haute par défaut sur ordinateur, densité plafonnée à 1,5 sur un écran 2x (${e.qualite}, ${e.densite})`);
+  const cv = await page.evaluate(() => { const c = document.querySelector('.exp-canvas'); return { w: c.width, h: c.height, l: c.getBoundingClientRect().width, rendu: getComputedStyle(c).imageRendering }; });
+  ok(e.pixel === PIXEL.tailles[0] && e.cranPixel === 0, `rendu pixelisé : un pixel du jeu = ${e.pixel} px CSS (premier cran)`);
+  ok(cv.w === Math.ceil(1366 * 2 / (PIXEL.tailles[0] * 2)) && cv.l >= 1366 && cv.l < 1366 + PIXEL.tailles[0] && cv.rendu === 'pixelated', `canvas en basse définition (${cv.w}x${cv.h} pour ${cv.l} px CSS), agrandi sans lissage (${cv.rendu})`);
   const info = await page.evaluate(() => { const r = window.EPAVE.expedition.rendu._debug.renderer; r.info.autoReset = false; r.info.reset(); window.EPAVE.expedition.mesurerImage(); const n = r.info.render.calls; r.info.autoReset = true; return n; });
   ok(info < 160, `appels de dessin par image en Haute, bloom compris : ${info} (E2d : 258)`);
 
@@ -208,15 +210,11 @@ async function vitrine(page) {
   const ips = await page.locator('.console-ips').textContent();
   ok(await page.locator('.console-ips').isVisible() && /^\d+ i\/s$/.test(ips), `compteur affiché dans le coin de la minicarte (« ${ips} »)`);
 
-  // d. Changement de qualité (Options), en pleine expédition.
-  for (const [nom, id] of [['Basse', 'basse'], ['Moyenne', 'moyenne'], ['Haute', 'haute']]) {
-    await page.getByRole('button', { name: 'Options' }).click();
-    await page.getByRole('radio', { name: nom }).click();
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
-    e = await etat(page);
-    ok(e.qualite === id && e.densite === Math.min(2, { basse: 0.75, moyenne: 1, haute: 1.5 }[id]), `qualité ${nom} appliquée (densité ${e.densite})`);
-  }
+  // d. Une seule qualité (E2e.1) : plus de choix dans les Options.
+  await page.getByRole('button', { name: 'Options' }).click();
+  await page.waitForTimeout(400);
+  ok(await page.getByRole('radio', { name: 'Basse' }).count() === 0 && !(await page.locator('dialog[open]').textContent()).includes('Qualité'), 'Options : plus de choix de qualité graphique');
+  await page.keyboard.press('Escape');
 
   // e. Lisibilité : épave et vaisseau à l'écran, repères du radar.
   await vitrine(page);
@@ -226,20 +224,18 @@ async function vitrine(page) {
   await verifier(page, 'exploration 1366');
   await page.screenshot({ path: `${dossier}/1366-epave.png` });
 
-  // f. Baisse automatique : densité d'abord, puis proposition (jamais imposée).
+  // f. Allègement automatique : les pixels du jeu grossissent cran par cran, sans question.
   await auto(page, true);
-  const avant = (await etat(page)).densite;
-  await page.waitForFunction(() => window.EPAVE.expedition.fluidite.proposition, null, { timeout: 90000 }).catch(() => {});
+  await page.waitForFunction(() => window.EPAVE.expedition.etat.cranPixel >= 1, null, { timeout: 60000 }).catch(() => {});
   e = await etat(page);
   const f = await page.evaluate(() => window.EPAVE.expedition.fluidite);
-  ok(e.densite <= FLUIDITE.densiteMin + 0.01 && avant > e.densite, `affichage lent (${f.ips} i/s, SwiftShader) : densité baissée d'abord (${avant} -> ${e.densite})`);
-  ok(f.proposition === 'moyenne' && e.qualite === 'haute', `puis proposition de la qualité Moyenne, sans l'imposer (${f.proposition}, qualité ${e.qualite})`);
-  ok((await page.locator('.exp-proposition').textContent()).includes('Moyenne'), 'message court avec deux boutons');
-  await verifier(page, 'proposition 1366');
-  await page.screenshot({ path: `${dossier}/1366-proposition.png` });
-  await page.getByRole('button', { name: 'Garder' }).click();
-  await page.waitForTimeout(4000);
-  ok(await page.locator('.exp-proposition').isHidden() && (await etat(page)).qualite === 'haute', '« Garder » : la qualité reste Haute, la proposition ne revient pas');
+  ok(e.cranPixel >= 1 && e.pixel === PIXEL.tailles[e.cranPixel], `affichage lent (${f.ips} i/s, SwiftShader) : pixels plus gros (${e.pixel} px CSS)`);
+  await page.waitForFunction(() => window.EPAVE.expedition.etat.cranPixel >= 2, null, { timeout: 60000 }).catch(() => {});
+  await page.waitForTimeout(8000);
+  e = await etat(page);
+  ok(e.cranPixel === PIXEL.tailles.length - 1 && await page.locator('dialog[open], .exp-proposition').count() === 0, `jusqu'au dernier cran (${e.pixel} px CSS), sans fenêtre ni question`);
+  await verifier(page, 'allègement 1366');
+  await page.screenshot({ path: `${dossier}/1366-allege.png` });
 
   // g. Rechargement en pleine expédition, puis Continuer.
   await page.keyboard.down('KeyD'); await simuler(page, 1); await page.keyboard.up('KeyD');
@@ -251,18 +247,8 @@ async function vitrine(page) {
   await page.getByRole('button', { name: /Continuer/ }).click();
   await pret(page);
   e = await etat(page);
-  ok(Math.hypot(e.x - ici.x, e.y - ici.y) < 2 && e.graine === ici.graine && e.qualite === 'haute', `reprise après rechargement : même galaxie, même endroit, même qualité (${e.qualite})`);
+  ok(Math.hypot(e.x - ici.x, e.y - ici.y) < 2 && e.graine === ici.graine && e.cranPixel === 0, `reprise après rechargement : même galaxie, même endroit, rendu au premier cran (${e.pixel} px CSS)`);
   ok(await page.locator('.console-ips').isVisible(), 'compteur toujours affiché après rechargement');
-  // Nouvelle expédition chargée : la proposition peut revenir ; on l'accepte cette fois.
-  await page.waitForFunction(() => window.EPAVE.expedition.fluidite.proposition, null, { timeout: 90000 }).catch(() => {});
-  const bOui = page.getByRole('button', { name: 'Passer en Moyenne' });
-  ok(await bOui.isVisible(), 'proposition à nouveau, après la reprise');
-  await bOui.click({ timeout: 3000 }).catch(() => {});
-  await page.waitForTimeout(500);
-  e = await etat(page);
-  ok(e.qualite === 'moyenne' && (await touches(page)).qualite === 'moyenne', `« Passer en Moyenne » : qualité Moyenne appliquée et gardée (${e.qualite})`);
-  ok((await journal(page)).includes('Moyenne'), 'le journal le dit');
-
   // Clics frénétiques : boost, distorsion, zoom, Options.
   for (let i = 0; i < 25; i++) {
     await page.keyboard.down('ShiftLeft');
@@ -289,7 +275,7 @@ const E2D = (t) => ({ modeCalme: false, tailleTexte: 'normal', volume: 70, champ
   const { ctx, page } = await ouvrir({ largeur: 1366, hauteur: 768, options: E2D({}) });
   let o = await touches(page);
   ok(o.version === 2 && o.touches.distorsion.code === 'KeyF' && o.touches.zoomMoins.code === 'KeyT' && o.touches.boost.code === 'ShiftLeft', `réglages d'E2d (distorsion sur Maj) migrés : distorsion F, zoom arrière T, boost Maj (version ${o.version})`);
-  ok(o.qualite === 'haute' && o.champ === 1800, 'les autres réglages sont gardés');
+  ok(o.champ === 1800 && o.volume === 70 && o.modeCalme === false, 'les autres réglages sont gardés (l\'ancienne qualité est ignorée)');
   await partir(page, VITRINE);
   await auto(page, false);
   ok((await journal(page)).includes('la distorsion passe sur F'), 'le journal annonce le changement de touches');
@@ -340,7 +326,7 @@ for (const [l, h] of [[390, 844], [844, 390]]) {
   await partir(page, VITRINE, true);
   await auto(page, false);
   let e = await etat(page);
-  ok(e.qualite === 'moyenne', `${l}x${h} : qualité Moyenne par défaut au doigt`);
+  ok(e.pixel === PIXEL.tailles[0], `${l}x${h} : même rendu pixelisé qu'au PC (${e.pixel} px CSS)`);
   const b = page.locator('.exp-boost');
   const r = await b.boundingBox();
   ok(r && r.width >= 44 && r.height >= 44 && r.x + r.width <= l && r.y + r.height <= h, `${l}x${h} : bouton Boost visible, ${r && Math.round(r.width)} px`);
