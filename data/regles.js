@@ -34,7 +34,6 @@ export const OPTIONS_DEFAUT = {
   tailleTexte: 'normal',
   volume: 70,
   champ: 1800,
-  qualite: null, // qualité graphique (data/rendu3d.js) ; null : moyenne au doigt, haute sinon
   ips: false,    // compteur d'images par seconde (E2e), dans un coin de la minicarte
 };
 

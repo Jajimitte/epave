@@ -47,8 +47,6 @@ async function ouvrir({ largeur, hauteur, tactile = false, echelle = 1, initScri
   const ctx = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: echelle });
   if (initScript) await ctx.addInitScript(initScript);
   const page = await ctx.newPage();
-  // E2e : pas de proposition de qualité (elle se poserait sous les doigts du test).
-  await page.addInitScript(() => { window.EPAVE_SANS_PROPOSITION = true; });
   page.erreurs = [];
   page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !bruitPilote(m.text())) page.erreurs.push(m.text()); });
   page.on('pageerror', (e) => page.erreurs.push(e.message));
@@ -196,7 +194,7 @@ async function poserVitrine(page) {
   const G = graine('grande', 'lourde');
   await partir(page, G);
   let e = await etat(page);
-  ok(e.taille === 'grande' && await page.locator('canvas.exp-canvas').count() === 1, `scène 3D prête dans ${e.nom} (${e.pois.length} points d'intérêt, qualité ${e.qualite})`);
+  ok(e.taille === 'grande' && await page.locator('canvas.exp-canvas').count() === 1, `scène 3D prête dans ${e.nom} (${e.pois.length} points d'intérêt, pixels de ${e.pixel} px CSS)`);
   ok(await page.evaluate(() => Boolean(document.querySelector('canvas.exp-canvas').getContext('webgl2') || document.querySelector('canvas.exp-canvas').getContext('webgl'))), 'rendu WebGL');
   ok((await page.locator('.exp-console').isVisible()) && (await page.locator('.cmd-bouton').count()) === 10 && (await page.locator('.cmd-bouton.lk').count()) === 2, 'console : minicarte, panneau central, portrait, grille de 10 commandes (Tir et Bouclier grisés)');
   ok((await page.locator('.minicarte').boundingBox()).width > 150, 'minicarte en direct');
@@ -417,21 +415,13 @@ async function poserVitrine(page) {
     await teleporter(page, 0, 0);
   }
 
-  // h. Qualité graphique depuis les Options.
+  // h. Options (E2e.1 : une seule qualité graphique, plus de choix).
   await page.getByRole('button', { name: 'Options' }).click();
-  await page.waitForTimeout(200);
+  await page.waitForTimeout(500);
   await verifierTailles(page, 'Options 1366');
   await page.screenshot({ path: `${dossier}/1366-options.png` });
-  await page.locator('dialog[open] [role="radio"][data-id="basse"]').click();
+  ok(await page.locator('dialog[open] [role="radio"]').count() === 3, 'Options : seulement la taille du texte en choix (pas de qualité)');
   await fermerPanneau(page);
-  await page.waitForTimeout(400);
-  e = await etat(page);
-  ok(e.qualite === 'basse' && e.densite <= 0.75, `qualité basse : ${e.qualite}, densité ${e.densite}`);
-  await page.screenshot({ path: `${dossier}/1366-qualite-basse.png` });
-  await page.getByRole('button', { name: 'Options' }).click();
-  await page.locator('dialog[open] [role="radio"][data-id="haute"]').click();
-  await fermerPanneau(page);
-  ok((await etat(page)).qualite === 'haute', 'qualité haute rétablie');
 
   // i. Rechargement en cours d'expédition, puis Continuer.
   await teleporter(page, 12345, -6789);
@@ -445,7 +435,6 @@ async function poserVitrine(page) {
   e = await etat(page);
   ok(Math.abs(e.x - avant.expedition.x) < 1 && Math.abs(e.y - avant.expedition.y) < 1, 'recharger puis Continuer : même endroit');
   ok(Math.abs(e.champVise - champRetenu) < 2, `niveau de zoom retenu (${Math.round(e.champVise)})`);
-  ok(e.qualite === 'haute', 'qualité retenue');
 
   // j. Retour au Phare.
   await commande(page, 'rentrer').click();
@@ -605,14 +594,14 @@ for (const [l, h, tactile, echelle] of [[1366, 768, false, 1], [390, 844, true, 
     await page.waitForTimeout(200);
     await page.screenshot({ path: `${dossier}/${l}x${h}-options.png` });
     await verifierTailles(page, `Options ${l}x${h}`);
-    ok((await page.locator('dialog[open] [role="radio"][data-id="moyenne"]').getAttribute('aria-checked')) === 'true', `qualité moyenne par défaut au doigt (${l}x${h})`);
     await page.locator('dialog[open] .bouton-fermer').last().tap();
   }
 
-  // Mesures : chaque qualité, zoom normal et dézoom maximal, puis processeur ralenti x4.
+  // Mesures : zoom normal et dézoom maximal, puis processeur ralenti x4 (E2e.1 : une seule
+  // qualité, rendu pixelisé au premier cran).
   const cdp = await ctx.newCDPSession(page);
-  for (const q of ['basse', 'moyenne', 'haute']) {
-    await page.evaluate((q) => window.EPAVE.expedition && import('/src/reglages.js').then(({ reglages }) => reglages.changer('qualite', q)), q);
+  await page.evaluate(() => { window.EPAVE.expedition.fluiditeAuto = false; });
+  for (const q of ['haute']) {
     await poserVitrine(page);
     for (const z of ['normal', 'large']) {
       if (z === 'large') await zoomMax(page, 'Moins', tactile); else {

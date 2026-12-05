@@ -62,8 +62,6 @@ ok(TAILLES.map((t) => t.rayon).join() === '300000,600000,900000', `rayons : ${TA
 async function ouvrir({ largeur, hauteur, tactile = false, echelle = 1, contexte = null }) {
   const ctx = contexte || await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: echelle });
   const page = await ctx.newPage();
-  // E2e : pas de proposition de qualité (elle se poserait sous les doigts du test).
-  await page.addInitScript(() => { window.EPAVE_SANS_PROPOSITION = true; });
   page.erreurs = [];
   page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/GL Driver Message|GPU stall due to ReadPixels/.test(m.text())) page.erreurs.push(m.text()); });
   page.on('pageerror', (e) => page.erreurs.push(e.message));
@@ -202,10 +200,11 @@ const trous = (page, x0, x1, y, r) => page.evaluate(([x0, x1, y, r]) => {
 // Plus grand écart de luminosité entre deux pixels voisins du fond (décor + brouillard).
 // E2d : scène 3D ; on analyse une capture (moyenne par colonne, plus grand saut voisin).
 // L'interface (plaques, repères) et le bord de la planète géante sont des contours nets
-// par nature : masqués le temps de la capture, seul le fond est jugé.
+// par nature : masqués le temps de la capture, seul le fond est jugé. E2e.1 : l'anneau du
+// scanner aussi (net en rendu pixelisé, son bord vertical passait pour une ligne).
 const saut = async (page) => {
   const cacher = (v) => page.evaluate((v) => {
-    const d = window.EPAVE.expedition.rendu?._debug; if (d) { d.planete.visible = d.atmo.visible = !v; d.onde.material.visible = !v; }
+    const d = window.EPAVE.expedition.rendu?._debug; if (d) { d.planete.visible = d.atmo.visible = !v; d.onde.material.visible = !v; if (d.anneauScanner) d.anneauScanner.visible = !v; }
     for (const n of document.querySelectorAll('.exp-hud, .exp-reperes, .exp-etiquettes, .exp-bandeau, .exp-message, .annonce')) n.style.visibility = v ? 'hidden' : '';
   }, v);
   await cacher(true);
@@ -366,6 +365,13 @@ let tailleSauvegarde = 0;
   await page.screenshot({ path: `${dossier}/1366-dezoom-arrivee.png` });
 
   // Fin de galaxie : pas de ligne, à aucun zoom ; halo vu de loin.
+  // E2e.1 : jugé à la taille de pixel normale (le rendu logiciel des tests est lent, l'allègement
+  // automatique a pu grossir les pixels) : on recharge et on coupe l'allègement le temps des mesures.
+  await sauvegarde(page);
+  await recharger(page);
+  await page.getByRole('button', { name: /Continuer/ }).click();
+  await etat(page);
+  await page.evaluate(() => { window.EPAVE.expedition.fluiditeAuto = false; });
   for (const [nom, r] of [['bande', 0.93], ['bord', 1.0], ['dehors', 1.06]]) {
     await teleporter(page, R * r, 0);
     await page.evaluate(() => window.EPAVE.expedition.revelerTout());

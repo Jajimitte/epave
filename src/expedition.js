@@ -38,7 +38,7 @@
 // n'est ouvert (zone morte comprise).
 
 import { el, svg, nombre, duree } from './outils.js';
-import { QUALITES, MINICARTE } from '../data/rendu3d.js';
+import { MINICARTE } from '../data/rendu3d.js';
 import { ecrans } from './ecrans.js';
 import { entree } from './entree.js';
 import { horloge } from './horloge.js';
@@ -164,13 +164,7 @@ export function creerExpedition({ terminer }) {
   const bandeauTitre = el('strong', {});
   const bandeauTexte = el('span', {});
   const bandeau = el('div', { class: 'exp-bandeau', role: 'status', 'aria-live': 'polite' }, bandeauTitre, bandeauTexte);
-  // Proposition de qualité inférieure (E2e) : discrète, jamais imposée, une fois par expédition.
-  const propTexte = el('span', { class: 'exp-proposition-texte' });
-  const propOui = el('button', { class: 'bouton bouton-principal', type: 'button', onclick: () => accepterProposition() });
-  const propNon = el('button', { class: 'bouton', type: 'button', onclick: () => fermerProposition() }, T.proposeNon);
-  const proposition = el('div', { class: 'exp-proposition', role: 'status', hidden: true }, propTexte, el('div', { class: 'rangee' }, propOui, propNon));
   const hud = ihm.hud;
-  hud.append(proposition);
   const element = el('section', { id: 'ecran-expedition', class: 'ecran', 'aria-label': T.titre }, carte, calqueReperes, bandeau, hud);
 
   // Rendu 3D : Three.js est chargé à la première expédition (le titre et le Phare n'en ont
@@ -221,22 +215,18 @@ export function creerExpedition({ terminer }) {
   let repereGalaxie = null;
   let obstacleBandeau = null;
   let minuterieBandeau = null;
-  // Fluidité (E2e, src/fluidite.js) : compteur d'i/s, baisse automatique de la densité de
-  // pixels puis proposition de la qualité inférieure. fluiditeAuto : coupée par les mesures.
+  // Fluidité (E2e, src/fluidite.js) : compteur d'i/s et allègement automatique (pixels du jeu
+  // plus gros, E2e.1), sans rien demander. fluiditeAuto : coupée par les mesures.
   const fluidite = creerFluidite();
-  // Les anciens tests (E1 à E2d) coupent seulement la proposition avant le chargement
-  // (window.EPAVE_SANS_PROPOSITION = true) : sur le rendu logiciel, elle viendrait se poser
-  // sous leurs doigts ; la baisse de densité, elle, joue comme en E2d.
-  let fluiditeAuto = true, qualiteProposee = null, obstacleProposition = null;
-  const sansProposition = window.EPAVE_SANS_PROPOSITION === true;
+  let fluiditeAuto = true;
   // Boost (E2e) : action maintenue (Maj, ou bouton au doigt) ; boost lissé de 0 à 1 (effet).
   let boostVoulu = false;
   // Paramètres de l'image passés au rendu : un seul objet, réutilisé (rien de créé par image).
   const sceneRendu = { distorsion: { charge: 0, intensite: 0, eclair: 0 }, impulsion: null, vibration: DISTORSION.vibration };
   const impulsionRendu = { age: 0, rayon: 0 };
   const refsReperes = [], refsEchos = [];
-  // Étiquettes et repères ne se recouvrent pas : les repères (image précédente), le bandeau
-  // et la proposition sont des obstacles pour les noms des objets.
+  // Étiquettes et repères ne se recouvrent pas : les panneaux, les repères (image précédente)
+  // et le bandeau sont des obstacles pour les noms des objets.
   const obstaclesEtiquettes = [];
   const journal = { x0: 0, x1: 0, bas: 0, h: 0, n: -1 };
 
@@ -512,7 +502,7 @@ export function creerExpedition({ terminer }) {
   }
 
   // Rectangles réutilisés d'une image à l'autre (aucun objet créé par image) : obstacles des
-  // repères (vaisseau, panneaux, bandeau, proposition, repères déjà placés).
+  // repères (vaisseau, panneaux, bandeau, repères déjà placés).
   const rects = [];
   let nRects = 0;
   function rect(x0, y0, x1, y1) {
@@ -595,7 +585,7 @@ export function creerExpedition({ terminer }) {
   }
 
   function majReperes() {
-    // Obstacles fixes : vaisseau, panneaux posés dans la zone libre, bandeau, proposition.
+    // Obstacles fixes : vaisseau, panneaux posés dans la zone libre, bandeau.
     nRects = 0;
     const s = rendu.versEcran(v.x, v.y);
     // Vaisseau et sa barre de vie : deux rectangles serrés (sur un écran de 320 px, les
@@ -604,7 +594,6 @@ export function creerExpedition({ terminer }) {
     rect(s.x - 36, s.y - 38, s.x + 36, s.y + 36);
     for (const o of zoneLibre.obstacles) rect(o.x0, o.y0, o.x1, o.y1);
     if (obstacleBandeau) rect(obstacleBandeau.x0, obstacleBandeau.y0, obstacleBandeau.x1, obstacleBandeau.y1);
-    if (obstacleProposition) rect(obstacleProposition.x0, obstacleProposition.y0, obstacleProposition.x1, obstacleProposition.y1);
     const nj = E.journal.childElementCount;
     if (nj !== journal.n) { journal.n = nj; journal.h = nj ? E.journal.offsetHeight + 12 : 0; }
     if (journal.h) rect(journal.x0, journal.bas - journal.h, journal.x1, journal.bas);
@@ -633,7 +622,7 @@ export function creerExpedition({ terminer }) {
       echos[garde++] = r;
     }
     echos.length = garde;
-    // Pour les noms des objets (image suivante) : panneaux, repères placés, bandeau, proposition.
+    // Pour les noms des objets (image suivante) : panneaux, repères placés, bandeau.
     obstaclesEtiquettes.length = 0;
     for (let i = 2; i < nRects; i++) obstaclesEtiquettes.push(rects[i]);
   }
@@ -644,7 +633,6 @@ export function creerExpedition({ terminer }) {
     bandeauTitre.textContent = titre;
     bandeauTexte.textContent = texte;
     bandeau.classList.add('visible');
-    if (!proposition.hidden) mesurerZoneLibre();
     // Tant qu'elle est affichée, l'annonce est un obstacle pour les repères.
     const l = bandeau.offsetWidth, h = bandeau.offsetHeight, x = carte.clientWidth / 2;
     obstacleBandeau = { x0: x - l / 2 - 6, x1: x + l / 2 + 6, y0: bandeau.offsetTop - 6, y1: bandeau.offsetTop + h + 6 };
@@ -911,7 +899,7 @@ export function creerExpedition({ terminer }) {
     // Obstacles pour les repères : panneaux posés dans la zone libre (jauge, cargaison,
     // Examiner, Boost).
     const obstacles = [];
-    let hautMessages = haut; // bandeau et proposition passent aussi sous la cargaison
+    let hautMessages = haut; // le bandeau passe aussi sous la cargaison
     for (const n of [E.cote, cargo, bAction, E.bBoost]) {
       if (n.hidden) continue;
       const r = n.getBoundingClientRect();
@@ -925,13 +913,6 @@ export function creerExpedition({ terminer }) {
     journal.x0 = rj.left - rc.left - 6; journal.x1 = rj.right - rc.left + 6; journal.bas = rj.bottom - rc.top + 6;
     journal.n = -1;
     bandeau.style.top = `${Math.round(hautMessages + 10)}px`;
-    // Proposition de qualité : en haut de la zone libre ; obstacle des repères et des noms.
-    proposition.style.top = `${Math.round(hautMessages + 10)}px`;
-    if (proposition.hidden) obstacleProposition = null; else {
-      const r = proposition.getBoundingClientRect();
-      obstacleProposition = { x0: r.left - rc.left - 6, x1: r.right - rc.left + 6, y0: r.top - rc.top - 6, y1: r.bottom - rc.top + 6 };
-      if (bandeau.classList.contains('visible')) bandeau.style.top = `${Math.round(r.bottom - rc.top + 8)}px`;
-    }
   }
 
   function zoom() {
@@ -1185,44 +1166,12 @@ export function creerExpedition({ terminer }) {
     majReperes();
   }
 
-  // Fluidité : compteur (écrit seulement quand le nombre change) et baisse automatique.
+  // Fluidité : compteur (écrit seulement quand le nombre change) et allègement automatique.
   function majFluidite(dt) {
     const compte = dt > 0 && !document.hidden && !fenetreOuverte();
     const a = fluidite.image(dt, compte);
     if (fluidite.ipsChange && reglages.valeurs.ips) E.ips.textContent = TEXTES.console.ips.replace('{n}', fluidite.ips);
-    if (!a || !fluiditeAuto) return;
-    if (a === 'densite' && rendu.reduireDensite()) return;
-    if (a === 'densite') fluidite.plancher();
-    if (sansProposition) return;
-    if (a === 'proposer' || fluidite.proposer()) proposerQualite();
-  }
-
-  function proposerQualite() {
-    const ids = Object.keys(QUALITES);
-    const i = ids.indexOf(rendu.qualite);
-    if (i <= 0 || !proposition.hidden) return;
-    qualiteProposee = ids[i - 1];
-    const nom = QUALITES[qualiteProposee].nom;
-    propTexte.textContent = T.proposeQualite.replace('{q}', nom);
-    propOui.textContent = T.proposeOui.replace('{q}', nom);
-    proposition.hidden = false;
-    mesurerZoneLibre();
-  }
-
-  function fermerProposition() {
-    if (proposition.hidden) return;
-    proposition.hidden = true;
-    qualiteProposee = null;
-    mesurerZoneLibre();
-    if (document.activeElement && proposition.contains(document.activeElement)) carte.focus({ preventScroll: true });
-  }
-
-  function accepterProposition() {
-    const q = qualiteProposee;
-    fermerProposition();
-    if (!q) return;
-    reglages.changer('qualite', q);
-    ihm.journal(T.proposeFait.replace('{q}', QUALITES[q].nom), 'info');
+    if (a && fluiditeAuto && !rendu.grossirPixels()) fluidite.plancher();
   }
 
   function majCompteur() {
@@ -1266,7 +1215,7 @@ export function creerExpedition({ terminer }) {
           import('./rendu3d.js'),
         ]);
         rendu = creerRendu3D(THREE, { EffectComposer, RenderPass, UnrealBloomPass, OutputPass, mergeGeometries }, {
-          canvas, etiquettes: calqueEtiquettes, qualite: reglages.valeurs.qualite,
+          canvas, etiquettes: calqueEtiquettes,
         });
         return rendu;
       })();
@@ -1294,7 +1243,7 @@ export function creerExpedition({ terminer }) {
         distorsion: dist.etat, intensiteDistorsion: dist.intensite, morceauxBrouillard: brouillard.nombreMorceaux,
         cible: cible ? { x: cible.x, y: cible.y, objet: cible.objet ? `${cible.objet.genre}${cible.objet.ref.i}` : null, radar: cible.radar ? `${cible.radar.genre}${cible.radar.ref.i}` : null } : null,
         graine: g.graine, profondeur: g.profondeur, nom: g.nom, taille: g.taille.id, particularite: g.particularite.id, rayon: g.rayon,
-        boost: v.boost, rayonScanner: g.rayonScanner, zoom: rendu.zoom, qualite: rendu.qualite, distanceCamera: rendu.distance, mesures: rendu.mesures, champ, champVise, densite: rendu.densite, decorEnCache: rendu.decorEnCache,
+        boost: v.boost, rayonScanner: g.rayonScanner, zoom: rendu.zoom, pixel: rendu.pixel, cranPixel: rendu.cranPixel, distanceCamera: rendu.distance, mesures: rendu.mesures, champ, champVise, decorEnCache: rendu.decorEnCache,
         cam: { ...cam }, zoneMorte, lointain: { ...lointain },
         reperes: reperes.map((r) => `${r.genre}${r.ref.i}`), echos: echos.map((r) => `sortie${r.ref.i}`), repereGalaxie: Boolean(repereGalaxie),
         pois: g.pois.map((p) => ({ i: p.i, type: p.type, x: p.x, y: p.y, etat: etatsPois[p.i] })),
@@ -1338,7 +1287,7 @@ export function creerExpedition({ terminer }) {
     balayer() { balayer(); },
     // Essais de fluidité : coupe (ou remet) la baisse automatique de la densité.
     set fluiditeAuto(oui) { fluiditeAuto = Boolean(oui); },
-    get fluidite() { return { ips: fluidite.ips, proposition: proposition.hidden ? null : qualiteProposee }; },
+    get fluidite() { return { ips: fluidite.ips }; },
 
     entrer() {
       if (!partie.etat?.expedition) { ecrans.afficher('phare'); return; }
@@ -1391,7 +1340,6 @@ export function creerExpedition({ terminer }) {
         entree.surAction('radar', (e) => { e.preventDefault(); tRadar = 0; balayer(); }),
         reglages.surChangement((cle) => {
           if (cle === 'touches') majToucheAction();
-          if (cle === 'qualite') { rendu.changerQualite(reglages.valeurs.qualite); fluidite.repartir(); fermerProposition(); }
           if (cle === 'ips') majCompteur();
           if (cle === 'tailleTexte') {
             // Le texte change de taille : noms des objets et repères à remesurer.
@@ -1404,7 +1352,6 @@ export function creerExpedition({ terminer }) {
         entree.surPeripherique(() => requestAnimationFrame(() => { if (stop) mesurerZoneLibre(); })),
       );
       fluidite.oublier();
-      fermerProposition();
       majCompteur();
       signalerTouches();
       tSauvegarde = 0;

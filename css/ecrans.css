@@ -428,7 +428,8 @@
 }
 .exp-carte.mode-deplacer { cursor: cell; }
 .exp-carte:focus-visible { outline: none; box-shadow: inset 0 0 0 2px rgba(98, 227, 108, .45); }
-.exp-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* E2e.1 : rendu pixelisé ; la taille du canvas (gros pixels nets) est réglée par rendu3d.js. */
+.exp-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
 
 /* Noms des objets (cadre sombre sous l'objet) et barres de vie en blocs (au-dessus). */
 .exp-etiquettes { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -878,7 +879,7 @@ html[data-peripherique="souris"] .touche-clavier { display: inline-block; }
 .exp-bandeau strong { letter-spacing: .12em; text-transform: uppercase; color: var(--console); }
 .exp-bandeau span { color: var(--texte-2); }
 
-/* --- E2e : lisibilité des noms et des repères, boost, compteur, proposition ---------- */
+/* --- E2e : lisibilité des noms et des repères, boost, compteur --------------------- */
 /* Noms des objets : fond plus opaque, icône du type à la couleur de la minicarte. */
 .etiquette-nom {
   display: flex;
@@ -948,44 +949,6 @@ html[data-peripherique="tactile"] .exp-boost { display: grid; }
   font-variant-numeric: tabular-nums;
   text-shadow: 0 0 4px #000, 0 1px 2px #000;
   pointer-events: none;
-}
-
-/* Proposition de qualité inférieure : bandeau à deux boutons, en haut de la carte. */
-.exp-proposition {
-  left: 50%;
-  top: 80px;
-  z-index: 3;
-  display: grid;
-  justify-items: center;
-  gap: .45rem;
-  width: max-content;
-  max-width: min(28rem, calc(100% - 24px));
-  padding: .55rem .8rem .6rem;
-  border: 1px solid #3a4248;
-  border-left: 3px solid #ffb347;
-  background: rgba(6, 10, 9, .92);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, .5);
-  font-family: var(--police-ui);
-  text-align: center;
-  transform: translateX(-50%);
-}
-.exp-proposition[hidden] { display: none; }
-.exp-proposition .rangee { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; }
-.exp-proposition .bouton { min-height: var(--cible); }
-/* Téléphone couché : peu de hauteur, le vaisseau est juste en dessous ; la proposition se
-   range à gauche, sous les onglets, loin du vaisseau. */
-@media (orientation: landscape) and (max-height: 540px) {
-  .exp-proposition {
-    left: calc(8px + env(safe-area-inset-left, 0px));
-    transform: none;
-    max-width: min(19rem, 38%);
-    justify-items: start;
-    text-align: left;
-    padding: .4rem .6rem .45rem;
-    gap: .35rem;
-  }
-  .exp-proposition .rangee { justify-content: flex-start; flex-wrap: nowrap; }
-  .exp-proposition .bouton { padding-inline: .6em; white-space: nowrap; }
 }
 
 /* PC moyen : la console se resserre (portrait plus étroit). */
@@ -1084,6 +1047,8 @@ html[data-peripherique="tactile"] .exp-boost { display: grid; }
   .exp-onglets { top: max(8px, env(safe-area-inset-top)); }
   .exp-journal { width: 40%; }
   .exp-journal .journal-ligne:nth-last-child(n+3) { display: none; }
+  /* E2e.1 : un libellé long du bouton Examiner touchait le journal ; il remonte au-dessus. */
+  .exp-hud:has(> .exp-action:not([hidden])) .exp-journal { bottom: calc(var(--console-h) + 12px + 3rem + 8px); }
 }
 
 /* ===== Commandes (Options) ========================================================== */
@@ -1353,17 +1318,14 @@ html[data-peripherique="tactile"] .exp-boost { display: grid; }
 .champ-code:focus-visible { outline-offset: 1px; }
 
 /* Options sur écran large ou couché : deux colonnes de trois réglages, rien ne défile
-   (E2d : la qualité graphique ; E2e : le compteur d'images par seconde, rangé avec elle). */
+   (E2e.1 : le compteur d'images par seconde remplace la qualité graphique). */
 @media (min-width: 760px) {
   .fenetre-options { width: min(56rem, calc(100vw - 24px)); }
-  /* La version se range sous Sauvegarde, à côté du bas du bloc Qualité (qui couvre deux rangées). */
-  .options { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(4, auto); grid-auto-flow: column; column-gap: 1.8rem; align-items: start; }
-  .option:nth-child(3) { grid-column: 1; grid-row: 3 / span 2; border-bottom: 0; padding-bottom: 0; }
+  .options { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(3, auto) auto; grid-auto-flow: column; column-gap: 1.8rem; align-items: start; }
+  .option:nth-child(3) { border-bottom: 0; padding-bottom: 0; }
   .option:nth-child(4) { padding-top: 0; }
-  .options-version { grid-column: 2; grid-row: 4; align-self: end; }
+  .options-version { grid-column: 1 / -1; grid-row: 4; }
 }
-.option-sous { padding-top: .2rem; }
-.option-sous-nom { font: 500 1rem/1.2 var(--police-ui); color: var(--texte); }
 /* Numéro de version (E2e), discret. */
 .options-version { margin: .3rem 0 0; color: #6f7a74; font: 400 1rem/1.2 var(--police-ui); text-align: right; }
 @media (orientation: landscape) and (max-height: 540px) {
@@ -1378,8 +1340,6 @@ html[data-peripherique="tactile"] .exp-boost { display: grid; }
 @media (max-width: 759px) {
   .option { padding: .6rem 0; gap: .4rem; }
   #opt-volume-aide, .option-commandes-aide { display: none; }
-  /* E2e : le compteur d'images par seconde prend la place de l'aide de la qualité. */
-  #opt-qualite-aide { display: none; }
 }
 @media (max-width: 759px) {
   .options .rangee { flex-wrap: nowrap; }

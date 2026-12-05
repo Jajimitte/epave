@@ -1,21 +1,20 @@
 // Rendu 3D de l'exploration (étape E2d). Aucune logique ici : on règle l'image en changeant
 // ces valeurs. Distances en unités du monde (1 unité = 1 km affiché).
 
-// Qualité graphique (Options). densite : pixels de rendu par pixel CSS au plus (jamais
-// au-dessus de celle de l'écran) ; bloom : halo lumineux (null = sans), resolution = taille
-// de son premier calque par rapport à l'image (0,5 = moitié de chaque côté), force ; asteroides :
-// nombre maximal de rochers dessinés à la fois ; poussiere, etoiles : points du champ proche ;
-// etincelles : particules des épaves ; antialias : lissage des bords (au démarrage de la
-// scène ; sans effet avec le bloom, qui dessine dans des calques sans lissage) ; planete :
-// largeur (texels) de la surface précalculée de la planète géante (E2e : ciel, planète et
-// bruit des objets sont calculés une fois, puis seulement lus à chaque image).
-export const QUALITES = {
-  basse: { nom: 'Basse', densite: 0.75, bloom: null, asteroides: 140, poussiere: 500, etoiles: 900, etincelles: 40, segments: 0.5, antialias: false, planete: 1024 },
-  moyenne: { nom: 'Moyenne', densite: 1, bloom: { resolution: 0.5, force: 0.8 }, asteroides: 360, poussiere: 1100, etoiles: 1800, etincelles: 90, segments: 0.75, antialias: false, planete: 2048 },
-  haute: { nom: 'Haute', densite: 1.5, bloom: { resolution: 0.5, force: 0.85 }, asteroides: 700, poussiere: 1800, etoiles: 3000, etincelles: 160, segments: 1, antialias: false, planete: 4096 },
-};
-// Par défaut : moyenne sur téléphone et tablette (écran tactile), haute sur ordinateur.
-export const QUALITE_DEFAUT = { tactile: 'moyenne', ordinateur: 'haute' };
+// Qualité graphique : une seule (E2e.1, demande d'Andreas : « une seule qualité, Haute »).
+// bloom : halo lumineux, resolution = taille de son premier calque par rapport à l'image
+// (0,5 = moitié de chaque côté), force ; asteroides : nombre maximal de rochers dessinés à la
+// fois ; poussiere, etoiles : points du champ proche ; etincelles : particules des épaves ;
+// segments : finesse des modèles ; planete : largeur (texels) de la surface précalculée de la
+// planète géante (ciel, planète et bruit des objets sont calculés une fois, puis seulement lus).
+export const RENDU = { bloom: { resolution: 0.5, force: 0.85 }, asteroides: 700, poussiere: 1800, etoiles: 3000, etincelles: 160, segments: 1, planete: 4096 };
+
+// Rendu pixelisé (E2e.1) : la scène 3D est dessinée en gros pixels, puis agrandie sans flou
+// (l'interface, elle, reste nette). tailles : taille d'un pixel du jeu en pixels CSS, cran par
+// cran ; le jeu commence au premier et passe au suivant si l'affichage peine (FLUIDITE).
+// Chaque pixel du jeu couvre un nombre entier de pixels de l'écran (pas de pixels inégaux,
+// même sur un écran réglé à 125 %).
+export const PIXEL = { tailles: [2, 3, 4] };
 
 // Caméra RTS : vue plongeante. elevation : angle au-dessus du plan de jeu (degrés), fov :
 // champ vertical (degrés). La distance de la caméra suit le « champ » réglé par le zoom
@@ -75,8 +74,7 @@ export const MINICARTE = { rayonLocal: 9000, frequence: 10 };
 export const JOURNAL = { lignes: 5, duree: 14 };
 
 // Fluidité (E2e). compteur : rafraîchissement du compteur d'images par seconde (Options).
-// Baisse automatique : si la moyenne reste sous seuil i/s pendant duree secondes (fenêtre
-// glissante, mesurée seulement quand la page est visible et sans fenêtre ouverte), la densité
-// de pixels baisse d'un cran (pasDensite, jusqu'à densiteMin) ; une fois au plancher, le jeu
-// propose (sans l'imposer) la qualité inférieure, au plus une fois par expédition.
-export const FLUIDITE = { compteur: 0.5, seuil: 45, duree: 3, pasDensite: 0.25, densiteMin: 0.75, attenteDepart: 2 };
+// Allègement automatique (E2e.1) : si la moyenne reste sous seuil i/s pendant duree secondes
+// (fenêtre glissante, mesurée seulement quand la page est visible et sans fenêtre ouverte),
+// les pixels du jeu grossissent d'un cran (PIXEL.tailles), sans rien demander au joueur.
+export const FLUIDITE = { compteur: 0.5, seuil: 45, duree: 3, attenteDepart: 2 };
