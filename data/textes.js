@@ -194,6 +194,8 @@ export const TEXTES = {
     ips: 'Afficher les images par seconde',
     ipsAide: 'Un petit compteur dans le coin de la minicarte.',
     version: 'Version {v}',
+    renduCarte: ' · carte graphique',
+    renduLogiciel: ' · sans carte graphique',
   },
   commandes: {
     titre: 'Commandes',

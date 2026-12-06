@@ -215,8 +215,8 @@ export function creerExpedition({ terminer }) {
   let repereGalaxie = null;
   let obstacleBandeau = null;
   let minuterieBandeau = null;
-  // Fluidité (E2e, src/fluidite.js) : compteur d'i/s et allègement automatique (pixels du jeu
-  // plus gros, E2e.1), sans rien demander. fluiditeAuto : coupée par les mesures.
+  // Fluidité (E2e, src/fluidite.js) : compteur d'i/s et allègement automatique (sans halo, puis
+  // définition plus basse, E2e.2), sans rien demander. fluiditeAuto : coupée par les mesures.
   const fluidite = creerFluidite();
   let fluiditeAuto = true;
   // Boost (E2e) : action maintenue (Maj, ou bouton au doigt) ; boost lissé de 0 à 1 (effet).
@@ -1171,7 +1171,7 @@ export function creerExpedition({ terminer }) {
     const compte = dt > 0 && !document.hidden && !fenetreOuverte();
     const a = fluidite.image(dt, compte);
     if (fluidite.ipsChange && reglages.valeurs.ips) E.ips.textContent = TEXTES.console.ips.replace('{n}', fluidite.ips);
-    if (a && fluiditeAuto && !rendu.grossirPixels()) fluidite.plancher();
+    if (a && fluiditeAuto && !rendu.alleger(a)) fluidite.plancher();
   }
 
   function majCompteur() {
@@ -1205,16 +1205,13 @@ export function creerExpedition({ terminer }) {
     if (!chargementRendu) {
       chargementRendu = (async () => {
         if (!webglDisponible()) throw new Error('webgl');
-        const [THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }, { mergeGeometries }, { creerRendu3D }] = await Promise.all([
+        // E2e.2 : halo lumineux fait maison (rendu3d.js), plus de modules de post-traitement.
+        const [THREE, { mergeGeometries }, { creerRendu3D }] = await Promise.all([
           import('three'),
-          import('three/addons/postprocessing/EffectComposer.js'),
-          import('three/addons/postprocessing/RenderPass.js'),
-          import('three/addons/postprocessing/UnrealBloomPass.js'),
-          import('three/addons/postprocessing/OutputPass.js'),
           import('three/addons/utils/BufferGeometryUtils.js'),
           import('./rendu3d.js'),
         ]);
-        rendu = creerRendu3D(THREE, { EffectComposer, RenderPass, UnrealBloomPass, OutputPass, mergeGeometries }, {
+        rendu = creerRendu3D(THREE, { mergeGeometries }, {
           canvas, etiquettes: calqueEtiquettes,
         });
         return rendu;
@@ -1243,7 +1240,7 @@ export function creerExpedition({ terminer }) {
         distorsion: dist.etat, intensiteDistorsion: dist.intensite, morceauxBrouillard: brouillard.nombreMorceaux,
         cible: cible ? { x: cible.x, y: cible.y, objet: cible.objet ? `${cible.objet.genre}${cible.objet.ref.i}` : null, radar: cible.radar ? `${cible.radar.genre}${cible.radar.ref.i}` : null } : null,
         graine: g.graine, profondeur: g.profondeur, nom: g.nom, taille: g.taille.id, particularite: g.particularite.id, rayon: g.rayon,
-        boost: v.boost, rayonScanner: g.rayonScanner, zoom: rendu.zoom, pixel: rendu.pixel, cranPixel: rendu.cranPixel, distanceCamera: rendu.distance, mesures: rendu.mesures, champ, champVise, decorEnCache: rendu.decorEnCache,
+        boost: v.boost, rayonScanner: g.rayonScanner, zoom: rendu.zoom, densite: rendu.densite, cranAllegement: rendu.cranAllegement, bloom: rendu.bloom, distanceCamera: rendu.distance, mesures: rendu.mesures, champ, champVise, decorEnCache: rendu.decorEnCache,
         cam: { ...cam }, zoneMorte, lointain: { ...lointain },
         reperes: reperes.map((r) => `${r.genre}${r.ref.i}`), echos: echos.map((r) => `sortie${r.ref.i}`), repereGalaxie: Boolean(repereGalaxie),
         pois: g.pois.map((p) => ({ i: p.i, type: p.type, x: p.x, y: p.y, etat: etatsPois[p.i] })),

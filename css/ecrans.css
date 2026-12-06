@@ -428,8 +428,8 @@
 }
 .exp-carte.mode-deplacer { cursor: cell; }
 .exp-carte:focus-visible { outline: none; box-shadow: inset 0 0 0 2px rgba(98, 227, 108, .45); }
-/* E2e.1 : rendu pixelisé ; la taille du canvas (gros pixels nets) est réglée par rendu3d.js. */
-.exp-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
+/* E2e.2 : image nette ; la taille du canvas (densité de l'allègement) est réglée par rendu3d.js. */
+.exp-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
 
 /* Noms des objets (cadre sombre sous l'objet) et barres de vie en blocs (au-dessus). */
 .exp-etiquettes { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }

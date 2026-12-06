@@ -194,7 +194,7 @@ async function poserVitrine(page) {
   const G = graine('grande', 'lourde');
   await partir(page, G);
   let e = await etat(page);
-  ok(e.taille === 'grande' && await page.locator('canvas.exp-canvas').count() === 1, `scène 3D prête dans ${e.nom} (${e.pois.length} points d'intérêt, pixels de ${e.pixel} px CSS)`);
+  ok(e.taille === 'grande' && await page.locator('canvas.exp-canvas').count() === 1, `scène 3D prête dans ${e.nom} (${e.pois.length} points d'intérêt, rendu à ${e.densite} pixel par pixel CSS)`);
   ok(await page.evaluate(() => Boolean(document.querySelector('canvas.exp-canvas').getContext('webgl2') || document.querySelector('canvas.exp-canvas').getContext('webgl'))), 'rendu WebGL');
   ok((await page.locator('.exp-console').isVisible()) && (await page.locator('.cmd-bouton').count()) === 10 && (await page.locator('.cmd-bouton.lk').count()) === 2, 'console : minicarte, panneau central, portrait, grille de 10 commandes (Tir et Bouclier grisés)');
   ok((await page.locator('.minicarte').boundingBox()).width > 150, 'minicarte en direct');
@@ -369,16 +369,16 @@ async function poserVitrine(page) {
     await teleporter(page, R * 0.985, 0);
     await page.evaluate(() => window.EPAVE.expedition.revelerTout());
     await zoomMax(page, 'Moins');
-    // Le bord de la planète géante est un vrai contour : on la masque pour cette mesure.
-    // L'interface (repères, journal) et l'onde du radar, nettes par nature, sont masquées.
+    // L'interface (repères, journal) et l'onde du radar, nettes par nature, sont masquées
+    // (E2e.2 : plus de planète géante dans le fond).
     await page.evaluate(() => {
-      const d = window.EPAVE.expedition.rendu._debug; d.planete.visible = d.atmo.visible = false; d.onde.material.visible = false;
+      const d = window.EPAVE.expedition.rendu._debug; d.onde.material.visible = false;
       for (const n of document.querySelectorAll('.exp-hud, .exp-reperes, .exp-etiquettes, .exp-bandeau, .exp-message, .annonce')) n.style.visibility = 'hidden';
     });
     await page.waitForTimeout(2500);
     const bord = await analyser(page, { x: 0, y: 100, width: 1366, height: 440 });
     await page.evaluate(() => {
-      const d = window.EPAVE.expedition.rendu._debug; d.planete.visible = d.atmo.visible = true; d.onde.material.visible = true;
+      const d = window.EPAVE.expedition.rendu._debug; d.onde.material.visible = true;
       for (const n of document.querySelectorAll('.exp-hud, .exp-reperes, .exp-etiquettes, .exp-bandeau, .exp-message, .annonce')) n.style.visibility = '';
     });
     ok(bord.saut < 10, `fin de galaxie au dézoom maximal : aucune ligne nette (plus grand saut ${s1(bord.saut)})`);
@@ -598,7 +598,7 @@ for (const [l, h, tactile, echelle] of [[1366, 768, false, 1], [390, 844, true, 
   }
 
   // Mesures : zoom normal et dézoom maximal, puis processeur ralenti x4 (E2e.1 : une seule
-  // qualité, rendu pixelisé au premier cran).
+  // qualité, premier cran : image nette avec halo, E2e.2).
   const cdp = await ctx.newCDPSession(page);
   await page.evaluate(() => { window.EPAVE.expedition.fluiditeAuto = false; });
   for (const q of ['haute']) {

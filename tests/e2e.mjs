@@ -1,6 +1,6 @@
 // Essai de l'étape E2e « comme un vrai joueur » : node tests/e2e.mjs [dossier-captures]
-// Fluidité (E2e.1 : une seule qualité, rendu pixelisé, compteur d'images par seconde,
-// allègement automatique sans question), boost (clavier et bouton tactile), distorsion sur F,
+// Fluidité (E2e.1 : une seule qualité, compteur d'images par seconde ; E2e.2 : image nette,
+// allègement automatique sans question, par sauts), boost (clavier et bouton tactile), distorsion sur F,
 // migration des touches d'E2d, rechargement en pleine expédition puis
 // Continuer, version affichée et adresses versionnées, échelles des objets, lisibilité des
 // noms et des repères, captures téléphone et PC. Compte les échecs, ne s'arrête pas.
@@ -10,7 +10,7 @@ import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
 import { VAISSEAU } from '../data/galaxies.js';
-import { OBJETS, PIXEL } from '../data/rendu3d.js';
+import { OBJETS, ALLEGEMENT } from '../data/rendu3d.js';
 
 const dossier = process.argv[2] || 'captures';
 mkdirSync(dossier, { recursive: true });
@@ -120,7 +120,10 @@ async function vitrine(page) {
   ok(locales.length > 30 && locales.every((u) => u.includes('?v=')), `modules et feuilles de style chargés avec la version (${locales.length} adresses, ${locales.filter((u) => !u.includes('?v=')).join(' ') || 'toutes versionnées'})`);
   ok(page.requetes.some((u) => u.endsWith('version.json')), 'version.json relu à l\'ouverture');
   await page.getByRole('button', { name: 'Options' }).click();
-  ok((await page.locator('.options-version').textContent()).includes(v), 'Options : version affichée');
+  const tv = await page.locator('.options-version').textContent();
+  ok(tv.includes(v), 'Options : version affichée');
+  // E2e.2 : ce qui dessine la 3D (ici SwiftShader, rendu logiciel).
+  ok(tv.endsWith(' · sans carte graphique'), `Options : rendu logiciel signalé sous la version (« ${tv} »)`);
   ok(await page.locator('#opt-ips').getAttribute('aria-checked') === 'false', 'Options : « Afficher les images par seconde » éteint par défaut');
   await page.waitForTimeout(500); // fin de l'animation d'ouverture
   await verifier(page, 'Options 1366');
@@ -130,15 +133,16 @@ async function vitrine(page) {
   await ctx.close();
 }
 
-// --- 1. PC 1366x768 (écran 2x) : rendu pixelisé, boost, distorsion, compteur -----------------
+// --- 1. PC 1366x768 (écran 2x) : image nette, boost, distorsion, compteur --------------------
 {
   const { ctx, page } = await ouvrir({ largeur: 1366, hauteur: 768, echelle: 2 });
   await partir(page, VITRINE);
   await auto(page, false);
   let e = await etat(page);
   const cv = await page.evaluate(() => { const c = document.querySelector('.exp-canvas'); return { w: c.width, h: c.height, l: c.getBoundingClientRect().width, rendu: getComputedStyle(c).imageRendering }; });
-  ok(e.pixel === PIXEL.tailles[0] && e.cranPixel === 0, `rendu pixelisé : un pixel du jeu = ${e.pixel} px CSS (premier cran)`);
-  ok(cv.w === Math.ceil(1366 * 2 / (PIXEL.tailles[0] * 2)) && cv.l >= 1366 && cv.l < 1366 + PIXEL.tailles[0] && cv.rendu === 'pixelated', `canvas en basse définition (${cv.w}x${cv.h} pour ${cv.l} px CSS), agrandi sans lissage (${cv.rendu})`);
+  // E2e.2 : plus de gros pixels ; densité plafonnée à 1,5 (écran 2x), halo lumineux.
+  ok(e.densite === Math.min(2, ALLEGEMENT[0].densite) && e.cranAllegement === 0 && e.bloom, `image nette : ${e.densite} pixel de rendu par pixel CSS, halo lumineux (premier cran)`);
+  ok(cv.w === Math.round(1366 * e.densite) && cv.l === 1366 && cv.rendu !== 'pixelated', `canvas à la définition de l'écran (${cv.w}x${cv.h} pour ${cv.l} px CSS), agrandi avec lissage (${cv.rendu})`);
   const info = await page.evaluate(() => { const r = window.EPAVE.expedition.rendu._debug.renderer; r.info.autoReset = false; r.info.reset(); window.EPAVE.expedition.mesurerImage(); const n = r.info.render.calls; r.info.autoReset = true; return n; });
   ok(info < 160, `appels de dessin par image en Haute, bloom compris : ${info} (E2d : 258)`);
 
@@ -224,16 +228,21 @@ async function vitrine(page) {
   await verifier(page, 'exploration 1366');
   await page.screenshot({ path: `${dossier}/1366-epave.png` });
 
-  // f. Allègement automatique : les pixels du jeu grossissent cran par cran, sans question.
+  // f. Allègement automatique (E2e.2) : sans halo puis définition plus basse, en sautant
+  // directement au cran qui devrait suffire (ici, rendu logiciel très lent : le dernier).
   await auto(page, true);
-  await page.waitForFunction(() => window.EPAVE.expedition.etat.cranPixel >= 1, null, { timeout: 60000 }).catch(() => {});
+  await page.waitForFunction(() => window.EPAVE.expedition.etat.cranAllegement >= 1, null, { timeout: 60000 }).catch(() => {});
   e = await etat(page);
   const f = await page.evaluate(() => window.EPAVE.expedition.fluidite);
-  ok(e.cranPixel >= 1 && e.pixel === PIXEL.tailles[e.cranPixel], `affichage lent (${f.ips} i/s, SwiftShader) : pixels plus gros (${e.pixel} px CSS)`);
-  await page.waitForFunction(() => window.EPAVE.expedition.etat.cranPixel >= 2, null, { timeout: 60000 }).catch(() => {});
+  const premier = e.cranAllegement;
+  ok(e.cranAllegement >= 1 && !e.bloom && e.densite < Math.min(2, ALLEGEMENT[0].densite), `affichage lent (${f.ips} i/s, SwiftShader) : sans halo, définition ${e.densite} (cran ${e.cranAllegement})`);
+  ok(premier >= 3, `saut direct de plusieurs crans d'un coup (cran ${premier} au premier allègement)`);
   await page.waitForTimeout(8000);
   e = await etat(page);
-  ok(e.cranPixel === PIXEL.tailles.length - 1 && await page.locator('dialog[open], .exp-proposition').count() === 0, `jusqu'au dernier cran (${e.pixel} px CSS), sans fenêtre ni question`);
+  const dernier = ALLEGEMENT.length - 1;
+  ok(e.cranAllegement === dernier && e.densite === Math.min(2, ALLEGEMENT[dernier].densite) && await page.locator('dialog[open], .exp-proposition').count() === 0, `jusqu'au dernier cran (définition ${e.densite}), sans fenêtre ni question`);
+  const cv2 = await page.evaluate(() => { const c = document.querySelector('.exp-canvas'); return { w: c.width, l: c.getBoundingClientRect().width }; });
+  ok(cv2.l === 1366 && cv2.w === Math.round(1366 * e.densite), `canvas allégé : ${cv2.w} pixels pour ${cv2.l} px CSS, toujours toute la carte`);
   await verifier(page, 'allègement 1366');
   await page.screenshot({ path: `${dossier}/1366-allege.png` });
 
@@ -247,7 +256,7 @@ async function vitrine(page) {
   await page.getByRole('button', { name: /Continuer/ }).click();
   await pret(page);
   e = await etat(page);
-  ok(Math.hypot(e.x - ici.x, e.y - ici.y) < 2 && e.graine === ici.graine && e.cranPixel === 0, `reprise après rechargement : même galaxie, même endroit, rendu au premier cran (${e.pixel} px CSS)`);
+  ok(Math.hypot(e.x - ici.x, e.y - ici.y) < 2 && e.graine === ici.graine && e.cranAllegement === 0, `reprise après rechargement : même galaxie, même endroit, rendu au premier cran (définition ${e.densite})`);
   ok(await page.locator('.console-ips').isVisible(), 'compteur toujours affiché après rechargement');
   // Clics frénétiques : boost, distorsion, zoom, Options.
   for (let i = 0; i < 25; i++) {
@@ -326,7 +335,7 @@ for (const [l, h] of [[390, 844], [844, 390]]) {
   await partir(page, VITRINE, true);
   await auto(page, false);
   let e = await etat(page);
-  ok(e.pixel === PIXEL.tailles[0], `${l}x${h} : même rendu pixelisé qu'au PC (${e.pixel} px CSS)`);
+  ok(e.densite === Math.min(2, ALLEGEMENT[0].densite) && e.bloom, `${l}x${h} : image nette comme au PC (définition ${e.densite}, halo)`);
   const b = page.locator('.exp-boost');
   const r = await b.boundingBox();
   ok(r && r.width >= 44 && r.height >= 44 && r.x + r.width <= l && r.y + r.height <= h, `${l}x${h} : bouton Boost visible, ${r && Math.round(r.width)} px`);
