@@ -36,6 +36,11 @@
 // dans le brouillard) ; le radar balaie plus souvent. La caméra suit sans retard.
 // Temps, contamination : comptés seulement quand l'écran est visible et qu'aucun panneau
 // n'est ouvert (zone morte comprise).
+// Tir (E2f.2, chiffres dans TIR) : le bouton Tir ou sa touche (G) l'active ou le coupe. Actif,
+// le vaisseau vise l'astéroïde le plus proche dans la portée et tire jusqu'à le détruire, puis
+// passe au suivant ; la cible est lâchée si on s'en éloigne trop. Coupé en distorsion et dans
+// la zone morte. Un rocher détruit donne du minerai (cargaison) ; les rochers détruits sont
+// gardés dans ex.rochers (ids séparés par « ; ») et ne reviennent pas.
 
 import { el, svg, nombre, duree } from './outils.js';
 import { MINICARTE, FLUIDITE } from '../data/rendu3d.js';
@@ -58,7 +63,7 @@ import { ouvrirPanneauPoi, ouvrirPanneauSortie } from './panneaux.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TEXTES } from '../data/textes.js';
 import { SAUVEGARDE } from '../data/regles.js';
-import { VAISSEAU, SCANNER, CAMERA, CONTAMINATION, TYPES_POI, SORTIES, RADAR, ZONE_MORTE, DISTANCES, DISTORSION } from '../data/galaxies.js';
+import { VAISSEAU, SCANNER, CAMERA, CONTAMINATION, TYPES_POI, SORTIES, RADAR, ZONE_MORTE, DISTANCES, DISTORSION, TIR } from '../data/galaxies.js';
 
 const T = TEXTES.expedition;
 const RES_CARGO = RESSOURCES.filter((r) => !r.soute && r.id !== 'noyaux').map((r) => r.id);
@@ -120,6 +125,7 @@ export function creerExpedition({ terminer }) {
     stop: () => arreter(),
     interagir: () => examinerProche(),
     radar: () => { if (!fenetreOuverte() && g) { tRadar = 0; balayer(); } },
+    tir: () => { if (!fenetreOuverte() && g) basculerTir(); },
     distorsion: () => { if (performance.now() - toucheDistorsionLevee > 700) basculerDistorsion(); },
     zoomPlus: () => zoomer(CAMERA.pas),
     zoomMoins: () => zoomer(1 / CAMERA.pas),
@@ -222,7 +228,7 @@ export function creerExpedition({ terminer }) {
   // Boost (E2e) : action maintenue (Maj, ou bouton au doigt) ; boost lissé de 0 à 1 (effet).
   let boostVoulu = false;
   // Paramètres de l'image passés au rendu : un seul objet, réutilisé (rien de créé par image).
-  const sceneRendu = { distorsion: { charge: 0, intensite: 0, eclair: 0 }, impulsion: null, vibration: DISTORSION.vibration };
+  const sceneRendu = { distorsion: { charge: 0, intensite: 0, eclair: 0 }, impulsion: null, vibration: DISTORSION.vibration, tir: { cible: null } };
   const impulsionRendu = { age: 0, rayon: 0 };
   const refsReperes = [], refsEchos = [];
   // Étiquettes et repères ne se recouvrent pas : les panneaux, les repères (image précédente)
@@ -238,6 +244,7 @@ export function creerExpedition({ terminer }) {
     ex.brouillard = brouillard.encoder();
     ex.pois = Array.from(etatsPois).join('');
     ex.sorties = Array.from(etatsSorties).join('');
+    ex.rochers = Array.from(rochersDetruits).join(';');
   }
 
   function charger() {
@@ -259,6 +266,9 @@ export function creerExpedition({ terminer }) {
     dist.arreter(); signales.clear(); ecartCam.x = 0; ecartCam.y = 0;
     sortiesProches.clear();
     v.boost = 0; boostVoulu = false;
+    rochersDetruits = new Set(typeof ex.rochers === 'string' && ex.rochers ? ex.rochers.split(';') : []);
+    if (rendu) rendu.rochersDetruits = rochersDetruits;
+    tirActif = false; cibleTir = null; tirsEnVol.length = 0; pvRochers.clear(); majBoutonTir();
     // Reprise à côté d'une sortie : son panneau ne se rouvre pas tout seul.
     for (const s of g.sorties) if (Math.hypot(s.x - v.x, s.y - v.y) < VAISSEAU.porteeSortie * 1.6) sortiesProches.add(s.i);
     scenePois = g.pois.map((p) => ({ p, etat: 0, visite: false }));
@@ -1097,7 +1107,7 @@ export function creerExpedition({ terminer }) {
     const n = entree.nomTouche('interagir');
     toucheAction.textContent = n;
     bAction.setAttribute('aria-keyshortcuts', n);
-    ihm.majTouches((id) => (['interagir', 'distorsion', 'zoomPlus', 'zoomMoins', 'stop', 'radar'].includes(id) ? entree.nomTouche(id) : ''));
+    ihm.majTouches((id) => (['interagir', 'distorsion', 'zoomPlus', 'zoomMoins', 'stop', 'radar', 'tir'].includes(id) ? entree.nomTouche(id) : ''));
     // Aides : noms des touches actuelles (boost, distorsion).
     const k = (t) => t.replace('{boost}', entree.nomTouche('boost') || '-').replace('{distorsion}', entree.nomTouche('distorsion') || '-');
     carte.setAttribute('aria-label', k(T.aideCarte));
@@ -1106,8 +1116,60 @@ export function creerExpedition({ terminer }) {
   }
 
   // Ce qui avance avec le temps (pilotage, scanner, zone morte, radar, contamination).
+  // --- Tir (E2f.2) --------------------------------------------------------------------
+  let tirActif = false, cibleTir = null, tCadence = 0, boucheSuivante = 0, rochersDetruits = new Set();
+  const tirsEnVol = [], pvRochers = new Map();
+  function majBoutonTir() { for (const b of [ihm.boutons.tir]) b.setAttribute('aria-pressed', String(tirActif)); }
+  function basculerTir() {
+    tirActif = !tirActif;
+    if (!tirActif) cibleTir = null;
+    majBoutonTir();
+    annoncerCourt(tirActif ? T.tirActif : T.tirCoupe);
+  }
+  function tirPossible() { return tirActif && !zoneMorte && dist.etat === 'arret'; }
+  function majTir(dt) {
+    for (let i = tirsEnVol.length - 1; i >= 0; i--) {
+      const t = tirsEnVol[i];
+      t.reste -= dt;
+      if (t.reste <= 0) { tirsEnVol.splice(i, 1); toucher(t.r); }
+    }
+    if (!tirPossible()) { cibleTir = null; return; }
+    if (cibleTir && (rochersDetruits.has(cibleTir.id) || Math.hypot(cibleTir.x - v.x, cibleTir.y - v.y) > TIR.decroche)) cibleTir = null;
+    if (!cibleTir) {
+      cibleTir = rendu.rocherProche(v.x, v.y, TIR.portee, TIR.tailleMin);
+      tCadence = 0;
+      if (!cibleTir) return;
+    }
+    tCadence -= dt;
+    while (tCadence <= 0 && cibleTir) {
+      tCadence += 1 / TIR.cadence;
+      const duree = Math.hypot(cibleTir.x - v.x, cibleTir.y - v.y) / TIR.vitesse;
+      rendu.tirer(boucheSuivante, cibleTir, duree);
+      boucheSuivante = (boucheSuivante + 1) % 3;
+      tirsEnVol.push({ r: cibleTir, reste: duree });
+      // Ne pas tirer plus que nécessaire : dégâts en vol déjà suffisants -> on attend.
+      const enVol = tirsEnVol.reduce((n, t) => n + (t.r === cibleTir ? 1 : 0), 0);
+      if (enVol * TIR.degats >= pvRocher(cibleTir)) break;
+    }
+  }
+  const pvRocher = (r) => pvRochers.get(r.id) ?? r.s * TIR.pvParTaille;
+  function toucher(r) {
+    if (rochersDetruits.has(r.id)) return;
+    const pv = pvRocher(r) - TIR.degats;
+    if (pv > 0) { pvRochers.set(r.id, pv); return; }
+    pvRochers.delete(r.id);
+    rochersDetruits.add(r.id);
+    const n = Math.max(1, Math.round(r.s * TIR.mineraiParTaille));
+    ex.cargaison.minerai = (ex.cargaison.minerai || 0) + n;
+    rafraichirCargaison();
+    aSauver = true;
+    rendu.exploser(r, T.gainMinerai.replace('{n}', n));
+    if (cibleTir === r) cibleTir = null;
+  }
+
   function logique(dt) {
     bouger(dt);
+    majTir(dt);
     scanner();
     majZoneMorte();
     verifierCoupure();
@@ -1162,6 +1224,7 @@ export function creerExpedition({ terminer }) {
     if (ageImpulsion < 1 && !ma) { s.impulsion = impulsionRendu; impulsionRendu.age = ageImpulsion; impulsionRendu.rayon = radar().portee; } else s.impulsion = null;
     s.distorsion.charge = dist.etat === 'charge' ? dist.charge : 0; s.distorsion.intensite = dist.intensite; s.distorsion.eclair = dist.eclair;
     s.obstacles = obstaclesEtiquettes; s.limites = zoneLibre;
+    s.tir.cible = cibleTir;
     rendu.dessiner(s);
     majReperes();
   }
@@ -1248,6 +1311,7 @@ export function creerExpedition({ terminer }) {
         casesVues: brouillard.vues,
         contamination: ex.contamination, cargaison: { ...ex.cargaison }, carburant: ex.carburant, capacite: capaciteSoute(),
         proche: proche ? `${proche.genre}${proche.ref.i}` : null,
+        tir: { actif: tirActif, cible: cibleTir ? { id: cibleTir.id, x: cibleTir.x, y: cibleTir.y, s: cibleTir.s, pv: pvRocher(cibleTir) } : null, detruits: rochersDetruits.size, enVol: tirsEnVol.length },
       };
     },
     versEcran: (x, y) => {
@@ -1361,6 +1425,7 @@ export function creerExpedition({ terminer }) {
         entree.surZoom(carte, (f) => zoomer(f), CAMERA.molette),
         entree.surAction('stop', (e) => { e.preventDefault(); arreter(); }),
         entree.surAction('radar', (e) => { e.preventDefault(); tRadar = 0; balayer(); }),
+        entree.surAction('tir', (e) => { e.preventDefault(); basculerTir(); }),
         reglages.surChangement((cle) => {
           if (cle === 'touches') majToucheAction();
           if (cle === 'ips') majCompteur();

@@ -196,7 +196,7 @@ async function poserVitrine(page) {
   let e = await etat(page);
   ok(e.taille === 'grande' && await page.locator('canvas.exp-canvas').count() === 1, `scène 3D prête dans ${e.nom} (${e.pois.length} points d'intérêt, rendu à ${e.densite} pixel par pixel CSS)`);
   ok(await page.evaluate(() => Boolean(document.querySelector('canvas.exp-canvas').getContext('webgl2') || document.querySelector('canvas.exp-canvas').getContext('webgl'))), 'rendu WebGL');
-  ok((await page.locator('.exp-console').isVisible()) && (await page.locator('.cmd-bouton').count()) === 10 && (await page.locator('.cmd-bouton.lk').count()) === 2, 'console : minicarte, panneau central, portrait, grille de 10 commandes (Tir et Bouclier grisés)');
+  ok((await page.locator('.exp-console').isVisible()) && (await page.locator('.cmd-bouton').count()) === 10 && (await page.locator('.cmd-bouton.lk').count()) === 1, 'console : minicarte, panneau central, portrait, grille de 10 commandes (Bouclier grisé ; Tir actif depuis E2f.2)');
   ok((await page.locator('.minicarte').boundingBox()).width > 150, 'minicarte en direct');
   ok((await journal(page)).includes('Arrivée dans'), `journal : « ${(await journal(page)).trim()} »`);
   await verifierTailles(page, 'expédition 1366');

@@ -5,6 +5,7 @@ const T = 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="
 export const ICONES = {
   // Ressources
   ferraille: `<g ${T}><path d="M4 15l5-9 4 3 5-3 2 8-6 5-7-1z"/><path d="M9 6l1 6 5 1"/></g>`,
+  minerai: `<g ${T}><path d="M5 14l3-7 7-2 4 5-1 7-7 3-5-3z"/><path d="M8 7l3 6 7-3M11 13l-1 7"/></g>`,
   carburant: `<g ${T}><rect x="6" y="5" width="12" height="15" rx="2"/><path d="M9 5V3h6v2"/><path d="M12 9c-2 3-2.5 4-2.5 5a2.5 2.5 0 005 0c0-1-.5-2-2.5-5z"/></g>`,
   echantillons: `<g ${T}><path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/><path d="M7.5 15h9"/></g>`,
   donnees: `<g ${T}><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h3M8 12h8M8 15h5"/><circle cx="16" cy="9" r="1"/></g>`,

@@ -123,9 +123,11 @@ const auditTailles = (page) => page.evaluate(() => {
   if (d.scrollHeight > innerHeight || d.scrollWidth > innerWidth) coupes.push('la page défile');
   return { petits, textes, coupes };
 });
-async function verifierTailles(page, nom) {
+async function verifierTailles(page, nom, telephone = false) {
   const a = await auditTailles(page);
-  ok(!a.petits.length && !a.textes.length && !a.coupes.length, `${nom} : cibles 44 px, texte 16 px, rien de coupé ${[...a.petits, ...a.textes, ...a.coupes].join(' | ')}`);
+  // E2f.2 : PC seulement pour le moment (demande d'Andreas) ; les défauts au téléphone sont
+  // affichés sans compter comme échecs.
+  (telephone ? (c, m) => console.log(`${c ? 'OK  ' : 'TÉL.'} ${m}`) : ok)(!a.petits.length && !a.textes.length && !a.coupes.length, `${nom} : cibles 44 px, texte 16 px, rien de coupé ${[...a.petits, ...a.textes, ...a.coupes].join(' | ')}`);
 }
 // Le vaisseau n'est jamais sous l'interface ni sous un repère.
 const vaisseauDegage = (page) => page.evaluate(() => {
@@ -387,11 +389,11 @@ async function mesurerFluidite(page, ms = 3000) {
   await page.keyboard.press('Enter');
   ok((await bInteragir.textContent()) === 'Appuyez…', 'Entrée : attend la nouvelle touche');
   await page.screenshot({ path: `${dossier}/1366-commandes-attente.png` });
-  await page.keyboard.press('g');
-  ok((await bInteragir.textContent()) === 'G', 'Interagir : touche G attribuée');
-  // Conflit : Zoom avant sur G.
+  await page.keyboard.press('j');
+  ok((await bInteragir.textContent()) === 'J', 'Interagir : touche J attribuée');
+  // Conflit : Zoom avant sur J.
   await page.locator('.touche-bouton[data-action="zoomPlus"]').click();
-  await page.keyboard.press('g');
+  await page.keyboard.press('j');
   ok(await page.locator('.touche-bouton.conflit').count() === 2 && (await page.locator('.commandes-statut').textContent()).includes('Même touche'), `conflit signalé : « ${(await page.locator('.commandes-statut').textContent()).trim()} »`);
   await page.screenshot({ path: `${dossier}/1366-commandes-conflit.png` });
   // Touche réservée et annulation.
@@ -401,28 +403,28 @@ async function mesurerFluidite(page, ms = 3000) {
   await page.locator('.touche-bouton[data-action="zoomPlus"]').click();
   await page.keyboard.press('Escape');
   ok(await panneauOuvert(page) && (await page.locator('dialog[open] h2').last().textContent()) === 'Commandes', 'Échap pendant la saisie : annule sans fermer l\'écran');
-  // Retour aux réglages par défaut, puis G pour Interagir, à la souris.
+  // Retour aux réglages par défaut, puis J pour Interagir, à la souris.
   await page.locator('dialog[open]').last().getByRole('button', { name: 'Par défaut' }).click();
   ok((await bInteragir.textContent()) === 'E' && !(await page.locator('.touche-bouton.conflit').count()), 'Par défaut : tout est rétabli');
   await bInteragir.click();
-  await page.keyboard.press('g');
+  await page.keyboard.press('j');
   await page.locator('dialog[open]').last().getByRole('button', { name: 'Fermer' }).last().click();
   await page.keyboard.press('Escape');
   ok(!(await panneauOuvert(page)), 'Fermer puis Échap : les fenêtres se ferment');
   // Rechargement : la touche est gardée et sert en jeu.
   await recharger(page);
-  ok(await page.evaluate(() => JSON.parse(localStorage.getItem('epave.options')).touches.interagir.code) === 'KeyG', 'réglage des touches sauvegardé');
+  ok(await page.evaluate(() => JSON.parse(localStorage.getItem('epave.options')).touches.interagir.code) === 'KeyJ', 'réglage des touches sauvegardé');
   await page.getByRole('button', { name: /Continuer/ }).click();
   await page.getByRole('button', { name: /Partir en expédition/ }).click();
   const e = await etat(page);
   const pl = e.pois.find((p) => p.type === 'planete');
   await teleporter(page, pl.x + 60, pl.y);
   await page.waitForTimeout(300);
-  ok((await page.locator('.exp-action .touche-clavier').textContent()) === 'G', 'après rechargement : le bouton d\'interaction affiche G');
+  ok((await page.locator('.exp-action .touche-clavier').textContent()) === 'J', 'après rechargement : le bouton d\'interaction affiche J');
   await page.keyboard.press('e');
   ok(!(await panneauOuvert(page)), 'E ne fait plus rien');
-  await page.keyboard.press('g');
-  ok(await panneauOuvert(page), 'G ouvre le panneau');
+  await page.keyboard.press('j');
+  ok(await panneauOuvert(page), 'J ouvre le panneau');
   await page.keyboard.press('Escape');
   // « Fermer » réattribué : la nouvelle touche ferme les panneaux, Échap aussi.
   await page.evaluate(() => {
@@ -574,7 +576,7 @@ for (const [l, h] of [[390, 844], [844, 390]]) {
   await page.getByRole('button', { name: 'Régler les touches' }).tap();
   await page.waitForTimeout(250);
   await page.screenshot({ path: `${dossier}/${l}-commandes.png` });
-  await verifierTailles(page, `Commandes ${l}`);
+  await verifierTailles(page, `Commandes ${l}`, true);
   await page.locator('.touche-bouton[data-action="interagir"]').tap();
   ok((await page.locator('.touche-bouton[data-action="interagir"]').textContent()) === 'Appuyez…', `Commandes au doigt : la saisie démarre (${l})`);
   await page.locator('.touche-bouton[data-action="interagir"]').tap();

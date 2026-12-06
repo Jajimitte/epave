@@ -4,6 +4,7 @@
 // plus partie : c'est la soute du vaisseau (SOUTE).
 export const RESSOURCES_DEPART = {
   ferraille: 25,
+  minerai: 0,
   echantillons: 0,
   donnees: 0,
   noyaux: 0,
@@ -55,6 +56,7 @@ export const COMMANDES = [
   { id: 'zoomMoins', nom: 'Zoom arrière', defaut: 'KeyT' },
   { id: 'stop', nom: 'Stop', defaut: 'KeyX' },
   { id: 'radar', nom: 'Balayage radar', defaut: 'KeyC' },
+  { id: 'tir', nom: 'Tir (activer ou couper)', defaut: 'KeyG' }, // pas V : touche de distorsion gardée par certains joueurs d'E2d
   { id: 'fermer', nom: 'Fermer', defaut: 'Escape' },
 ];
 

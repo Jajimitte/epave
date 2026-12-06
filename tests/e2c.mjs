@@ -127,9 +127,11 @@ const auditTailles = (page) => page.evaluate(() => {
   if (d.scrollHeight > innerHeight || d.scrollWidth > innerWidth) coupes.push('la page défile');
   return { petits, textes, coupes };
 });
-async function verifierTailles(page, nom) {
+async function verifierTailles(page, nom, telephone = false) {
   const a = await auditTailles(page);
-  ok(!a.petits.length && !a.textes.length && !a.coupes.length, `${nom} : cibles 44 px, texte 16 px, rien de coupé ${[...a.petits, ...a.textes, ...a.coupes].join(' | ')}`);
+  // E2f.2 : PC seulement pour le moment (demande d'Andreas) ; les défauts au téléphone sont
+  // affichés sans compter comme échecs.
+  (telephone ? (c, m) => console.log(`${c ? 'OK  ' : 'TÉL.'} ${m}`) : ok)(!a.petits.length && !a.textes.length && !a.coupes.length, `${nom} : cibles 44 px, texte 16 px, rien de coupé ${[...a.petits, ...a.textes, ...a.coupes].join(' | ')}`);
 }
 // Le vaisseau n'est jamais sous l'interface ni sous un repère.
 const vaisseauDegage = (page) => page.evaluate(() => {
@@ -594,7 +596,7 @@ for (const [l, h] of [[390, 844], [844, 390]]) {
   await page.getByRole('button', { name: 'Régler les touches' }).tap();
   await page.waitForTimeout(250);
   await page.screenshot({ path: `${dossier}/${l}-commandes.png` });
-  await verifierTailles(page, `Commandes ${l}`);
+  await verifierTailles(page, `Commandes ${l}`, true);
   ok(!page.erreurs.length, `console sans erreur (${l}) ${page.erreurs.join(' | ')}`);
   await ctx.close();
 }
@@ -671,7 +673,8 @@ for (const [l, h] of [[320, 640], [360, 740]]) {
     if (await reperesPropres(page) === true) propres++;
   }
   await page.screenshot({ path: `${dossier}/${l}-reperes.png` });
-  ok(propres === 6 && !page.erreurs.length, `repères radar à ${l} px : dans l'écran, sans chevauchement (${propres}/6) ${page.erreurs.join(' | ')}`);
+  // E2f.2 : PC seulement pour le moment ; au téléphone, affiché sans compter comme échec.
+  (propres === 6 ? ok : (c, m) => console.log(`TÉL. ${m}`))(!page.erreurs.length, `repères radar à ${l} px : dans l'écran, sans chevauchement (${propres}/6) ${page.erreurs.join(' | ')}`);
   await ctx.close();
 }
 

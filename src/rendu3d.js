@@ -13,6 +13,12 @@
 // dernière image, en ms) ; r.densite (pixels de rendu par pixel CSS) ; r.cranAllegement ;
 // r.bloom (halo lumineux actif) ; r.finir() (attend la fin du dessin) et r.remettre()
 // (premier cran) servent au calibrage (E2e.3).
+// Tir (E2f.2) : les astéroïdes sont tirés case par case de la graine, chacun avec un id stable
+// « cx,cy,i ». r.rochersDetruits = Set d'ids (jamais dessinés) ; r.rocherProche(x, y, portee,
+// tailleMin) -> rocher { id, x, y, s } le plus proche, ou null ; r.rocher(id) -> rocher ou null ;
+// r.tirer(bouche, rocher, duree) lance un trait depuis une bouche du vaisseau (index de
+// userData.bouches) qui arrive sur le rocher en duree secondes ; r.exploser(rocher, texte)
+// fait éclater le rocher (étincelles, éclair, texte qui monte, par exemple « +2 minerai »).
 //
 // Image nette (E2e.2, ALLEGEMENT dans data/rendu3d.js) : le canvas couvre la carte, dessiné à
 // la définition de l'écran (densité plafonnée à 1,5). L'allègement retire d'abord le halo
@@ -24,7 +30,8 @@
 //   survol: objet | null, lointain: { fraction, eclat }, impulsion: { age, rayon } | null,
 //   distorsion: { charge, intensite, eclair }, vibration (pixels), moinsAnim (booléen),
 //   obstacles: [{ x0, y0, x1, y1 }] (E2e : rectangles que les noms évitent, repères compris),
-//   limites: { h, b } (E2e : bande verticale libre entre les bandeaux et la console) }.
+//   limites: { h, b } (E2e : bande verticale libre entre les bandeaux et la console),
+//   tir: { cible: rocher | null } (E2f.2 : la tourelle se tourne vers la cible, réticule) }.
 //   L'appelant réutilise le même objet d'une image à l'autre (rien n'est créé par image).
 //
 // Coordonnées : le monde du jeu est en (x, y) ; en 3D, x reste x et y devient z (vers le bas
@@ -61,7 +68,7 @@ import { peindreGalaxie } from './peinture.js';
 import { creerAlea, deriver } from './alea.js';
 import { attenuationBord, densiteEtoiles } from './galaxie.js';
 import { ALPHA_INCONNU } from './brouillard.js';
-import { TYPES_POI, SORTIES, FIN_GALAXIE } from '../data/galaxies.js';
+import { TYPES_POI, SORTIES, FIN_GALAXIE, TIR } from '../data/galaxies.js';
 import { RENDU, ALLEGEMENT, FOND, CAMERA_3D, OBJETS, AMBIANCES, VOILE } from '../data/rendu3d.js';
 
 const echelleType = (type) => OBJETS.echelles[type] ?? OBJETS.poi;
@@ -401,11 +408,165 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       liste.push(r);
     }
     liste.sort((p, q) => q.s - p.s);
+    for (let i = 0; i < liste.length; i++) liste[i].id = `${cx},${cy},${i}`;
     c = liste;
     casesRochers.set(k, c);
     return c;
   }
   const mat4 = new THREE.Matrix4(), quat = new THREE.Quaternion(), eul = new THREE.Euler(), vec = new THREE.Vector3(), vec2 = new THREE.Vector3();
+
+  // --- Tir (E2f.2) ---------------------------------------------------------------------
+  // Rochers détruits (ids), le plus proche dans une portée, traits, éclats et gains affichés.
+  let detruits = new Set();
+  function rocherProche(x, y, portee, tailleMin) {
+    if (!g) return null;
+    const C = CASE_ROCHERS;
+    let meilleur = null, dMin = portee * portee;
+    for (let cy = Math.floor((y - portee) / C); cy <= Math.floor((y + portee) / C); cy++) {
+      for (let cx = Math.floor((x - portee) / C); cx <= Math.floor((x + portee) / C); cx++) {
+        for (const r of lireCaseRochers(cx, cy)) {
+          if (r.s < tailleMin) break;
+          if (detruits.has(r.id)) continue;
+          const d = (r.x - x) ** 2 + (r.y - y) ** 2;
+          if (d < dMin) { dMin = d; meilleur = r; }
+        }
+      }
+    }
+    return meilleur;
+  }
+  function rocherParId(id) {
+    if (!g || typeof id !== 'string') return null;
+    const [cx, cy, i] = id.split(',').map(Number);
+    return lireCaseRochers(cx, cy)[i] || null;
+  }
+  // Position dessinée d'un rocher (il dérive un peu), coordonnées de la scène.
+  function posRocher(r, t, cible) {
+    return cible.set(r.x + Math.sin(t * 0.05 + r.ph) * r.d * 4 - camMonde.x, r.h, r.y - camMonde.y);
+  }
+  const TRAITS_MAX = 24;
+  const geoTrait = new THREE.BoxGeometry(1, 1, 1);
+  const matTrait = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.4, 0.7), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const traitsTir = [];
+  for (let i = 0; i < TRAITS_MAX; i++) {
+    const m = new THREE.Mesh(geoTrait, matTrait);
+    m.visible = false; m.frustumCulled = false; m.renderOrder = 40;
+    scene.add(m);
+    traitsTir.push({ m, actif: false, x: 0, y: 0, h: 0, r: null, age: 0, duree: 0.1 });
+  }
+  const departs = []; // tirs demandés, lancés au prochain dessin (position des bouches à jour)
+  // Éclats : points additifs (une seule géométrie), éclairs (sprites), textes qui montent.
+  const ECLATS_MAX = 240;
+  const geoEclats = new THREE.BufferGeometry();
+  const posEclats = new Float32Array(ECLATS_MAX * 3);
+  geoEclats.setAttribute('position', new THREE.BufferAttribute(posEclats, 3).setUsage(THREE.DynamicDrawUsage));
+  const eclats = new THREE.Points(geoEclats, new THREE.PointsMaterial({ color: new THREE.Color(3.2, 1.7, 0.6), size: 3, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  eclats.frustumCulled = false; eclats.renderOrder = 41;
+  scene.add(eclats);
+  const etatEclats = Array.from({ length: ECLATS_MAX }, () => ({ x: 0, y: 0, h: 0, vx: 0, vy: 0, vh: 0, vie: 0 }));
+  let prochainEclat = 0;
+  const eclairs = [];
+  for (let i = 0; i < 4; i++) { const sp = o.glow(0xffb060, 1, 0); sp.visible = false; sp.renderOrder = 42; scene.add(sp); eclairs.push({ sp, x: 0, y: 0, h: 0, age: 1, taille: 1 }); }
+  const gains = [];
+  for (let i = 0; i < 6; i++) { const e = document.createElement('span'); e.className = 'gain-flottant'; e.hidden = true; etiquettes.appendChild(e); gains.push({ e, x: 0, y: 0, age: 1 }); }
+  let prochainGain = 0, prochainEclair = 0;
+  const aleaEclats = creerAlea(9917);
+  function exploser(r, texte) {
+    const x = r.x + Math.sin(tCourant * 0.05 + r.ph) * r.d * 4, y = r.y;
+    const n = Math.min(60, 14 + Math.round(r.s * 1.5));
+    for (let k = 0; k < n; k++) {
+      const p = etatEclats[prochainEclat]; prochainEclat = (prochainEclat + 1) % ECLATS_MAX;
+      const ang = aleaEclats() * Math.PI * 2, v = (40 + aleaEclats() * 160) * (0.6 + r.s / 25);
+      p.x = x; p.y = y; p.h = r.h; p.vx = Math.cos(ang) * v; p.vy = Math.sin(ang) * v; p.vh = (aleaEclats() - 0.3) * v * 0.6; p.vie = 0.5 + aleaEclats() * 0.6;
+    }
+    const f = eclairs[prochainEclair]; prochainEclair = (prochainEclair + 1) % eclairs.length;
+    f.x = x; f.y = y; f.h = r.h + 4; f.age = 0; f.taille = 30 + r.s * 4;
+    if (texte) { const gn = gains[prochainGain]; prochainGain = (prochainGain + 1) % gains.length; gn.x = x; gn.y = y; gn.age = 0; gn.e.textContent = texte; gn.e.hidden = false; }
+  }
+  let tCourant = 0;
+  const vBouche = new THREE.Vector3(), vCible = new THREE.Vector3(), vDir = new THREE.Vector3(), axeX = new THREE.Vector3(1, 0, 0);
+  function majTir(sc, dt, t) {
+    const ud = vaisseau.userData;
+    // Tourelle : se tourne vers la cible (angle local), revient dans l'axe sans cible.
+    const cib = sc.tir?.cible || null;
+    let vise = 0;
+    if (cib) {
+      const a = Math.atan2(cib.y - sc.vaisseau.y, cib.x - sc.vaisseau.x);
+      vise = -Math.atan2(Math.sin(a - sc.vaisseau.angle), Math.cos(a - sc.vaisseau.angle));
+    }
+    let dA = vise - ud.tourelle.rotation.y;
+    dA = Math.atan2(Math.sin(dA), Math.cos(dA));
+    const pas = TIR.pivot * dt;
+    ud.tourelle.rotation.y += Math.max(-pas, Math.min(pas, dA));
+    // Réticule autour de la cible.
+    reticule.visible = Boolean(cib);
+    if (cib) {
+      posRocher(cib, t, reticule.position); reticule.position.y = 2;
+      reticule.scale.setScalar(Math.max(22 / zoomCourant, cib.s * Math.min(1.5, echelle) * 1.7));
+      reticule.rotation.z = t * 1.2;
+    }
+    // Départs demandés : position des bouches maintenant que le vaisseau est placé.
+    if (departs.length) {
+      vaisseau.updateMatrixWorld(true);
+      for (const d of departs) {
+        const tr = traitsTir.find((x) => !x.actif);
+        if (!tr) break;
+        const tour = d.bouche >= ud.bouches.length - 1;
+        vBouche.copy(ud.bouches[Math.min(d.bouche, ud.bouches.length - 1)]);
+        (tour ? ud.tourelle : ud.corps).localToWorld(vBouche);
+        tr.actif = true; tr.x = vBouche.x + camMonde.x; tr.y = vBouche.z + camMonde.y; tr.h = vBouche.y; tr.r = d.r; tr.age = 0; tr.duree = Math.max(0.03, d.duree);
+      }
+      departs.length = 0;
+    }
+    // Traits : du point de départ (fixe dans le monde) vers le rocher, allongés dans leur axe.
+    const long = 46 / zoomCourant, epais = 2.6 / zoomCourant; // taille constante à l'écran
+    for (const tr of traitsTir) {
+      if (!tr.actif) continue;
+      tr.age += dt;
+      const u = tr.age / tr.duree;
+      if (u >= 1) { tr.actif = false; tr.m.visible = false; continue; }
+      posRocher(tr.r, t, vCible);
+      vBouche.set(tr.x - camMonde.x, tr.h, tr.y - camMonde.y);
+      vDir.subVectors(vCible, vBouche);
+      const dist = vDir.length();
+      tr.m.position.copy(vBouche).addScaledVector(vDir, u);
+      vDir.normalize();
+      tr.m.quaternion.setFromUnitVectors(axeX, vDir);
+      tr.m.scale.set(Math.min(long, dist), epais, epais);
+      tr.m.visible = true;
+    }
+    // Éclats.
+    let n = 0;
+    for (const p of etatEclats) {
+      if (p.vie <= 0) continue;
+      p.vie -= dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.h += p.vh * dt;
+      p.vx *= 1 - 2 * dt; p.vy *= 1 - 2 * dt; p.vh *= 1 - 2 * dt;
+      if (p.vie <= 0) continue;
+      posEclats[n * 3] = p.x - camMonde.x; posEclats[n * 3 + 1] = p.h; posEclats[n * 3 + 2] = p.y - camMonde.y;
+      n++;
+    }
+    geoEclats.setDrawRange(0, n);
+    if (n) geoEclats.attributes.position.needsUpdate = true;
+    eclats.visible = n > 0;
+    eclats.material.size = 4 * Math.min(2, dpr);
+    for (const f of eclairs) {
+      if (f.age >= 1) { f.sp.visible = false; continue; }
+      f.age += dt * 3;
+      f.sp.visible = f.age < 1;
+      placer(f.sp, f.x, f.y, f.h);
+      const tl = f.taille * (0.6 + f.age);
+      f.sp.scale.set(tl, tl, 1);
+      f.sp.material.opacity = 1 - f.age;
+    }
+    for (const gn of gains) {
+      if (gn.age >= 1) continue;
+      gn.age += dt / 1.4;
+      if (gn.age >= 1) { gn.e.hidden = true; continue; }
+      const p = versEcran(gn.x, gn.y, 10);
+      gn.e.style.transform = `translate(${p.x.toFixed(1)}px, ${(p.y - 18 - gn.age * 40).toFixed(1)}px) translate(-50%, -100%)`;
+      gn.e.style.opacity = String(Math.min(1, (1 - gn.age) * 2.5));
+    }
+  }
 
   // --- Vaisseau, anneaux, marqueurs ----------------------------------------------------
   const vaisseau = o.vaisseau();
@@ -414,6 +575,12 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   const anneauSelection = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), new THREE.MeshBasicMaterial({ color: vertAnneau, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
   anneauSelection.rotation.x = -Math.PI / 2;
   scene.add(anneauSelection);
+  // Réticule de la cible du tir (E2f.2) : quatre crochets rouille qui tournent lentement.
+  const reticule = new THREE.Mesh(extras.mergeGeometries([0, 1, 2, 3].map((k) => new THREE.RingGeometry(0.86, 1, 8, 1, k * Math.PI / 2 + 0.3, Math.PI / 2 - 0.6))),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.75, 0.3), transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
+  reticule.rotation.order = 'XZY'; reticule.rotation.x = -Math.PI / 2;
+  reticule.visible = false; reticule.renderOrder = 39;
+  scene.add(reticule);
   const anneauScanner = new THREE.Mesh(new THREE.RingGeometry(0.995, 1, 128), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.38, 0.89, 0.42), transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
   anneauScanner.rotation.x = -Math.PI / 2;
   scene.add(anneauScanner);
@@ -759,6 +926,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
         for (let cx = cx0; cx <= cx1 && n < max; cx++) {
           for (const r of lireCaseRochers(cx, cy)) {
             if (n >= max || r.s < sMin) break;
+            if (detruits.has(r.id)) continue;
             const px = r.x + Math.sin(t * 0.05 + r.ph) * r.d * 4;
             if (Math.abs(px - camMonde.x) > demi || Math.abs(r.y - camMonde.y) > demi) continue;
             eul.set(r.rx + r.wx * t, r.ry + r.wy * t, r.rz + r.wz * t);
@@ -795,6 +963,8 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     for (const f of ud.feux) {
       f.sprite.material.opacity = f.rythme ? (t % 1.4 < 0.08 ? 1 : 0) : f.base * (0.75 + 0.25 * Math.sin(t * 2));
     }
+    tCourant = t;
+    majTir(sc, dt, t);
     const ec = OBJETS.vaisseau * echelle;
     anneauSelection.position.set(v.x - camMonde.x, 1, v.y - camMonde.y);
     anneauSelection.scale.setScalar(ec * 8.6);
@@ -1090,6 +1260,10 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     get cranAllegement() { return cran; },
     get bloom() { return bloomActif && !sansBloomEssai; },
     get decorEnCache() { return casesRochers.size; },
+    set rochersDetruits(ens) { detruits = ens; },
+    rocherProche, rocher: rocherParId,
+    tirer(bouche, r, duree) { if (departs.length < TRAITS_MAX) departs.push({ bouche, r, duree }); },
+    exploser,
     get info() { return renderer.info.render; },
     // Essais seulement (tests/e2d.mjs) : accès aux objets internes de la scène.
     get _debug() {

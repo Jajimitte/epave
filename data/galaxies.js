@@ -237,3 +237,20 @@ export const BUTIN_PLANETE = {
   donnees: { chance: 0.22, quantite: [1, 1] },
   carburant: { chance: 0.2, quantite: [1, 1] }, // va dans la soute (jamais au-delà de sa capacité)
 };
+
+// Tir (E2f.2, demande d'Andreas du 6 décembre). Activé par le bouton Tir ou la touche G :
+// la visée prend l'astéroïde le plus proche dans la portée et tire dessus (canons et
+// tourelle en alternance) jusqu'à le détruire, puis passe au suivant ; la cible est lâchée
+// au-delà de decroche, et le tir se coupe quand on rappuie. Pas de tir en distorsion ni
+// dans la zone morte. Unités : celles du monde (le vaisseau mesure environ 140).
+export const TIR = {
+  portee: 700,
+  decroche: 950,
+  tailleMin: 5,              // les plus petits rochers (poussière) ne sont pas visés
+  cadence: 7,                // tirs par seconde
+  degats: 6,
+  vitesse: 2800,             // vitesse des traits
+  pvParTaille: 2.2,          // points de vie d'un rocher = taille x pvParTaille
+  mineraiParTaille: 1 / 8,   // minerai d'un rocher détruit = arrondi(taille x ceci), au moins 1
+  pivot: 8,                  // vitesse de rotation de la tourelle (radians par seconde)
+};
