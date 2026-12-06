@@ -1124,7 +1124,8 @@ export function creerExpedition({ terminer }) {
     tirActif = !tirActif;
     if (!tirActif) cibleTir = null;
     majBoutonTir();
-    annoncerCourt(tirActif ? T.tirActif : T.tirCoupe);
+    const rien = tirActif && rendu && !rendu.rocherProche(v.x, v.y, TIR.portee, TIR.tailleMin);
+    annoncerCourt(tirActif ? (rien ? T.tirRien : T.tirActif) : T.tirCoupe);
   }
   function tirPossible() { return tirActif && !zoneMorte && dist.etat === 'arret'; }
   function majTir(dt) {

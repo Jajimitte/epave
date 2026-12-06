@@ -44,6 +44,7 @@ export const TEXTES = {
     examiner: 'Examiner',
     tirActif: 'Tir activé : visée du rocher le plus proche.',
     tirCoupe: 'Tir coupé.',
+    tirRien: 'Tir activé : aucun astéroïde à portée, approchez-vous d\u2019un rocher.',
     gainMinerai: '+{n} minerai',
     infosGalaxie: 'Toucher pour les détails.',
     pointsIdentifies: "Points d'intérêt identifiés",

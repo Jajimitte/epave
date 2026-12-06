@@ -75,6 +75,9 @@ const echelleType = (type) => OBJETS.echelles[type] ?? OBJETS.poi;
 
 const CASE_ROCHERS = 1200;
 const ROCHERS_MAX = 700;
+// Taille affichée des rochers par rapport à leur taille de jeu (E2f.2b : au zoom normal, ils
+// faisaient quelques pixels sombres et on ne les voyait pas).
+const ROCHER_VISUEL = 2.4;
 const ETOILES_MAX = 3000, POUSSIERE_MAX = 1800, ETINCELLES_MAX = 160;
 const BOITE_ETOILES = 14000, BOITE_POUSSIERE = 5000;
 const LUMIERES = 3;
@@ -376,7 +379,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     }
     geoRocher.computeVertexNormals();
   }
-  const rochers = new THREE.InstancedMesh(geoRocher, new THREE.MeshStandardMaterial({ color: 0x6a605a, roughness: 0.95, metalness: 0.05, flatShading: true }), ROCHERS_MAX);
+  const rochers = new THREE.InstancedMesh(geoRocher, new THREE.MeshStandardMaterial({ color: 0x8c8074, emissive: 0x16110d, roughness: 0.9, metalness: 0.05, flatShading: true }), ROCHERS_MAX);
   rochers.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   rochers.frustumCulled = false;
   rochers.count = 0;
@@ -501,7 +504,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     reticule.visible = Boolean(cib);
     if (cib) {
       posRocher(cib, t, reticule.position); reticule.position.y = 2;
-      reticule.scale.setScalar(Math.max(22 / zoomCourant, cib.s * Math.min(1.5, echelle) * 1.7));
+      reticule.scale.setScalar(Math.max(22 / zoomCourant, cib.s * ROCHER_VISUEL * Math.min(1.5, echelle) * 1.5));
       reticule.rotation.z = t * 1.2;
     }
     // Départs demandés : position des bouches maintenant que le vaisseau est placé.
@@ -932,7 +935,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
             eul.set(r.rx + r.wx * t, r.ry + r.wy * t, r.rz + r.wz * t);
             quat.setFromEuler(eul);
             vec.set(px - camMonde.x, r.h, r.y - camMonde.y);
-            vec2.setScalar(r.s * Math.min(1.5, echelle));
+            vec2.setScalar(r.s * ROCHER_VISUEL * Math.min(1.5, echelle));
             mat4.compose(vec, quat, vec2);
             rochers.setMatrixAt(n++, mat4);
           }
