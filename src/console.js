@@ -12,6 +12,7 @@
 // c.majEtat({ etat, vitesse }) met à jour le panneau central (sans réécrire ce qui n'a pas changé).
 // E2e : c.el.ips (compteur d'images par seconde, coin de la minicarte, caché par défaut) et
 // c.el.bBoost (bouton Boost à maintenir, montré au doigt seulement, en bas à droite de la carte).
+// E2f.2 : PC seulement pour le moment (demande d'Andreas) ; sur téléphone, le Tir reste caché.
 // La jauge d'assaut du combat (E4) existe en composant prêt : creerJaugeAssaut().
 
 import { el, svg } from './outils.js';
@@ -35,7 +36,7 @@ const PICTOS = {
   zoomPlus: 'M13 6a7 7 0 1 0 .1 0M10 13h6M13 10v6M18 18l6 6',
   zoomMoins: 'M13 6a7 7 0 1 0 .1 0M10 13h6M18 18l6 6',
   rentrer: 'M12 25h6l-1-13h-4zM10 8h10v4H10zM15 4v4M6 25h18',
-  tir: 'M5 15h14M19 10l6 5-6 5',
+  tir: 'M15 4v6M15 20v6M4 15h6M20 15h6M15 9a6 6 0 1 0 .1 0', // viseur (E2f.2)
   bouclier: 'M15 5l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V8z',
 };
 
@@ -73,14 +74,14 @@ export function creerConsole(actions) {
     bouton('zoomPlus', T.zoomPlus, { classe: 'exp-zoom-bouton' }),
     bouton('zoomMoins', T.zoomMoins, { classe: 'exp-zoom-bouton' }),
     bouton('rentrer', T.rentrer, { classe: 'bouton-rentrer' }),
-    bouton('tir', C.tir, { bientot: true, secondaire: true }),
+    bouton('tir', C.tir, { classe: 'exp-tir', secondaire: true }),
     bouton('bouclier', C.bouclier, { bientot: true, secondaire: true }));
   // Charge de la distorsion : jauge sous l'orbe (comme en E2c).
   boutons.distorsion.append(el('span', { class: 'exp-distorsion-jauge', 'aria-hidden': 'true' }));
   boutons.distorsion.setAttribute('aria-pressed', 'false');
   boutons.distorsion.dataset.etat = 'arret';
   boutons.deplacer.setAttribute('aria-pressed', 'false');
-  boutons.tir.dataset.legende = `${C.tir} · ${C.bientot}`;
+  boutons.tir.setAttribute('aria-pressed', 'false'); // E2f.2 : tir activé ou coupé
   boutons.bouclier.dataset.legende = `${C.bouclier} · ${C.bientot}`;
   const cmd = el('div', { class: 'console-cmd metal' }, el('div', { class: 'hachures', 'aria-hidden': 'true' }), legende, el('div', { class: 'ecran-vert cmd-ecran' }, grille));
 

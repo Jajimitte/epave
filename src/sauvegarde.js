@@ -153,6 +153,8 @@ function validerExpedition(x) {
     brouillard: typeof x.brouillard === 'string' ? x.brouillard : '',
     pois: chiffres(x.pois),
     sorties: chiffres(x.sorties),
+    // E2f.2 : astéroïdes détruits (ids « cx,cy,i » séparés par « ; »), les 6000 derniers.
+    rochers: typeof x.rochers === 'string' && /^[-0-9,;]*$/.test(x.rochers) ? x.rochers.split(';').filter(Boolean).slice(-6000).join(';') : '',
     cargaison,
     carburant: Math.min(capaciteSoute(), Math.max(0, Math.floor(n(x.carburant, capaciteSoute())))),
     contamination: Math.min(100, Math.max(0, n(x.contamination))),

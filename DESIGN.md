@@ -44,6 +44,12 @@ Module du Phare (1 noyau). On y recrute 1 à 3 récupérateurs non jouables. On 
 ## Héros
 Un seul héros défini, avec un nom et une histoire qui se découvrent dans les journaux (propose un nom). Il monte en niveau. Trois voies de compétences mélangeables : Combat ; Technique (piratage, drones) ; Psi (voir dans le noir, briser les Échos). Équipement : arme, armure, outil, lampe.
 
+## Tir en exploration (demande d'Andreas du 6 décembre, E2f.2)
+- Bouton Tir (grille de commandes ; PC seulement pour le moment) et touche G (réattribuable) : active ou coupe le tir. Actif, le vaisseau vise l'astéroïde le plus proche dans sa portée (réticule rouille, la tourelle dorsale se tourne vers lui) et tire jusqu'à le détruire (traits rouille des canons et de la tourelle en alternance), puis passe au suivant ; la cible est lâchée si on s'en éloigne trop. Pas de tir en distorsion ni dans la zone morte. Chiffres dans data/galaxies.js (TIR).
+- Un astéroïde détruit éclate et donne du minerai (« +2 minerai ») : nouvelle ressource, roche brute rapportée au Phare, qui servira plus tard à y fabriquer quelque chose. Les astéroïdes détruits ne reviennent pas (gardés dans la sauvegarde de l'expédition).
+- Plus tard (voulu par Andreas) : tir automatique sur les ennemis agressifs à l'approche ; tir sur les passifs avec le bouton Tir.
+- À trancher : comment le tir en temps réel et l'écran de combat à jauges ci-dessous coexistent (Andreas : « les deux coexistent, mais à voir ») ; ce que le minerai devient au Phare ; l'idée d'Andreas d'un Phare où l'on construit des bâtiments et débloque de l'espace, dans l'esprit de StarCraft.
+
 ## Combat (même écran dans l'espace et à pied)
 - Jauges actives : chaque action a une jauge qui se remplit toute seule ; pleine, l'action peut être lancée.
 - Chaque ennemi a une jauge visible et son intention affichée.
@@ -58,7 +64,7 @@ Un seul héros défini, avec un nom et une histoire qui se découvrent dans les 
 Après un combat, une épave fouillée ou un nid détruit : choisir 1 greffe parmi 3 tirées au hasard. Catégories : Arme, Système, Vaisseau, Survie. Elles sont pensées pour se combiner. Perdues au retour au Phare (le Labo pourra en garder une).
 
 ## Ressources
-Ferraille, Échantillons, Données, Noyaux (réserves du Phare) ; Carburant (soute du vaisseau, voir Sorties). Détruire le nid-mère d'une galaxie l'éteint : ses ennemis faiblissent et le joueur gagne 1 noyau.
+Ferraille, Minerai (E2f.2, astéroïdes), Échantillons, Données, Noyaux (réserves du Phare) ; Carburant (soute du vaisseau, voir Sorties). Détruire le nid-mère d'une galaxie l'éteint : ses ennemis faiblissent et le joueur gagne 1 noyau.
 
 ## Crises de campagne (3 choix chacune)
 Nécrose (virus qui bloque le moteur de saut, remède à aller chercher), IA parasite (prend un module du Phare), Brèche (oxygène limité en expédition), Passager (créature à traquer dans le Phare), Écho (signal qui mène à une galaxie secrète).
@@ -83,10 +89,11 @@ Rejetons (essaim organique, nombreux), Carcasses (équipages morts relevés, ré
 Lecteur qui joue des fichiers audio importés par le joueur, gardés dans IndexedDB : une piste par situation (Phare, exploration, abordage, combat, gardien et Source, crise, saut). Aucun fichier audio dans le dépôt, jamais.
 
 ## Technique
+- PC d'abord (demande d'Andreas du 6 décembre) : pour le moment, seule la version PC est suivie ; ce qui existe pour le téléphone reste en place mais n'est plus amélioré ni exigé par les essais (les défauts au téléphone y sont affichés « TÉL. » sans compter comme échecs). Le tir (E2f.2) n'existe que sur PC.
 - HTML, CSS et JavaScript sans étape de build (modules ES), publié sur GitHub Pages depuis la branche main, racine.
 - Les données de jeu (chiffres, textes, listes) dans des fichiers séparés du code, pour équilibrer facilement.
 - Sauvegarde automatique dans localStorage, avec numéro de version, plus export et import par code texte.
 - Souris, tactile et clavier partout. Touches du clavier réattribuables dans les Options (écran Commandes) ; les flèches restent toujours actives.
 - Fluide sur un téléphone de milieu de gamme ; 60 images par seconde sur un PC ordinaire (E2e, E2e.1, E2e.2) : nébuleuses du fond calculées une fois par galaxie et lues en une seule passe, bruit des objets animés lu dans une texture, halo lumineux léger (seuil et flou au quart puis au huitième de la taille, une seule passe pleine taille), objets fixes fusionnés (moins d'appels de dessin), shaders de chaque sorte d'objet compilés au chargement de la galaxie (pas d'à-coup quand un objet apparaît), interface touchée seulement quand quelque chose change, minicarte redessinée 10 fois par seconde, rien de créé à chaque image. Si l'affichage reste sous 45 images par seconde quelques secondes, le jeu s'allège tout seul, sans rien demander et sans rien retenir au rechargement : d'abord sans halo, puis une définition un peu plus basse (0,85, 0,75, 0,67 pixel de rendu par pixel CSS, image lissée, jamais en gros pixels) ; il saute directement au cran qui devrait suffire, d'après les images par seconde mesurées. Calibrage (E2e.3, demande d'Andreas : aucun lag au début, pour chaque joueur) : pendant l'écran de chargement, quelques images sont chronométrées et le bon cran est choisi avant que la scène n'apparaisse. Compteur d'images par seconde dans les Options (éteint par défaut) ; sous la version, les Options disent si le navigateur dessine avec la carte graphique ou sans (rendu logiciel, bien plus lent). Sans la carte graphique (E2e.4, demande d'Andreas : ne pas obliger le joueur à activer l'accélération) : le jeu reste jouable, chaque image coûte moins cher (la passe finale ne lit que la scène quand le halo est coupé, nébuleuses en textures 8 bits ordinaires) ; au premier lancement, une fenêtre explique une seule fois comment activer l'accélération graphique du navigateur pour une image plus nette.
-- Numéro de version discret sur l'écran titre et dans les Options (par exemple « E2f.1 · 6 déc. »), dans un seul fichier, version.json, à changer à chaque étape ; il est ajouté à l'adresse de chaque module et feuille de style, pour que le navigateur prenne toujours la dernière version. Three.js 0.160.0 en modules ES depuis cdn.jsdelivr.net (importmap), chargé seulement à l'entrée en expédition.
+- Numéro de version discret sur l'écran titre et dans les Options (par exemple « E2f.2 · 6 déc. »), dans un seul fichier, version.json, à changer à chaque étape ; il est ajouté à l'adresse de chaque module et feuille de style, pour que le navigateur prenne toujours la dernière version. Three.js 0.160.0 en modules ES depuis cdn.jsdelivr.net (importmap), chargé seulement à l'entrée en expédition.
 - Une horloge de jeu centrale qui sait calculer le temps écoulé hors du jeu (heure de l'appareil enregistrée dans la sauvegarde) : elle servira à la Baie d'expédition.

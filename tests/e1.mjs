@@ -93,7 +93,7 @@ const auditTailles = (page) => page.evaluate(() => {
   // Barre des ressources.
   await page.locator('.barre-ressources').tap();
   // E2b : le carburant n'est plus une réserve du Phare (soute du vaisseau).
-  ok((await page.locator('dialog[open] li').count()) === 4, 'réserves : 4 ressources détaillées');
+  ok((await page.locator('dialog[open] li').count()) === 5, 'réserves : 5 ressources détaillées (minerai depuis E2f.2)');
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${dossier}/390-reserves.png` });
   await page.locator('dialog[open] .bouton-fermer').tap();

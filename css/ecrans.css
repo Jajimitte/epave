@@ -434,6 +434,8 @@
 /* Noms des objets (cadre sombre sous l'objet) et barres de vie en blocs (au-dessus). */
 .exp-etiquettes { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .etiquette-3d, .etiquette-vie { position: absolute; left: 0; top: 0; will-change: transform; }
+/* E2f.2 : gain d'un astéroïde détruit (« +2 minerai »), qui monte et s'efface (rendu3d.js). */
+.gain-flottant { position: absolute; left: 0; top: 0; will-change: transform, opacity; font: 700 1rem/1 var(--police-ui); color: #ffd99a; letter-spacing: .04em; text-shadow: 0 1px 0 #000, 0 0 8px rgba(200, 100, 44, .8); white-space: nowrap; }
 .etiquette-nom {
   padding: .05rem .5rem .1rem;
   border: 1px solid rgba(98, 227, 108, .28);
@@ -1008,6 +1010,11 @@ html[data-peripherique="tactile"] .exp-boost { display: grid; }
 /* Petit téléphone (défauts d'E2d) : sous 390 px, la cargaison passait sous la soute ; elle
    descend d'un cran, à droite. À 320 px, la grille de six boutons dépassait de l'écran. */
 @media (max-width: 389px) and (orientation: portrait) {
+  .exp-cargaison { top: calc(max(10px, env(safe-area-inset-top)) + 52px + 56px); }
+}
+/* E2f.2 : avec le minerai, quatre ressources : la cargaison descend aussi d'un cran sur les
+   téléphones plus larges (elle passait sous la soute). */
+@media (max-width: 640px) and (orientation: portrait) {
   .exp-cargaison { top: calc(max(10px, env(safe-area-inset-top)) + 52px + 56px); }
 }
 @media (max-width: 359px) and (orientation: portrait) {

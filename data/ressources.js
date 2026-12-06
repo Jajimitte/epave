@@ -3,6 +3,7 @@
 
 export const RESSOURCES = [
   { id: 'ferraille', nom: 'Ferraille', description: 'Métal récupéré sur les épaves. Sert à presque tout construire.' },
+  { id: 'minerai', nom: 'Minerai', description: 'Roche brute des astéroïdes. Il faudra la traiter au Phare pour en tirer quelque chose.' },
   { id: 'carburant', nom: 'Carburant', soute: true, description: 'Dans la soute du vaisseau, pleine à chaque départ. Un saut vers une autre galaxie en coûtera 1.' },
   { id: 'echantillons', nom: 'Échantillons', description: "Prélèvements organiques. Le Labo en tire ses remèdes." },
   { id: 'donnees', nom: 'Données', description: 'Fragments de mémoire de bord. Une porte ancienne en demande 2.' },
