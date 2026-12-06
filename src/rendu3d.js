@@ -76,9 +76,6 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes }) {
   const Q = RENDU;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1); // le canvas est dimensionné à la main (densité de l'allègement)
-  // Textures précalculées en sRGB 8 bits (le matériel encode à l'écriture et décode à la
-  // lecture : pas de bandes dans les teintes sombres) ; WebGL 1 : linéaire.
-  const ESPACE_CUIT = renderer.capabilities.isWebGL2 ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.setClearColor(0x000000, 1);
@@ -141,6 +138,9 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes }) {
     uScene: { value: rtScene.texture }, uProche: { value: rtQuart[0].texture }, uLoin: { value: rtHuit[0].texture },
     uForce: { value: B.force }, uPoidsProche: { value: B.proche }, uPoidsLoin: { value: B.loin },
   }, true);
+  // Sans halo, la passe finale ne lit que la scène (une lecture par pixel au lieu de trois :
+  // sensible quand le navigateur calcule l'image sans la carte graphique).
+  const matCopie = passe('uniform sampler2D uScene;varying vec2 vU;void main(){gl_FragColor=vec4(texture2D(uScene,vU).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { uScene: { value: rtScene.texture } }, true);
   function postPasse(mat, cible) {
     quad.material = mat;
     renderer.setRenderTarget(cible);
@@ -161,8 +161,7 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes }) {
     renderer.setRenderTarget(rtScene);
     renderer.render(scene, camera);
     const halo = bloomActif && !sansBloomEssai;
-    matFinal.uniforms.uForce.value = halo ? B.force : 0;
-    if (!halo) { postPasse(matFinal, null); return; }
+    if (!halo) { postPasse(matCopie, null); return; }
     postPasse(matSeuil, rtQuart[0]);
     postPasse(flous[0], rtQuart[1]);
     postPasse(flous[1], rtQuart[0]);
@@ -208,7 +207,10 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     uDens: { value: 1 }, uGraine: { value: 0 }, uPer: { value: 4 }, uPres: { value: 0 },
   };
   // Couche lointaine : grands nuages (couleur opaque) ; couche proche (uPres = 1) : volutes plus
-  // fines et plus claires, transparentes (alpha), par-dessus.
+  // fines et plus claires, transparentes (alpha), par-dessus. Les couleurs sont rangées en
+  // racine carrée dans des textures 8 bits ordinaires (pas de bandes dans les teintes sombres)
+  // et remises au carré à la lecture : moins coûteux qu'une texture sRGB quand le navigateur
+  // calcule l'image sans la carte graphique.
   const cuissonFond = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false, uniforms: uNeb, toneMapped: false,
     vertexShader: vertPost,
@@ -223,11 +225,11 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
         c+=uC1*smoothstep(.5,.88,n)*m*.9*uDens;
         c+=uC2*smoothstep(.4,.75,m)*.55*uDens;
         c*=1.-.65*sombre;
-        gl_FragColor=vec4(c,1.);
+        gl_FragColor=vec4(sqrt(c),1.);
       }else{
         float a=smoothstep(.56,.8,n*.55+m*.55)*(1.-.6*sombre);
         vec3 c=mix(uC2,uC3,smoothstep(.45,.75,m))*.9;
-        gl_FragColor=vec4(c*a*uDens,a*.4);
+        gl_FragColor=vec4(sqrt(c*a*uDens),a*.4);
       }
     }`,
   }));
@@ -235,7 +237,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   const sceneCuisson = new THREE.Scene();
   sceneCuisson.add(cuissonFond);
   const coucheFond = (c) => {
-    const r = new THREE.WebGLRenderTarget(c.texture, c.texture, { depthBuffer: false, colorSpace: ESPACE_CUIT, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: false, minFilter: THREE.LinearFilter });
+    const r = new THREE.WebGLRenderTarget(c.texture, c.texture, { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: false, minFilter: THREE.LinearFilter });
     return r;
   };
   const rtLoin = coucheFond(FOND.loin), rtPres = coucheFond(FOND.pres);
@@ -261,9 +263,9 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
     fragmentShader: `uniform sampler2D uLoin;uniform sampler2D uPres;uniform vec2 uOffLoin;uniform vec2 uOffPres;uniform float uTuileLoin;uniform float uTuilePres;
       uniform float uProfLoin;uniform float uProfPres;uniform vec3 uCam;uniform float uEclat;uniform float uEclatPres;varying vec3 vW;void main(){
-      vec3 c=texture2D(uLoin,uOffLoin+vW.xz/uTuileLoin).rgb;
+      vec3 c=texture2D(uLoin,uOffLoin+vW.xz/uTuileLoin).rgb;c*=c;
       vec2 q=uCam.xz+(vW.xz-uCam.xz)*((uCam.y+uProfPres)/(uCam.y+uProfLoin));
-      vec4 p=texture2D(uPres,uOffPres+q/uTuilePres);
+      vec4 p=texture2D(uPres,uOffPres+q/uTuilePres);p.rgb*=p.rgb;
       c=c*(1.-p.a*.35)+p.rgb*uEclatPres;
       gl_FragColor=vec4(c*uEclat,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
   }));
@@ -523,6 +525,8 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     const avant = renderer.getRenderTarget();
     renderer.setRenderTarget(rtScene);
     renderer.compile(scene, camera);
+    renderer.setRenderTarget(null);
+    for (const m of [matFinal, matCopie]) { quad.material = m; renderer.compile(scenePost, camPost); }
     renderer.setRenderTarget(avant);
     scene.remove(chauffe);
   }

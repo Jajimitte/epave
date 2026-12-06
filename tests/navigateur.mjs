@@ -5,6 +5,9 @@
 // et examples/, par exemple obtenu avec « npm pack three@0.160.0 ») : les requêtes du CDN
 // sont alors servies depuis ce dossier.
 // const navigateur = await lancerNavigateur() ; s'utilise comme celui de Playwright.
+// E2e.4 : SwiftShader est un rendu logiciel, donc le jeu montrerait au premier lancement la
+// fenêtre « sans carte graphique » ; chaque contexte la marque comme déjà vue, sauf
+// newContext({ ..., avisRendu: true }) (essai de cette fenêtre).
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,17 +21,19 @@ export const ARGS_GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-u
 export async function lancerNavigateur() {
   const navigateur = await chromium.launch({ args: ARGS_GL });
   const local = process.env.EPAVE_THREE;
-  if (local && existsSync(join(local, 'build/three.module.js'))) {
-    const nouveau = navigateur.newContext.bind(navigateur);
-    navigateur.newContext = async (options) => {
-      const ctx = await nouveau(options);
+  const threeLocal = local && existsSync(join(local, 'build/three.module.js'));
+  const nouveau = navigateur.newContext.bind(navigateur);
+  navigateur.newContext = async ({ avisRendu = false, ...options } = {}) => {
+    const ctx = await nouveau(options);
+    if (!avisRendu) await ctx.addInitScript(() => { try { localStorage.setItem('epave.avis-rendu', '1'); } catch { /* page sans stockage */ } });
+    if (threeLocal) {
       await ctx.route(`${CDN}**`, (route) => {
         const chemin = join(local, decodeURIComponent(new URL(route.request().url()).pathname.slice('/npm/three@0.160.0/'.length)));
         if (!existsSync(chemin)) return route.fulfill({ status: 404, body: '' });
         return route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: readFileSync(chemin) });
       });
-      return ctx;
-    };
-  }
+    }
+    return ctx;
+  };
   return navigateur;
 }

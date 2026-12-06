@@ -12,6 +12,10 @@ export const TEXTES = {
     ecraserTexte: "La partie en cours sera remplacée. Pour la garder, exportez d'abord son code depuis les Options.",
     ecraserOui: 'Oui, recommencer',
     annuler: 'Annuler',
+    avisRenduTitre: 'Votre navigateur n\'utilise pas la carte graphique',
+    avisRenduTexte: "Le jeu reste jouable, mais l'image est calculée sans la carte graphique\u00a0: elle est moins fine et moins fluide.",
+    avisRenduAide: "Pour une image nette\u00a0: dans les paramètres du navigateur, rubrique Système, activez «\u00a0Utiliser l'accélération graphique si disponible\u00a0», puis relancez le navigateur.",
+    avisRenduOk: 'Compris',
   },
   phare: {
     partir: 'Partir en expédition',

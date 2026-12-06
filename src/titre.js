@@ -1,4 +1,7 @@
 // Écran titre : ÉPAVE, Continuer (si une sauvegarde existe), Nouvelle partie, Options.
+// E2e.4 : au premier passage, si le navigateur dessine sans la carte graphique (renduLogiciel),
+// une fenêtre explique comment activer l'accélération graphique. Montrée une seule fois
+// (clé AVIS_RENDU du localStorage, posée à l'ouverture) ; le jeu marche sans.
 
 import { el, duree, texteVersion } from './outils.js';
 import { ecrans } from './ecrans.js';
@@ -8,8 +11,22 @@ import { fond } from './fond.js';
 import { ouvrirOptions } from './options.js';
 import { TEXTES } from '../data/textes.js';
 import { metaGalaxie } from './galaxie.js';
+import { renduLogiciel } from './fluidite.js';
 
 const T = TEXTES.titre;
+const AVIS_RENDU = 'epave.avis-rendu';
+
+function avisRendu() {
+  try {
+    if (localStorage.getItem(AVIS_RENDU) || renduLogiciel() !== true) return;
+    localStorage.setItem(AVIS_RENDU, '1');
+  } catch { return; } // sans stockage, on ne le répète pas à chaque lancement
+  ecrans.fenetre({
+    titre: T.avisRenduTitre,
+    contenu: [el('p', {}, T.avisRenduTexte), el('p', {}, T.avisRenduAide)],
+    actions: [{ texte: T.avisRenduOk, principal: true }],
+  });
+}
 
 export function creerTitre({ commencer, continuer }) {
   const infoContinuer = el('span', { class: 'bouton-detail' });
@@ -52,7 +69,7 @@ export function creerTitre({ commencer, continuer }) {
 
   return {
     element,
-    entrer() { fond.mode('titre'); rafraichir(); },
+    entrer() { fond.mode('titre'); rafraichir(); avisRendu(); },
     rafraichir,
   };
 }
