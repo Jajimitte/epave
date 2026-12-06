@@ -31,9 +31,16 @@ export function creerMinicarte(canvas, { designer }) {
     designer((sx - L / 2) / echelle + cx, (sy - H / 2) / echelle + cy);
   });
 
+  // Taille suivie par un ResizeObserver (E2f) : plus aucune lecture de mise en page à chaque
+  // dessin (10 fois par seconde en E2e).
+  let tailleSale = true;
+  const observateur = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { tailleSale = true; }) : null;
+  observateur?.observe(canvas);
   function dimensionner() {
-    const r = canvas.getBoundingClientRect();
     const d = Math.min(window.devicePixelRatio || 1, 2);
+    if (observateur && !tailleSale && d === dpr) return;
+    tailleSale = false;
+    const r = canvas.getBoundingClientRect();
     const nL = Math.round(r.width), nH = Math.round(r.height);
     if (nL === L && nH === H && d === dpr) return;
     L = nL; H = nH; dpr = d;

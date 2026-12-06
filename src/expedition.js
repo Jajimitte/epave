@@ -36,9 +36,17 @@
 // dans le brouillard) ; le radar balaie plus souvent. La caméra suit sans retard.
 // Temps, contamination : comptés seulement quand l'écran est visible et qu'aucun panneau
 // n'est ouvert (zone morte comprise).
+// Qualité (E2f) : en qualité Automatique (le défaut), autoqualite.js choisit le palier de rendu
+// en mesurant les premières secondes d'exploration (premier lancement, nouvelle version, autre
+// écran ou carte graphique), le mémorise pour l'appareil (diagnostic.js, epave.appareil), puis
+// baisse ou remonte seul, sans rien demander. En qualité choisie à la main, la baisse d'E2e
+// (densité puis proposition) reste. Sans carte graphique (rendu logiciel détecté), qualité
+// Basse d'office en Automatique et un message court, une seule fois par appareil.
 
 import { el, svg, nombre, duree } from './outils.js';
-import { QUALITES, MINICARTE } from '../data/rendu3d.js';
+import { QUALITES, MINICARTE, PALIERS, QUALITE_AUTO } from '../data/rendu3d.js';
+import { detecterRendu, lireAppareil, ecrireAppareil, cleAppareil, fournirEtat } from './diagnostic.js';
+import { creerAutoQualite, paliersEffectifs } from './autoqualite.js';
 import { ecrans } from './ecrans.js';
 import { entree } from './entree.js';
 import { horloge } from './horloge.js';
@@ -169,8 +177,22 @@ export function creerExpedition({ terminer }) {
   const propOui = el('button', { class: 'bouton bouton-principal', type: 'button', onclick: () => accepterProposition() });
   const propNon = el('button', { class: 'bouton', type: 'button', onclick: () => fermerProposition() }, T.proposeNon);
   const proposition = el('div', { class: 'exp-proposition', role: 'status', hidden: true }, propTexte, el('div', { class: 'rangee' }, propOui, propNon));
+  // Rendu sans carte graphique (E2f) : message court, une fois par appareil, jamais bloquant ;
+  // « Comment corriger » déplie deux lignes (Chrome, Edge). Il s'efface seul après un moment.
+  const avisAide = el('div', { class: 'exp-avis-aide', hidden: true }, el('p', {}, T.logicielChrome), el('p', {}, T.logicielEdge));
+  const avisLien = el('button', { class: 'bouton', type: 'button', 'aria-expanded': 'false', onclick: () => {
+    const ouvert = avisAide.hidden;
+    avisAide.hidden = !ouvert;
+    avisLien.setAttribute('aria-expanded', String(ouvert));
+    clearTimeout(minuterieAvis);
+    mesurerZoneLibre();
+  } }, T.logicielLien);
+  const avisOk = el('button', { class: 'bouton bouton-principal', type: 'button', onclick: () => fermerAvis() }, T.logicielOk);
+  const avis = el('div', { class: 'exp-proposition exp-avis', role: 'status', hidden: true },
+    el('span', { class: 'exp-proposition-texte' }, T.logicielTexte), avisAide, el('div', { class: 'rangee' }, avisLien, avisOk));
+  let minuterieAvis = null;
   const hud = ihm.hud;
-  hud.append(proposition);
+  hud.append(proposition, avis);
   const element = el('section', { id: 'ecran-expedition', class: 'ecran', 'aria-label': T.titre }, carte, calqueReperes, bandeau, hud);
 
   // Rendu 3D : Three.js est chargé à la première expédition (le titre et le Phare n'en ont
@@ -228,7 +250,11 @@ export function creerExpedition({ terminer }) {
   // (window.EPAVE_SANS_PROPOSITION = true) : sur le rendu logiciel, elle viendrait se poser
   // sous leurs doigts ; la baisse de densité, elle, joue comme en E2d.
   let fluiditeAuto = true, qualiteProposee = null, obstacleProposition = null;
+  // Les mêmes anciens tests coupent aussi le message du rendu logiciel (E2f).
   const sansProposition = window.EPAVE_SANS_PROPOSITION === true;
+  // Qualité Automatique (E2f) : paliers de cet écran, contrôleur, journal signalé une fois.
+  let modeAuto = false, auto = null, paliersEcran = [], allegeSignale = false;
+  let tImagePrec = 0;
   // Boost (E2e) : action maintenue (Maj, ou bouton au doigt) ; boost lissé de 0 à 1 (effet).
   let boostVoulu = false;
   // Paramètres de l'image passés au rendu : un seul objet, réutilisé (rien de créé par image).
@@ -927,8 +953,10 @@ export function creerExpedition({ terminer }) {
     bandeau.style.top = `${Math.round(hautMessages + 10)}px`;
     // Proposition de qualité : en haut de la zone libre ; obstacle des repères et des noms.
     proposition.style.top = `${Math.round(hautMessages + 10)}px`;
-    if (proposition.hidden) obstacleProposition = null; else {
-      const r = proposition.getBoundingClientRect();
+    avis.style.top = `${Math.round(hautMessages + 10)}px`;
+    const message = !avis.hidden ? avis : proposition;
+    if (message.hidden) obstacleProposition = null; else {
+      const r = message.getBoundingClientRect();
       obstacleProposition = { x0: r.left - rc.left - 6, x1: r.right - rc.left + 6, y0: r.top - rc.top - 6, y1: r.bottom - rc.top + 6 };
       if (bandeau.classList.contains('visible')) bandeau.style.top = `${Math.round(r.bottom - rc.top + 8)}px`;
     }
@@ -1139,9 +1167,13 @@ export function creerExpedition({ terminer }) {
   }
 
   // --- Boucle -----------------------------------------------------------------------
-  function image(dt) {
+  function image(dt, t) {
     if (!ex || partie.etat?.expedition !== ex) return;
-    majFluidite(dt);
+    // Intervalle réel entre deux images (l'horloge le borne à 0,1 s pour la logique) : c'est
+    // lui que mesurent la fluidité et le diagnostic.
+    const brut = t && tImagePrec ? (t - tImagePrec) / 1000 : dt;
+    tImagePrec = t || 0;
+    majFluidite(brut);
     if (rendu.dimensionner()) mesurerDecalage();
     if (!fenetreOuverte() && !document.hidden) logique(dt);
     tAnim += dt;
@@ -1190,12 +1222,141 @@ export function creerExpedition({ terminer }) {
     const compte = dt > 0 && !document.hidden && !fenetreOuverte();
     const a = fluidite.image(dt, compte);
     if (fluidite.ipsChange && reglages.valeurs.ips) E.ips.textContent = TEXTES.console.ips.replace('{n}', fluidite.ips);
+    if (modeAuto) { if (fluiditeAuto) suivreAuto(dt, compte); return; }
     if (!a || !fluiditeAuto) return;
     if (a === 'densite' && rendu.reduireDensite()) return;
     if (a === 'densite') fluidite.plancher();
-    if (sansProposition) return;
+    if (sansProposition || !avis.hidden) return;
     if (a === 'proposer' || fluidite.proposer()) proposerQualite();
   }
+
+  // --- Qualité Automatique (E2f) -------------------------------------------------------
+  // Palier de départ et contrôleur : mémorisé pour cet appareil si la clé (version, écran,
+  // carte graphique) n'a pas changé ; sinon mesure, en partant du plus beau. Sans carte
+  // graphique : le plus léger, sans remontée.
+  function preparerAuto() {
+    const det = detecterRendu();
+    paliersEcran = paliersEffectifs(PALIERS, window.devicePixelRatio || 1);
+    const app = lireAppareil();
+    const dernier = paliersEcran.length - 1;
+    let depart = 0, calibrer = true;
+    if (det.logiciel) { depart = dernier; calibrer = false; } else if (app.cle === cleAppareil(det.nom)) {
+      const i = paliersEcran.findIndex((p) => p.ids.includes(app.palier));
+      if (i >= 0) { depart = i; calibrer = false; }
+    }
+    auto = creerAutoQualite({ paliers: paliersEcran, depart, calibrer, sansHausse: det.logiciel });
+    return paliersEcran[auto.indice];
+  }
+  function memoriserPalier() {
+    const det = detecterRendu();
+    const p = paliersEcran[auto.indice];
+    const fiche = { cle: cleAppareil(det.nom), palier: p.id };
+    if (auto.calibrage.length) fiche.calibrage = auto.calibrage.slice(-8);
+    ecrireAppareil(fiche);
+  }
+  // Qualité au démarrage d'une expédition ou après un changement dans Options.
+  function configurerQualite() {
+    modeAuto = reglages.valeurs.qualite === QUALITE_AUTO;
+    if (modeAuto) {
+      const p = preparerAuto();
+      rendu.appliquerPalier(p);
+      if (auto.phase === 'suivi') memoriserPalier();
+    } else {
+      auto = null;
+      rendu.changerQualite(reglages.valeurs.qualite);
+    }
+    fluidite.repartir();
+    fermerProposition();
+  }
+  function suivreAuto(dt, compte) {
+    // Essais : images par seconde simulées pour un palier (window.EPAVE_IPS_SIMULE(id)) ; le
+    // temps réel est découpé en autant d'images à ce rythme (le rendu logiciel des essais est
+    // trop lent pour mesurer autre chose).
+    const simule = typeof window.EPAVE_IPS_SIMULE === 'function' ? window.EPAVE_IPS_SIMULE(paliersEcran[auto.indice].id) : 0;
+    let r = null;
+    if (simule > 0 && dt > 0) {
+      for (let k = Math.max(1, Math.round(Math.min(dt, 0.5) * simule)); k > 0 && !r; k--) r = auto.image(1 / simule, compte, null);
+    } else r = auto.image(dt, compte, rendu.tempsGpu);
+    if (!r) return;
+    rendu.appliquerPalier(paliersEcran[r.indice]);
+    fluidite.calmer();
+    if (r.raison !== 'calibrage' && r.raison !== 'hausse') memoriserPalier();
+    // Un seul mot discret dans le journal, la première baisse d'une expédition.
+    if (r.raison === 'baisse' && !allegeSignale) { allegeSignale = true; ihm.journal(T.autoAllege, 'info'); }
+  }
+
+  // --- Message du rendu sans carte graphique (E2f) ---------------------------------------
+  function signalerLogiciel() {
+    const det = detecterRendu();
+    if (!det.logiciel || sansProposition || lireAppareil().logicielSignale) return;
+    ecrireAppareil({ logicielSignale: true });
+    fermerProposition();
+    avis.hidden = false;
+    avisAide.hidden = true;
+    avisLien.setAttribute('aria-expanded', 'false');
+    mesurerZoneLibre();
+    clearTimeout(minuterieAvis);
+    minuterieAvis = setTimeout(() => fermerAvis(), 25000);
+  }
+  function fermerAvis() {
+    clearTimeout(minuterieAvis);
+    if (avis.hidden) return;
+    avis.hidden = true;
+    mesurerZoneLibre();
+    if (document.activeElement && avis.contains(document.activeElement)) carte.focus({ preventScroll: true });
+  }
+
+  // --- Mesure par couche (E2f, mode ?mesure=1 et essais) --------------------------------
+  // Retire tour à tour chaque couche de la scène (et la console HTML), mesure les images par
+  // seconde et le temps GPU (si mesurable) et renvoie le gain de chacune par rapport à la
+  // scène complète. La qualité Automatique est suspendue pendant la mesure.
+  async function mesurerCouches({ duree = 2500, attente = 700, couches = null } = {}) {
+    if (!rendu || !stop) return [];
+    const { COUCHES } = await import('./rendu3d.js');
+    const liste = ['aucune', ...(couches || [...COUCHES, 'console'])];
+    const avant = fluiditeAuto;
+    fluiditeAuto = false;
+    const resultats = [];
+    const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    const mesure = () => new Promise((ok) => {
+      let n = 0, t0 = 0, gpu = 0, ng = 0;
+      const f = (t) => {
+        if (!t0) t0 = t; else { n++; const g = rendu.tempsGpu; if (g !== null) { gpu += g; ng++; } }
+        if (t - t0 < duree) requestAnimationFrame(f); else ok({ ips: n / ((t - t0) / 1000), gpu: ng ? gpu / ng : null });
+      };
+      requestAnimationFrame(f);
+    });
+    for (const nom of liste) {
+      if (nom === 'console') hud.style.visibility = 'hidden';
+      else if (nom !== 'aucune') rendu.couper(nom, true);
+      await attendre(attente);
+      const m = await mesure();
+      if (nom === 'console') hud.style.visibility = '';
+      else if (nom !== 'aucune') rendu.couper(nom, false);
+      resultats.push({ nom, ...m });
+    }
+    fluiditeAuto = avant;
+    const ref = resultats[0];
+    for (const r of resultats) {
+      r.gainMs = 1000 / ref.ips - 1000 / r.ips;
+      r.gainGpu = ref.gpu !== null && r.gpu !== null ? ref.gpu - r.gpu : null;
+    }
+    dernieresCouches = resultats;
+    return resultats;
+  }
+  let dernieresCouches = null;
+
+  // Ce que montre le bloc Diagnostic des Options (diagnostic.js le demande).
+  fournirEtat(() => ({
+    modeAuto, enExpedition: Boolean(stop),
+    palier: rendu && stop ? rendu.palier : null,
+    indice: auto ? auto.indice : null, nbPaliers: paliersEcran.length,
+    phase: auto ? auto.phase : null, calibrage: auto?.calibrage?.length ? auto.calibrage : null,
+    minute: fluidite.minute(), tempsGpu: rendu ? rendu.tempsGpu : null, chronoGpu: rendu ? rendu.chronoGpu : null,
+    tailleRendu: rendu && stop ? rendu.tailleRendu : null,
+    couches: dernieresCouches,
+    mesurerCouches: stop ? (o) => mesurerCouches(o) : null,
+  }));
 
   function proposerQualite() {
     const ids = Object.keys(QUALITES);
@@ -1255,7 +1416,7 @@ export function creerExpedition({ terminer }) {
     if (rendu) return Promise.resolve(rendu);
     if (!chargementRendu) {
       chargementRendu = (async () => {
-        if (!webglDisponible()) throw new Error('webgl');
+        if (!webglDisponible() || !detecterRendu().webgl) throw new Error('webgl');
         const [THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }, { mergeGeometries }, { creerRendu3D }] = await Promise.all([
           import('three'),
           import('three/addons/postprocessing/EffectComposer.js'),
@@ -1265,8 +1426,10 @@ export function creerExpedition({ terminer }) {
           import('three/addons/utils/BufferGeometryUtils.js'),
           import('./rendu3d.js'),
         ]);
+        // Qualité de départ : celle choisie, ou en Automatique celle du palier de départ.
+        const q = reglages.valeurs.qualite === QUALITE_AUTO ? preparerAuto().qualite : reglages.valeurs.qualite;
         rendu = creerRendu3D(THREE, { EffectComposer, RenderPass, UnrealBloomPass, OutputPass, mergeGeometries }, {
-          canvas, etiquettes: calqueEtiquettes, qualite: reglages.valeurs.qualite,
+          canvas, etiquettes: calqueEtiquettes, qualite: q,
         });
         return rendu;
       })();
@@ -1339,6 +1502,9 @@ export function creerExpedition({ terminer }) {
     // Essais de fluidité : coupe (ou remet) la baisse automatique de la densité.
     set fluiditeAuto(oui) { fluiditeAuto = Boolean(oui); },
     get fluidite() { return { ips: fluidite.ips, proposition: proposition.hidden ? null : qualiteProposee }; },
+    // Qualité Automatique (E2f) : mode, palier, phase, mesures ; mesure par couche.
+    get auto() { return { modeAuto, palier: auto ? paliersEcran[auto.indice].id : null, indice: auto?.indice ?? null, phase: auto?.phase ?? null, calibrage: auto?.calibrage || [], paliers: paliersEcran.map((p) => p.id), avis: !avis.hidden, rendu: rendu?.palier }; },
+    mesurerCouches: (o) => mesurerCouches(o),
 
     entrer() {
       if (!partie.etat?.expedition) { ecrans.afficher('phare'); return; }
@@ -1391,7 +1557,7 @@ export function creerExpedition({ terminer }) {
         entree.surAction('radar', (e) => { e.preventDefault(); tRadar = 0; balayer(); }),
         reglages.surChangement((cle) => {
           if (cle === 'touches') majToucheAction();
-          if (cle === 'qualite') { rendu.changerQualite(reglages.valeurs.qualite); fluidite.repartir(); fermerProposition(); }
+          if (cle === 'qualite') configurerQualite();
           if (cle === 'ips') majCompteur();
           if (cle === 'tailleTexte') {
             // Le texte change de taille : noms des objets et repères à remesurer.
@@ -1404,8 +1570,10 @@ export function creerExpedition({ terminer }) {
         entree.surPeripherique(() => requestAnimationFrame(() => { if (stop) mesurerZoneLibre(); })),
       );
       fluidite.oublier();
-      fermerProposition();
+      allegeSignale = false;
+      configurerQualite();
       majCompteur();
+      signalerLogiciel();
       signalerTouches();
       tSauvegarde = 0;
       rendu.dimensionner();
@@ -1413,7 +1581,8 @@ export function creerExpedition({ terminer }) {
       cam.x = v.x; cam.y = v.y;
       ecartCam.x = 0; ecartCam.y = 0;
       majBoutonDistorsion();
-      stop = horloge.chaqueImage((dt) => image(dt));
+      tImagePrec = 0;
+      stop = horloge.chaqueImage((dt, t) => image(dt, t));
     }
   }
 
@@ -1424,6 +1593,7 @@ export function creerExpedition({ terminer }) {
       retirerDesignation?.(); retirerDesignation = null;
       while (retraits.length) retraits.pop()();
       clearTimeout(minuterieBandeau);
+      fermerAvis();
       bandeau.classList.remove('visible');
       obstacleBandeau = null;
       if (minuterieZoom) { clearTimeout(minuterieZoom); minuterieZoom = null; reglages.changer('champ', Math.round(champVise)); }

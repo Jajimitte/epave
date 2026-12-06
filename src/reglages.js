@@ -15,16 +15,24 @@
 // - Le boost prend Maj, sauf si Maj est déjà prise par une autre action (choix du joueur) :
 //   il prend alors sa touche par défaut quand même, et le conflit est signalé (écran
 //   Commandes, et une fois dans le journal de l'expédition).
+//
+// Version 2 (E2e) -> 3 (E2f) : qualite peut valoir 'auto' (qualité Automatique, le nouveau
+// défaut). E2e enregistrait la qualité par défaut comme un choix : une qualité égale au défaut
+// d'E2e de l'appareil (Haute sur ordinateur, Moyenne au doigt) devient 'auto' ; une autre
+// qualité (choisie à la main, ou acceptée dans la proposition d'E2e) est gardée. Un choix fait
+// à la main ensuite n'est jamais remplacé par le mode Automatique.
 
 import { OPTIONS_DEFAUT, TAILLES_TEXTE, COMMANDES } from '../data/regles.js';
 import { CAMERA } from '../data/galaxies.js';
-import { QUALITES, QUALITE_DEFAUT } from '../data/rendu3d.js';
+import { QUALITES, QUALITE_DEFAUT, QUALITE_DEFAUT_E2E, QUALITE_AUTO } from '../data/rendu3d.js';
 
 // Qualité graphique par défaut : moyenne sur un appareil tactile, haute sinon.
+const estTactile = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 function qualiteParDefaut() {
-  const tactile = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  return tactile ? QUALITE_DEFAUT.tactile : QUALITE_DEFAUT.ordinateur;
+  return estTactile() ? QUALITE_DEFAUT.tactile : QUALITE_DEFAUT.ordinateur;
 }
+// Qualité valide : une des QUALITES, ou 'auto'.
+export const qualiteValide = (q) => q === QUALITE_AUTO || Object.hasOwn(QUALITES, q);
 
 export function touchesParDefaut() {
   const t = {};
@@ -33,7 +41,7 @@ export function touchesParDefaut() {
 }
 
 const CLE = 'epave.options';
-export const VERSION_REGLAGES = 2;
+export const VERSION_REGLAGES = 3;
 const abonnes = new Set();
 
 // Maj gauche et Maj droite : une action attribuée à Maj gauche répond aux deux.
@@ -60,12 +68,13 @@ function migrerTouches(touches, version) {
 }
 
 let migration = [];
+let migrationQualite = false;
 
 function lire() {
   try {
     const d = JSON.parse(localStorage.getItem(CLE) || '{}');
     const v = { ...OPTIONS_DEFAUT, qualite: qualiteParDefaut(), touches: touchesParDefaut() };
-    if (Object.hasOwn(QUALITES, d.qualite)) v.qualite = d.qualite;
+    if (qualiteValide(d.qualite)) v.qualite = d.qualite;
     if (typeof d.modeCalme === 'boolean') v.modeCalme = d.modeCalme;
     if (TAILLES_TEXTE.some((t) => t.id === d.tailleTexte)) v.tailleTexte = d.tailleTexte;
     if (Number.isFinite(d.volume)) v.volume = Math.min(100, Math.max(0, Math.round(d.volume)));
@@ -74,10 +83,16 @@ function lire() {
     // Touches : migrées depuis la version enregistrée (1 si absente : E2d ou avant).
     const version = Number.isInteger(d.version) ? d.version : 1;
     let lues = d.touches && typeof d.touches === 'object' ? d.touches : {};
-    if (version < VERSION_REGLAGES && Object.keys(d).length) {
+    if (version < 2 && Object.keys(d).length) {
       const m = migrerTouches(lues, version);
       lues = m.touches;
       migration = m.changements;
+    }
+    // E2f : la qualité par défaut d'E2e (enregistrée comme un choix) devient Automatique.
+    if (version < 3 && Object.keys(d).length) {
+      const defautE2e = estTactile() ? QUALITE_DEFAUT_E2E.tactile : QUALITE_DEFAUT_E2E.ordinateur;
+      if (!d.qualite || d.qualite === defautE2e) v.qualite = QUALITE_AUTO;
+      migrationQualite = true;
     }
     for (const c of COMMANDES) {
       const x = lues[c.id];
@@ -129,6 +144,6 @@ export const reglages = {
 
 appliquer(reglages.valeurs);
 // Une migration est écrite tout de suite (le joueur garde ses autres réglages).
-if (migration.length) {
+if (migration.length || migrationQualite) {
   try { localStorage.setItem(CLE, JSON.stringify({ version: VERSION_REGLAGES, ...reglages.valeurs })); } catch { /* sans stockage : migré à chaque lancement */ }
 }

@@ -1,9 +1,9 @@
-// Mesures de fluidité de l'exploration (E2e) : node tests/perf.mjs [etiquette] [--detail]
+// Mesures de fluidité de l'exploration (E2e, couches E2f) : node tests/perf.mjs [etiquette] [--detail]
 // Pour chaque qualité (une page chacune) : zoom normal, distorsion et zoom le plus large, processeur normal puis
 // ralenti 4 fois (CDP) : intervalle moyen entre deux images (i/s), coût JS d'une image de jeu
 // (logique, interface, envoi de la scène) et nombre d'appels de dessin (renderer.info, toutes
 // passes du bloom comprises). --detail : coût de chaque couche en qualité Haute (on la retire
-// et on compare). Rendu WebGL logiciel (SwiftShader) : le « GPU » est le processeur, donc
+// avec rendu.couper, comme ?mesure=1 dans le jeu, et on compare). Rendu WebGL logiciel (SwiftShader) : le « GPU » est le processeur, donc
 // les temps sont bien plus longs que sur une vraie carte graphique, mais ils montrent ce qui
 // coûte (les shaders qui calculent beaucoup par pixel pèsent ici comme sur un GPU modeste).
 import { writeFileSync } from 'node:fs';
@@ -21,7 +21,7 @@ const s1 = (x) => (Number.isFinite(x) ? x.toFixed(1) : '-');
 async function ouvrir(largeur, hauteur, echelle, tactile, qualite) {
   const ctx = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, deviceScaleFactor: echelle, hasTouch: tactile, isMobile: tactile });
   const page = await ctx.newPage();
-  await page.addInitScript((q) => localStorage.setItem('epave.options', JSON.stringify({ version: 2, qualite: q })), qualite);
+  await page.addInitScript((q) => localStorage.setItem('epave.options', JSON.stringify({ version: 3, qualite: q })), qualite);
   page.erreurs = [];
   page.on('pageerror', (e) => page.erreurs.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/GL Driver|ReadPixels/.test(m.text())) page.erreurs.push(m.text()); });
@@ -112,22 +112,19 @@ for (const [l, h, dpr, tactile, qualites] of [[1366, 768, 1.5, false, ['basse', 
     // Coût de chaque couche (qualité Haute, zoom normal, processeur normal).
     const { ctx, page } = await ouvrir(l, h, dpr, tactile, 'haute');
     await vitrine(page);
-    for (const nom of ['aucune', 'ciel', 'planete', 'bloom', 'voile']) {
-      await page.evaluate((nom) => {
-        const r = window.EPAVE.expedition.rendu; const d = r._debug;
+    const couches = await page.evaluate(() => import('/src/rendu3d.js').then((m) => m.COUCHES));
+    for (const nom of ['aucune', ...couches]) {
+      await page.evaluate(({ nom, couches }) => {
+        const r = window.EPAVE.expedition.rendu;
         r.changerQualite('haute');
-        d.scene.traverse((o) => { if (o.userData.__cache) { o.visible = true; delete o.userData.__cache; } });
-        const f = { aucune: () => {}, ciel: () => d.scene.children.filter((o) => o.renderOrder === -10).forEach((o) => { o.visible = false; o.userData.__cache = 1; }),
-          planete: () => { d.planete.visible = false; d.atmo.visible = false; d.planete.userData.__cache = 1; d.atmo.userData.__cache = 1; },
-          bloom: () => { if (d.composer) { d.composer.__render = d.composer.render; d.composer.render = () => d.renderer.render(d.scene, d.camera); } },
-          voile: () => { d.voile.visible = false; d.voile.userData.__cache = 1; } };
-        if (d.composer?.__render) { d.composer.render = d.composer.__render; delete d.composer.__render; }
-        f[nom]();
-      }, nom);
+        for (const c of couches) r.couper(c, false);
+        if (nom !== 'aucune') r.couper(nom, true);
+      }, { nom, couches });
       await page.waitForTimeout(500);
       const m = await mesurer(page, 2000);
       noter({ ecran: `${l}x${h}@${dpr}`, qualite: 'haute', cas: `sans ${nom}`, cpu: 1, ...m });
     }
+    await page.evaluate((couches) => couches.forEach((c) => window.EPAVE.expedition.rendu.couper(c, false)), couches);
     if (page.erreurs.length) console.log('Erreurs :', page.erreurs.join(' | '));
     await ctx.close();
   }

@@ -36,7 +36,9 @@ export const ecrans = {
     cible?.focus({ preventScroll: true });
   },
 
-  fenetre({ titre, contenu, actions = [], classe = '' }) {
+  // entete (E2f) : élément facultatif posé dans l'en-tête, avant la croix (bouton Diagnostic
+  // des Options : aucune hauteur en plus).
+  fenetre({ titre, contenu, actions = [], classe = '', entete = null }) {
     const retourFocus = document.activeElement;
     const idTitre = `fen-${Math.random().toString(36).slice(2, 8)}`;
     const dlg = el('dialog', { class: `fenetre ${classe}`, 'aria-labelledby': idTitre });
@@ -67,6 +69,7 @@ export const ecrans = {
     dlg.append(el('div', { class: 'fenetre-cadre' },
       el('header', { class: 'fenetre-entete' },
         el('h2', { id: idTitre }, titre),
+        entete,
         el('button', { class: 'bouton-fermer', type: 'button', 'aria-label': TEXTES.phare.fermer, onclick: fermer },
           el('span', { 'aria-hidden': 'true' }, '×'))),
       el('div', { class: 'fenetre-corps' }, contenu),

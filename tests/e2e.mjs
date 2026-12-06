@@ -130,13 +130,14 @@ async function vitrine(page) {
   await ctx.close();
 }
 
-// --- 1. PC 1366x768 (écran 2x) : qualité Haute par défaut, boost, distorsion, compteur --------
+// --- 1. PC 1366x768 (écran 2x) : qualité Haute (E2f : choisie à la main, le défaut est
+// Automatique, testé par e2f), boost, distorsion, compteur ------------------------------------
 {
-  const { ctx, page } = await ouvrir({ largeur: 1366, hauteur: 768, echelle: 2 });
+  const { ctx, page } = await ouvrir({ largeur: 1366, hauteur: 768, echelle: 2, options: { version: 3, qualite: 'haute' } });
   await partir(page, VITRINE);
   await auto(page, false);
   let e = await etat(page);
-  ok(e.qualite === 'haute' && e.densite === 1.5, `Haute par défaut sur ordinateur, densité plafonnée à 1,5 sur un écran 2x (${e.qualite}, ${e.densite})`);
+  ok(e.qualite === 'haute' && e.densite === 1.5, `Haute choisie à la main, densité plafonnée à 1,5 sur un écran 2x (${e.qualite}, ${e.densite})`);
   const info = await page.evaluate(() => { const r = window.EPAVE.expedition.rendu._debug.renderer; r.info.autoReset = false; r.info.reset(); window.EPAVE.expedition.mesurerImage(); const n = r.info.render.calls; r.info.autoReset = true; return n; });
   ok(info < 160, `appels de dessin par image en Haute, bloom compris : ${info} (E2d : 258)`);
 
@@ -288,8 +289,9 @@ const E2D = (t) => ({ modeCalme: false, tailleTexte: 'normal', volume: 70, champ
   // a. Distorsion gardée sur Maj (défaut d'E2d) : elle passe sur F, le zoom arrière sur T.
   const { ctx, page } = await ouvrir({ largeur: 1366, hauteur: 768, options: E2D({}) });
   let o = await touches(page);
-  ok(o.version === 2 && o.touches.distorsion.code === 'KeyF' && o.touches.zoomMoins.code === 'KeyT' && o.touches.boost.code === 'ShiftLeft', `réglages d'E2d (distorsion sur Maj) migrés : distorsion F, zoom arrière T, boost Maj (version ${o.version})`);
-  ok(o.qualite === 'haute' && o.champ === 1800, 'les autres réglages sont gardés');
+  ok(o.version >= 2 && o.touches.distorsion.code === 'KeyF' && o.touches.zoomMoins.code === 'KeyT' && o.touches.boost.code === 'ShiftLeft', `réglages d'E2d (distorsion sur Maj) migrés : distorsion F, zoom arrière T, boost Maj (version ${o.version})`);
+  // E2f : Haute, défaut d'E2d et d'E2e sur ordinateur, devient Automatique.
+  ok(o.qualite === 'auto' && o.champ === 1800, `les autres réglages sont gardés (qualité ${o.qualite})`);
   await partir(page, VITRINE);
   await auto(page, false);
   ok((await journal(page)).includes('la distorsion passe sur F'), 'le journal annonce le changement de touches');
@@ -340,7 +342,8 @@ for (const [l, h] of [[390, 844], [844, 390]]) {
   await partir(page, VITRINE, true);
   await auto(page, false);
   let e = await etat(page);
-  ok(e.qualite === 'moyenne', `${l}x${h} : qualité Moyenne par défaut au doigt`);
+  // E2f : Automatique par défaut ; le rendu logiciel des essais la fait passer en Basse.
+  ok(e.qualite === 'basse', `${l}x${h} : qualité Automatique par défaut au doigt, Basse en rendu logiciel (${e.qualite})`);
   const b = page.locator('.exp-boost');
   const r = await b.boundingBox();
   ok(r && r.width >= 44 && r.height >= 44 && r.x + r.width <= l && r.y + r.height <= h, `${l}x${h} : bouton Boost visible, ${r && Math.round(r.width)} px`);

@@ -10,6 +10,12 @@
 // r.marquerClic(x, y) : anneau vert à l'endroit touché ; r.changerQualite(id) ;
 // r.reduireDensite() : moins de pixels si l'appareil peine ; r.zoom (pixels par unité au
 // niveau du vaisseau) ; r.mesures (temps de la dernière image, en ms).
+// E2f : r.appliquerPalier({ qualite, densite, bloom }) (palier de la qualité Automatique,
+// PALIERS de data/rendu3d.js ; bloom 'plein', 'leger' ou null) ; r.palier (réglage actuel :
+// qualité, densité, bloom) ; r.tempsGpu (ms par image, moyenne glissante, null si
+// EXT_disjoint_timer_query_webgl2 manque) ; r.tailleRendu ({ l, h } en pixels de rendu) ;
+// r.couper(nom, oui) retire une couche pour la mesurer (mode ?mesure=1 et essais : COUCHES) ;
+// r.compteurs (envois de la texture du voile à la carte graphique, depuis le début).
 //
 // scene = { cam: { x, y } (point regardé), champ, decalage (pixels : centre de la zone libre
 //   par rapport au centre de l'écran), t, dt, vaisseau: { x, y, vx, vy, angle, poussee, boost (0 à 1, E2e) },
@@ -58,7 +64,7 @@ import { creerAlea, deriver } from './alea.js';
 import { attenuationBord, densiteEtoiles } from './galaxie.js';
 import { ALPHA_INCONNU } from './brouillard.js';
 import { TYPES_POI, SORTIES, FIN_GALAXIE } from '../data/galaxies.js';
-import { PLANETE, QUALITES, CAMERA_3D, OBJETS, AMBIANCES, VOILE, FLUIDITE } from '../data/rendu3d.js';
+import { PLANETE, QUALITES, CAMERA_3D, OBJETS, AMBIANCES, VOILE, FLUIDITE, BLOOM_LEGER } from '../data/rendu3d.js';
 
 const echelleType = (type) => OBJETS.echelles[type] ?? OBJETS.poi;
 
@@ -67,6 +73,8 @@ const ROCHERS_MAX = 700;
 const ETOILES_MAX = 3000, POUSSIERE_MAX = 1800, ETINCELLES_MAX = 160;
 const BOITE_ETOILES = 14000, BOITE_POUSSIERE = 5000;
 const LUMIERES = 3;
+// Couches qu'on peut retirer une à une pour mesurer leur coût (E2f, mode ?mesure=1).
+export const COUCHES = ['bloom', 'nebuleuse', 'planete', 'lavis', 'voile', 'poussiere', 'asteroides', 'lumieres', 'etincelles', 'objets'];
 
 export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moyenne' }) {
   let Q = QUALITES[qualite] || QUALITES.moyenne;
@@ -85,15 +93,55 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
   const o = creerObjets(THREE, { segments: Q.segments, elevation: CAMERA_3D.elevation, fusion: extras.mergeGeometries });
 
   let L = 1, H = 1, dpr = 1, densiteMax = 2;
+  // Halo lumineux : 'plein' (celui de la qualité), 'leger' (calques réduits) ou null (coupé).
+  let modeBloom = 'plein';
+  const coupees = new Set(); // couches retirées pour une mesure (E2f)
+  const compteurs = { voile: 0 };
   let distance = 2000, zoomCourant = 1, echelle = 1;
   const camMonde = { x: 0, y: 0 };
   let g = null, brouillard = null, ambiance = AMBIANCES.lourde;
   let mesures = { image: 0 };
 
+  // --- Chrono GPU (E2f) -------------------------------------------------------------------
+  // Temps passé par la carte graphique sur le rendu de chaque image (extension
+  // EXT_disjoint_timer_query_webgl2, souvent absente ou masquée) : quelques requêtes en vol,
+  // réutilisées, lues quand le résultat est prêt ; moyenne glissante dans gpuMs.
+  const gl = renderer.getContext();
+  let extTimer = null;
+  try { extTimer = renderer.capabilities.isWebGL2 ? gl.getExtension('EXT_disjoint_timer_query_webgl2') : null; } catch { extTimer = null; }
+  const requetesLibres = [], requetesEnVol = [];
+  let gpuMs = null;
+  function lireChronos() {
+    while (requetesEnVol.length) {
+      const q = requetesEnVol[0];
+      if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) break;
+      requetesEnVol.shift();
+      const ns = gl.getQueryParameter(q, gl.QUERY_RESULT);
+      requetesLibres.push(q);
+      if (gl.getParameter(extTimer.GPU_DISJOINT_EXT)) continue;
+      const ms = ns / 1e6;
+      gpuMs = gpuMs === null ? ms : gpuMs * 0.9 + ms * 0.1;
+    }
+  }
+  function debutChrono() {
+    if (!extTimer) return null;
+    lireChronos();
+    if (requetesEnVol.length >= 4) return null;
+    const q = requetesLibres.pop() || gl.createQuery();
+    gl.beginQuery(extTimer.TIME_ELAPSED_EXT, q);
+    return q;
+  }
+  function finChrono(q) {
+    if (!q) return;
+    gl.endQuery(extTimer.TIME_ELAPSED_EXT);
+    requetesEnVol.push(q);
+  }
+
   // --- Post-traitement -----------------------------------------------------------------
   let composer = null, bloom = null;
+  const bloomActif = () => Boolean(Q.bloom && modeBloom && !coupees.has('bloom'));
   function preparerBloom() {
-    if (!Q.bloom) return;
+    if (!Q.bloom || !modeBloom) return;
     if (!composer) {
       composer = new extras.EffectComposer(renderer);
       composer.addPass(new extras.RenderPass(scene, camera));
@@ -144,12 +192,37 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
   const sceneCiel = new THREE.Scene();
   sceneCiel.add(ciel);
   let rtCiel = null, cleCiel = '', versionAmbiance = 0;
-  // Fond de chaque image : la texture du ciel recopiée pixel pour pixel (éclat variable).
-  const uFond = { uTex: { value: null }, uTaille: { value: new THREE.Vector2(1, 1) }, uEclat: { value: 1 } };
+  // Couleur de la galaxie (« lavis ») : la peinture de la galaxie, posée sur un plan sous le jeu
+  // (hauteur uLavY), ajoutée à la lumière. E2f : ce n'est plus une couche transparente de plus
+  // sur tout l'écran ; le fond du ciel (et la planète géante, seule chose opaque qu'elle
+  // recouvrait) la calculent eux-mêmes, en suivant le rayon de la caméra jusqu'au plan. Même
+  // image, une couche plein écran de moins. sortie() refait ce que faisaient les deux couches
+  // séparées : mappage des tons et sRGB de chacune (qualité Basse), puis addition.
+  const uLav = {
+    uLavTex: { value: null }, uLavCentre: { value: new THREE.Vector2() }, uLavEtendue: { value: 1 }, uLavForce: { value: 0 },
+    uLavDemi: { value: 1 }, uLavY: { value: -260 },
+  };
+  const LAVIS = `uniform sampler2D uLavTex;uniform vec2 uLavCentre;uniform float uLavEtendue;uniform float uLavForce;uniform float uLavDemi;uniform float uLavY;
+    vec3 lavisLe(vec3 cam,vec3 d){if(uLavForce<=0.||d.y>=0.)return vec3(0.);vec2 vL=cam.xz+d.xz*((uLavY-cam.y)/d.y);
+      if(max(abs(vL.x),abs(vL.y))>uLavDemi)return vec3(0.);vec2 uv=(vL-uLavCentre)/(2.*uLavEtendue)+.5;uv.y=1.-uv.y;vec4 t=texture2D(uLavTex,uv);return t.rgb*t.a*uLavForce;}
+    vec3 sortie(vec3 c){
+    #ifdef TONE_MAPPING
+    c=toneMapping(c);
+    #endif
+    return linearToOutputTexel(vec4(c,1.)).rgb;}`;
+  const LAVIS_FORCE = 2.4;
+  // Fond de chaque image : la texture du ciel recopiée pixel pour pixel (éclat variable), plus
+  // la couleur de la galaxie vue à travers ce pixel.
+  const uFond = { uTex: { value: null }, uTaille: { value: new THREE.Vector2(1, 1) }, uEclat: { value: 1 }, uInvVP: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, ...uLav };
   const fondCiel = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false, uniforms: uFond,
-    vertexShader: 'void main(){gl_Position=vec4(position.xy,1.,1.);}',
-    fragmentShader: 'uniform sampler2D uTex;uniform vec2 uTaille;uniform float uEclat;void main(){gl_FragColor=vec4(texture2D(uTex,gl_FragCoord.xy/uTaille).rgb*uEclat,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
+    // Le point du fond vu à travers chaque coin de l'écran (coordonnées homogènes) est calculé
+    // aux quatre sommets : interpolé, il donne le rayon de chaque pixel sans calcul de matrice.
+    vertexShader: 'uniform mat4 uInvVP;varying vec4 vP;void main(){vP=uInvVP*vec4(position.xy,1.,1.);gl_Position=vec4(position.xy,1.,1.);}',
+    fragmentShader: `uniform sampler2D uTex;uniform vec2 uTaille;uniform float uEclat;uniform vec3 uCam;varying vec4 vP;${LAVIS}
+      void main(){vec3 c=texture2D(uTex,gl_FragCoord.xy/uTaille).rgb*uEclat;vec3 l=vec3(0.);
+      if(uLavForce>0.)l=lavisLe(uCam,vP.xyz/vP.w-uCam);
+      gl_FragColor=vec4(sortie(c)+sortie(l),1.);}`,
   }));
   fondCiel.renderOrder = -10;
   fondCiel.frustumCulled = false;
@@ -225,13 +298,13 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
   }
   uPlanete.uSurface = { value: null };
   const planete = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), new THREE.ShaderMaterial({
-    uniforms: uPlanete, vertexShader: planeteVert,
-    fragmentShader: `uniform sampler2D uSurface;uniform vec3 uSun;uniform vec3 uBord;uniform float uEclat;varying vec3 vN;varying vec3 vP;varying vec3 vW;void main(){
+    uniforms: { ...uPlanete, ...uLav }, vertexShader: planeteVert,
+    fragmentShader: `uniform sampler2D uSurface;uniform vec3 uSun;uniform vec3 uBord;uniform float uEclat;varying vec3 vN;varying vec3 vP;varying vec3 vW;${LAVIS}void main(){
       vec3 p=normalize(vP);vec2 uv=vec2(atan(p.z,p.x)*.15915494+.5,asin(clamp(p.y,-1.,1.))*.31830989+.5);
       vec3 c=texture2D(uSurface,uv).rgb;
       vec3 V=normalize(cameraPosition-vW);float l=max(dot(vN,uSun),0.);float fr=pow(1.-max(dot(vN,V),0.),2.5);
       c=c*(.15+.8*l)+uBord*fr*.55;
-      gl_FragColor=vec4(c*uEclat,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
+      gl_FragColor=vec4(sortie(c*uEclat)+sortie(lavisLe(cameraPosition,vW-cameraPosition)),1.);}`,
   }));
   planete.frustumCulled = false;
   scene.add(planete);
@@ -246,16 +319,7 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
 
   // --- Couleur de la galaxie (voile coloré sous le plan) et sa forme vue de loin --------
   let texGalaxie = null, texSilhouette = null, peinture = null;
-  const uLavis = { uTex: { value: null }, uCentre: { value: new THREE.Vector2() }, uEtendue: { value: 1 }, uForce: { value: 2.4 } };
-  const lavis = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, uniforms: uLavis,
-    vertexShader: 'varying vec2 vL;void main(){vec4 w=modelMatrix*vec4(position,1.);vL=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: 'uniform sampler2D uTex;uniform vec2 uCentre;uniform float uEtendue;uniform float uForce;varying vec2 vL;void main(){vec2 uv=(vL-uCentre)/(2.*uEtendue)+.5;uv.y=1.-uv.y;vec4 t=texture2D(uTex,uv);gl_FragColor=vec4(t.rgb*t.a*uForce,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
-  }));
-  lavis.rotation.x = -Math.PI / 2;
-  lavis.renderOrder = -5;
-  lavis.visible = false;
-  scene.add(lavis);
+  // (le plan coloré lui-même est calculé par le fond du ciel et la planète : uLav plus haut)
   const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
   halo.rotation.x = -Math.PI / 2;
   halo.renderOrder = -4;
@@ -433,7 +497,7 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
     // scanner retire le voile autour du vaisseau (dégradé : 100 % au centre, 92 % aux 72 %
     // du rayon, 0 au bord), calculé ici pour suivre le vaisseau sans redessiner la texture.
     fragmentShader: 'uniform sampler2D uTex;uniform vec3 uC;uniform vec2 uCentre;uniform float uR;uniform float uFin;uniform vec3 uScan;varying vec2 vU;varying vec2 vL;void main(){float a=texture2D(uTex,vU).a;float r=length(vL-uCentre);a*=1.-smoothstep(uR-uFin,uR+uFin*.6,r);'
-      + 'float t=length(vL-uScan.xy)/uScan.z;float g=t<.72?1.-.08*t/.72:max(0.,.92*(1.-(t-.72)/.28));a*=1.-g;gl_FragColor=vec4(uC,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
+      + 'float t=length(vL-uScan.xy)/uScan.z;float g=t<.72?1.-.08*t/.72:max(0.,.92*(1.-(t-.72)/.28));a*=1.-g;if(a<.002)discard;gl_FragColor=vec4(uC,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
   }));
   voile.rotation.x = -Math.PI / 2;
   voile.renderOrder = 50;
@@ -549,7 +613,11 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
   // dessinée ; le plan reste à cet endroit du monde quand la caméra bouge. On ne la redessine
   // que si la vue en approche du bord, si le champ change nettement, ou si le scanner a
   // découvert des cases (b.vues change).
-  const dessinVoile = { x: NaN, y: NaN, demi: 0, vues: -1 };
+  // E2f : une case découverte près du vaisseau est déjà dégagée par le trou du scanner (calculé
+  // dans le shader) ; la texture n'est donc renvoyée pour de nouvelles cases que quand le
+  // vaisseau a avancé d'un dixième du rayon du scanner (ou toutes les demi-secondes), au lieu
+  // de chaque image en vol.
+  const dessinVoile = { x: NaN, y: NaN, demi: 0, vues: -1, vx: NaN, vy: NaN, t: -1e9 };
   function majVoile(scene3, demi, rayonScanner) {
     const v = scene3.vaisseau;
     uVoile.uScan.value.set(v.x - camMonde.x, v.y - camMonde.y, Math.max(1, rayonScanner));
@@ -558,9 +626,12 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
     uVoile.uFin.value = Math.max(1500, g.rayon * 0.03);
     const d = dessinVoile;
     const ecart = Math.max(Math.abs(camMonde.x - d.x), Math.abs(camMonde.y - d.y));
-    const aJour = brouillard.vues === d.vues && ecart <= d.demi * 0.18 && demi <= d.demi * 0.98 && demi >= d.demi * 0.6;
+    const casesAJour = brouillard.vues === d.vues || (d.vues >= 0 && Math.hypot(v.x - d.vx, v.y - d.vy) < rayonScanner * 0.1 && scene3.t - d.t < 0.5);
+    const aJour = casesAJour && ecart <= d.demi * 0.18 && demi <= d.demi * 0.98 && demi >= d.demi * 0.6;
     if (!aJour) {
       d.x = camMonde.x; d.y = camMonde.y; d.demi = demi * 1.25; d.vues = brouillard.vues;
+      d.vx = v.x; d.vy = v.y; d.t = scene3.t;
+      compteurs.voile++;
       const N = VOILE.resolution;
       const x0 = d.x - d.demi, y0 = d.y - d.demi, cote = d.demi * 2;
       vctx.globalCompositeOperation = 'source-over';
@@ -637,11 +708,12 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
     demi = Math.max(demi * 1.12, sc.rayonScanner * 1.2);
     // Couleur de la galaxie : un plan sous le jeu qui lit la peinture de la galaxie.
     if (peinture) {
-      lavis.visible = true;
-      lavis.scale.set(demi * 2.6, demi * 2.6, 1);
-      lavis.position.set(0, -260, 0);
-      uLavis.uCentre.value.set(-camMonde.x, -camMonde.y);
-      uLavis.uEtendue.value = peinture.etendue;
+      uLav.uLavForce.value = coupees.has('lavis') ? 0 : LAVIS_FORCE;
+      uLav.uLavDemi.value = demi * 1.3;
+      uLav.uLavCentre.value.set(-camMonde.x, -camMonde.y);
+      uLav.uLavEtendue.value = peinture.etendue;
+      uFond.uInvVP.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+      uFond.uCam.value.copy(camera.position);
       // Forme lointaine vue de la zone morte (objet à l'infini : distance fixe, taille qui
       // diminue en s'éloignant) ; elle apparaît doucement en quittant la bande de bord.
       const H2 = FIN_GALAXIE.halo;
@@ -917,9 +989,30 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
     // Voile du brouillard.
     if (brouillard) majVoile(sc, demi, sc.rayonScanner);
 
+    // Couches retirées pour une mesure (E2f) : réappliqué à chaque image (rien sinon).
+    appliquerCoupes();
     // Rendu.
-    if (composer && Q.bloom) composer.render(dt); else renderer.render(scene, camera);
+    const q = debutChrono();
+    if (composer && bloomActif()) composer.render(dt); else renderer.render(scene, camera);
+    finChrono(q);
     mesures = { image: performance.now() - debut, rochers: n, objets: objets.size };
+  }
+
+  let coupeesAvant = 0;
+  function appliquerCoupes() {
+    if (!coupees.size && !coupeesAvant) return;
+    coupeesAvant = coupees.size;
+    const c = (n) => !coupees.has(n);
+    fondCiel.visible = etoilesLoin.visible = c('nebuleuse');
+    planete.visible = atmo.visible = c('planete');
+    voile.visible = c('voile');
+    rochers.visible = c('asteroides');
+    etincelles.visible = c('etincelles');
+    for (const l of lumieres) l.visible = c('lumieres');
+    etoilesProches.visible = poussiere.visible = c('poussiere');
+    if (!c('poussiere')) traits.visible = false;
+    if (!c('lavis')) halo.visible = false;
+    if (!c('objets')) for (const e of objets.values()) { if (e.groupe) e.groupe.visible = false; if (e.inconnu) e.inconnu.visible = false; }
   }
 
   // Étiquettes : chaque image, on calcule la place voulue (positionnerEtiquette), puis
@@ -1004,7 +1097,8 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
       // UnrealBloomPass ignore sa « resolution » après sa création (défaut d'E2d : le réglage
       // n'avait aucun effet) : on lui donne directement la taille voulue. Son premier calque
       // fait la moitié de ce qu'on lui donne.
-      if (bloom && Q.bloom) bloom.setSize(Math.max(2, Math.round(L * dpr * Q.bloom.resolution * 2)), Math.max(2, Math.round(H * dpr * Q.bloom.resolution * 2)));
+      const res = modeBloom === 'leger' ? BLOOM_LEGER : Q.bloom?.resolution;
+      if (bloom && Q.bloom && modeBloom) bloom.setSize(Math.max(2, Math.round(L * dpr * res * 2)), Math.max(2, Math.round(H * dpr * res * 2)));
     }
   }
   // Taille du canvas suivie sans mesure à chaque image.
@@ -1047,7 +1141,7 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
       texGalaxie?.dispose(); texSilhouette?.dispose();
       texGalaxie = new THREE.CanvasTexture(peinture.canvas);
       texGalaxie.colorSpace = THREE.SRGBColorSpace;
-      uLavis.uTex.value = texGalaxie;
+      uLav.uLavTex.value = texGalaxie;
       texSilhouette = new THREE.CanvasTexture(peinture.silhouette);
       texSilhouette.colorSpace = THREE.SRGBColorSpace;
       halo.material.map = texSilhouette;
@@ -1079,9 +1173,30 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, qualite = 'moy
       const avant = Q;
       Q = QUALITES[id];
       densiteMax = 2;
+      modeBloom = 'plein';
       preparerBloom();
       appliquerDensite();
       if (avant.planete !== Q.planete && g) cuireSurface();
+    },
+    // Palier de la qualité Automatique (E2f) : qualité, plafond de densité, halo.
+    appliquerPalier(p) {
+      if (!QUALITES[p.qualite]) return;
+      const avant = Q;
+      Q = QUALITES[p.qualite];
+      densiteMax = p.densite;
+      modeBloom = p.bloom;
+      preparerBloom();
+      appliquerDensite();
+      if (avant.planete !== Q.planete && g) cuireSurface();
+    },
+    get palier() { return { qualite: Object.keys(QUALITES).find((k) => QUALITES[k] === Q), densite: dpr, bloom: Q.bloom ? modeBloom : null }; },
+    get tempsGpu() { return gpuMs; },
+    get chronoGpu() { return Boolean(extTimer); },
+    get tailleRendu() { return { l: Math.round(L * dpr), h: Math.round(H * dpr) }; },
+    get compteurs() { return compteurs; },
+    couper(nom, oui = true) {
+      if (oui) coupees.add(nom); else coupees.delete(nom);
+      if (nom === 'bloom') appliquerDensite();
     },
     // Rayon approximatif (pixels) d'un objet à l'écran, pour viser au doigt.
     rayonEcran(genre, ref) {

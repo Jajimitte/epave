@@ -14,8 +14,28 @@ export const QUALITES = {
   moyenne: { nom: 'Moyenne', densite: 1, bloom: { resolution: 0.5, force: 0.8 }, asteroides: 360, poussiere: 1100, etoiles: 1800, etincelles: 90, segments: 0.75, antialias: false, planete: 2048 },
   haute: { nom: 'Haute', densite: 1.5, bloom: { resolution: 0.5, force: 0.85 }, asteroides: 700, poussiere: 1800, etoiles: 3000, etincelles: 160, segments: 1, antialias: false, planete: 4096 },
 };
-// Par défaut : moyenne sur téléphone et tablette (écran tactile), haute sur ordinateur.
-export const QUALITE_DEFAUT = { tactile: 'moyenne', ordinateur: 'haute' };
+// Par défaut (E2f) : « auto » (qualité Automatique) sur ordinateur et téléphone ; le jeu mesure
+// et choisit lui-même un palier de PALIERS. Avant E2f : moyenne au doigt, haute sinon
+// (QUALITE_DEFAUT_E2E, pour la migration des réglages).
+export const QUALITE_AUTO = 'auto';
+export const QUALITE_DEFAUT = { tactile: QUALITE_AUTO, ordinateur: QUALITE_AUTO };
+export const QUALITE_DEFAUT_E2E = { tactile: 'moyenne', ordinateur: 'haute' };
+
+// Paliers de la qualité Automatique (E2f), du plus beau au plus léger. Dans l'ordre : densité
+// de pixels, puis halo lumineux (bloom) allégé puis coupé, puis qualité inférieure. densite
+// est un plafond (jamais au-dessus de celle de l'écran : les paliers qui ne changent rien sur
+// un écran donné sont sautés) ; bloom : 'plein' (celui de la qualité), 'leger' (calques à
+// BLOOM_LEGER de l'image au lieu de la moitié) ou null (sans halo).
+export const PALIERS = [
+  { id: 'h15', qualite: 'haute', densite: 1.5, bloom: 'plein' },
+  { id: 'h125', qualite: 'haute', densite: 1.25, bloom: 'plein' },
+  { id: 'h1', qualite: 'haute', densite: 1, bloom: 'plein' },
+  { id: 'hl', qualite: 'haute', densite: 1, bloom: 'leger' },
+  { id: 'hs', qualite: 'haute', densite: 1, bloom: null },
+  { id: 'm', qualite: 'moyenne', densite: 1, bloom: null },
+  { id: 'b', qualite: 'basse', densite: 0.75, bloom: null },
+];
+export const BLOOM_LEGER = 0.25;
 
 // Caméra RTS : vue plongeante. elevation : angle au-dessus du plan de jeu (degrés), fov :
 // champ vertical (degrés). La distance de la caméra suit le « champ » réglé par le zoom
@@ -80,3 +100,19 @@ export const JOURNAL = { lignes: 5, duree: 14 };
 // de pixels baisse d'un cran (pasDensite, jusqu'à densiteMin) ; une fois au plancher, le jeu
 // propose (sans l'imposer) la qualité inférieure, au plus une fois par expédition.
 export const FLUIDITE = { compteur: 0.5, seuil: 45, duree: 3, pasDensite: 0.25, densiteMin: 0.75, attenteDepart: 2 };
+
+// Qualité Automatique (E2f, src/autoqualite.js). Calibrage (premier lancement, nouvelle
+// version, autre écran ou autre carte graphique) : pendant les premières secondes
+// d'exploration, chaque palier est mesuré (attente puis fenetre secondes) en partant du plus
+// beau ; on garde le premier qui « tient » : au moins ipsTenue i/s en moyenne et 95 % des
+// images en moins de saccadeMs. Très loin du compte (sous saut2 ou saut3 i/s), on descend de
+// 2 ou 3 paliers d'un coup. Ensuite (suivi) : sous FLUIDITE.seuil i/s pendant FLUIDITE.duree
+// secondes, un palier de moins, sans rien demander (au plus une ligne dans le journal par
+// expédition). Remontée d'un palier après hausse secondes de marge (au moins ipsMarge i/s,
+// images régulières, et temps GPU sous margeGpu du budget s'il est mesurable) ; le palier
+// essayé doit tenir pendant essai secondes, sinon on redescend et l'attente avant le
+// prochain essai double (anti yoyo), jusqu'à essaisMax échecs par palier et par session.
+export const AUTO = {
+  attente: 1.2, attenteChangement: 0.8, fenetre: 2, ipsTenue: 55, saccadeMs: 25, saut2: 38, saut3: 25,
+  hausse: 60, ipsMarge: 57, margeGpu: 0.6, essai: 8, essaisMax: 2,
+};
