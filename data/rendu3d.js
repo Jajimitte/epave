@@ -2,19 +2,27 @@
 // ces valeurs. Distances en unités du monde (1 unité = 1 km affiché).
 
 // Qualité graphique : une seule (E2e.1, demande d'Andreas : « une seule qualité, Haute »).
-// bloom : halo lumineux, resolution = taille de son premier calque par rapport à l'image
-// (0,5 = moitié de chaque côté), force ; asteroides : nombre maximal de rochers dessinés à la
-// fois ; poussiere, etoiles : points du champ proche ; etincelles : particules des épaves ;
-// segments : finesse des modèles ; planete : largeur (texels) de la surface précalculée de la
-// planète géante (ciel, planète et bruit des objets sont calculés une fois, puis seulement lus).
-export const RENDU = { bloom: { resolution: 0.5, force: 0.85 }, asteroides: 700, poussiere: 1800, etoiles: 3000, etincelles: 160, segments: 1, planete: 4096 };
+// bloom : halo lumineux léger (E2e.2) : force, seuil (luminosité à partir de laquelle une
+// couleur rayonne), poids des deux niveaux de flou (petit halo serré, grand halo doux) ;
+// asteroides : nombre maximal de rochers dessinés à la fois ; poussiere, etoiles : points du
+// champ proche ; etincelles : particules des épaves ; segments : finesse des modèles.
+export const RENDU = { bloom: { force: 0.85, seuil: 0.82, proche: 1.3, loin: 1.6 }, asteroides: 700, poussiere: 1800, etoiles: 3000, etincelles: 160, segments: 1 };
 
-// Rendu pixelisé (E2e.1) : la scène 3D est dessinée en gros pixels, puis agrandie sans flou
-// (l'interface, elle, reste nette). tailles : taille d'un pixel du jeu en pixels CSS, cran par
-// cran ; le jeu commence au premier et passe au suivant si l'affichage peine (FLUIDITE).
-// Chaque pixel du jeu couvre un nombre entier de pixels de l'écran (pas de pixels inégaux,
-// même sur un écran réglé à 125 %).
-export const PIXEL = { tailles: [2, 3, 4] };
+// Image nette (E2e.2, Andreas : « les pixels c'est dégueux ») : la scène est dessinée à la
+// définition de l'écran (densite : pixels de rendu par pixel CSS, jamais au-dessus de celle de
+// l'écran), puis lissée si elle doit être agrandie. Allègement automatique (FLUIDITE) : si
+// l'affichage peine, on passe au cran suivant, sans rien demander : d'abord sans halo lumineux,
+// puis une définition un peu plus basse (image un peu plus douce, jamais en gros pixels).
+// Le rendu saute directement au cran qui devrait suffire (coût estimé : proportionnel au
+// nombre de pixels, halo compté pour un dixième).
+export const ALLEGEMENT = [
+  { densite: 1.5, bloom: true },
+  { densite: 1.5, bloom: false },
+  { densite: 1, bloom: false },
+  { densite: 0.85, bloom: false },
+  { densite: 0.75, bloom: false },
+  { densite: 0.67, bloom: false },
+];
 
 // Caméra RTS : vue plongeante. elevation : angle au-dessus du plan de jeu (degrés), fov :
 // champ vertical (degrés). La distance de la caméra suit le « champ » réglé par le zoom
@@ -48,22 +56,30 @@ export const OBJETS = {
   distanceVue: 1.6,     // objets construits jusqu'à cette fraction de la vue au-delà du bord
 };
 
-// Ciel et planète géante, propres à chaque galaxie : teintes tirées de la graine autour de
-// la teinte de la particularité (degrés HSL), luminosité, densité de la nébuleuse, taille
-// de la planète (relative à la distance de la caméra).
+// Ciel propre à chaque galaxie : teinte des nébuleuses tirée de la graine autour de la teinte
+// de la particularité (degrés HSL), densité des nébuleuses, éclat du fond, poussière.
 export const AMBIANCES = {
-  nebuleuse: { teinte: 285, ecart: 30, planeteTeinte: 356, planeteEcart: 16, nebuleuse: 1.45, eclat: 1, planete: 1, poussiere: 1.4 },
-  lourde: { teinte: 300, ecart: 26, planeteTeinte: 4, planeteEcart: 14, nebuleuse: 1, eclat: 1, planete: 1.22, poussiere: 1 },
-  morte: { teinte: 270, ecart: 26, planeteTeinte: 352, planeteEcart: 12, nebuleuse: 0.45, eclat: 0.55, planete: 0.88, poussiere: 0.35 },
+  nebuleuse: { teinte: 285, ecart: 30, nebuleuse: 1.45, eclat: 1, poussiere: 1.4 },
+  lourde: { teinte: 300, ecart: 26, nebuleuse: 1, eclat: 1, poussiere: 1 },
+  morte: { teinte: 270, ecart: 26, nebuleuse: 0.45, eclat: 0.55, poussiere: 0.35 },
+};
+
+// Fond lointain (E2e.2, Andreas : « l'arrière-plan devrait bouger aussi », « des nébuleuses,
+// au fond, au loin ») : deux couches de nébuleuses posées très loin sous le plan de jeu, plus
+// un champ d'étoiles lointaines. Elles sont fixes dans le monde : quand le vaisseau avance, elles
+// défilent d'autant moins vite qu'elles sont profondes (parallaxe). profondeur : sous le plan de
+// jeu (unités du monde) ; tuile : côté du motif, qui se répète (unités du monde) ; texture :
+// côté de l'image précalculée (pixels) ; echelle : finesse du bruit ; eclat.
+// Au zoom par défaut, la couche lointaine défile à environ un dixième de la vitesse du jeu, la
+// plus proche à un quart. etoiles : nombre, boîte (côté de la zone qui se répète), profondeurs.
+export const FOND = {
+  loin: { profondeur: 22000, tuile: 90000, texture: 1024, echelle: 1.6, eclat: 1 },
+  pres: { profondeur: 7000, tuile: 36000, texture: 1024, echelle: 2.4, eclat: 0.9 },
+  etoiles: { nombre: 4000, boite: 90000, haut: -9000, bas: -26000 },
 };
 
 // Brouillard en 3D : opacité du voile (0 à 1) sur une zone jamais vue, et sur une zone déjà
 // vue (le scanner l'efface autour du vaisseau). resolution : côté de la texture du voile.
-// Planète géante sous le plan de jeu : centre vu à (ecranX, ecranY) en tangentes du champ de
-// la caméra (bas droite), ecranX plafonné à bordX de la demi-largeur ; rayon en fraction de sa
-// profondeur (rayon apparent), profondeur en distances de caméra.
-export const PLANETE = { ecranX: 0.72, bordX: 0.9, ecranY: -0.5, profondeur: 14, rayon: 0.42 };
-
 export const VOILE = { inconnu: 0.84, resolution: 256, couleur: [3, 5, 6] };
 
 // Minicarte : rayon montré autour du vaisseau (unités) en vue locale ; la vue « galaxie »
@@ -74,7 +90,8 @@ export const MINICARTE = { rayonLocal: 9000, frequence: 10 };
 export const JOURNAL = { lignes: 5, duree: 14 };
 
 // Fluidité (E2e). compteur : rafraîchissement du compteur d'images par seconde (Options).
-// Allègement automatique (E2e.1) : si la moyenne reste sous seuil i/s pendant duree secondes
-// (fenêtre glissante, mesurée seulement quand la page est visible et sans fenêtre ouverte),
-// les pixels du jeu grossissent d'un cran (PIXEL.tailles), sans rien demander au joueur.
-export const FLUIDITE = { compteur: 0.5, seuil: 45, duree: 3, attenteDepart: 2 };
+// Allègement automatique : si la moyenne reste sous seuil i/s pendant duree secondes (fenêtre
+// glissante, mesurée seulement quand la page est visible et sans fenêtre ouverte), on passe au
+// cran d'ALLEGEMENT qui devrait donner vise i/s (E2e.2), sans rien demander au joueur ; rien
+// n'est retenu au rechargement.
+export const FLUIDITE = { compteur: 0.5, seuil: 45, vise: 58, duree: 3, attenteDepart: 2 };

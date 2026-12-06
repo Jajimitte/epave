@@ -647,7 +647,7 @@ for (const [l, h, ech, tact] of [[390, 844, 2, true], [1366, 768, 1, false]]) {
     const m = await mesurerFluidite(page, 3000);
     await page.keyboard.up('ArrowRight');
     const e = await etat(page);
-    console.log(`     zoom le plus large (champ ${e.champ}), ${l}x${h}, processeur ${lent === 4 ? '4 fois plus lent' : 'normal'} (pixels du jeu de ${e.pixel} px CSS) : ${Math.round(m.ips)} i/s, ${m.moy.toFixed(1)} ms par image, 95e centile ${m.p95.toFixed(1)} ms, calcul d'une image ${m.calcul.toFixed(1)} ms`);
+    console.log(`     zoom le plus large (champ ${e.champ}), ${l}x${h}, processeur ${lent === 4 ? '4 fois plus lent' : 'normal'} (rendu à ${e.densite} pixel par pixel CSS) : ${Math.round(m.ips)} i/s, ${m.moy.toFixed(1)} ms par image, 95e centile ${m.p95.toFixed(1)} ms, calcul d'une image ${m.calcul.toFixed(1)} ms`);
     // E2d : rendu 3D ; sans carte graphique (SwiftShader) le nombre d'i/s est indicatif, e2d.mjs mesure.
     if (lent === 4) console.log(`     (indicatif, rendu logiciel) ${m.ips >= 45 ? 'fluide' : 'sous 45 i/s'} au zoom le plus large, processeur 4 fois plus lent (${l}x${h})`);
     await teleporter(page, -3000, 600);

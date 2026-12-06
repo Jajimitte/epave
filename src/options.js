@@ -7,6 +7,7 @@ import { ecrans } from './ecrans.js';
 import { reglages } from './reglages.js';
 import { partie } from './sauvegarde.js';
 import { ouvrirCommandes } from './commandes.js';
+import { renduLogiciel } from './fluidite.js';
 import { TEXTES } from '../data/textes.js';
 import { TAILLES_TEXTE } from '../data/regles.js';
 
@@ -14,6 +15,12 @@ const T = TEXTES.options;
 let apresImportParDefaut = () => {};
 
 export function definirApresImport(fn) { apresImportParDefaut = fn; }
+
+// E2e.2 : sous la version, ce qui dessine la 3D (diagnostic de fluidité).
+function texteRendu() {
+  const l = renduLogiciel();
+  return l === null ? '' : l ? T.renduLogiciel : T.renduCarte;
+}
 
 export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
   const v = reglages.valeurs;
@@ -144,7 +151,7 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
       el('p', { class: 'option-aide' }, T.sauvegardeAide),
       el('div', { class: 'rangee' }, bExport, bImport),
       zoneCode),
-    texteVersion() ? el('p', { class: 'options-version' }, T.version.replace('{v}', texteVersion())) : null);
+    texteVersion() ? el('p', { class: 'options-version' }, T.version.replace('{v}', texteVersion()) + texteRendu()) : null);
 
   const fermer = ecrans.fenetre({ titre: T.titre, contenu, classe: 'fenetre-options' });
   return fermer;

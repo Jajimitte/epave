@@ -571,8 +571,8 @@ for (const [l, h, ech, tact] of [[390, 844, 2, true], [1366, 768, 1, false]]) {
     requestAnimationFrame(f);
   }));
   const coutMoy = cout.reduce((a, b) => a + b, 0) / cout.length;
-  const pixel = (await etat(page)).pixel;
-  console.log(`     CPU x4, ${l}x${h} (écran densité ${ech}, pixels du jeu de ${pixel} px CSS) : ${Math.round(1000 / moy)} i/s, ${moy.toFixed(1)} ms par image en moyenne, 95e centile ${p95.toFixed(1)} ms, calcul d'une image ${coutMoy.toFixed(1)} ms`);
+  const densite = (await etat(page)).densite;
+  console.log(`     CPU x4, ${l}x${h} (écran densité ${ech}, rendu à ${densite} pixel par pixel CSS) : ${Math.round(1000 / moy)} i/s, ${moy.toFixed(1)} ms par image en moyenne, 95e centile ${p95.toFixed(1)} ms, calcul d'une image ${coutMoy.toFixed(1)} ms`);
   // E2d : rendu 3D ; sans carte graphique (SwiftShader) le nombre d'i/s est indicatif, e2d.mjs mesure.
   console.log(`     (indicatif, rendu logiciel) ${Math.round(1000 / moy)} i/s en mouvement, processeur 4 fois plus lent (${l}x${h})`);
   ok(!page.erreurs.length, `console sans erreur (fluidité) ${page.erreurs.join(' | ')}`);

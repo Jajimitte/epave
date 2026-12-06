@@ -1,5 +1,5 @@
 // Mesures de fluidité de l'exploration (E2e) : node tests/perf.mjs [etiquette] [--detail]
-// E2e.1 : une seule qualité (Haute), rendu pixelisé au premier cran (allègement coupé).
+// E2e.1 : une seule qualité (Haute). E2e.2 : image nette, premier cran (allègement coupé).
 // Pour chaque écran (une page chacun) : zoom normal, distorsion et zoom le plus large, processeur normal puis
 // ralenti 4 fois (CDP) : intervalle moyen entre deux images (i/s), coût JS d'une image de jeu
 // (logique, interface, envoi de la scène) et nombre d'appels de dessin (renderer.info, toutes
@@ -70,7 +70,7 @@ async function mesurer(page, ms) {
       const t0 = performance.now(); window.EPAVE.expedition.mesurerImage(); m.push(performance.now() - t0);
       appels += ren.info.render.calls; tri += ren.info.render.triangles;
       ren.info.autoReset = true;
-      if (++n < 20) requestAnimationFrame(f); else fin({ js: m.reduce((a, b) => a + b, 0) / m.length, appels: appels / n, tri: tri / n, pixel: r.pixel ?? 1 / r.densite });
+      if (++n < 20) requestAnimationFrame(f); else fin({ js: m.reduce((a, b) => a + b, 0) / m.length, appels: appels / n, tri: tri / n, densite: r.densite, bloom: r.bloom });
     };
     requestAnimationFrame(f);
   }));
@@ -80,7 +80,7 @@ async function mesurer(page, ms) {
 const lignes = [];
 function noter(m) {
   lignes.push(m);
-  console.log(`${m.ecran.padEnd(14)} ${m.cas.padEnd(11)} x${m.cpu}  ${s1(m.image).padStart(7)} ms ${s1(m.ips).padStart(6)} i/s  JS ${s1(m.js).padStart(6)} ms  appels ${String(Math.round(m.appels)).padStart(4)}  tri ${String(Math.round(m.tri / 1000)).padStart(5)}k  pixel ${s1(m.pixel)} px CSS`);
+  console.log(`${m.ecran.padEnd(14)} ${m.cas.padEnd(11)} x${m.cpu}  ${s1(m.image).padStart(7)} ms ${s1(m.ips).padStart(6)} i/s  JS ${s1(m.js).padStart(6)} ms  appels ${String(Math.round(m.appels)).padStart(4)}  tri ${String(Math.round(m.tri / 1000)).padStart(5)}k  densité ${s1(m.densite)}${m.bloom === false ? ' sans halo' : ''}`);
 }
 
 // 1912x986 à 100 % : l'écran d'Andreas (vidéo du 5 décembre).
@@ -113,16 +113,16 @@ for (const [l, h, dpr, tactile] of [[1912, 986, 1, false], [1366, 768, 1.5, fals
     // Coût de chaque couche (zoom normal, processeur normal).
     const { ctx, page } = await ouvrir(l, h, dpr, tactile);
     await vitrine(page);
-    for (const nom of ['aucune', 'ciel', 'planete', 'bloom', 'voile']) {
+    for (const nom of ['aucune', 'fond', 'bloom', 'voile', 'tout']) {
       await page.evaluate((nom) => {
         const r = window.EPAVE.expedition.rendu; const d = r._debug;
         d.scene.traverse((o) => { if (o.userData.__cache) { o.visible = true; delete o.userData.__cache; } });
-        const f = { aucune: () => {}, ciel: () => d.scene.children.filter((o) => o.renderOrder === -10).forEach((o) => { o.visible = false; o.userData.__cache = 1; }),
-          planete: () => { d.planete.visible = false; d.atmo.visible = false; d.planete.userData.__cache = 1; d.atmo.userData.__cache = 1; },
-          bloom: () => { if (d.composer) { d.composer.__render = d.composer.render; d.composer.render = () => d.renderer.render(d.scene, d.camera); } },
-          voile: () => { d.voile.visible = false; d.voile.userData.__cache = 1; } };
-        if (d.composer?.__render) { d.composer.render = d.composer.__render; delete d.composer.__render; }
-        f[nom]();
+        d.sansBloom = false;
+        const cacher = (o) => { o.visible = false; o.userData.__cache = 1; };
+        const f = { aucune: () => {}, fond: () => { cacher(d.fond); cacher(d.etoilesLoin); },
+          bloom: () => { d.sansBloom = true; },
+          voile: () => cacher(d.voile) };
+        for (const k of nom === 'tout' ? ['fond', 'bloom', 'voile'] : [nom]) f[k]();
       }, nom);
       await page.waitForTimeout(500);
       const m = await mesurer(page, 2000);
