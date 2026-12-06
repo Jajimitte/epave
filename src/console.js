@@ -39,8 +39,8 @@ const PICTOS = {
   bouclier: 'M15 5l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V8z',
 };
 
-// Hologramme filaire du vaisseau (vert console), vu de dessus.
-const HOLOGRAMME = '<g fill="none" stroke="currentColor" stroke-width="1.2"><polygon points="10,34 44,20 92,22 132,38 92,54 44,58 10,46"/><polygon points="44,20 60,4 82,6 92,22"/><polygon points="44,58 60,70 82,68 92,54"/><path d="M24 40 H122 M60 22 V56 M84 22 V54 M10 34 L132 38 M10 46 L132 38"/></g><g fill="currentColor" opacity=".25"><polygon points="44,20 92,22 92,54 44,58"/></g>';
+// Hologramme filaire du vaisseau (vert console), vu de dessus (silhouette du modèle 3D, E2f).
+const HOLOGRAMME = '<g fill="none" stroke="currentColor" stroke-width="1.2"><polygon points="16,29 51,25 96,29 132,37 96,45 51,49 16,45"/><polygon points="30,28 80,28 50,5 22,3"/><polygon points="30,46 80,46 50,69 22,71"/><rect x="10" y="18" width="38" height="10" rx="4"/><rect x="10" y="46" width="38" height="10" rx="4"/><polygon points="22,31 78,32 102,37 78,42 22,43"/><path d="M66 21 H100 M66 53 H100 M24 37 H34"/></g><g fill="currentColor" opacity=".3"><polygon points="85,34 99,35 106,37 99,39 85,40"/><circle cx="31" cy="37" r="5"/></g>';
 // Portrait du héros : casque, visière ambre qui grésille (CSS).
 const PORTRAIT = '<defs><radialGradient id="pfond" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#2a1a0c"/><stop offset="1" stop-color="#030303"/></radialGradient><linearGradient id="pcasque" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b959d"/><stop offset=".5" stop-color="#3a4249"/><stop offset="1" stop-color="#0d1013"/></linearGradient></defs>'
   + '<rect width="88" height="122" fill="url(#pfond)"/><path d="M6 122 L12 88 Q44 74 76 88 L82 122 Z" fill="url(#pcasque)" stroke="#000"/><path d="M18 58 Q18 18 44 16 Q70 18 70 58 L66 80 Q44 92 22 80 Z" fill="url(#pcasque)" stroke="#000"/><path class="visiere" d="M24 46 L64 46 L60 60 L28 60 Z" fill="#ffb347"/><path d="M28 70 h8 M52 70 h8" stroke="#6b3a1c" stroke-width="3"/>';

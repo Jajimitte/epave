@@ -6,7 +6,8 @@
 // les pièces fixes d'un même matériau en un seul maillage (un appel de dessin au lieu de
 // dizaines) ; sans elle, les pièces restent séparées.
 // - o.vaisseau() -> Group du vaisseau du joueur (nez vers +x) ; userData : corps (Group
-//   incliné en virage), moteurs (sprites), feux (feux de navigation), cabine.
+//   incliné en virage), moteurs (sprites), feux (feux de navigation), cabine, tourelle
+//   (Group qui pivote en y, E2f), bouches (bouts des canons, dernier = tourelle).
 // - o.poi(type, graine) -> Group d'un point d'intérêt (épave, planète, marchand, nid,
 //   nid-mère, signal, anomalie) ; o.sortie(type) -> trou noir, faille, porte ancienne.
 //   userData commun : rayon (taille visuelle, unités du modèle), lampes [{ sprite, base, ph }]
@@ -235,61 +236,113 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
   };
 
   // --- Vaisseau du joueur ---------------------------------------------------------------
-  // Canonnière de récupération : coque à facettes, pont, verrière ambre, ailes à volets,
-  // deux nacelles de moteur, canons, antenne, feux de navigation (vert à tribord, rouge à
-  // bâbord, éclat blanc en poupe), petits projecteurs de coque.
+  // Canonnière de récupération (E2f) : coque claire à panneaux, pont gris acier, livrée
+  // rouille de la charte (#c8642c : nez, bouts d'aile, bagues des moteurs, comme les bandes de la
+  // console), verrière ambre, deux moteurs à tuyère incandescente, deux canons sous les
+  // ailes et une tourelle dorsale qui pivote (userData.tourelle, angle local en y).
+  // userData.bouches : bouts des canons et de la tourelle (repère du corps), pour les tirs.
+  const texV = (() => {
+    const t = 256, cv = document.createElement('canvas');
+    cv.width = cv.height = t;
+    const g = cv.getContext('2d');
+    const a = creerAlea(4471);
+    g.fillStyle = 'rgb(176,182,188)'; g.fillRect(0, 0, t, t);
+    // Grandes plaques régulières, teintes à peine différentes, joints sombres.
+    for (let y = 0; y < t; y += 64) for (let x = 0; x < t; x += 64) {
+      const v = (168 + a() * 22) | 0;
+      g.fillStyle = `rgb(${v},${v + 5},${v + 10})`; g.fillRect(x + 1, y + 1, 62, 62);
+      if (a() < 0.5) { g.fillStyle = `rgba(20,24,28,.18)`; g.fillRect(x + 8, y + 8, 20 + a() * 20, 4); }
+    }
+    g.strokeStyle = 'rgba(28,32,36,.9)'; g.lineWidth = 2;
+    for (let k = 0; k <= t; k += 64) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, t); g.moveTo(0, k); g.lineTo(t, k); g.stroke(); }
+    // Usure légère : traînées sombres, rivets.
+    for (let k = 0; k < 160; k++) { g.fillStyle = `rgba(0,0,0,${a() * 0.08})`; g.fillRect(a() * t, a() * t, 4 + a() * 16, 1 + a() * 2); }
+    g.fillStyle = 'rgba(40,44,48,.8)';
+    for (let k = 0; k < 64; k += 8) for (const y of [4, 60]) { g.fillRect(k * 4 + 3, y, 2, 2); }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(0.12, 0.12);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  })();
+  const mv = {
+    coque: new THREE.MeshStandardMaterial({ map: texV, metalness: 0.55, roughness: 0.42 }),
+    pont: new THREE.MeshStandardMaterial({ color: 0x4c555e, metalness: 0.7, roughness: 0.5 }),
+    verre: new THREE.MeshStandardMaterial({ color: 0x140c04, metalness: 0.9, roughness: 0.2, emissive: 0xff9a30, emissiveIntensity: 0.45 }),
+    livree: new THREE.MeshStandardMaterial({ color: 0xc8642c, metalness: 0.35, roughness: 0.45, emissive: 0x2a0c00, emissiveIntensity: 0.5 }),
+    bague: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.5, 0.45) }),
+  };
+  // Plaque extrudée posée à plat : points [x, z] (vrais côtés), hauteur prof, base à y.
+  const plaque = (pts, prof, mat, y = 0, bev = 0.25) => {
+    const sh = new THREE.Shape(pts.map((p) => new THREE.Vector2(p[0], -p[1])));
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: prof, bevelEnabled: bev > 0, bevelSize: bev, bevelThickness: bev, bevelSegments: 2 });
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(0, y, 0);
+    return new THREE.Mesh(geo, mat);
+  };
   function vaisseau() {
     const g = new THREE.Group();
     const corps = new THREE.Group();
     g.add(corps);
-    const a = creerAlea(8812);
-    corps.add(extrude([[-5, -1.6], [-2, -2.3], [3.5, -1.5], [6.6, 0], [3.5, 1.5], [-2, 2.3], [-5, 1.6]], 1.6, m.coque));
-    const pont = extrude([[-3.6, -1.05], [1.5, -0.85], [3.1, 0], [1.5, 0.85], [-3.6, 1.05]], 1, m.coque, 0.25);
-    pont.position.y = 1.1; corps.add(pont);
-    // Quille sous le ventre et arête dorsale.
-    corps.add(boite(8, 0.5, 0.9, m.sombre, 0.5, -1.05, 0));
-    corps.add(boite(5.5, 0.35, 0.3, m.sombre, -0.8, 1.85, 0));
-    // Verrière (ambre) et son cadre.
-    const verriere = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.45, 1.3), m.cabine);
-    verriere.position.set(2.5, 1.78, 0); corps.add(verriere);
-    corps.add(boite(0.2, 0.55, 1.5, m.sombre, 3.4, 1.75, 0));
-    const moteurs = [], feux = [];
+    // Fuselage en flèche, nez de livrée, pont dorsal sombre, verrière ambre.
+    corps.add(plaque([[-5, -1.5], [-1.5, -2.1], [3, -1.35], [6.6, 0], [3, 1.35], [-1.5, 2.1], [-5, 1.5]], 1.2, mv.coque, -0.6, 0.3));
+    corps.add(plaque([[4.9, -0.7], [7.1, 0], [4.9, 0.7], [5.4, 0]], 1.3, mv.livree, -0.6, 0.25));
+    corps.add(plaque([[-4.4, -1], [1.2, -0.85], [3.6, 0], [1.2, 0.85], [-4.4, 1]], 0.55, mv.pont, 0.75, 0.2));
+    // Bande de livrée sur le pont, de la verrière à la poupe.
+    corps.add(boite(5, 0.12, 0.34, mv.livree, -1.6, 1.55, 0));
+    const verriere = plaque([[1.3, -0.5], [2.8, -0.42], [3.5, 0], [2.8, 0.42], [1.3, 0.5]], 0.32, mv.verre, 1.5, 0.12);
+    corps.add(verriere);
+    corps.add(boite(0.16, 0.42, 1.05, mv.pont, 1.2, 1.7, 0));
+    // Quille sous le ventre.
+    corps.add(boite(7, 0.5, 0.8, mv.pont, 0.3, -1.0, 0));
+    const moteurs = [], feux = [], bouches = [];
     for (const s of [-1, 1]) {
-      const aile = extrude([[-3, 0], [1, 0], [-0.5, 4.3], [-3.9, 4.7]].map((p) => [p[0], p[1] * s]), 0.5, m.coque, 0.2);
-      aile.position.set(-0.6, -0.1, s * 3.4); corps.add(aile);
-      // Volets et nervures des ailes.
-      corps.add(boite(2.6, 0.18, 0.25, m.sombre, -1.6, 0.25, s * 4.6));
-      corps.add(boite(0.25, 0.18, 2.8, m.sombre, -2.4, 0.25, s * 5.4));
-      corps.add(boite(1.2, 0.3, 1.2, m.sombre, -3.6, 0.3, s * 6.9));
-      // Nacelle : corps, anneaux, tuyère, flamme.
-      corps.add(cylindreX(0.78, 0.92, 3.4, m.sombre, -3.6, 0.1, s * 3.9));
-      corps.add(cylindreX(0.98, 0.98, 0.3, m.noir, -2.6, 0.1, s * 3.9));
-      corps.add(cylindreX(0.98, 0.98, 0.3, m.noir, -4.4, 0.1, s * 3.9));
-      const tuy = new THREE.Mesh(new THREE.CircleGeometry(0.62, 16), m.tuyere);
-      tuy.rotation.y = -Math.PI / 2; tuy.position.set(-5.32, 0.1, s * 3.9); corps.add(tuy);
-      const fl = glow(0xffa860, 3, 0.8); fl.position.set(-5.9, 0.1, s * 3.9); corps.add(fl); moteurs.push(fl);
-      // Canons.
-      corps.add(cylindreX(0.16, 0.16, 3.2, m.sombre, 4.3, 0.3, s * 1.3, 8));
-      corps.add(boite(0.8, 0.4, 0.5, m.noir, 2.6, 0.3, s * 1.3));
+      // Aile en flèche, bout de livrée.
+      corps.add(plaque([[-3.6, s * 1.6], [1.4, s * 1.6], [-1.6, s * 5.7], [-4.4, s * 6.1]], 0.36, mv.coque, -0.25, 0.18));
+      corps.add(plaque([[-1.9, s * 5.2], [-1.6, s * 5.7], [-4.4, s * 6.1], [-4.5, s * 5.5]], 0.4, mv.livree, -0.27, 0.12));
+      // Nervures de l'aile.
+      corps.add(boite(3.4, 0.14, 0.18, mv.pont, -1.4, 0.32, s * 3.1, s * 0.5));
+      // Nacelle : corps, bague de livrée, anneau incandescent, tuyère, flamme.
+      corps.add(cylindreX(0.82, 0.98, 3.8, mv.pont, -3.7, 0.15, s * 2.5));
+      corps.add(cylindreX(1.02, 1.02, 0.45, mv.livree, -2.5, 0.15, s * 2.5));
+      corps.add(cylindreX(1.04, 1.04, 0.14, mv.bague, -5.45, 0.15, s * 2.5));
+      const tuy = new THREE.Mesh(new THREE.CircleGeometry(0.7, 16), m.tuyere);
+      tuy.rotation.y = -Math.PI / 2; tuy.position.set(-5.62, 0.15, s * 2.5); corps.add(tuy);
+      const fl = glow(0xffa860, 3.2, 0.8); fl.position.set(-6.2, 0.15, s * 2.5); corps.add(fl); moteurs.push(fl);
+      // Canon sous l'aile.
+      corps.add(cylindreX(0.17, 0.17, 3.4, mv.pont, 1.3, -0.35, s * 3.6, 8));
+      corps.add(boite(1.2, 0.45, 0.6, mv.pont, -0.6, -0.35, s * 3.6));
+      corps.add(cylindreX(0.22, 0.22, 0.3, mv.livree, 2.9, -0.35, s * 3.6, 8));
+      bouches.push(new THREE.Vector3(3.1, -0.35, s * 3.6));
       // Feux de navigation en bout d'aile.
       const nav = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), s > 0 ? m.vert : m.rouge);
-      nav.position.set(-3.0, 0.45, s * 7.55); corps.add(nav);
+      nav.position.set(-3.6, 0.3, s * 6.25); corps.add(nav);
       const halo = glow(s > 0 ? 0x40ff60 : 0xff3030, 2.2, 0.9); halo.position.copy(nav.position); corps.add(halo);
       feux.push({ sprite: halo, base: 0.9, rythme: 0 });
-      // Projecteurs de coque (ambre).
-      const proj = glow(0xffc070, 1.2, 0.85); proj.position.set(1.2, 0.95, s * 1.9); corps.add(proj);
+      // Projecteurs ambre de part et d'autre du nez ; prises d'air sombres.
+      const proj = glow(0xffc070, 1.2, 0.85); proj.position.set(3.4, 0.4, s * 1.05); corps.add(proj);
+      corps.add(boite(1.6, 0.35, 0.5, m.noir, -0.6, 0.72, s * 1.55));
     }
-    // Antenne et feu blanc de poupe (éclat bref).
-    corps.add(boite(0.12, 1.4, 0.12, m.sombre, -2.8, 2.5, 0.6));
-    const poupe = glow(0xffffff, 2.4, 0); poupe.position.set(-5.4, 1.2, 0); corps.add(poupe);
+    // Feu blanc de poupe (éclat bref) et antenne.
+    corps.add(boite(0.1, 1.2, 0.1, mv.pont, -4, 1.6, -0.55));
+    const poupe = glow(0xffffff, 2.4, 0); poupe.position.set(-5.2, 1.1, 0); corps.add(poupe);
     feux.push({ sprite: poupe, base: 1, rythme: 1 });
-    // Détails de coque (tirés d'une graine fixe : le vaisseau est toujours le même).
-    for (let i = 0; i < 14; i++) {
-      corps.add(boite(0.3 + a() * 0.8, 0.25 + a() * 0.4, 0.3 + a() * 0.7, a() < 0.5 ? m.sombre : m.coque, -3.2 + a() * 5, 1.6 + a() * 0.2, (a() - 0.5) * 2.2));
-    }
-    for (let i = 0; i < 6; i++) corps.add(boite(0.9 + a() * 1.4, 0.2, 0.2, m.sombre, -2 + a() * 4, 0.82, (a() < 0.5 ? -1 : 1) * (1.5 + a() * 0.4)));
     fondre(corps);
-    g.userData = { corps, moteurs, feux, cabine: verriere, rayon: 8 };
+    // Tourelle dorsale (pièce mobile, hors fusion) : socle, tête, deux tubes.
+    const tourelle = new THREE.Group();
+    tourelle.position.set(-2.2, 1.35, 0);
+    tourelle.add(new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 0.35, 14), mv.pont));
+    const tete = boite(1.5, 0.55, 1.15, mv.coque, 0.1, 0.42, 0);
+    tourelle.add(tete);
+    for (const s of [-1, 1]) {
+      const tube = cylindreX(0.11, 0.11, 1.8, mv.pont, 1.4, 0.45, s * 0.24, 8);
+      tourelle.add(tube);
+    }
+    tourelle.add(boite(0.5, 0.08, 1.02, mv.livree, -0.25, 0.66, 0));
+    corps.add(tourelle);
+    bouches.push(new THREE.Vector3(2.3, 0.45, 0)); // bout des tubes, repère de la tourelle
+    g.userData = { corps, moteurs, feux, cabine: verriere, tourelle, bouches, rayon: 8 };
     return g;
   }
 
