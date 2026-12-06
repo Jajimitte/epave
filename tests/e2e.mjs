@@ -25,8 +25,8 @@ const VERSION = JSON.parse(readFileSync(new globalThis.URL('../version.json', im
 
 // --- Outils navigateur -------------------------------------------------------------
 const bruitPilote = (t) => /GL Driver Message|GPU stall due to ReadPixels/.test(t);
-async function ouvrir({ largeur, hauteur, tactile = false, echelle = 1, options = null }) {
-  const ctx = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: echelle });
+async function ouvrir({ largeur, hauteur, tactile = false, echelle = 1, options = null, avisRendu = false }) {
+  const ctx = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: echelle, avisRendu });
   if (options) await ctx.addInitScript((o) => { if (!sessionStorage.getItem('pose')) { sessionStorage.setItem('pose', '1'); localStorage.setItem('epave.options', JSON.stringify(o)); } }, options);
   const page = await ctx.newPage();
   page.erreurs = [];
@@ -130,6 +130,36 @@ async function vitrine(page) {
   await page.screenshot({ path: `${dossier}/1366-options.png` });
   await page.keyboard.press('Escape');
   ok(!page.erreurs.length, `console sans erreur (version) ${page.erreurs.join(' | ')}`);
+  await ctx.close();
+}
+
+// --- 0 bis. E2e.4 : fenêtre « sans carte graphique », une seule fois -----------------------
+for (const ecran of [{ largeur: 1366, hauteur: 768 }, { largeur: 390, hauteur: 844, tactile: true, echelle: 3 }]) {
+  const nom = `avis rendu ${ecran.largeur}`;
+  const { ctx, page } = await ouvrir({ ...ecran, avisRendu: true });
+  const dlg = page.locator('dialog[open]');
+  const texte = await dlg.textContent().catch(() => '');
+  ok(await dlg.count() === 1 && texte.includes("n'utilise pas la carte graphique") && texte.includes('accélération graphique'), `${nom} : fenêtre au premier lancement (rendu logiciel), avec la marche à suivre`);
+  await page.waitForTimeout(500);
+  await verifier(page, nom);
+  await page.screenshot({ path: `${dossier}/${ecran.largeur}-avis-rendu.png` });
+  const compris = page.getByRole('button', { name: 'Compris' });
+  if (ecran.tactile) await compris.tap(); else await compris.click();
+  ok(await dlg.count() === 0, `${nom} : « Compris » la ferme`);
+  const nouvelle = page.getByRole('button', { name: 'Nouvelle partie' });
+  for (let i = 0; i < 3; i++) await recharger(page);
+  ok(await dlg.count() === 0, `${nom} : plus jamais montrée ensuite (3 rechargements)`);
+  if (ecran.tactile) await nouvelle.tap(); else await nouvelle.click();
+  ok(await page.locator('#ecran-titre').isHidden(), `${nom} : le jeu se lance normalement`);
+  ok(!page.erreurs.length, `${nom} : console sans erreur ${page.erreurs.join(' | ')}`);
+  await ctx.close();
+}
+{
+  // Échap au lieu de « Compris » : vue aussi (une seule fois).
+  const { ctx, page } = await ouvrir({ largeur: 1440, hauteur: 900, avisRendu: true });
+  await page.keyboard.press('Escape');
+  await recharger(page);
+  ok(await page.locator('dialog[open]').count() === 0 && !page.erreurs.length, 'avis rendu : fermée avec Échap, pas remontrée');
   await ctx.close();
 }
 
