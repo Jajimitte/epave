@@ -28,6 +28,8 @@ const bruitPilote = (t) => /GL Driver Message|GPU stall due to ReadPixels/.test(
 async function ouvrir({ largeur, hauteur, tactile = false, echelle = 1, options = null }) {
   const ctx = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: echelle });
   if (options) await ctx.addInitScript((o) => { if (!sessionStorage.getItem('pose')) { sessionStorage.setItem('pose', '1'); localStorage.setItem('epave.options', JSON.stringify(o)); } }, options);
+  // E2f : le message du rendu sans carte graphique est testé par e2f (ici, déjà vu).
+  await ctx.addInitScript(() => { if (!localStorage.getItem('epave.appareil')) localStorage.setItem('epave.appareil', JSON.stringify({ logicielSignale: true })); });
   const page = await ctx.newPage();
   page.erreurs = [];
   page.requetes = [];
@@ -235,12 +237,12 @@ async function vitrine(page) {
   const f = await page.evaluate(() => window.EPAVE.expedition.fluidite);
   ok(e.densite <= FLUIDITE.densiteMin + 0.01 && avant > e.densite, `affichage lent (${f.ips} i/s, SwiftShader) : densité baissée d'abord (${avant} -> ${e.densite})`);
   ok(f.proposition === 'moyenne' && e.qualite === 'haute', `puis proposition de la qualité Moyenne, sans l'imposer (${f.proposition}, qualité ${e.qualite})`);
-  ok((await page.locator('.exp-proposition').textContent()).includes('Moyenne'), 'message court avec deux boutons');
+  ok((await page.locator('.exp-proposition:not(.exp-avis)').textContent()).includes('Moyenne'), 'message court avec deux boutons');
   await verifier(page, 'proposition 1366');
   await page.screenshot({ path: `${dossier}/1366-proposition.png` });
   await page.getByRole('button', { name: 'Garder' }).click();
   await page.waitForTimeout(4000);
-  ok(await page.locator('.exp-proposition').isHidden() && (await etat(page)).qualite === 'haute', '« Garder » : la qualité reste Haute, la proposition ne revient pas');
+  ok(await page.locator('.exp-proposition:not(.exp-avis)').isHidden() && (await etat(page)).qualite === 'haute', '« Garder » : la qualité reste Haute, la proposition ne revient pas');
 
   // g. Rechargement en pleine expédition, puis Continuer.
   await page.keyboard.down('KeyD'); await simuler(page, 1); await page.keyboard.up('KeyD');

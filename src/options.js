@@ -59,8 +59,13 @@ function lignesDiagnostic() {
 }
 function texteCouche(c) {
   if (c.nom === 'aucune') return `${Math.round(c.ips)} i/s${c.gpu !== null ? `, GPU ${virgule(c.gpu)} ms` : ''}`;
-  const ms = `${c.gainMs >= 0 ? '-' : '+'}${virgule(Math.abs(c.gainMs))} ms par image (${Math.round(c.ips)} i/s)`;
-  return c.gainGpu !== null ? `${ms}, GPU ${c.gainGpu >= 0 ? '-' : '+'}${virgule(Math.abs(c.gainGpu))} ms` : ms;
+  // Coût = temps par image qu'ajoute la couche (scène complète moins scène sans elle) ; sous
+  // 0,5 ms (ou négatif : bruit de la mesure), « négligeable ».
+  const un = (x) => virgule(Math.round(x * 10) / 10);
+  const sans = `${Math.round(c.ips)} i/s sans`;
+  const ms = c.gainMs >= 0.5 ? `${un(c.gainMs)} ms par image (${sans})` : `négligeable (${sans})`;
+  if (c.gainGpu === null) return ms;
+  return `${ms}, carte graphique ${c.gainGpu >= 0.05 ? `${un(c.gainGpu)} ms` : 'négligeable'}`;
 }
 
 const T = TEXTES.options;
@@ -240,20 +245,16 @@ export function ouvrirDiagnostic({ apresImport = apresImportParDefaut } = {}) {
       zoneCouches.append(el('p', { class: 'option-sous-nom' }, T.diagCouches),
         el('ul', { class: 'diagnostic-liste' }, d.couches.map((c) => el('li', {}, `${c.nom} : ${c.texte}`))));
     }
-    if (modeMesure) {
-      if (d.mesurer) {
-        const b = el('button', { class: 'bouton', type: 'button', onclick: async () => {
-          b.disabled = true; b.textContent = T.diagMesureEnCours;
-          // La mesure se fait fenêtre fermée (la scène doit tourner seule à l'écran).
-          fermer();
-          document.querySelector('dialog.fenetre-options')?.close();
-          await d.mesurer({});
-          ouvrirDiagnostic({ apresImport });
-        } }, T.diagMesurer);
-        zoneCouches.append(el('div', { class: 'rangee' }, b));
-      } else zoneCouches.append(el('p', { class: 'option-aide' }, T.diagMesureHors));
-    }
+    if (modeMesure && !d.mesurer) zoneCouches.append(el('p', { class: 'option-aide' }, T.diagMesureHors));
     return d;
+  }
+  // Mesure par couche (?mesure=1, en exploration) : bouton à côté de Copier ; la mesure se
+  // fait fenêtre fermée (la scène doit tourner seule à l'écran).
+  async function mesurer(d) {
+    fermer();
+    document.querySelector('dialog.fenetre-options')?.close();
+    await d.mesurer({});
+    ouvrirDiagnostic({ apresImport });
   }
   async function copier() {
     const texte = texteDiagnostic(remplirDiagnostic());
@@ -273,9 +274,9 @@ export function ouvrirDiagnostic({ apresImport = apresImportParDefaut } = {}) {
 
   const contenu = el('div', { class: 'diagnostic-bloc' },
     el('p', { class: 'option-aide' }, T.diagnosticAide), diag, zoneCouches);
-  remplirDiagnostic();
-  const fermer = ecrans.fenetre({ titre: T.diagnostic, contenu, classe: 'fenetre-diagnostic', actions: [
-    { texte: T.diagCopier, principal: true, action: () => copier() },
-  ] });
+  const d0 = remplirDiagnostic();
+  const actions = [{ texte: T.diagCopier, principal: true, action: () => copier() }];
+  if (modeMesure && d0.mesurer) actions.unshift({ texte: T.diagMesurer, action: () => mesurer(d0) });
+  const fermer = ecrans.fenetre({ titre: T.diagnostic, contenu, classe: 'fenetre-diagnostic', actions });
   return fermer;
 }

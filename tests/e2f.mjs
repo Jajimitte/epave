@@ -364,10 +364,12 @@ for (const [l, h, tactile, echelle] of [[1366, 768, false, 1], [390, 844, true, 
   // En vol, 4 s à vitesse de croisière : envois de la texture du voile et lectures de mise en page.
   const m = await page.evaluate(() => new Promise((fin) => {
     const x = window.EPAVE.expedition, r = x.rendu;
-    const lectures = { n: 0 };
-    const espion = (proto, nom) => { const d = Object.getOwnPropertyDescriptor(proto, nom); Object.defineProperty(proto, nom, { configurable: true, get() { lectures.n++; return d.get.call(this); } }); return () => Object.defineProperty(proto, nom, d); };
+    // Lectures comptées par fonction appelante (pile d'appels).
+    const lectures = { n: 0, par: {} };
+    const noter = () => { lectures.n++; const f = (new Error().stack.split('\n')[3] || '').trim().split(' ')[1] || '?'; lectures.par[f] = (lectures.par[f] || 0) + 1; };
+    const espion = (proto, nom) => { const d = Object.getOwnPropertyDescriptor(proto, nom); Object.defineProperty(proto, nom, { configurable: true, get() { noter(); return d.get.call(this); } }); return () => Object.defineProperty(proto, nom, d); };
     const gbcr = Element.prototype.getBoundingClientRect;
-    Element.prototype.getBoundingClientRect = function () { lectures.n++; return gbcr.call(this); };
+    Element.prototype.getBoundingClientRect = function () { noter(); return gbcr.call(this); };
     const retraits = ['offsetWidth', 'offsetHeight', 'offsetTop', 'clientWidth', 'clientHeight'].map((n) => espion(n.startsWith('client') ? Element.prototype : HTMLElement.prototype, n));
     const e = x.etat;
     x.teleporter(e.x, e.y);
@@ -377,13 +379,16 @@ for (const [l, h, tactile, echelle] of [[1366, 768, false, 1], [390, 844, true, 
     const f = () => { images++; if (performance.now() - t0 < 4000) requestAnimationFrame(f); else {
       window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD', key: 'd' }));
       Element.prototype.getBoundingClientRect = gbcr; retraits.forEach((g) => g());
-      fin({ voile: r.compteurs.voile - v0, images, lectures: lectures.n, vitesse: x.etat.vitesse });
+      fin({ voile: r.compteurs.voile - v0, images, lectures: lectures.n, par: lectures.par, vitesse: x.etat.vitesse });
     } };
     requestAnimationFrame(f);
   }));
   ok(m.vitesse > 100, `vol pour la mesure (${Math.round(m.vitesse)} km/s, ${m.images} images)`);
   ok(m.voile < m.images / 2, `voile du brouillard renvoyé ${m.voile} fois en ${m.images} images (E2e : à chaque image où une case est découverte)`);
-  ok(m.lectures <= 12, `lectures de mise en page pendant le vol : ${m.lectures} en ${m.images} images, seulement sur événement (E2e : la minicarte en faisait une à chaque dessin, 10 par seconde)`);
+  // Aucune lecture à chaque image : seulement sur événement (bandeau, texte d'un repère qui
+  // change de longueur). E2e : la minicarte en faisait une à chaque dessin (10 par seconde).
+  const pire = Math.max(0, ...Object.values(m.par));
+  ok(pire < m.images / 6, `lectures de mise en page pendant le vol : ${m.lectures} en ${m.images} images, jamais à chaque image (${Object.entries(m.par).map(([f, n]) => `${f} ${n}`).join(', ')})`);
   // Une seule boucle dessine : le fond 2D est figé pendant l'exploration.
   const fond = await page.evaluate(() => new Promise((fin) => {
     const c = document.getElementById('fond').getContext('2d'); let n = 0;

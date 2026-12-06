@@ -95,7 +95,7 @@ export function texteDiagnostic(d) {
   const t = ['Épave · diagnostic', ...d.lignes.map(([n, v]) => `${n} : ${v}`)];
   if (d.calibrage?.length) t.push(`Mesure automatique : ${d.calibrage.map((c) => `${c.id} ${c.ips} i/s (pire ${c.pire} ms)`).join(', ')}`);
   if (d.couches?.length) {
-    t.push('Coût par couche (gain en la retirant) :');
+    t.push('Coût par couche (temps par image en plus) :');
     for (const c of d.couches) t.push(`- ${c.nom} : ${c.texte}`);
   }
   t.push(`Écran : ${screen.width}x${screen.height}, densité ${window.devicePixelRatio || 1}, fenêtre ${innerWidth}x${innerHeight}`);

@@ -605,7 +605,8 @@ for (const [l, h, tactile, echelle] of [[1366, 768, false, 1], [390, 844, true, 
     await page.waitForTimeout(200);
     await page.screenshot({ path: `${dossier}/${l}x${h}-options.png` });
     await verifierTailles(page, `Options ${l}x${h}`);
-    ok((await page.locator('dialog[open] [role="radio"][data-id="moyenne"]').getAttribute('aria-checked')) === 'true', `qualité moyenne par défaut au doigt (${l}x${h})`);
+    // E2f : Automatique par défaut (Moyenne en E2d et E2e).
+    ok((await page.locator('dialog[open] [role="radio"][data-id="auto"]').getAttribute('aria-checked')) === 'true', `qualité Automatique par défaut au doigt (${l}x${h})`);
     await page.locator('dialog[open] .bouton-fermer').last().tap();
   }
 
