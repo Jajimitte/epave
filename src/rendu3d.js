@@ -11,7 +11,8 @@
 // r.alleger() : cran suivant de l'allègement automatique si l'appareil peine (false au
 // dernier cran) ; r.zoom (pixels CSS par unité au niveau du vaisseau) ; r.mesures (temps de la
 // dernière image, en ms) ; r.densite (pixels de rendu par pixel CSS) ; r.cranAllegement ;
-// r.bloom (halo lumineux actif).
+// r.bloom (halo lumineux actif) ; r.finir() (attend la fin du dessin) et r.remettre()
+// (premier cran) servent au calibrage (E2e.3).
 //
 // Image nette (E2e.2, ALLEGEMENT dans data/rendu3d.js) : le canvas couvre la carte, dessiné à
 // la définition de l'écran (densité plafonnée à 1,5). L'allègement retire d'abord le halo
@@ -1065,6 +1066,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     canvas.style.height = `${cH}px`;
     tailleHalo();
   }
+  const unPixel = new Uint8Array(4);
   // Réglage effectif d'un cran sur cet écran (deux crans identiques ici sont sautés).
   const reglageCran = (c) => `${Math.min(window.devicePixelRatio || 1, ALLEGEMENT[c].densite)}|${Boolean(Q.bloom && ALLEGEMENT[c].bloom)}`;
   // Taille du canvas suivie sans mesure à chaque image.
@@ -1150,6 +1152,17 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       cran = choisi;
       tailleSale = true;
       return true;
+    },
+    // Calibrage (E2e.3, expedition.js) : finir() attend la fin réelle du dessin (lecture d'un
+    // pixel) ; remettre() revient au premier cran (essais de fluidité, allègement coupé).
+    finir() {
+      const gl = renderer.getContext();
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, unPixel);
+    },
+    remettre() {
+      if (!cran) return;
+      cran = 0;
+      tailleSale = true;
     },
     // Rayon approximatif (pixels) d'un objet à l'écran, pour viser au doigt.
     rayonEcran(genre, ref) {

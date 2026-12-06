@@ -256,7 +256,14 @@ async function vitrine(page) {
   await page.getByRole('button', { name: /Continuer/ }).click();
   await pret(page);
   e = await etat(page);
-  ok(Math.hypot(e.x - ici.x, e.y - ici.y) < 2 && e.graine === ici.graine && e.cranAllegement === 0, `reprise après rechargement : même galaxie, même endroit, rendu au premier cran (définition ${e.densite})`);
+  ok(Math.hypot(e.x - ici.x, e.y - ici.y) < 2 && e.graine === ici.graine, 'reprise après rechargement : même galaxie, même endroit');
+  // E2e.3 : calibrage pendant le chargement ; le rendu logiciel des tests est très lent, donc
+  // la scène apparaît directement au dernier cran (aucune image lente montrée au joueur).
+  ok(e.cranAllegement === ALLEGEMENT.length - 1 && !e.bloom && await page.locator('.exp-message').isHidden(), `calibré avant la première image : cran ${e.cranAllegement}, définition ${e.densite}, sans halo`);
+  await auto(page, false);
+  e = await etat(page);
+  ok(e.cranAllegement === 0, 'allègement coupé (mesures) : retour au premier cran');
+  await auto(page, true);
   ok(await page.locator('.console-ips').isVisible(), 'compteur toujours affiché après rechargement');
   // Clics frénétiques : boost, distorsion, zoom, Options.
   for (let i = 0; i < 25; i++) {
