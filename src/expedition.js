@@ -38,7 +38,7 @@
 // n'est ouvert (zone morte comprise).
 
 import { el, svg, nombre, duree } from './outils.js';
-import { MINICARTE } from '../data/rendu3d.js';
+import { MINICARTE, FLUIDITE } from '../data/rendu3d.js';
 import { ecrans } from './ecrans.js';
 import { entree } from './entree.js';
 import { horloge } from './horloge.js';
@@ -1283,7 +1283,8 @@ export function creerExpedition({ terminer }) {
     // Essais : lance un balayage radar tout de suite.
     balayer() { balayer(); },
     // Essais de fluidité : coupe (ou remet) la baisse automatique de la densité.
-    set fluiditeAuto(oui) { fluiditeAuto = Boolean(oui); },
+    // E2e.3 : couper l'allègement remet aussi le premier cran (mesures à qualité de référence).
+    set fluiditeAuto(oui) { fluiditeAuto = Boolean(oui); if (!fluiditeAuto) rendu?.remettre(); },
     get fluidite() { return { ips: fluidite.ips }; },
 
     entrer() {
@@ -1295,8 +1296,9 @@ export function creerExpedition({ terminer }) {
       messageScene.replaceChildren(el('p', { class: 'exp-chargement' }, TEXTES.console.chargement));
       preparerRendu().then(() => {
         if (j !== jeton || !enCours) return;
-        messageScene.hidden = true;
         demarrer();
+        calibrer();
+        messageScene.hidden = true;
       }, (erreur) => {
         if (j !== jeton || !enCours) return;
         afficherErreurRendu(erreur);
@@ -1313,6 +1315,30 @@ export function creerExpedition({ terminer }) {
       fermerExpedition();
     },
   };
+
+  // Calibrage (E2e.3, demande d'Andreas : « aucun lag au début, pour chaque joueur ») : pendant
+  // l'écran de chargement, quelques images sont dessinées et chronométrées jusqu'à la fin réelle
+  // du dessin ; si elles sont trop lentes pour FLUIDITE.vise i/s, le rendu saute tout de suite au
+  // bon cran d'allègement (au plus trois essais), avant que le joueur ne voie la scène. La mesure
+  // continue ensuite en jeu (fluidite.js) pour les cas que le calibrage n'a pas vus.
+  function calibrer() {
+    if (!stop || !fluiditeAuto) return;
+    const budget = 1000 / FLUIDITE.vise;
+    for (let essai = 0; essai < 3; essai++) {
+      image(0); rendu.finir(); // première image d'un cran : tailles et calques mis en place
+      const t = [];
+      for (let i = 0; i < 3; i++) {
+        const t0 = performance.now();
+        image(0);
+        rendu.finir();
+        t.push(performance.now() - t0);
+      }
+      t.sort((a, b) => a - b);
+      const part = budget / t[1];
+      if (part >= 1 || !rendu.alleger(part)) break;
+    }
+    fluidite.repartir();
+  }
 
   function demarrer() {
     {
