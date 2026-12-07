@@ -117,7 +117,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   ok(await page.locator('.ch-arme-bientot').count() === 2, 'roquettes et arc : « bientôt »');
   await page.locator('[data-arme="laser"]').click();
   ok((await page.locator('.ch-arme[data-id="laser"] .ch-refus').textContent()).includes('il manque'), 'laser sans ressources : refus clair');
-  await donner(page, { ferraille: prixLaser.ferraille + 5, minerai: prixLaser.minerai });
+  await donner(page, { ferraille: prixLaser.ferraille + 5, minerai: 0 });
   for (let i = 0; i < 5; i++) await page.locator('[data-arme="laser"]').click({ delay: 5 }).catch(() => {});
   x = await etatPartie(page);
   ok(JSON.stringify(x.vaisseau.armes) === '["canon","laser"]' && JSON.stringify(x.vaisseau.armesPossedees) === '["canon","laser"]',

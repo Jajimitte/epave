@@ -117,7 +117,7 @@ export const ARMES_CHANTIER = [
     description: 'Deux tubes sous les ailes, des rafales courtes. Fiable, sans rien de spécial.',
   },
   {
-    id: 'laser', nom: 'Laser minier', prix: { ferraille: 20, minerai: 10 },
+    id: 'laser', nom: 'Laser minier', prix: { ferraille: 25 },
     description: 'Un rayon continu qui découpe la roche. La seule arme qui mine les astéroïdes.',
   },
   {
