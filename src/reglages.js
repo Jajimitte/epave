@@ -1,5 +1,7 @@
 // Options du joueur, gardées à part de la partie (elles restent même sans partie).
-// reglages.valeurs : { modeCalme, tailleTexte, volume, champ, ips, touches } ;
+// reglages.valeurs : { tirAuto, tailleTexte, volume, champ, ips, touches } ;
+// E4 : le mode calme disparaît (combat en temps réel) ; l'ancien réglage est ignoré à la lecture.
+// tirAuto : tir automatique sur les ennemis agressifs (activé par défaut).
 // reglages.changer(cle, valeur) enregistre, applique et prévient les abonnés de
 // reglages.surChangement(fn).
 // champ : zoom de la carte d'expédition (borné par CAMERA). ips : compteur d'images par
@@ -60,7 +62,7 @@ function lire() {
   try {
     const d = JSON.parse(localStorage.getItem(CLE) || '{}');
     const v = { ...OPTIONS_DEFAUT, touches: touchesParDefaut() };
-    if (typeof d.modeCalme === 'boolean') v.modeCalme = d.modeCalme;
+    if (typeof d.tirAuto === 'boolean') v.tirAuto = d.tirAuto;
     if (TAILLES_TEXTE.some((t) => t.id === d.tailleTexte)) v.tailleTexte = d.tailleTexte;
     if (Number.isFinite(d.volume)) v.volume = Math.min(100, Math.max(0, Math.round(d.volume)));
     if (Number.isFinite(d.champ)) v.champ = Math.min(CAMERA.champMax, Math.max(CAMERA.champMin, d.champ));

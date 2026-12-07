@@ -51,11 +51,11 @@ export const MODULES_VAISSEAU = [
       { cle: 'bouclierRecharge', nom: 'Recharge', unite: ' pts/s' },
     ],
     niveaux: [
-      { valeurs: { bouclierMax: 50, bouclierRecharge: 5 } },
-      { valeurs: { bouclierMax: 62, bouclierRecharge: 6 }, cout: { ferraille: 15, minerai: 10 } },
-      { valeurs: { bouclierMax: 76, bouclierRecharge: 7 }, cout: { ferraille: 35, minerai: 25 } },
-      { valeurs: { bouclierMax: 92, bouclierRecharge: 8.5 }, cout: { ferraille: 65, minerai: 45, donnees: 1 } },
-      { valeurs: { bouclierMax: 110, bouclierRecharge: 10 }, cout: { ferraille: 110, minerai: 75, donnees: 2 } },
+      { valeurs: { bouclierMax: 50, bouclierRecharge: 10 } },
+      { valeurs: { bouclierMax: 62, bouclierRecharge: 12 }, cout: { ferraille: 15, minerai: 10 } },
+      { valeurs: { bouclierMax: 76, bouclierRecharge: 14 }, cout: { ferraille: 35, minerai: 25 } },
+      { valeurs: { bouclierMax: 92, bouclierRecharge: 17 }, cout: { ferraille: 65, minerai: 45, donnees: 1 } },
+      { valeurs: { bouclierMax: 110, bouclierRecharge: 20 }, cout: { ferraille: 110, minerai: 75, donnees: 2 } },
     ],
   },
   {

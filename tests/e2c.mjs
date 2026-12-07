@@ -4,13 +4,13 @@
 // migration d'une sauvegarde d'E2b, fluidité, téléphones.
 // Nécessite Playwright (require('playwright') disponible). Compte les échecs, ne s'arrête pas.
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
 import { genererGalaxie } from '../src/galaxie.js';
 import { creerDistorsion } from '../src/distorsion.js';
 import { TAILLES, DISTORSION, CAMERA, VAISSEAU, RAYONS_E2B, FIN_GALAXIE } from '../data/galaxies.js';
-import { VERSION_SAUVEGARDE } from './version.mjs';
+const VERSION = Number(readFileSync(new globalThis.URL('../src/sauvegarde.js', import.meta.url), 'utf8').match(/VERSION_SAUVEGARDE = (\d+)/)[1]); // version courante des sauvegardes
 
 const require = createRequire(import.meta.url);
 const dossier = process.argv[2] || 'captures';
@@ -631,7 +631,7 @@ for (const [l, h] of [[390, 844], [844, 390]]) {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${dossier}/1366-migration-e2b.png` });
   const d = await sauvegarde(page);
-  ok(d.version === VERSION_SAUVEGARDE && d.ressources.ferraille === 40 && d.expeditions === 3 && !d.expedition.note, 'migration v3 -> v4 : le reste est gardé, la note n\'est montrée qu\'une fois');
+  ok(d.version === VERSION && d.ressources.ferraille === 40 && d.expeditions === 3 && !d.expedition.note, 'migration v3 -> actuelle : le reste est gardé, la note n\'est montrée qu\'une fois');
   // Dans la zone morte d'E2b : même écart au bord.
   // (la partie en cours est oubliée d'abord : sinon la page l'écrirait par-dessus en se fermant)
   await page.evaluate((d) => { window.EPAVE.ecrans.afficher('titre'); window.EPAVE.partie.etat = null; localStorage.setItem('epave.partie', JSON.stringify(d)); }, v3(Gz, RAYONS_E2B.petite + 5000, 0));
@@ -649,7 +649,7 @@ for (const [l, h] of [[390, 844], [844, 390]]) {
   }, v3(Gm, 100, 100));
   const r = await page.evaluate((c) => window.EPAVE.partie.importerCode(c), code);
   const d2 = await page.evaluate(() => window.EPAVE.partie.etat);
-  ok(r.ok && d2.version === VERSION_SAUVEGARDE && Math.abs(d2.expedition.x - 100 * k) < 1, 'code d\'export d\'E2b : importé et migré');
+  ok(r.ok && d2.version === VERSION && Math.abs(d2.expedition.x - 100 * k) < 1, 'code d\'export d\'E2b : importé et migré');
   // Sauvegarde d'E2 (version 2) : deux migrations à la suite, pas d'agrandissement en double.
   await page.evaluate((G) => { window.EPAVE.ecrans.afficher('titre'); window.EPAVE.partie.etat = null; localStorage.setItem('epave.partie', JSON.stringify({ version: 2, ressources: { ferraille: 5, carburant: 9 }, expedition: { graine: G, x: 1000, y: 0, cargaison: { carburant: 3 } } })); }, Gm);
   await recharger(page);

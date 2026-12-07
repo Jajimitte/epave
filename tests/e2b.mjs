@@ -4,7 +4,7 @@
 // migration d'une sauvegarde d'E2, fluidité au zoom le plus large.
 // Nécessite Playwright (require('playwright') disponible). Compte les échecs, ne s'arrête pas.
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
 import { genererGalaxie } from '../src/galaxie.js';
@@ -12,7 +12,7 @@ import { deriver } from '../src/alea.js';
 import { niveauRadar, radar, capaciteSoute } from '../src/vaisseau.js';
 import { TAILLES, RADAR, GENERATION, CAMERA, RAYONS_E2B } from '../data/galaxies.js';
 import { SIGNAUX } from '../data/evenements.js';
-import { VERSION_SAUVEGARDE } from './version.mjs';
+const VERSION = Number(readFileSync(new globalThis.URL('../src/sauvegarde.js', import.meta.url), 'utf8').match(/VERSION_SAUVEGARDE = (\d+)/)[1]); // version courante des sauvegardes
 
 const require = createRequire(import.meta.url);
 const dossier = process.argv[2] || 'captures';
@@ -499,7 +499,8 @@ async function mesurerFluidite(page, ms = 3000) {
   await page.evaluate(() => { window.EPAVE.partie.etat.expedition.carburant = 1; });
   await page.getByRole('button', { name: 'Rentrer au Phare' }).tap();
   await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).tap();
-  ok(!(await page.locator('#ecran-bilan').textContent()).includes('Carburant'), 'écran de retour : le carburant n\'est pas rapporté');
+  // E3 : le bilan montre le carburant restant (parcours), mais il n'est pas rapporté au Phare.
+  ok(!(await page.locator('#ecran-bilan').evaluate((b) => { const c = b.cloneNode(true); c.querySelector('.bilan-parcours')?.remove(); return c.textContent; })).includes('Carburant'), 'écran de retour : le carburant n\'est pas rapporté');
   await page.getByRole('button', { name: 'Retour au Phare' }).tap();
   const res = await page.evaluate(() => window.EPAVE.partie.etat.ressources);
   ok(!('carburant' in res), 'réserves du Phare sans carburant');
@@ -610,7 +611,7 @@ for (const [l, h] of [[390, 844], [844, 390]]) {
   await page.getByRole('button', { name: /Continuer/ }).click();
   ok(await page.locator('#ecran-expedition').isVisible(), 'sauvegarde d\'E2 avec expédition en cours : Continuer reprend l\'expédition');
   const e = await etat(page);
-  const kE2c = TAILLES.find((t) => t.id === 'moyenne').rayon / RAYONS_E2B.moyenne; // migrations v2 -> v3 -> v4
+  const kE2c = TAILLES.find((t) => t.id === 'moyenne').rayon / RAYONS_E2B.moyenne; // migrations v2 -> v3 -> actuelle
   ok(e.graine === G && Math.abs(e.x - 1150 * 3 * kE2c) < 2 && Math.abs(e.y + 400 * 3 * kE2c) < 2, `même galaxie, vaisseau à la même place relative (x ${Math.round(e.x)}, y ${Math.round(e.y)})`);
   ok(e.carburant === 4 && e.cargaison.ferraille === 7 && e.cargaison.echantillons === 2 && !('carburant' in e.cargaison) && Math.abs(e.contamination - 22.5) < 1,
     'soute remplie (4/4), cargaison et contamination gardées');
@@ -618,7 +619,7 @@ for (const [l, h] of [[390, 844], [844, 390]]) {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${dossier}/1366-migration-e2.png` });
   const d = await sauvegarde(page);
-  ok(d.version === VERSION_SAUVEGARDE && !('carburant' in d.ressources) && d.ressources.ferraille === 40 && d.expeditions === 3 && !d.expedition.note, 'migration v2 -> v4 : carburant retiré du Phare, le reste gardé');
+  ok(d.version === VERSION && !('carburant' in d.ressources) && d.ressources.ferraille === 40 && d.expeditions === 3 && !d.expedition.note, 'migration v2 -> actuelle : carburant retiré du Phare, le reste gardé');
   // Code d'export d'E2 : même migration.
   const code = await page.evaluate((G) => {
     const json = JSON.stringify({ version: 2, ressources: { ferraille: 5, carburant: 9 }, expedition: { graine: G, x: 0, y: 0, cargaison: { carburant: 3 } } });
@@ -629,7 +630,7 @@ for (const [l, h] of [[390, 844], [844, 390]]) {
   }, G);
   const r = await page.evaluate((c) => window.EPAVE.partie.importerCode(c), code);
   const d2 = await page.evaluate(() => window.EPAVE.partie.etat);
-  ok(r.ok && d2.version === VERSION_SAUVEGARDE && !('carburant' in d2.ressources) && d2.expedition.carburant === 4, 'code d\'export d\'E2 : importé et migré');
+  ok(r.ok && d2.version === VERSION && !('carburant' in d2.ressources) && d2.expedition.carburant === 4, 'code d\'export d\'E2 : importé et migré');
   ok(!page.erreurs.length, `console sans erreur (migration) ${page.erreurs.join(' | ')}`);
   await ctx.close();
 }

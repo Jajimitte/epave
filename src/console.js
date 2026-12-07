@@ -13,7 +13,8 @@
 // E2e : c.el.ips (compteur d'images par seconde, coin de la minicarte, caché par défaut) et
 // c.el.bBoost (bouton Boost à maintenir, montré au doigt seulement, en bas à droite de la carte).
 // E2f.2 : PC seulement pour le moment (demande d'Andreas) ; sur téléphone, le Tir reste caché.
-// La jauge d'assaut du combat (E4) existe en composant prêt : creerJaugeAssaut().
+// E4 : c.el.holo (hologramme) et c.el.defense (barres de coque et de bouclier, combatHud.js).
+// E4 : le combat est en temps réel ; l'ancienne jauge d'assaut (écran à jauges) est retirée.
 
 import { el, svg } from './outils.js';
 import { ICONES } from './icones.js';
@@ -98,9 +99,12 @@ export function creerConsole(actions) {
   const vitesseTexte = el('span', { class: 'info-vitesse' }, '');
   const nomHeros = el('strong', { class: 'info-nom' }, C.heros);
   const metierHeros = el('span', { class: 'info-metier' }, '');
+  // E4 : sous l'hologramme, les barres de coque et de bouclier (remplies par combatHud.js).
+  const defense = el('div', { class: 'info-defense' });
+  const holo = el('div', { class: 'info-holo' }, svg(HOLOGRAMME, 'viewBox="0 0 140 74" class="hologramme"'), defense);
   const info = el('div', { class: 'console-info metal' },
     el('div', { class: 'ecran-vert info-ecran' },
-      el('div', { class: 'info-holo' }, svg(HOLOGRAMME, 'viewBox="0 0 140 74" class="hologramme"'), el('span', { class: 'info-coque' }, C.coque)),
+      holo,
       el('div', { class: 'info-textes' }, nomHeros, metierHeros, etatTexte, vitesseTexte)));
   const portrait = el('div', { class: 'console-portrait metal', 'aria-hidden': 'true' }, svg(PORTRAIT, 'viewBox="0 0 88 122" class="portrait-svg"'));
   const consoleBas = el('div', { class: 'exp-console' }, mm, info, portrait, cmd);
@@ -160,7 +164,7 @@ export function creerConsole(actions) {
     el: {
       miniCanvas, bEchelle, horlogeExp, bGalaxie, nomGalaxie, metaGalaxie, cargo, valeursCargo, valContamination, niveau, rempli, jauge,
       valSoute, cellules, soute, bAction, libelleAction, toucheAction, consoleBas, onglets, cote, journal: journalEl, metierHeros, nomHeros, legende,
-      ips, bBoost,
+      ips, bBoost, holo, defense,
     },
     definirHorodateur(fn) { horodateur = fn; },
     journal(texte, genre = '') {
@@ -185,19 +189,3 @@ export function creerConsole(actions) {
     },
   };
 }
-
-// Jauge d'assaut du combat (E4) : composant prêt à l'emploi, pas encore affiché.
-// const j = creerJaugeAssaut() ; j.element ; j.position(0..1) ; j.zone(debut, fin).
-export function creerJaugeAssaut() {
-  const curseur = el('div', { class: 'assaut-curseur' });
-  const zone = el('div', { class: 'assaut-zone' });
-  const element = el('div', { class: 'jauge-assaut' },
-    el('div', { class: 'assaut-tete' }, el('span', {}, C.jaugeAssaut), el('span', { class: 'texte-secondaire' }, C.frappeParfaite)),
-    el('div', { class: 'assaut-piste' }, el('div', { class: 'assaut-fond' }), zone, curseur));
-  return {
-    element,
-    position(p) { curseur.style.left = `${(p * 100).toFixed(2)}%`; },
-    zone(a, b) { zone.style.left = `${a * 100}%`; zone.style.width = `${(b - a) * 100}%`; },
-  };
-}
-

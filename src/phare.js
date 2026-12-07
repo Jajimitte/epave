@@ -13,6 +13,9 @@ import { partie } from './sauvegarde.js';
 import { fond } from './fond.js';
 import { ouvrirOptions } from './options.js';
 import { ICONES, VAISSEAU_AMARRE } from './icones.js';
+import { ouvrirCartographie } from './descente.js';
+import { descente, profondeurDepart } from './profondeur.js';
+import { TEXTES_PROFONDEUR } from '../data/textesProfondeur.js';
 import { MODULES } from '../data/modules.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TEXTES } from '../data/textes.js';
@@ -115,14 +118,20 @@ export function creerPhare({ partir, menu, chantier }) {
     if (e.key === 'ArrowUp') { e.preventDefault(); boutons.get('marche').focus(); }
   });
 
+  // E3 : record de profondeur et départ choisi (Cartographie), sous la barre des ressources.
+  const valRecord = el('span', { class: 'phare-record-valeur' });
+  const valDepart = el('span', { class: 'phare-depart-valeur' });
+  const record = el('button', { class: 'phare-record', type: 'button', onclick: () => ouvrirCartographie() },
+    icone('balise'), valRecord, el('span', { class: 'phare-record-sep', 'aria-hidden': 'true' }, '·'), valDepart);
   const element = el('section', { id: 'ecran-phare', class: 'ecran', 'aria-label': 'Le Phare' },
-    el('header', { class: 'phare-haut' }, barreRes),
+    el('header', { class: 'phare-haut' }, barreRes, record),
     el('div', { class: 'scene' }, station),
     el('nav', { class: 'phare-bas', 'aria-label': 'Actions' }, bPartir, el('div', { class: 'phare-bas-secondaire' }, bOptions, bMenu)));
 
   // --- Fenêtres ---------------------------------------------------------------------
   function ouvrirModule(m) {
     if (m.id === 'chantier' && chantier) { chantier(); return; } // E7a : écran du Chantier
+    if (m.id === 'cartographie') { ouvrirCartographie(); return; } // E3 : choix du départ
     const construit = partie.etat?.modules[m.id]?.construit;
     const noyaux = partie.etat?.ressources.noyaux ?? 0;
     const contenu = el('div', { class: 'fiche-module' },
@@ -152,6 +161,10 @@ export function creerPhare({ partir, menu, chantier }) {
   // --- Mise à jour depuis l'état ----------------------------------------------------
   function rafraichir(etat) {
     if (!etat) return;
+    const r = descente(etat).record; // texte long sur PC, court au téléphone (CSS)
+    valRecord.replaceChildren(el('span', { class: 'phare-record-long' }, TEXTES_PROFONDEUR.phare.record.replace('{n}', r)),
+      el('span', { class: 'phare-record-court', 'aria-hidden': 'true' }, TEXTES_PROFONDEUR.phare.recordCourt.replace('{n}', r)));
+    valDepart.textContent = TEXTES_PROFONDEUR.phare.depart.replace('{n}', profondeurDepart(etat));
     for (const r of RESSOURCES_PHARE) valeurs[r.id].textContent = nombre(etat.ressources[r.id]);
     for (const m of MODULES) {
       const b = boutons.get(m.id);

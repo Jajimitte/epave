@@ -124,8 +124,8 @@ export const DESCRIPTIONS = {
 
 export const A_VENIR = {
   epave: "Abordage à l'étape E5.",
-  nid: "Combat à l'étape E4.",
-  nidmere: "Combat à l'étape E4.",
+  nid: "Combat en temps réel : approchez, le tir automatique s'occupe des Rejetons.",
+  nidmere: "Combat contre le nid-mère à l'étape E9.",
   marchand: 'Le commerce arrivera dans une prochaine étape.',
   anomalie: "L'étude des anomalies arrivera dans une prochaine étape.",
 };

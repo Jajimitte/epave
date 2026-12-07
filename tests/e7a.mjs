@@ -6,6 +6,7 @@
 // migration d'une sauvegarde v4, aucune fenêtre qui défile, zéro erreur console.
 // PC seulement (1366 x 768 et 1920 x 1080). Compte les échecs, ne s'arrête pas.
 import { mkdirSync } from 'node:fs';
+import { VERSION_SAUVEGARDE } from './version.mjs';
 import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
 import { MODULES_VAISSEAU, ARMES_CHANTIER } from '../data/chantier.js';
@@ -61,7 +62,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   ok(JSON.stringify(e.vaisseau) === JSON.stringify({ niveaux: { coque: 1, bouclier: 1, radar: 1, scanner: 1, soute: 1, moteurs: 1 }, armes: ['canon', null], armesPossedees: ['canon'] }),
     `nouvelle partie : champ vaisseau du contrat (${JSON.stringify(e.vaisseau)})`);
   const v = await vaisseauModule(page);
-  ok(JSON.stringify(v.stats) === JSON.stringify({ coqueMax: 100, bouclierMax: 50, bouclierRecharge: 5, radarPortee: 40000, scannerPortee: 650, soute: 4, vitesse: 300, emplacements: 2 }),
+  ok(JSON.stringify(v.stats) === JSON.stringify({ coqueMax: 100, bouclierMax: 50, bouclierRecharge: 10, radarPortee: 40000, scannerPortee: 650, soute: 4, vitesse: 300, emplacements: 2 }),
     `statsVaisseau au niveau 1 : ${JSON.stringify(v.stats)}`);
   ok(v.radar.portee === 40000 && v.radar.identifie === false && v.soute === 4, `radar ${v.radar.portee} km (type ${v.radar.identifie ? 'identifié' : 'inconnu'}), soute ${v.soute} : comme avant`);
 
@@ -251,7 +252,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
     localStorage.setItem('epave.partie', JSON.stringify(v4));
     localStorage.removeItem('epave.partie.secours');
   });
-  // Recharger sans laisser la page réécrire sa sauvegarde v5 par-dessus.
+  // Recharger sans laisser la page réécrire sa sauvegarde actuelle par-dessus.
   await page.evaluate(() => { const s = localStorage.setItem.bind(localStorage); localStorage.setItem = (k, v) => (k.startsWith('epave.partie') ? undefined : s(k, v)); });
   await page.reload();
   await page.waitForFunction(() => window.EPAVE?.pret);
@@ -260,10 +261,29 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   await page.getByRole('button', { name: /Continuer/ }).click();
   await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 90000 });
   const e = await etatPartie(page);
-  ok(e.version === 5, `migrée en version ${e.version}`);
+  ok(e.version === VERSION_SAUVEGARDE, `migrée en version ${e.version}`);
   ok(JSON.stringify(e.vaisseau) === JSON.stringify({ niveaux: { coque: 1, bouclier: 1, radar: 1, scanner: 1, soute: 1, moteurs: 1 }, armes: ['canon', null], armesPossedees: ['canon'] }),
     `ancien joueur : tout au niveau 1, canon monté (${JSON.stringify(e.vaisseau)})`);
   ok(e.ressources.minerai === 37 && e.expedition && e.expedition.carburant === 4, `réserves et expédition gardées (minerai ${e.ressources.minerai}, carburant ramené à ${e.expedition?.carburant}/4)`);
+  // Sauvegarde v6 (E3/E4, avant le Chantier) : niveaux et emplacements hors des règles du Chantier.
+  await page.evaluate(() => {
+    const P = window.EPAVE.partie;
+    P.sauverMaintenant();
+    const v6 = JSON.parse(localStorage.getItem('epave.partie'));
+    v6.version = 6;
+    v6.vaisseau = { niveaux: { coque: 12, bouclier: 2, radar: 1, scanner: 1, soute: 1, moteurs: 1 }, armes: ['canon', 'laser', null, 'arc'], armesPossedees: ['canon', 'laser'] };
+    localStorage.setItem('epave.partie', JSON.stringify(v6));
+    localStorage.removeItem('epave.partie.secours');
+    const s = localStorage.setItem.bind(localStorage);
+    localStorage.setItem = (k, v) => (k.startsWith('epave.partie') ? undefined : s(k, v));
+  });
+  await page.reload();
+  await page.waitForFunction(() => window.EPAVE?.pret);
+  await page.getByRole('button', { name: /Continuer/ }).click();
+  await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 90000 });
+  const e6 = await etatPartie(page);
+  ok(e6.version === VERSION_SAUVEGARDE && e6.vaisseau.niveaux.coque === 5 && e6.vaisseau.niveaux.bouclier === 2 && JSON.stringify(e6.vaisseau.armes) === '["canon","laser"]',
+    `migration v6 -> v${e6.version} : vaisseau aux règles du Chantier (${JSON.stringify(e6.vaisseau)})`);
   // Sauvegarde abîmée : armes inconnues, niveaux absurdes.
   const v = await page.evaluate(async () => {
     const s = await import('./src/statsVaisseau.js');
