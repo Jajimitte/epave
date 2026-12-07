@@ -1171,7 +1171,7 @@ html[data-peripherique="tactile"] .exp-boost { display: grid; }
 
 /* ===== Bilan de sortie ============================================================== */
 
-#ecran-bilan { display: grid; place-items: center; }
+#ecran-bilan { display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; } /* la ligne a la hauteur de l'écran : le cadre y tient, son corps défile */
 .bilan-cadre {
   width: min(34rem, 100%);
   max-height: 100%;
