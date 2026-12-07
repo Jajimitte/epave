@@ -1,12 +1,13 @@
 // Modules du Phare. colonne : 'gauche' ou 'droite' ; rang : 0 (en haut) à 3 (en bas).
 // role : sous-titre affiché quand la place le permet.
 // cout : noyaux nécessaires pour construire (0 = construit dès le début).
+// bientot : ce que la fenêtre provisoire annonce (null : le module a déjà son écran).
 
 export const MODULES = [
   {
     id: 'chantier', role: 'Vaisseau amarré', nom: 'Chantier', colonne: 'gauche', rang: 0, cout: 0,
-    description: "Le vaisseau est amarré ici, coque contre les pinces. C'est là qu'on montera ses modules : armes, systèmes, blindage.",
-    bientot: 'Les modules du vaisseau',
+    description: "Le vaisseau est amarré ici, coque contre les pinces. On y améliore ses modules et on y achète ses armes.",
+    bientot: null, // écran du Chantier (src/chantier.js)
   },
   {
     id: 'atelier', role: 'Équipement du héros', nom: 'Atelier', colonne: 'gauche', rang: 1, cout: 0,
@@ -25,8 +26,8 @@ export const MODULES = [
   },
   {
     id: 'cartographie', role: 'Balises de départ', nom: 'Cartographie', colonne: 'droite', rang: 0, cout: 0,
-    description: "Les cartes des profondeurs et les balises posées. C'est ici qu'on choisira d'où repartir.",
-    bientot: 'Le choix de la balise de départ',
+    description: "Les cartes des profondeurs et les balises posées. C'est ici qu'on choisit d'où repartir.",
+    bientot: null, // fenêtre de la Cartographie (src/descente.js)
   },
   {
     id: 'archives', role: 'Journaux et secrets', nom: 'Archives', colonne: 'droite', rang: 1, cout: 0,

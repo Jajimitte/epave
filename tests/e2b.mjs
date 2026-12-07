@@ -51,8 +51,8 @@ ok(Object.values(RAYONS_E2B).join() === '4500,6900,9600' && TAILLES.every((t) =>
   const moy = Object.fromEntries(['petite', 'moyenne', 'grande'].map((t) => [t, Math.round(tailles[t].slice(0, 30).reduce((a, s) => a + genererGalaxie(s).pois.length, 0) / 30)]));
   console.log(`     points d'intérêt en moyenne : petite ${moy.petite}, moyenne ${moy.moyenne}, grande ${moy.grande}`);
 }
-ok(niveauRadar() === 1 && radar().portee === RADAR.niveaux[0].portee && RADAR.niveaux.length === 3 && RADAR.niveaux[2].identifie && RADAR.niveaux[1].portee > RADAR.niveaux[0].portee,
-  'radar : niveau 1 (une seule fonction), niveaux 2 et 3 décrits dans data/');
+ok(niveauRadar() === 1 && radar().portee === RADAR.portee && !radar().identifie && radar({ vaisseau: { niveaux: { radar: 2 } } }).portee > RADAR.portee && radar({ vaisseau: { niveaux: { radar: 3 } } }).identifie,
+  'radar : niveau 1 au départ ; niveau 2 (plus loin) et 3 (type identifié) lus dans data/chantier.js');
 ok(capaciteSoute() === 4, 'soute : capacité 4 (une seule fonction)');
 
 // --- Outils navigateur -------------------------------------------------------------

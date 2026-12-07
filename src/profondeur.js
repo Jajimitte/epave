@@ -5,7 +5,7 @@
 // - palier(p) -> la ligne de PALIERS qui s'applique à la profondeur p (effets modestes :
 //   butin, contamination, nids, tailles des galaxies).
 // - danger(p) -> { profondeur, palier, nombre, force } : multiplicateurs du nombre et de la
-//   force des ennemis (1 au palier 1). Pour le combat (étape E4) : il n'a qu'à les lire.
+//   force des ennemis (1 au palier 1), lus par le combat (src/combat.js).
 // - estGardien(p), estSource(p) : paliers 5, 10, 15 et palier 20.
 // - coutSaut(type) -> { carburant, donnees? } ; manqueSaut(type, { carburant, donnees })
 //   -> [{ id, manque }] (vide si l'on peut payer).

@@ -316,9 +316,11 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   await page.waitForTimeout(3600); // les annonces du Chantier s'effacent
   ok((await defilements(page)).length === 0, 'Préparation 1920 x 1080 : rien ne défile');
   await page.screenshot({ path: `${dossier}/e7a-1920-preparation.png` });
-  // Cartographie : le lien ramène à sa fiche au Phare (son écran viendra avec E3).
+  // Cartographie (E3) : sa fenêtre s'ouvre par-dessus la préparation, qu'on retrouve en la fermant.
   await page.getByRole('button', { name: 'Cartographie' }).click();
-  ok(await ecran(page) === 'phare' || await ecran(page) === 'cartographie', `lien Cartographie : ${await ecran(page)}`);
+  const carto = await page.locator('dialog[open] .cartographie').count();
+  await page.keyboard.press('Escape');
+  ok(carto === 1 && await ecran(page) === 'preparation', `lien Cartographie : fenêtre ouverte sur la préparation (${await ecran(page)})`);
   ok(page.erreurs.length === 0, `console sans erreur (${page.erreurs.join(' | ')})`);
   await ctx.close();
 }

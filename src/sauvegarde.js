@@ -18,7 +18,7 @@ import { horloge } from './horloge.js';
 import { metaGalaxie } from './galaxie.js';
 import { statsVaisseau, vaisseauDepart, validerVaisseau } from './statsVaisseau.js';
 import { lireEtatDepuis } from './vaisseau.js';
-import { RAYONS_E2, RAYONS_E2B, ZONE_MORTE } from '../data/galaxies.js';
+import { RAYONS_E2, RAYONS_E2B, ZONE_MORTE, TYPES_POI } from '../data/galaxies.js';
 import { profondeurMax } from './profondeur.js';
 
 export const VERSION_SAUVEGARDE = 7;
@@ -39,7 +39,7 @@ const CLE_SECOURS = 'epave.partie.secours';
 //   redécouvrir : remise à l'échelle, l'ancien brouillard couvrirait des bandes de 60 km de
 //   large sans aucun point connu dedans, et les points d'intérêt ont tous changé de place.
 //   Une position dans la zone morte reste à la même distance du bord.
-// v4 (E2f) -> v5 (E4) : le vaisseau a ses modules et ses armes (contrat commun E3/E4/E7a) :
+// v4 (E2f) -> v5 (E4) : le vaisseau a ses modules et ses armes :
 //   vaisseau = { niveaux: { coque, bouclier, radar, scanner, soute, moteurs : 1 },
 //   armes: ['canon', null], armesPossedees: ['canon'] }. Une expédition en cours est gardée ;
 //   sa coque et son bouclier partent pleins (ex.combat est créé au chargement).
@@ -230,6 +230,8 @@ function validerExpedition(x, capacite = capaciteSoute()) {
     dureeMs: Math.max(0, n(x.dureeMs)),
     commenceLe: Math.max(0, n(x.commenceLe)),
     combat: validerCombat(x.combat),
+    // Points d'intérêt visités dans les galaxies déjà quittées (bilan) : { type: nombre }.
+    visites: Object.fromEntries(Object.keys(TYPES_POI).map((t) => [t, Math.max(0, Math.floor(n(x.visites?.[t])))]).filter(([, q]) => q > 0)),
     ...(x.note === 'migreeE2' || x.note === 'migreeE2b' || x.note === 'arrivee' ? { note: x.note } : {}),
   };
 }

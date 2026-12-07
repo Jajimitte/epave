@@ -14,12 +14,15 @@
 // 15 à 30 ferraille des planètes et 15 à 40 minerai des astéroïdes) ; des données
 // s'ajoutent aux niveaux 4 et 5.
 //
-// ARMES_CHANTIER : noms, descriptions et prix des armes (identifiants du contrat commun :
-// canon, laser, roquettes, arc). Les chiffres de combat sont ailleurs (data/armes.js).
-// prix : null = possédée dès le départ ; bientot : affichée mais pas encore en vente.
+// ARMES_CHANTIER : noms, descriptions et prix des armes (identifiants :
+// canon, laser, roquettes, arc), seule source de ces textes. Les chiffres de combat sont
+// ailleurs (data/armes.js). prix : null = possédée dès le départ ou pas encore en vente ;
+// bientot : affichée mais pas encore en vente (une arme que le combat ne sait pas encore
+// tirer, ARMES[id].disponible faux).
 
 import { VAISSEAU, SCANNER, RADAR } from './galaxies.js';
 import { SOUTE } from './regles.js';
+import { ARMES } from './armes.js';
 
 // Emplacements d'armes montés sur le vaisseau.
 export const EMPLACEMENTS = 2;
@@ -66,7 +69,7 @@ export const MODULES_VAISSEAU = [
       { nom: 'Type des échos', format: (_, n) => (n >= RADAR_IDENTIFIE_NIVEAU ? 'identifié' : 'inconnu') },
     ],
     niveaux: [
-      { valeurs: { radarPortee: RADAR.niveaux[0].portee } },
+      { valeurs: { radarPortee: RADAR.portee } },
       { valeurs: { radarPortee: 55000 }, cout: { ferraille: 12, minerai: 10 } },
       { valeurs: { radarPortee: 70000 }, cout: { ferraille: 30, minerai: 25 } },
       { valeurs: { radarPortee: 85000 }, cout: { ferraille: 60, minerai: 45, donnees: 1 } },
@@ -121,11 +124,11 @@ export const ARMES_CHANTIER = [
     description: 'Un rayon continu qui découpe la roche. La seule arme qui mine les astéroïdes.',
   },
   {
-    id: 'roquettes', nom: 'Roquettes', prix: null, bientot: true,
+    id: 'roquettes', nom: 'Roquettes', prix: null, bientot: !ARMES.roquettes.disponible,
     description: 'Salves de projectiles lourds, lents à recharger.',
   },
   {
-    id: 'arc', nom: 'Arc', prix: null, bientot: true,
+    id: 'arc', nom: 'Arc électrique', prix: null, bientot: !ARMES.arc.disponible,
     description: 'Une décharge qui saute d’une cible à l’autre.',
   },
 ];

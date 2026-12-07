@@ -10,7 +10,6 @@
 // - capaciteSoute() -> capacité de la soute de carburant (4 au niveau 1)
 
 import { statsVaisseau, niveauxVaisseau } from './statsVaisseau.js';
-import { RADAR } from '../data/galaxies.js';
 import { RADAR_IDENTIFIE_NIVEAU } from '../data/chantier.js';
 
 const NOMS_RADAR = ['Radar de bord', 'Radar étendu', 'Radar analyseur', 'Radar profond', 'Radar abyssal'];
@@ -32,7 +31,7 @@ export function radar(etat = etatActuel()) {
   if (dernierRadar && dernierRadar.niveau === niveau && dernierRadar.portee === portee) return dernierRadar;
   dernierRadar = Object.freeze({
     niveau,
-    nom: NOMS_RADAR[niveau - 1] || RADAR.niveaux[0].nom,
+    nom: NOMS_RADAR[niveau - 1] || NOMS_RADAR[0],
     portee,
     identifie: niveau >= RADAR_IDENTIFIE_NIVEAU,
   });

@@ -260,20 +260,58 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     const r = new THREE.WebGLRenderTarget(c.texture, c.texture, { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: false, minFilter: THREE.LinearFilter });
     return r;
   };
-  const rtLoin = coucheFond(FOND.loin), rtPres = coucheFond(FOND.pres);
-  function cuireFond(graine) {
-    for (const [rt, c, pres] of [[rtLoin, FOND.loin, 0], [rtPres, FOND.pres, 1]]) {
-      uNeb.uPres.value = pres;
-      uNeb.uPer.value = Math.round(c.echelle * 2.5);
-      uNeb.uGraine.value = (graine % 997) + pres * 13;
-      cuissonFond.material.uniformsNeedUpdate = true;
-      renderer.setRenderTarget(rt);
-      renderer.render(sceneCuisson, camPost);
+  // Deux paires de couches : celle qu'on voit, et une de réserve où le fond de la galaxie
+  // suivante se calcule pendant l'approche d'un saut (preparerFond), quelques bandes par image :
+  // d'un seul coup, ce calcul figeait l'image d'arrivée (plusieurs centaines de ms sans carte
+  // graphique). À l'arrivée, les deux paires s'échangent.
+  let fondVu = [coucheFond(FOND.loin), coucheFond(FOND.pres)], fondReserve = [coucheFond(FOND.loin), coucheFond(FOND.pres)];
+  const BANDES_FOND = 10; // bandes par couche (20 images de l'approche, qui en compte bien plus)
+  let cuisson = null; // { graine, params, k } : fond d'une galaxie à venir, k bandes déjà faites
+  // Teintes et graine du fond d'une galaxie (tirées de sa graine).
+  function paramsFond(gx) {
+    const amb = AMBIANCES[gx.particularite.id] || AMBIANCES.lourde;
+    const a = creerAlea(deriver(gx.graine, 77));
+    // Nébuleuses violacées (teinte de la particularité, variée par la graine).
+    const h = (((amb.teinte + (a() - 0.5) * amb.ecart) % 360) + 360) % 360 / 360;
+    const c1 = new THREE.Color().setHSL(h, 0.7, 0.16);
+    const c2 = new THREE.Color().setHSL((h + 0.05 + a() * 0.05) % 1, 0.55, 0.09);
+    // Volutes de la couche proche : une teinte voisine, pour la profondeur.
+    const c3 = new THREE.Color().setHSL((h + 1 + (a() - 0.5) * 0.25) % 1, 0.6, 0.13);
+    return { c1, c2, c3, dens: amb.nebuleuse, graine: Math.floor(a() * 1e6) };
+  }
+  // Calcule la bande k (0 à 2 × BANDES_FOND - 1 ; couche lointaine puis proche) dans les couches cible.
+  function cuireBande(cible, p, k) {
+    const pres = k < BANDES_FOND ? 0 : 1, b = k % BANDES_FOND;
+    const rt = cible[pres], c = pres ? FOND.pres : FOND.loin;
+    uNeb.uC1.value.copy(p.c1); uNeb.uC2.value.copy(p.c2); uNeb.uC3.value.copy(p.c3); uNeb.uDens.value = p.dens;
+    uNeb.uPres.value = pres;
+    uNeb.uPer.value = Math.round(c.echelle * 2.5);
+    uNeb.uGraine.value = (p.graine % 997) + pres * 13;
+    cuissonFond.material.uniformsNeedUpdate = true;
+    const y0 = Math.floor((rt.height * b) / BANDES_FOND), y1 = Math.floor((rt.height * (b + 1)) / BANDES_FOND);
+    rt.scissor.set(0, y0, rt.width, y1 - y0);
+    rt.scissorTest = true;
+    renderer.setRenderTarget(rt);
+    renderer.render(sceneCuisson, camPost);
+    rt.scissorTest = false;
+  }
+  function montrerFond() { uFond.uLoin.value = fondVu[0].texture; uFond.uPres.value = fondVu[1].texture; }
+  // Fond de la galaxie g : fini s'il était en préparation (puis échange), sinon calculé d'un coup.
+  function cuireFond(gx) {
+    const avant = renderer.getRenderTarget();
+    if (cuisson && cuisson.graine === gx.graine && cuisson.profondeur === gx.profondeur) {
+      while (cuisson.k < 2 * BANDES_FOND) cuireBande(fondReserve, cuisson.params, cuisson.k++);
+      [fondVu, fondReserve] = [fondReserve, fondVu];
+      montrerFond();
+    } else {
+      const p = paramsFond(gx);
+      for (let k = 0; k < 2 * BANDES_FOND; k++) cuireBande(fondVu, p, k);
     }
-    renderer.setRenderTarget(null);
+    cuisson = null;
+    renderer.setRenderTarget(avant);
   }
   const uFond = {
-    uLoin: { value: rtLoin.texture }, uPres: { value: rtPres.texture },
+    uLoin: { value: fondVu[0].texture }, uPres: { value: fondVu[1].texture },
     uOffLoin: v2(), uOffPres: v2(), uTuileLoin: { value: FOND.loin.tuile }, uTuilePres: { value: FOND.pres.tuile },
     uProfLoin: { value: FOND.loin.profondeur }, uProfPres: { value: FOND.pres.profondeur }, uCam: { value: new THREE.Vector3() },
     uEclat: { value: 1 }, uEclatPres: { value: FOND.pres.eclat },
@@ -779,15 +817,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   // --- Ambiance de la galaxie ----------------------------------------------------------
   function appliquerAmbiance() {
     ambiance = AMBIANCES[g.particularite.id] || AMBIANCES.lourde;
-    const a = creerAlea(deriver(g.graine, 77));
-    // Nébuleuses violacées (teinte de la particularité, variée par la graine).
-    const h = (((ambiance.teinte + (a() - 0.5) * ambiance.ecart) % 360) + 360) % 360 / 360;
-    uNeb.uC1.value.setHSL(h, 0.7, 0.16);
-    uNeb.uC2.value.setHSL((h + 0.05 + a() * 0.05) % 1, 0.55, 0.09);
-    // Volutes de la couche proche : une teinte voisine, pour la profondeur.
-    uNeb.uC3.value.setHSL((h + 1 + (a() - 0.5) * 0.25) % 1, 0.6, 0.13);
-    uNeb.uDens.value = ambiance.nebuleuse;
-    cuireFond(Math.floor(a() * 1e6));
+    cuireFond(g);
   }
 
   // --- Calculs de vue ------------------------------------------------------------------
@@ -850,6 +880,8 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   let angleAvant = 0, roulis = 0;
   function dessiner(sc) {
     const debut = performance.now();
+    // Fond de la galaxie à venir (saut) : une bande par image.
+    if (cuisson && cuisson.k < 2 * BANDES_FOND) { cuireBande(fondReserve, cuisson.params, cuisson.k++); renderer.setRenderTarget(null); }
     const t = sc.t, dt = Math.max(0, Math.min(0.1, sc.dt || 0));
     o.maj(t);
     // Caméra : distance donnée par le champ (le « zoom » de E2b), centre décalé vers la
@@ -1436,9 +1468,11 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     // Après un changement de taille du texte : les étiquettes seront remesurées.
     remesurer() { for (const e of objets.values()) if (e.etiquette) e.etiquette.l = 0; etiquetteVaisseau.l = 0; },
     dessiner,
+    // Saut (expedition.js) : commence à calculer le fond de la galaxie d'arrivée.
+    preparerFond(gx) { cuisson = { graine: gx.graine, profondeur: gx.profondeur, params: paramsFond(gx), k: 0 }; },
     detruire() {
       observateur?.disconnect();
-      for (const r of [rtScene, ...rtQuart, ...rtHuit, rtLoin, rtPres]) r.dispose();
+      for (const r of [rtScene, ...rtQuart, ...rtHuit, ...fondVu, ...fondReserve]) r.dispose();
       vider();
       etiquetteVaisseau.remove();
       renderer.dispose();

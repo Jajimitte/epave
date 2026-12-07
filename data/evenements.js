@@ -122,10 +122,10 @@ export const DESCRIPTIONS = {
   ],
 };
 
+// Ce qui n'est pas encore jouable (nid : panneau de combat, src/panneaux.js ; nid-mère :
+// data/textesCombat.js).
 export const A_VENIR = {
   epave: "Abordage à l'étape E5.",
-  nid: "Combat en temps réel : approchez, le tir automatique s'occupe des Rejetons.",
-  nidmere: "Combat contre le nid-mère à l'étape E9.",
   marchand: 'Le commerce arrivera dans une prochaine étape.',
   anomalie: "L'étude des anomalies arrivera dans une prochaine étape.",
 };

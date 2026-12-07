@@ -24,7 +24,8 @@ export const HORLOGE = {
 };
 
 // Soute de carburant du vaisseau : pleine à chaque départ, rien n'est gardé au retour.
-// La capacité s'améliorera au Chantier (E7) ; src/vaisseau.js la donne.
+// capaciteDepart : celle du niveau 1 ; la Soute s'améliore au Chantier (data/chantier.js),
+// src/vaisseau.js donne la capacité actuelle.
 export const SOUTE = {
   capaciteDepart: 4,
 };

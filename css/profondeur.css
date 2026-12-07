@@ -198,6 +198,8 @@
 /* Bords : les étiquettes restent dans le cadre. */
 .fil-phare .astre-haut, .fil-phare .astre-bas { left: -14px; transform: none; align-items: flex-start; }
 .fil-source .astre-haut { left: auto; right: -14px; transform: none; align-items: flex-end; }
+/* Profondeur 1, tout près du Phare : ses étiquettes partent vers la droite, sans couvrir le Phare. */
+.pres-phare .astre-haut { left: -14px; transform: none; align-items: flex-start; }
 
 .fil-legende { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; color: var(--texte-2); font-family: var(--police-ui); }
 .fil-legende li { display: inline-flex; align-items: center; gap: .45rem; }
