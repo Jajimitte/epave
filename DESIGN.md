@@ -48,6 +48,8 @@ Un seul héros défini, avec un nom et une histoire qui se découvrent dans les 
 - Bouton Tir (grille de commandes ; PC seulement pour le moment) et touche G (réattribuable) : active ou coupe le tir. Actif, le vaisseau vise l'astéroïde le plus proche dans sa portée (réticule rouille, la tourelle dorsale se tourne vers lui) et tire jusqu'à le détruire (traits rouille des canons et de la tourelle en alternance), puis passe au suivant ; la cible est lâchée si on s'en éloigne trop. Pas de tir en distorsion ni dans la zone morte. Chiffres dans data/galaxies.js (TIR).
 - Un astéroïde détruit éclate et donne du minerai (« +2 minerai ») : nouvelle ressource, roche brute rapportée au Phare, qui servira plus tard à y fabriquer quelque chose. Les astéroïdes détruits ne reviennent pas (gardés dans la sauvegarde de l'expédition).
 - Plus tard (voulu par Andreas) : tir automatique sur les ennemis agressifs à l'approche ; tir sur les passifs avec le bouton Tir.
+- Plus tard (voulu par Andreas, 6 déc.) : plusieurs armes à monter (roquettes, lasers, autres) ; seul le laser mine les astéroïdes. Un équipement propre à chaque expédition selon son but (combat, minage, exploration), dans l'esprit de Star Valor. À trancher : les armes, leurs effets, où et quand on change d'équipement.
+- Au zoom large, s'il y a plus de rochers que le plafond d'affichage, seuls les plus petits disparaissent, partout à la fois (E2f.3).
 - À trancher : comment le tir en temps réel et l'écran de combat à jauges ci-dessous coexistent (Andreas : « les deux coexistent, mais à voir ») ; ce que le minerai devient au Phare ; l'idée d'Andreas d'un Phare où l'on construit des bâtiments et débloque de l'espace, dans l'esprit de StarCraft.
 
 ## Combat (même écran dans l'espace et à pied)
