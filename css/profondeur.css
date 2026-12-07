@@ -37,104 +37,197 @@
 .descente-max { color: var(--texte-2); font-size: 1rem; margin-left: -.25rem; }
 @media (max-width: 1000px) { .descente-mot { display: none; } } /* écrans étroits : le nom de la galaxie d'abord */
 
-/* --- La descente et la Cartographie -------------------------------------------------- */
-.fenetre-descente { width: min(68rem, calc(100vw - 24px)); }
+/* --- La descente et la Cartographie : carte stellaire --------------------------------- */
+.fenetre-descente { width: min(76rem, calc(100vw - 24px)); }
 .descente, .cartographie { display: grid; gap: .8rem; }
 .descente p, .cartographie p { margin: 0; }
 .descente-resume { font: 600 1.1rem/1.3 var(--police-ui); color: #dfe9e3; }
 
-.fil {
+.carte-stellaire {
   position: relative;
-  --h: 244px;
-  height: var(--h);
+  height: clamp(280px, calc(100dvh - 340px), 470px);
   margin: 0 -.25rem;
-  background:
-    linear-gradient(180deg, rgba(201, 162, 255, .05), transparent 70%),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, .02) 0 1px, transparent 1px 48px);
-  border: 1px solid var(--ligne);
+  overflow: hidden;
   border-radius: var(--rayon);
+  background: #06070c;
+  box-shadow: inset 0 0 0 1px rgba(160, 140, 255, .22), inset 0 0 60px rgba(0, 0, 0, .8), 0 0 30px rgba(110, 60, 220, .12);
+  isolation: isolate;
 }
-.fil-compact { --h: 136px; }
-.fil-ligne { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.fil-ligne line { stroke: #3a434b; stroke-width: 2; stroke-dasharray: 4 5; }
-.fil-ligne line.atteint { stroke: #8e7bb8; stroke-dasharray: none; stroke-width: 3; }
-.fil-noeuds {
-  position: absolute; inset: 0; margin: 0; padding: 0; list-style: none;
-  display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+.fenetre-carto .carte-stellaire { height: clamp(250px, calc(100dvh - 420px), 450px); }
+.carte-fond, .carte-route, .carte-trame, .carte-scintille, .carte-zones { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.carte-fond { display: block; }
+
+/* Étoiles qui scintillent. */
+.carte-scintille span {
+  position: absolute; width: 3px; height: 3px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 6px 2px rgba(190, 215, 255, .7);
+  animation: carte-scintille 4s ease-in-out infinite;
 }
-.fil-noeud { position: relative; }
-.fil-noeud > * { position: absolute; left: 50%; transform: translateX(-50%); }
-.fil-pastille {
-  top: calc(var(--y) - 9px);
-  width: 18px; height: 18px; border-radius: 50%;
+@keyframes carte-scintille { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.3); } }
+
+/* Régions (paliers) : bandes teintées, frontières, nom en haut. */
+.carte-zone {
+  position: absolute; top: 0; bottom: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--teinte) 14%, transparent), transparent 22%, transparent 80%, color-mix(in srgb, var(--teinte) 10%, transparent));
+  border-left: 1px solid color-mix(in srgb, var(--teinte) 30%, transparent);
+}
+.carte-zone:first-child { border-left: 0; }
+.carte-zone-nom {
+  position: absolute; top: .55rem; left: 50%; transform: translateX(-50%);
+  font: 600 1rem/1 var(--police-ui); letter-spacing: .22em; text-transform: uppercase; white-space: nowrap;
+  color: color-mix(in srgb, var(--teinte) 55%, #fff); opacity: .8;
+  text-shadow: 0 0 10px var(--teinte);
+}
+
+/* La route. */
+.carte-route { overflow: visible; }
+.route-entiere { fill: none; stroke: rgba(190, 200, 255, .5); stroke-width: 2; stroke-dasharray: 3 7; }
+.route-atteinte { fill: none; stroke: #c9a2ff; stroke-width: 3.5; stroke-linecap: round; }
+.carte-route-lueur { filter: drop-shadow(0 0 4px rgba(190, 130, 255, .9)) drop-shadow(0 0 10px rgba(140, 80, 255, .6)); }
+.route-flux { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 2 22; opacity: .85; animation: carte-flux 1.6s linear infinite; }
+@keyframes carte-flux { to { stroke-dashoffset: -24; } }
+
+/* Le tourbillon de la Source. */
+.carte-tourbillon { position: absolute; width: 0; height: 0; pointer-events: none; }
+.carte-tourbillon-toile, .carte-tourbillon-halo { position: absolute; left: 50%; top: 50%; border-radius: 50%; }
+.carte-tourbillon-toile { width: 170px; height: 170px; margin: -85px 0 0 -85px; animation: carte-tourne 40s linear infinite; opacity: .95; }
+.carte-tourbillon-halo { width: 240px; height: 240px; margin: -120px 0 0 -120px; background: radial-gradient(circle, rgba(200, 140, 255, .28), rgba(120, 50, 230, .1) 40%, transparent 70%); animation: carte-respire 5s ease-in-out infinite; }
+@keyframes carte-tourne { to { transform: rotate(-360deg); } }
+@keyframes carte-respire { 50% { transform: scale(1.12); opacity: .7; } }
+
+/* Trame d'écran et coins du cadre (instrument de bord). */
+.carte-trame {
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .018) 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, rgba(120, 200, 255, .05) 1px, transparent 1px) 0 0 / 60px 60px,
+    linear-gradient(0deg, rgba(120, 200, 255, .05) 1px, transparent 1px) 0 0 / 60px 60px;
+  mix-blend-mode: screen;
+}
+.carte-coin { position: absolute; width: 22px; height: 22px; border: 2px solid rgba(201, 162, 255, .7); pointer-events: none; }
+.carte-coin-hg { left: 8px; top: 8px; border-right: 0; border-bottom: 0; }
+.carte-coin-hd { right: 8px; top: 8px; border-left: 0; border-bottom: 0; }
+.carte-coin-bg { left: 8px; bottom: 8px; border-right: 0; border-top: 0; }
+.carte-coin-bd { right: 8px; bottom: 8px; border-left: 0; border-top: 0; }
+.carte-hud {
+  position: absolute; left: 18px; top: 2.6rem; z-index: 3;
+  display: grid; gap: .1rem; padding: .45rem .8rem .5rem;
+  font-family: var(--police-ui); color: #eadcff;
+  background: linear-gradient(90deg, rgba(20, 12, 40, .88), rgba(20, 12, 40, .5));
+  border-left: 2px solid #c9a2ff; border-radius: 0 var(--rayon) var(--rayon) 0;
+  pointer-events: none;
+}
+.carte-hud-titre { font-size: 1rem; letter-spacing: .14em; text-transform: uppercase; color: #a99bc9; }
+.carte-hud strong { font-size: 1.25rem; color: #fff; }
+.carte-hud-region { color: #d9a8ff; }
+
+/* Astres. */
+.fil-noeuds { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; z-index: 2; }
+.astre { position: absolute; width: 0; height: 0; }
+.astre-corps, .astre-bouton { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
+.astre-corps {
   display: grid; place-items: center;
-  background: #15191d; border: 2px solid #4a545d;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 20%, color-mix(in srgb, var(--teinte) 70%, #fff) 45%, transparent 72%);
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--teinte) 60%, transparent);
+  opacity: .55;
 }
-.fil-noeud.atteint .fil-pastille { background: #3b2f55; border-color: #c9a2ff; }
-.fil-num { top: calc(var(--y) + 14px); font: 600 1rem/1 var(--police-ui); color: var(--texte-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fil-noeud.atteint .fil-num { color: var(--texte); }
-.fil-nom { top: calc(var(--y) + 36px); font: 600 1rem/1 var(--police-ui); white-space: nowrap; color: #ffb08a; }
-.fil-source .fil-nom { color: #d9a8ff; }
-.fil-phare .fil-pastille { top: calc(var(--y) - 16px); width: 32px; height: 32px; border-radius: var(--rayon); background: #2a1f14; border-color: var(--lampe); color: var(--lampe); }
-.fil-phare .fil-pastille .icone { width: 22px; height: 22px; }
-.fil-phare .fil-num { top: calc(var(--y) + 22px); color: var(--lampe); }
-.fil-gardien .fil-pastille { top: calc(var(--y) - 15px); width: 30px; height: 30px; border-radius: 3px; transform: translateX(-50%) rotate(45deg); border-color: #ff7a3a; background: #2a120a; color: #ff7a3a; }
-.fil-gardien .fil-pastille .icone { transform: rotate(-45deg); width: 20px; height: 20px; }
-.fil-gardien .fil-num { top: calc(var(--y) + 22px); }
-.fil-gardien .fil-nom { top: calc(var(--y) + 42px); }
-.fil-source .fil-pastille { top: calc(var(--y) - 20px); width: 40px; height: 40px; border-color: #c070ff; background: radial-gradient(circle, #4a1e70, #160a22); color: #e3c4ff; box-shadow: 0 0 18px rgba(192, 112, 255, .55); }
-.fil-source .fil-pastille .icone { width: 26px; height: 26px; }
-.fil-source .fil-num { top: calc(var(--y) + 26px); }
-.fil-source .fil-nom { top: calc(var(--y) + 46px); }
-.fil-drapeau { top: calc(var(--y) - 46px); color: var(--console); }
-.fil-drapeau .icone { width: 24px; height: 24px; filter: drop-shadow(0 0 4px rgba(98, 227, 108, .6)); }
-.fil-noeud.balise .fil-pastille { border-color: var(--console); }
-.fil-noeud.depart .fil-pastille { outline: 3px solid var(--lampe); outline-offset: 3px; }
-.fil-marque {
-  top: calc(var(--y) - 50px);
-  padding: .1rem .4rem; border-radius: var(--rayon);
-  font: 600 1rem/1.2 var(--police-ui); white-space: nowrap;
-  background: rgba(4, 7, 8, .9); border: 1px solid #8e7bb8; color: #eadcff;
+.astre.atteint .astre-corps { width: 16px; height: 16px; opacity: 1; background: radial-gradient(circle, #fff 0 25%, #d9b8ff 50%, transparent 74%); box-shadow: 0 0 10px 3px rgba(190, 130, 255, .65); }
+.astre-bouton {
+  display: grid; place-items: center; min-width: var(--cible); min-height: var(--cible);
+  padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%;
 }
-.fil-gardien .fil-marque, .fil-source .fil-marque { top: calc(var(--y) - 60px); }
-.fil-noeud.balise .fil-marque { top: calc(var(--y) - 84px); }
-.fil-noeud.bord-gauche .fil-marque { left: -.25rem; transform: none; }
-.fil-noeud.bord-droit .fil-marque { left: auto; right: -.25rem; transform: none; }
-.fil-marque-ici { border-color: var(--console); color: #d9f5dc; }
-.fil-noeud.ici .fil-pastille { border-color: var(--console); box-shadow: 0 0 0 4px rgba(98, 227, 108, .25); animation: fil-ici 1.6s ease-in-out infinite; }
-@keyframes fil-ici { 50% { box-shadow: 0 0 0 9px rgba(98, 227, 108, 0); } }
-.fil-compact .fil-nom, .fil-compact .fil-marque { display: none; }
-.fil-compact .fil-drapeau { top: calc(var(--y) - 44px); }
+.astre-bouton .astre-corps { position: static; transform: none; }
+.astre-bouton:hover .astre-corps, .astre-bouton:focus-visible .astre-corps { filter: brightness(1.4); transform: scale(1.15); }
+.astre-bouton:focus-visible { outline: 2px solid var(--lampe); outline-offset: 2px; }
+
+.astre.fil-phare .astre-corps {
+  width: 34px; height: 34px; border-radius: var(--rayon); opacity: 1;
+  background: radial-gradient(circle, #4a2e14, #1d130a); border: 1px solid var(--lampe); color: var(--lampe);
+  box-shadow: 0 0 16px rgba(255, 180, 90, .55);
+}
+.fil-phare .astre-corps .icone { width: 22px; height: 22px; }
+.astre.fil-gardien .astre-corps {
+  width: 30px; height: 30px; border-radius: 4px; opacity: 1; transform: translate(-50%, -50%) rotate(45deg);
+  background: radial-gradient(circle, #5a1608, #1c0704); border: 1px solid #ff7a3a; color: #ffb08a;
+  box-shadow: 0 0 14px 2px rgba(255, 90, 40, .55), inset 0 0 8px rgba(255, 120, 60, .5);
+}
+.astre.fil-gardien .astre-bouton .astre-corps { transform: rotate(45deg); }
+.fil-gardien .astre-corps .icone { width: 18px; height: 18px; transform: rotate(-45deg); }
+.astre.fil-gardien.atteint .astre-corps { border-color: #ffd0a8; box-shadow: 0 0 16px 3px rgba(255, 140, 70, .7), inset 0 0 8px rgba(255, 150, 80, .6); }
+.astre.fil-source .astre-corps { width: 26px; height: 26px; opacity: 1; background: radial-gradient(circle, #000 0 40%, #f1d8ff 55%, rgba(190, 120, 255, .6) 70%, transparent 76%); box-shadow: 0 0 22px 6px rgba(190, 120, 255, .75); }
+
+/* Balise : phare vert qui émet ; position actuelle ; départ choisi. */
+.astre.balise .astre-corps::after, .astre.ici .astre-corps::before, .astre.depart .astre-corps::before {
+  content: ''; position: absolute; left: 50%; top: 50%; border-radius: 50%; pointer-events: none;
+}
+.astre.balise .astre-corps::after { width: 30px; height: 30px; margin: -15px 0 0 -15px; border: 2px solid var(--console); animation: carte-onde 2.2s ease-out infinite; }
+.fil-gardien.balise .astre-corps::after { border-radius: 4px; }
+@keyframes carte-onde { from { transform: scale(.7); opacity: .9; } to { transform: scale(2.2); opacity: 0; } }
+.astre.ici .astre-corps::before { width: 46px; height: 46px; margin: -23px 0 0 -23px; border: 2px solid var(--console); box-shadow: 0 0 12px rgba(98, 227, 108, .6); animation: carte-ici 1.8s ease-in-out infinite; }
+@keyframes carte-ici { 50% { transform: scale(1.18); opacity: .55; } }
+.astre.depart .astre-corps::before {
+  width: 52px; height: 52px; margin: -26px 0 0 -26px;
+  border: 2px dashed var(--lampe); box-shadow: 0 0 14px rgba(255, 217, 154, .45);
+  animation: carte-tourne 9s linear infinite;
+}
+.fil-gardien .astre-corps::before, .fil-gardien .astre-corps::after { transform-origin: center; }
+
+/* Étiquettes : au-dessus (tags, drapeau), en dessous (numéro, nom). */
+.astre-haut, .astre-bas { position: absolute; left: 0; display: flex; align-items: center; transform: translateX(-50%); pointer-events: none; white-space: nowrap; }
+.astre-haut { bottom: 22px; flex-direction: column-reverse; gap: .2rem; }
+.fil-gardien .astre-haut, .fil-phare .astre-haut { bottom: 28px; }
+.astre.ici .astre-haut, .astre.depart .astre-haut { bottom: 32px; }
+.astre-bas { top: 12px; flex-direction: column; gap: .1rem; }
+.fil-gardien .astre-bas, .fil-phare .astre-bas { top: 24px; }
+.fil-source .astre-bas { top: 40px; }
+.astre.ici .astre-bas, .astre.depart .astre-bas { top: 28px; }
+.astre-num { font: 600 1rem/1 var(--police-ui); color: #8e98a8; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+.astre.atteint .astre-num { color: #f1e6ff; }
+.fil-phare .astre-num { color: var(--lampe); }
+.astre-nom { font: 600 1rem/1.1 var(--police-ui); color: #ffb08a; text-shadow: 0 0 8px rgba(255, 90, 40, .7), 0 1px 3px #000; }
+.fil-source .astre-nom { color: #e7c8ff; text-shadow: 0 0 10px rgba(190, 120, 255, .9), 0 1px 3px #000; }
+.astre-tag {
+  padding: .12rem .45rem; border-radius: var(--rayon);
+  font: 600 1rem/1.15 var(--police-ui);
+  background: rgba(14, 8, 28, .88); border: 1px solid #8e7bb8; color: #eadcff;
+}
+.astre-tag-ici { border-color: var(--console); color: #d9f5dc; box-shadow: 0 0 10px rgba(98, 227, 108, .35); }
+.astre-tag-depart { border-color: var(--lampe); color: #fff0d6; box-shadow: 0 0 10px rgba(255, 217, 154, .3); }
+.astre-drapeau { color: var(--console); }
+.astre-drapeau .icone { width: 24px; height: 24px; filter: drop-shadow(0 0 5px rgba(98, 227, 108, .8)); }
+/* Bords : les étiquettes restent dans le cadre. */
+.fil-phare .astre-haut, .fil-phare .astre-bas { left: -14px; transform: none; align-items: flex-start; }
+.fil-source .astre-haut { left: auto; right: -14px; transform: none; align-items: flex-end; }
 
 .fil-legende { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; color: var(--texte-2); font-family: var(--police-ui); }
 .fil-legende li { display: inline-flex; align-items: center; gap: .45rem; }
-.legende-pastille { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #4a545d; background: #15191d; }
+.legende-pastille { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; }
 .legende-pastille .icone { width: 16px; height: 16px; }
-.legende-pastille.ici { border-color: var(--console); box-shadow: 0 0 0 3px rgba(98, 227, 108, .25); }
-.legende-pastille.atteint { border-color: #c9a2ff; background: #3b2f55; }
-.legende-pastille.balise { border: 0; background: none; color: var(--console); }
-.legende-pastille.gardien { border-radius: 3px; border-color: #ff7a3a; color: #ff7a3a; background: #2a120a; }
-.legende-pastille.source { border-color: #c070ff; color: #e3c4ff; background: #2a1040; }
+.legende-pastille.ici { border: 2px solid var(--console); box-shadow: 0 0 8px rgba(98, 227, 108, .5); }
+.legende-pastille.atteint { background: radial-gradient(circle, #fff 0 25%, #d9b8ff 50%, transparent 74%); box-shadow: 0 0 8px 2px rgba(190, 130, 255, .55); }
+.legende-pastille.balise { color: var(--console); }
+.legende-pastille.gardien { border-radius: 3px; border: 1px solid #ff7a3a; color: #ffb08a; background: #2a0c05; }
+.legende-pastille.source { background: radial-gradient(circle, #000 0 38%, #f1d8ff 55%, rgba(190, 120, 255, .6) 70%, transparent 76%); box-shadow: 0 0 10px 3px rgba(190, 120, 255, .6); }
+.legende-pastille.source .icone { display: none; }
 
-.carto-titre { margin: .2rem 0 0; font-size: 1rem; color: var(--texte-2); text-transform: uppercase; letter-spacing: .08em; }
-.carto-choix-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .6rem; }
+.carto-titre { margin: .2rem 0 0; font-size: 1rem; color: var(--texte-2); text-transform: uppercase; letter-spacing: .1em; }
+.carto-choix-liste { display: flex; flex-wrap: wrap; gap: .6rem; align-items: stretch; }
 .carto-choix {
-  display: flex; align-items: center; gap: .7rem;
-  min-height: 3.6rem; padding: .5rem .8rem;
-  border: 1px solid var(--ligne-claire); border-radius: var(--rayon);
-  background: linear-gradient(180deg, #232a30, #15191d);
+  display: flex; align-items: center; gap: .7rem; flex: 0 1 18rem;
+  min-height: 3.4rem; padding: .45rem .8rem;
+  border: 1px solid rgba(160, 140, 255, .28); border-radius: var(--rayon);
+  background: linear-gradient(180deg, rgba(40, 28, 70, .55), rgba(12, 10, 24, .9));
   color: var(--texte); text-align: left; cursor: pointer;
   font-family: var(--police-ui);
 }
-.carto-choix:hover { border-color: var(--console); }
-.carto-choix.choisi { border-color: var(--lampe); box-shadow: inset 0 0 0 1px var(--lampe), 0 0 14px rgba(255, 217, 154, .15); }
+.carto-choix:hover { border-color: #c9a2ff; box-shadow: 0 0 12px rgba(190, 130, 255, .25); }
+.carto-choix.choisi { border-color: var(--lampe); box-shadow: inset 0 0 0 1px var(--lampe), 0 0 16px rgba(255, 217, 154, .2); }
 .carto-icone { color: var(--lampe); }
 .carto-icone .icone { width: 1.8rem; height: 1.8rem; }
 .carto-textes { display: grid; gap: .1rem; }
 .carto-textes strong { font-size: 1.05rem; }
 .carto-etat { margin-left: auto; color: var(--lampe); font-weight: 600; }
-.carto-bas { display: flex; justify-content: flex-start; }
-.carto-bas .bouton { display: inline-flex; align-items: center; gap: .5rem; }
+.carto-voir { display: inline-flex; align-items: center; gap: .5rem; margin-left: auto; align-self: center; }
 
 /* --- Phare : record et départ -------------------------------------------------------- */
 .phare-haut { flex-wrap: wrap; gap: .4rem .6rem; align-items: center; }
@@ -168,3 +261,4 @@
   .onglet-descente { padding-inline: .45rem; gap: .25rem; }
   .onglet-descente .descente-max { display: none; }
 }
+.astre.fil-gardien .astre-bouton:hover .astre-corps, .astre.fil-gardien .astre-bouton:focus-visible .astre-corps { transform: rotate(45deg) scale(1.15); }
