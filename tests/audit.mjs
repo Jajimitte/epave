@@ -290,8 +290,11 @@ for (const graine of graines) {
   ok(typesFaits.length >= 2, `${nom} : sauts par ${typesFaits.join(', ')} (${faits.length} sauts)`);
   let e = await ex(page);
   ok(e.profondeur === 5, `${nom} : palier ${e.profondeur} atteint`);
+  // E9 : la balise se pose en abattant le gardien (abattu ici d'un coup : son combat est essayé dans e9.mjs).
+  await page.evaluate(() => { const B = window.EPAVE.expedition.combat.boss; for (const b of B.liste) if (b.type !== 'nidmere') B.essai.abattre(b.i); });
+  await page.waitForTimeout(400);
   const pe = await partieEtat(page);
-  ok(pe.descente.balises.includes(5), `${nom} : balise posée (${JSON.stringify(pe.descente.balises)})`);
+  ok(pe.descente.balises.includes(5), `${nom} : gardien abattu, balise posée (${JSON.stringify(pe.descente.balises)})`);
   await page.screenshot({ path: `${dossier}/${nom}-palier5.png` });
   // Combat au palier 5.
   await combattre(page, `${nom}-p5`, 'rejeton');
