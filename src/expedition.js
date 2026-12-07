@@ -59,6 +59,8 @@
 // quelques secondes sans dégâts, la coque seulement au Phare (au retour, gratuitement). État du
 // combat dans ex.combat (recopié avant chaque écriture). Coque à 0 : le vaisseau explose,
 // écran « Vaisseau perdu », la cargaison est perdue, retour au Phare et bilan.
+// Abordage (E5, ecranAbordage.js) : le bouton « Aborder » d'une épave passe à l'écran
+// d'abordage ; tant que ex.abordage existe, entrer ici renvoie là-bas (rechargement compris).
 
 import { el, svg, nombre, duree } from './outils.js';
 import { MINICARTE, FLUIDITE } from '../data/rendu3d.js';
@@ -79,6 +81,7 @@ import { statsVaisseau } from './statsVaisseau.js';
 import { creerDistorsion } from './distorsion.js';
 import { creerFluidite } from './fluidite.js';
 import { ouvrirPanneauPoi } from './panneaux.js';
+import { nouvelAbordage } from './ecranAbordage.js';
 import { ouvrirPanneauSortie, ouvrirPanneauProfondeur } from './panneauxProfondeur.js';
 import { appliquerSaut, creerAnimationSaut } from './saut.js';
 import { palier, estGardien, estSource, profondeurMax } from './profondeur.js';
@@ -483,6 +486,15 @@ export function creerExpedition({ terminer }) {
     // Points repérés (identifiés) jamais visités, laissés derrière par un saut.
     nonVisites() { let n = 0; for (const e of etatsPois) if (e === 2) n++; return n; },
     sauter: (s) => sauter(s),
+    // E5 : abordage d'une épave (ecranAbordage.js) ; état gardé dans ex.epaves (fouillée...).
+    etatEpave: (p) => ex.epaves?.[String(p.graine)] || null,
+    aborder(p) {
+      if (ex.abordage || chuteEnCours) return;
+      etatsPois[p.i] = 3;
+      partie.modifier(() => { synchroniser(partie.etat); ex.abordage = nouvelAbordage(p, ex); });
+      partie.sauverMaintenant();
+      ecrans.afficher('abordage');
+    },
     capaciteSoute,
     etatPoi: (i) => etatsPois[i],
     marquerVisite(p) {
@@ -1653,6 +1665,7 @@ export function creerExpedition({ terminer }) {
 
     entrer() {
       if (!partie.etat?.expedition) { ecrans.afficher('phare'); return; }
+      if (partie.etat.expedition.abordage) { ecrans.afficher('abordage'); return; } // E5 : reprise dans l'épave
       fond.mode('expedition');
       enCours = true;
       const j = ++jeton;

@@ -13,6 +13,7 @@ import { creerExpedition, nouvelleExpedition } from './expedition.js';
 import { creerBilan } from './bilan.js';
 import { creerChantier } from './chantier.js';
 import { creerPreparation } from './preparation.js';
+import { creerEcranAbordage } from './ecranAbordage.js';
 import { nouvelleGraine } from './alea.js';
 import { profondeurDepart } from './profondeur.js';
 import { TEXTES } from '../data/textes.js';
@@ -58,7 +59,10 @@ const preparation = creerPreparation({
   chantier: () => ecrans.afficher('chantier', 'armement'),
 });
 
-racine.append(titre.element, phare.element, expedition.element, bilan.element, chantier.element, preparation.element);
+// E5 : abordage d'une épave ; retour au vaisseau dans la galaxie.
+const abordage = creerEcranAbordage({ retour: () => ecrans.afficher(partie.etat?.expedition ? 'expedition' : 'phare') });
+racine.append(titre.element, phare.element, expedition.element, bilan.element, chantier.element, preparation.element, abordage.element);
+ecrans.enregistrer('abordage', abordage);
 ecrans.enregistrer('titre', titre);
 ecrans.enregistrer('phare', phare);
 ecrans.enregistrer('expedition', expedition);
@@ -79,4 +83,4 @@ partie.surErreurEcriture(() => ecrans.message(TEXTES.general.sauvegardeImpossibl
 ecrans.afficher('titre');
 document.documentElement.classList.add('pret');
 // Accès pour les essais automatiques (tests/e1.mjs, tests/e2.mjs).
-window.EPAVE = { ecrans, partie, horloge, expedition, partir, pret: true };
+window.EPAVE = { ecrans, partie, horloge, expedition, abordage, partir, pret: true };

@@ -20,8 +20,9 @@ import { statsVaisseau, vaisseauDepart, validerVaisseau } from './statsVaisseau.
 import { lireEtatDepuis } from './vaisseau.js';
 import { RAYONS_E2, RAYONS_E2B, ZONE_MORTE, TYPES_POI } from '../data/galaxies.js';
 import { profondeurMax } from './profondeur.js';
+import { validerPartieAbordage, validerExpeditionAbordage, CONSOMMABLES_DEPART } from './sauvegardeAbordage.js';
 
-export const VERSION_SAUVEGARDE = 7;
+export const VERSION_SAUVEGARDE = 8;
 const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
 
@@ -51,6 +52,9 @@ const CLE_SECOURS = 'epave.partie.secours';
 // v6 (E3) -> v7 (E7a) : Chantier. Le champ vaisseau suit ses règles (statsVaisseau.js,
 //   validerVaisseau) : niveaux de 1 à NIVEAU_MAX, exactement EMPLACEMENTS emplacements,
 //   chaque arme montée possédée et montée une seule fois.
+// v7 (E7a) -> v8 (E5) : abordage. Nouveaux champs de la partie : consommables (2 stimpaks),
+//   journaux et plans trouvés (vides) ; une expédition en cours est gardée, sans épave
+//   abordée (ses champs abordage, epaves et pvHeros : sauvegardeAbordage.js).
 // Capacité de la soute d'une ancienne sauvegarde : celle du niveau 1.
 const capaciteSoute = () => statsVaisseau(null).soute;
 const MIGRATIONS = {
@@ -98,6 +102,7 @@ const MIGRATIONS = {
     return { ...d, expedition, depart: 1, descente: { record: expedition ? p : 1, balises: [] } };
   },
   6: (d) => ({ ...d, vaisseau: validerVaisseau(d.vaisseau) }),
+  7: (d) => ({ ...d, consommables: d.consommables || { ...CONSOMMABLES_DEPART }, journaux: d.journaux || [], plans: d.plans || [] }),
 };
 
 // Descente (E3) : record de profondeur (au moins 1) et balises posées (paliers des gardiens).
@@ -131,6 +136,7 @@ function nouvelEtat() {
     depart: 1,
     descente: { record: 1, balises: [] },
     vaisseau: vaisseauDepart(),
+    ...validerPartieAbordage({}), // E5
   };
 }
 
@@ -166,6 +172,7 @@ function valider(d) {
     heros: { niveau: Math.max(1, entier(d.heros?.niveau, 1)), experience: entier(d.heros?.experience, 0) },
     expeditions: entier(d.expeditions, 0),
     ...validerSuite(d),
+    ...validerPartieAbordage(d), // E5 : consommables, journaux, plans
   };
 }
 
@@ -233,6 +240,7 @@ function validerExpedition(x, capacite = capaciteSoute()) {
     // Points d'intérêt visités dans les galaxies déjà quittées (bilan) : { type: nombre }.
     visites: Object.fromEntries(Object.keys(TYPES_POI).map((t) => [t, Math.max(0, Math.floor(n(x.visites?.[t])))]).filter(([, q]) => q > 0)),
     ...(x.note === 'migreeE2' || x.note === 'migreeE2b' || x.note === 'arrivee' ? { note: x.note } : {}),
+    ...validerExpeditionAbordage(x), // E5 : abordage, epaves, pvHeros
   };
 }
 
