@@ -59,6 +59,12 @@
 // quelques secondes sans dégâts, la coque seulement au Phare (au retour, gratuitement). État du
 // combat dans ex.combat (recopié avant chaque écriture). Coque à 0 : le vaisseau explose,
 // écran « Vaisseau perdu », la cargaison est perdue, retour au Phare et bilan.
+// Boss (E9, boss.js, boss3d.js, bossHud.js, panneauxBoss.js) : nid-mère (un par galaxie) et
+// gardien (paliers 5, 10, 15). Le panneau du boss s'ouvre une fois à son approche (« Affronter »
+// : le vaisseau se place à portée) ; tout près, le combat s'engage seul. Barre de vie en haut
+// de l'écran. Nid-mère détruit : +1 noyau dans les réserves du Phare, galaxie éteinte (fond
+// gris et froid, ennemis affaiblis). Gardien abattu : sa balise est posée (elle n'est plus posée
+// à l'arrivée, règle provisoire d'E3).
 
 import { el, svg, nombre, duree } from './outils.js';
 import { MINICARTE, FLUIDITE } from '../data/rendu3d.js';
@@ -94,6 +100,11 @@ import { creerCombat3D } from './combat3d.js';
 import { creerCombatHud } from './combatHud.js';
 import { TEXTES_COMBAT as TC } from '../data/textesCombat.js';
 import { RETOURS, DEFENSE } from '../data/ennemis.js';
+import { creerBoss3D } from './boss3d.js';
+import { creerBossHud, nomBoss } from './bossHud.js';
+import { ouvrirPanneauBoss } from './panneauxBoss.js';
+import { TEXTES_BOSS as TB } from '../data/textesBoss.js';
+import { ETEINTE, BOSS } from '../data/boss.js';
 import { creerHerosExpedition } from './herosExpedition.js';
 import { modificateurs } from './modificateurs.js';
 
@@ -227,6 +238,7 @@ export function creerExpedition({ terminer }) {
   const voileSaut = el('div', { class: 'saut-voile', hidden: true, 'aria-hidden': 'true' });
   carte.append(voileSaut, aidePasser);
   const hudCombat = creerCombatHud({ ihm, parent: element, calqueReperes });
+  const hudBoss = creerBossHud({ parent: element, profondeur: () => g?.profondeur || 1 });
 
   // Rendu 3D : Three.js est chargé à la première expédition (le titre et le Phare n'en ont
   // pas besoin). Sans WebGL, un message clair remplace la scène.
@@ -371,8 +383,9 @@ export function creerExpedition({ terminer }) {
     const n = g.profondeur;
     if (estSource(n)) annoncer(S.sourceTitre.replace('{n}', n), S.sourceTexte, 7000);
     else if (estGardien(n)) {
-      annoncer(S.baliseTitre.replace('{n}', n), S.baliseTexte, 7000);
-      ihm.journal(S.journalBalise.replace('{n}', n), 'gain');
+      // E9 : la balise se pose en abattant le gardien (plus à l'arrivée).
+      const deja = partie.etat.descente?.balises?.includes(n);
+      annoncer(TB.arriveeGardienTitre.replace('{n}', n), deja ? TB.arriveeGardienBalise : TB.arriveeGardien, 7000);
     } else annoncer(S.arriveeTitre.replace('{n}', n), S.arriveeTexte.replace('{nom}', g.nom).replace('{taille}', g.taille.nom).replace('{particularite}', g.particularite.nom), 5000);
   }
 
@@ -492,6 +505,10 @@ export function creerExpedition({ terminer }) {
     nonVisites() { let n = 0; for (const e of etatsPois) if (e === 2) n++; return n; },
     sauter: (s) => sauter(s),
     capaciteSoute,
+    // E9 : boss (panneauxBoss.js).
+    etatBoss: (i) => combat.boss.etat(i),
+    affronter: (p) => affronter(p),
+    get baliseDeja() { return Boolean(partie.etat.descente?.balises?.includes(g.profondeur)); },
     etatPoi: (i) => etatsPois[i],
     marquerVisite(p) {
       if (etatsPois[p.i] === 3) return;
@@ -986,9 +1003,14 @@ export function creerExpedition({ terminer }) {
       cible = null;
       dirX = entreeV.x / force; dirY = entreeV.y / force; voulu = force;
     } else if (cible) {
+      // E9 : amarrage à un boss vivant : on s'arrête à son bord (il repousse le vaisseau), et un
+      // boss mobile est suivi là où il est.
+      const eb = cible.objet?.genre === 'poi' ? combat.boss.etat(cible.objet.ref.i) : null;
+      const vivant = eb && eb.etat !== 'mort';
+      if (vivant) { cible.x = eb.x; cible.y = eb.y; }
       const dx = cible.x - v.x, dy = cible.y - v.y;
       const d = Math.hypot(dx, dy);
-      reste = d - (cible.objet ? V.distanceAmarrage : 0);
+      reste = d - (vivant ? eb.rayon + BOSS.contact + 30 : cible.objet ? V.distanceAmarrage : 0);
       if (dist.engagee) { dirX = dx / d; dirY = dy / d; voulu = 1; } else if (reste < 4) {
         const objet = cible.objet;
         cible = null;
@@ -1100,6 +1122,9 @@ export function creerExpedition({ terminer }) {
       if (n === cargo && r.height && r.bottom - rc.top < rc.height / 2) hautMessages = Math.max(haut, r.bottom - rc.top);
     }
     zoneLibre = { g: 8, d: rc.width - 8, h: haut + 8, b: bas - 8, obstacles };
+    // E9 : la barre du boss, en haut au centre, repousse les repères et l'annonce plus bas.
+    hudBoss.placer(hautMessages + 10);
+    if (hudBoss.visible) { hautMessages += hudBoss.hauteur + 12; zoneLibre.h = Math.max(zoneLibre.h, hautMessages + 4); }
     // Journal (E2e) : ses lignes sont un obstacle tant qu'il y en a (hauteur relue seulement
     // quand leur nombre change, dans majReperes).
     const rj = E.journal.getBoundingClientRect();
@@ -1189,7 +1214,8 @@ export function creerExpedition({ terminer }) {
     v.vx = 0; v.vy = 0; croisiere = 0; dist.arreter();
     if (objet.genre === 'poi') {
       if (etatsPois[objet.ref.i] < 2) { etatsPois[objet.ref.i] = 2; aSauver = true; }
-      if (SPECIAUX.includes(objet.ref.type)) ouvrirPanneauProfondeur(objet.ref, api);
+      if (combat.boss.etat(objet.ref.i)) ouvrirPanneauBoss(objet.ref, api); // E9
+      else if (SPECIAUX.includes(objet.ref.type)) ouvrirPanneauProfondeur(objet.ref, api);
       else ouvrirPanneauPoi(objet.ref, api);
     } else {
       etatsSorties[objet.ref.i] = 2;
@@ -1370,6 +1396,7 @@ export function creerExpedition({ terminer }) {
       partie.programmer();
     },
     vieNid: (i, part) => rendu?.vieObjet('poi', i, part),
+    boss: (ev, b, d) => evenementBoss(ev, b, d),
     chute: () => declencherChute(false),
     message: (cle) => {
       if (cle === 'vague') ihm.journal(TC.vague, 'alerte');
@@ -1381,14 +1408,77 @@ export function creerExpedition({ terminer }) {
   function chargerCombat() {
     rendu?.oublierCombat();
     combat.charger(g, ex.combat);
-    for (const id of combat.morts) if (id[0] === 'n') rendu?.eteindre('poi', Number(id.slice(1)));
+    for (const id of combat.morts) if (id[0] === 'n' || id[0] === 'b') rendu?.eteindre('poi', Number(id.slice(1)));
     combat3d?.remettre();
     hudCombat.vider();
+    boss3d?.charger(); hudBoss.vider();
+    teinteVoulue = combat.boss.eteinte ? 1 : 0; teinteCourante = teinteVoulue; majTeinte();
     groupesSignales.clear();
     secousse = 0; chuteEnCours = false; chuteAffichee = false; partCoque = -1;
     bouclierTombe = combat.bouclier < 0.5; coqueBasseSignalee = combat.coque <= combat.max().coque * DEFENSE.coqueBasse;
     if (combat.tombe) declencherChute(true);
     repriseCombat = !combat.tombe && Boolean(ex.combat?.actifs?.length);
+  }
+  // --- Boss (E9) ------------------------------------------------------------------------
+  let boss3d = null, teinteVoulue = 0, teinteCourante = 0;
+  function majTeinte() {
+    const k = teinteCourante, c = ETEINTE.teinte;
+    rendu?.teinte(1 + (c[0] - 1) * k, 1 + (c[1] - 1) * k, 1 + (c[2] - 1) * k);
+  }
+  function evenementBoss(ev, b, d) {
+    const nom = nomBoss(b);
+    if (ev === 'approche') {
+      // Le panneau du boss s'ouvre une fois, à son approche (s'il est identifié).
+      // Renvoie false tant qu'il n'a pas pu s'ouvrir (point pas encore identifié, autre fenêtre).
+      if (etatsPois[b.i] < 2 || fenetreOuverte() || chuteEnCours || saut) return false;
+      cible = null; ouvrir({ genre: 'poi', ref: b.p });
+    } else if (ev === 'engage') {
+      if (cible?.objet?.ref === b.p) cible = null; // le vaisseau ne cherche plus à s'amarrer dedans
+      if (etatsPois[b.i] < 2) etatsPois[b.i] = 2;
+      annoncer(TB.engageTitre.replace('{nom}', nom), b.type === 'nidmere' ? TB.engageNidmere : TB.engageGardien, 6000, true);
+      ihm.journal(TB.journalEngage.replace('{nom}', nom), 'alerte');
+    } else if (ev === 'phase') {
+      const ph = TB.types[b.type].phases[b.phase];
+      annoncer(TB.phaseTitre.replace('{phase}', ph), TB.phaseTextes[b.type][b.phase] || '', 4500, true);
+      ihm.journal(TB.journalPhase.replace('{nom}', nom).replace('{phase}', ph), 'alerte');
+      secousse = Math.min(12, secousse + 8);
+    } else if (ev === 'expose') ihm.journal(TB.journalExpose, 'info');
+    else if (ev === 'repli') ihm.journal(TB.journalRepli.replace('{nom}', nom), 'info');
+    else if (ev === 'vaincu') {
+      boss3d?.mourir(b);
+      herosExp.xp(b.type); // E8 : XP du boss (nid-mère, gardien), en plus de celle de l'explosion
+      rendu?.eteindre('poi', b.i);
+      if (etatsPois[b.i] < 3) etatsPois[b.i] = 3;
+      secousse = 14;
+      const n = g.profondeur;
+      if (b.type === 'nidmere') {
+        partie.modifier((e) => { e.ressources.noyaux = (e.ressources.noyaux || 0) + (b.D.noyaux || 1); });
+        teinteVoulue = 1;
+        hudBoss.victoire({ titre: TB.eteinteTitre, texte: TB.eteinteTexte.replace('{galaxie}', g.nom), gain: [TB.eteinteNoyau, d?.butin].filter(Boolean).join(' '), genre: 'eteinte' });
+        ihm.journal(TB.journalEteinte, 'gain');
+      } else {
+        let deja = false;
+        partie.modifier((e) => {
+          const ds = e.descente || (e.descente = { record: 1, balises: [] });
+          deja = ds.balises.includes(n);
+          if (!deja) ds.balises = [...ds.balises, n].sort((x, y) => x - y);
+          ds.record = Math.max(ds.record || 1, n);
+        });
+        hudBoss.victoire({ titre: TB.gardienTitre.replace('{nom}', nom), texte: (deja ? TB.gardienTexteDeja : TB.gardienTexte).replace('{n}', n), gain: d?.butin || '', genre: 'gardien' });
+        ihm.journal(TB.journalGardien.replace('{n}', n), 'gain');
+      }
+      aSauver = true;
+      partie.sauverMaintenant();
+    }
+  }
+  // « Affronter » (panneau du boss) : le combat s'engage et le vaisseau se place à portée.
+  function affronter(p) {
+    const e = combat.boss.etat(p.i);
+    if (!e || e.etat === 'mort' || chuteEnCours) return;
+    combat.boss.engager(p.i);
+    const dx = v.x - e.x, dy = v.y - e.y, d = Math.hypot(dx, dy) || 1;
+    const r = e.rayon + BOSS.engagement * 0.6;
+    if (d > r + 40) { cible = { x: e.x + (dx / d) * r, y: e.y + (dy / d) * r, objet: null }; rendu?.marquerClic(cible.x, cible.y); }
   }
   function majBoutonTir() { for (const b of [ihm.boutons.tir]) b.setAttribute('aria-pressed', String(tirActif)); }
   function basculerTir() {
@@ -1527,6 +1617,12 @@ export function creerExpedition({ terminer }) {
     const pc = Math.ceil((combat.coque / M.coque) * 12) / 12;
     if (pc !== partCoque) { partCoque = pc; rendu.vieVaisseau(pc); }
     hudCombat.majReperes(combat.ennemis, rendu.versEcran, zoneLibre, rendu.versEcran(v.x, v.y));
+    // E9 : barre du boss (la place prise change : zone libre remesurée), teinte de la galaxie éteinte.
+    if (hudBoss.maj(chuteEnCours ? null : combat.boss.actif)) mesurerZoneLibre();
+    if (teinteCourante !== teinteVoulue) {
+      teinteCourante = teinteVoulue > teinteCourante ? Math.min(teinteVoulue, teinteCourante + dt / 3) : Math.max(teinteVoulue, teinteCourante - dt / 3);
+      majTeinte();
+    }
   }
 
   // Fluidité : compteur (écrit seulement quand le nombre change) et allègement automatique.
@@ -1579,6 +1675,7 @@ export function creerExpedition({ terminer }) {
           canvas, etiquettes: calqueEtiquettes,
         });
         combat3d = creerCombat3D(rendu, combat);
+        boss3d = creerBoss3D(rendu, combat);
         return rendu;
       })();
       chargementRendu.catch(() => { chargementRendu = null; });
@@ -1622,6 +1719,9 @@ export function creerExpedition({ terminer }) {
           ennemis: combat.ennemis.map((e) => ({ id: e.id, type: e.type, etat: e.etat, x: e.x, y: e.y, pv: e.pv, pvMax: e.pvMax })),
           projectiles: combat.projectiles.filter((p) => p.actif).length, morts: combat.morts.size, armes: [...armesMontees()],
         },
+        // E9 : boss de la galaxie, barre affichée, galaxie éteinte.
+        boss: combat.boss.liste.map((b) => ({ i: b.i, type: b.type, etat: b.etat, pv: b.pv, pvMax: b.pvMax, phase: b.phase, phases: b.D.phases.length, expose: b.expose, x: b.x, y: b.y, rayon: b.D.rayon, attaque: b.att ? b.att.nom : null })),
+        barreBoss: hudBoss.visible, eteinte: combat.boss.eteinte,
       };
     },
     versEcran: (x, y) => {

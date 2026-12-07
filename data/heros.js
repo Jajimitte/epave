@@ -19,6 +19,8 @@ export const XP = {
   rejeton: 4,
   sentinelle: 12,
   nid: 35,
+  nidmere: 120, // E9 : boss abattus (en plus des 35 de l'explosion)
+  gardien: 250,
   minerai: 1,
   fouille: { planete: 15, signal: 15, epave: 25, marchand: 5, anomalie: 20, gardien: 0, source: 0, defaut: 10 },
 };

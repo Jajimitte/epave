@@ -198,7 +198,9 @@ function validerCombat(c) {
   const actifs = Array.isArray(c.actifs) ? c.actifs.slice(0, 200).filter((e) => e && typeof e === 'object' && id.test(e.id)
     && ['rejeton', 'sentinelle'].includes(e.t) && [e.x, e.y, e.pv, e.hx, e.hy].every((v) => Number.isFinite(Number(v))))
     .map((e) => ({ id: e.id, t: e.t, x: Number(e.x), y: Number(e.y), pv: Math.max(1, Number(e.pv)), hx: Number(e.hx), hy: Number(e.hy) })) : [];
-  return { coque: n(c.coque), bouclier: n(c.bouclier), morts, nids, actifs };
+  // E9 : boss entamés (« i:pv:phase » séparés par « ; ») ; les boss abattus sont dans morts (« b<i> »).
+  const boss = typeof c.boss === 'string' && /^[0-9:.;]*$/.test(c.boss) ? c.boss : '';
+  return { coque: n(c.coque), bouclier: n(c.bouclier), morts, nids, actifs, boss };
 }
 
 // Expédition en cours (E2, E2b, E2c) : graine, profondeur, position (n'importe où, zone morte

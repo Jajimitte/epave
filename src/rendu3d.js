@@ -25,6 +25,8 @@
 // ce dont une couche a besoin (THREE, scène, placer, versEcran, vaisseau, zoom...).
 // r.vieObjet(genre, i, part) : barre de vie d'un point d'intérêt (nid) ; r.eteindre(genre, i) :
 // nid détruit (plus de lueur ni de pulsation) ; r.vieVaisseau(part) : barre du vaisseau.
+// E9 : r.masquer(genre, i, 'modele' | 'tout') : un boss (boss3d.js) remplace le modèle d'un point
+// d'intérêt (et son nom avec 'tout') ; r.teinte(r, v, b) multiplie le fond (galaxie éteinte).
 // scene.secousse (pixels) : légère secousse de l'image quand le vaisseau est touché.
 //
 // Image nette (E2e.2, ALLEGEMENT dans data/rendu3d.js) : le canvas couvre la carte, dessiné à
@@ -314,18 +316,18 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     uLoin: { value: fondVu[0].texture }, uPres: { value: fondVu[1].texture },
     uOffLoin: v2(), uOffPres: v2(), uTuileLoin: { value: FOND.loin.tuile }, uTuilePres: { value: FOND.pres.tuile },
     uProfLoin: { value: FOND.loin.profondeur }, uProfPres: { value: FOND.pres.profondeur }, uCam: { value: new THREE.Vector3() },
-    uEclat: { value: 1 }, uEclatPres: { value: FOND.pres.eclat },
+    uEclat: { value: 1 }, uEclatPres: { value: FOND.pres.eclat }, uTeinte: { value: new THREE.Vector3(1, 1, 1) },
   };
   const fond = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false, uniforms: uFond,
     vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
     fragmentShader: `uniform sampler2D uLoin;uniform sampler2D uPres;uniform vec2 uOffLoin;uniform vec2 uOffPres;uniform float uTuileLoin;uniform float uTuilePres;
-      uniform float uProfLoin;uniform float uProfPres;uniform vec3 uCam;uniform float uEclat;uniform float uEclatPres;varying vec3 vW;void main(){
+      uniform float uProfLoin;uniform float uProfPres;uniform vec3 uCam;uniform float uEclat;uniform float uEclatPres;uniform vec3 uTeinte;varying vec3 vW;void main(){
       vec3 c=texture2D(uLoin,uOffLoin+vW.xz/uTuileLoin).rgb;c*=c;
       vec2 q=uCam.xz+(vW.xz-uCam.xz)*((uCam.y+uProfPres)/(uCam.y+uProfLoin));
       vec4 p=texture2D(uPres,uOffPres+q/uTuilePres);p.rgb*=p.rgb;
       c=c*(1.-p.a*.35)+p.rgb*uEclatPres;
-      gl_FragColor=vec4(c*uEclat,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
+      gl_FragColor=vec4(c*uEclat*uTeinte,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
   }));
   fond.rotation.x = -Math.PI / 2;
   fond.renderOrder = -10;
@@ -804,7 +806,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   const nomObjet = (genre, ref) => (genre === 'sortie' ? SORTIES.types[ref.type].nom : ref.type === 'planete' ? ref.nom : TYPES_POI[ref.type].nom);
   const VIE = { nid: 12, nidmere: 20, gardien: 30 }; // E3 : le gardien (la Source n'a pas de barre)
   // Combat (E4) : vie des points d'intérêt (part de 0 à 1) et nids éteints (détruits).
-  const viesObjets = new Map(), eteints = new Set(), couches = [];
+  const viesObjets = new Map(), eteints = new Set(), couches = [], masques = new Map();
   function majBarre(barre, part) {
     if (!barre) return;
     const n = barre.childElementCount, k = Math.ceil(Math.max(0, Math.min(1, part)) * n - 1e-6);
@@ -1132,13 +1134,14 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
         e.inconnu.scale.set(s, s, 1);
         e.inconnu.material.opacity = 0.75 + 0.25 * Math.sin(t * 3 + ref.i);
       } else if (e.inconnu) e.inconnu.visible = false;
-      const montre = voir && etat >= 2;
+      const masque = masques.get(e.cle); // E9 : modèle remplacé par celui d'un boss (boss3d.js)
+      const montre = voir && etat >= 2 && masque !== 'tout';
       if (montre && !e.groupe) {
         e.groupe = genre === 'sortie' ? o.sortie(ref.type) : o.poi(ref.type, ref.graine ?? ref.i);
         e.groupe.rotation.y = ((ref.graine ?? ref.i * 977) % 628) / 100;
         scene.add(e.groupe);
       }
-      if (e.groupe) e.groupe.visible = montre;
+      if (e.groupe) e.groupe.visible = montre && !masque;
       if (e.etiquette) {
         e.etiquette.visible = montre;
         if (!montre) positionnerEtiquette(e.etiquette, 0, 0, 0, 0); // la cache
@@ -1462,7 +1465,12 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       const et = objets.get(cle)?.etiquette;
       if (et) { et.racine.classList.add('eteint'); if (et.barre) et.barre.hidden = true; }
     },
-    oublierCombat() { viesObjets.clear(); eteints.clear(); },
+    oublierCombat() { viesObjets.clear(); eteints.clear(); masques.clear(); },
+    // E9 : masquer(genre, i, 'modele' | 'tout') : le modèle d'un point d'intérêt (et, avec
+    // 'tout', son nom) n'est plus dessiné, un boss le remplace ; teinte(r, v, b) : multiplie
+    // le fond (galaxie éteinte), 1, 1, 1 par défaut.
+    masquer(genre, i, mode) { masques.set(`${genre}${i}`, mode); },
+    teinte(r, v, b) { uFond.uTeinte.value.set(r, v, b); },
     vieVaisseau(part) { majBarre(etiquetteVaisseau.barre, part); etiquetteVaisseau.barre.dataset.couleur = part < 0.3 ? 'rouge' : 'vert'; },
     nomVaisseau(nom) { etiquetteVaisseau.nom.textContent = nom; },
     // Après un changement de taille du texte : les étiquettes seront remesurées.
