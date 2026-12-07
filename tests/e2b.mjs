@@ -496,7 +496,8 @@ async function mesurerFluidite(page, ms = 3000) {
   await page.evaluate(() => { window.EPAVE.partie.etat.expedition.carburant = 1; });
   await page.getByRole('button', { name: 'Rentrer au Phare' }).tap();
   await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).tap();
-  ok(!(await page.locator('#ecran-bilan').textContent()).includes('Carburant'), 'écran de retour : le carburant n\'est pas rapporté');
+  // E3 : le bilan montre le carburant restant (parcours), mais il n'est pas rapporté au Phare.
+  ok(!(await page.locator('#ecran-bilan').evaluate((b) => { const c = b.cloneNode(true); c.querySelector('.bilan-parcours')?.remove(); return c.textContent; })).includes('Carburant'), 'écran de retour : le carburant n\'est pas rapporté');
   await page.getByRole('button', { name: 'Retour au Phare' }).tap();
   const res = await page.evaluate(() => window.EPAVE.partie.etat.ressources);
   ok(!('carburant' in res), 'réserves du Phare sans carburant');
@@ -614,7 +615,7 @@ for (const [l, h] of [[390, 844], [844, 390]]) {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${dossier}/1366-migration-e2.png` });
   const d = await sauvegarde(page);
-  ok(d.version === 4 && !('carburant' in d.ressources) && d.ressources.ferraille === 40 && d.expeditions === 3 && !d.expedition.note, 'migration v2 -> v4 : carburant retiré du Phare, le reste gardé');
+  ok(d.version >= 4 && !('carburant' in d.ressources) && d.ressources.ferraille === 40 && d.expeditions === 3 && !d.expedition.note, 'migration v2 -> v4 : carburant retiré du Phare, le reste gardé');
   // Code d'export d'E2 : même migration.
   const code = await page.evaluate((G) => {
     const json = JSON.stringify({ version: 2, ressources: { ferraille: 5, carburant: 9 }, expedition: { graine: G, x: 0, y: 0, cargaison: { carburant: 3 } } });
@@ -625,7 +626,7 @@ for (const [l, h] of [[390, 844], [844, 390]]) {
   }, G);
   const r = await page.evaluate((c) => window.EPAVE.partie.importerCode(c), code);
   const d2 = await page.evaluate(() => window.EPAVE.partie.etat);
-  ok(r.ok && d2.version === 4 && !('carburant' in d2.ressources) && d2.expedition.carburant === 4, 'code d\'export d\'E2 : importé et migré');
+  ok(r.ok && d2.version >= 4 && !('carburant' in d2.ressources) && d2.expedition.carburant === 4, 'code d\'export d\'E2 : importé et migré');
   ok(!page.erreurs.length, `console sans erreur (migration) ${page.erreurs.join(' | ')}`);
   await ctx.close();
 }

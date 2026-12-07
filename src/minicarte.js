@@ -13,7 +13,7 @@ import { MINICARTE } from '../data/rendu3d.js';
 
 const COULEURS = {
   epave: '#ffb347', planete: '#8fdcff', marchand: '#62e36c', nid: '#ff4a3d', nidmere: '#ff2a20',
-  signal: '#ffd99a', anomalie: '#b9bdf0', sortie: '#c9a2ff',
+  signal: '#ffd99a', anomalie: '#b9bdf0', sortie: '#c9a2ff', gardien: '#ff7a3a', source: '#c070ff',
 };
 
 export function creerMinicarte(canvas, { designer }) {
@@ -98,7 +98,7 @@ export function creerMinicarte(canvas, { designer }) {
       for (const { p, etat, visite } of e.pois) {
         if (!etat) continue;
         ctx.globalAlpha = visite ? 0.5 : 1;
-        point(p.x, p.y, etat === 1 ? '#a5a08f' : COULEURS[p.type], p.type === 'nidmere' ? t + 2 : t);
+        point(p.x, p.y, etat === 1 ? '#a5a08f' : COULEURS[p.type], p.type === 'nidmere' || p.type === 'gardien' || p.type === 'source' ? t + 2 : t);
       }
       ctx.globalAlpha = 1;
       for (const { s, etat } of e.sorties) {

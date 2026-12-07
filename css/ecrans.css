@@ -900,6 +900,8 @@ html[data-peripherique="souris"] .touche-clavier { display: inline-block; }
 [data-type="nidmere"] { --type: #ff4a3d; }
 [data-type="signal"] { --type: #ffd99a; }
 [data-type="anomalie"] { --type: #b9bdf0; }
+[data-type="gardien"] { --type: #ff7a3a; }
+[data-type="source"] { --type: #c070ff; }
 [data-type="troudenoir"], [data-type="faille"], [data-type="porte"] { --type: #c9a2ff; }
 [data-type="galaxie"] { --type: #ffb347; }
 

@@ -1,0 +1,163 @@
+/* Étape E3 : saut (voile de l'éclat, panneau de sortie), onglet Descente, La descente,
+   Cartographie, record au Phare, bilan du parcours. */
+
+/* --- Voile de l'éclat du saut ------------------------------------------------------- */
+.saut-voile {
+  position: absolute; inset: 0; z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+}
+.saut-voile[hidden], .saut-passer[hidden] { display: none; }
+.saut-voile[data-type="troudenoir"] { background: radial-gradient(circle at 50% 45%, #000 0 55%, #050208 100%); }
+.saut-voile[data-type="faille"] { background: radial-gradient(circle at 50% 45%, #fff 0 25%, #e6dcff 60%, #b8a2ff 100%); }
+.saut-voile[data-type="porte"] { background: radial-gradient(circle at 50% 45%, #f4fdff 0 25%, #c9f1ff 60%, #7fc8ff 100%); }
+.saut-passer {
+  position: absolute; left: 50%; bottom: 13.5rem; z-index: 4; transform: translateX(-50%);
+  margin: 0; padding: .35rem .8rem; pointer-events: none; white-space: nowrap;
+  font: 500 1rem/1.2 var(--police-ui); letter-spacing: .04em;
+  color: #c9d6cf; background: rgba(4, 7, 8, .75); border-radius: var(--rayon);
+}
+
+/* --- Panneau de sortie -------------------------------------------------------------- */
+.saut-cout p { margin: 0; }
+.saut-cout { display: grid; gap: .3rem; }
+.saut-cout-manque { border-left-color: var(--alerte); }
+.saut-manque { color: #ff8a80; font-family: var(--police-ui); font-weight: 600; }
+.saut-alerte { display: flex; align-items: center; gap: .5rem; margin: 0; color: #ffb08a; font-family: var(--police-ui); font-weight: 600; }
+.saut-balise { display: flex; align-items: center; gap: .5rem; }
+.saut-boutons .bouton[disabled] { opacity: .45; cursor: not-allowed; filter: grayscale(.6); }
+.vignette-icone { display: grid; place-items: center; width: 64px; height: 64px; border: 1px solid var(--ligne); border-radius: var(--rayon); background: radial-gradient(circle, rgba(255, 255, 255, .06), transparent 70%); }
+.vignette-icone .icone { width: 40px; height: 40px; }
+
+/* --- Onglet Descente (expédition) ---------------------------------------------------- */
+.onglet-descente { display: inline-flex; align-items: center; gap: .4rem; color: var(--texte); border-bottom: 2px solid #c9a2ff; }
+.onglet-descente .icone { color: #c9a2ff; }
+.descente-mot { color: var(--texte-2); }
+.descente-valeur { font-size: 1.2rem; font-variant-numeric: tabular-nums; color: #eadcff; }
+.descente-max { color: var(--texte-2); font-size: 1rem; margin-left: -.25rem; }
+@media (max-width: 1000px) { .descente-mot { display: none; } } /* écrans étroits : le nom de la galaxie d'abord */
+
+/* --- La descente et la Cartographie -------------------------------------------------- */
+.fenetre-descente { width: min(68rem, calc(100vw - 24px)); }
+.descente, .cartographie { display: grid; gap: .8rem; }
+.descente p, .cartographie p { margin: 0; }
+.descente-resume { font: 600 1.1rem/1.3 var(--police-ui); color: #dfe9e3; }
+
+.fil {
+  position: relative;
+  --h: 244px;
+  height: var(--h);
+  margin: 0 -.25rem;
+  background:
+    linear-gradient(180deg, rgba(201, 162, 255, .05), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .02) 0 1px, transparent 1px 48px);
+  border: 1px solid var(--ligne);
+  border-radius: var(--rayon);
+}
+.fil-compact { --h: 136px; }
+.fil-ligne { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fil-ligne line { stroke: #3a434b; stroke-width: 2; stroke-dasharray: 4 5; }
+.fil-ligne line.atteint { stroke: #8e7bb8; stroke-dasharray: none; stroke-width: 3; }
+.fil-noeuds {
+  position: absolute; inset: 0; margin: 0; padding: 0; list-style: none;
+  display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+}
+.fil-noeud { position: relative; }
+.fil-noeud > * { position: absolute; left: 50%; transform: translateX(-50%); }
+.fil-pastille {
+  top: calc(var(--y) - 9px);
+  width: 18px; height: 18px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: #15191d; border: 2px solid #4a545d;
+}
+.fil-noeud.atteint .fil-pastille { background: #3b2f55; border-color: #c9a2ff; }
+.fil-num { top: calc(var(--y) + 14px); font: 600 1rem/1 var(--police-ui); color: var(--texte-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fil-noeud.atteint .fil-num { color: var(--texte); }
+.fil-nom { top: calc(var(--y) + 36px); font: 600 1rem/1 var(--police-ui); white-space: nowrap; color: #ffb08a; }
+.fil-source .fil-nom { color: #d9a8ff; }
+.fil-phare .fil-pastille { top: calc(var(--y) - 16px); width: 32px; height: 32px; border-radius: var(--rayon); background: #2a1f14; border-color: var(--lampe); color: var(--lampe); }
+.fil-phare .fil-pastille .icone { width: 22px; height: 22px; }
+.fil-phare .fil-num { top: calc(var(--y) + 22px); color: var(--lampe); }
+.fil-gardien .fil-pastille { top: calc(var(--y) - 15px); width: 30px; height: 30px; border-radius: 3px; transform: translateX(-50%) rotate(45deg); border-color: #ff7a3a; background: #2a120a; color: #ff7a3a; }
+.fil-gardien .fil-pastille .icone { transform: rotate(-45deg); width: 20px; height: 20px; }
+.fil-gardien .fil-num { top: calc(var(--y) + 22px); }
+.fil-gardien .fil-nom { top: calc(var(--y) + 42px); }
+.fil-source .fil-pastille { top: calc(var(--y) - 20px); width: 40px; height: 40px; border-color: #c070ff; background: radial-gradient(circle, #4a1e70, #160a22); color: #e3c4ff; box-shadow: 0 0 18px rgba(192, 112, 255, .55); }
+.fil-source .fil-pastille .icone { width: 26px; height: 26px; }
+.fil-source .fil-num { top: calc(var(--y) + 26px); }
+.fil-source .fil-nom { top: calc(var(--y) + 46px); }
+.fil-drapeau { top: calc(var(--y) - 46px); color: var(--console); }
+.fil-drapeau .icone { width: 24px; height: 24px; filter: drop-shadow(0 0 4px rgba(98, 227, 108, .6)); }
+.fil-noeud.balise .fil-pastille { border-color: var(--console); }
+.fil-noeud.depart .fil-pastille { outline: 3px solid var(--lampe); outline-offset: 3px; }
+.fil-marque {
+  top: calc(var(--y) - 50px);
+  padding: .1rem .4rem; border-radius: var(--rayon);
+  font: 600 1rem/1.2 var(--police-ui); white-space: nowrap;
+  background: rgba(4, 7, 8, .9); border: 1px solid #8e7bb8; color: #eadcff;
+}
+.fil-gardien .fil-marque, .fil-source .fil-marque { top: calc(var(--y) - 60px); }
+.fil-noeud.balise .fil-marque { top: calc(var(--y) - 84px); }
+.fil-noeud.bord-gauche .fil-marque { left: -.25rem; transform: none; }
+.fil-noeud.bord-droit .fil-marque { left: auto; right: -.25rem; transform: none; }
+.fil-marque-ici { border-color: var(--console); color: #d9f5dc; }
+.fil-noeud.ici .fil-pastille { border-color: var(--console); box-shadow: 0 0 0 4px rgba(98, 227, 108, .25); animation: fil-ici 1.6s ease-in-out infinite; }
+@keyframes fil-ici { 50% { box-shadow: 0 0 0 9px rgba(98, 227, 108, 0); } }
+.fil-compact .fil-nom, .fil-compact .fil-marque { display: none; }
+.fil-compact .fil-drapeau { top: calc(var(--y) - 44px); }
+
+.fil-legende { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; color: var(--texte-2); font-family: var(--police-ui); }
+.fil-legende li { display: inline-flex; align-items: center; gap: .45rem; }
+.legende-pastille { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #4a545d; background: #15191d; }
+.legende-pastille .icone { width: 16px; height: 16px; }
+.legende-pastille.ici { border-color: var(--console); box-shadow: 0 0 0 3px rgba(98, 227, 108, .25); }
+.legende-pastille.atteint { border-color: #c9a2ff; background: #3b2f55; }
+.legende-pastille.balise { border: 0; background: none; color: var(--console); }
+.legende-pastille.gardien { border-radius: 3px; border-color: #ff7a3a; color: #ff7a3a; background: #2a120a; }
+.legende-pastille.source { border-color: #c070ff; color: #e3c4ff; background: #2a1040; }
+
+.carto-titre { margin: .2rem 0 0; font-size: 1rem; color: var(--texte-2); text-transform: uppercase; letter-spacing: .08em; }
+.carto-choix-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .6rem; }
+.carto-choix {
+  display: flex; align-items: center; gap: .7rem;
+  min-height: 3.6rem; padding: .5rem .8rem;
+  border: 1px solid var(--ligne-claire); border-radius: var(--rayon);
+  background: linear-gradient(180deg, #232a30, #15191d);
+  color: var(--texte); text-align: left; cursor: pointer;
+  font-family: var(--police-ui);
+}
+.carto-choix:hover { border-color: var(--console); }
+.carto-choix.choisi { border-color: var(--lampe); box-shadow: inset 0 0 0 1px var(--lampe), 0 0 14px rgba(255, 217, 154, .15); }
+.carto-icone { color: var(--lampe); }
+.carto-icone .icone { width: 1.8rem; height: 1.8rem; }
+.carto-textes { display: grid; gap: .1rem; }
+.carto-textes strong { font-size: 1.05rem; }
+.carto-etat { margin-left: auto; color: var(--lampe); font-weight: 600; }
+.carto-bas { display: flex; justify-content: flex-start; }
+.carto-bas .bouton { display: inline-flex; align-items: center; gap: .5rem; }
+
+/* --- Phare : record et départ -------------------------------------------------------- */
+.phare-haut { flex-wrap: wrap; gap: .4rem .6rem; align-items: center; }
+.phare-record {
+  display: inline-flex; align-items: center; gap: .45rem;
+  min-height: var(--cible); padding: .3rem .8rem;
+  border: 1px solid var(--ligne); border-radius: var(--rayon);
+  background: linear-gradient(180deg, rgba(52, 59, 65, .94), rgba(23, 26, 30, .94));
+  color: var(--texte); font: 600 1rem/1.2 var(--police-ui); cursor: pointer;
+  flex-wrap: wrap; max-width: 100%; text-align: left;
+}
+.phare-record:hover { border-color: var(--ligne-claire); }
+.phare-record .icone { color: #c9a2ff; }
+.phare-record-sep, .phare-depart-valeur { color: var(--texte-2); }
+
+/* --- Bilan : parcours --------------------------------------------------------------- */
+.bilan-parcours { grid-template-columns: repeat(3, 1fr); }
+.phare-record > span { white-space: nowrap; }
+.phare-record-court { display: none; }
+/* Téléphone : record court, posé sur le ciel sous les réserves (le départ se lit dans la Cartographie). */
+@media (max-width: 600px) {
+  .phare-haut { position: relative; }
+  .phare-record { position: absolute; top: calc(100% + .4rem); left: 0; z-index: 1; }
+  .phare-record-sep, .phare-depart-valeur, .phare-record-long { display: none; }
+  .phare-record-court { display: inline; }
+}

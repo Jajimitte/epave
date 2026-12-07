@@ -9,6 +9,7 @@ import { ICONES } from './icones.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TEXTES } from '../data/textes.js';
 import { TYPES_POI } from '../data/galaxies.js';
+import { TEXTES_PROFONDEUR } from '../data/textesProfondeur.js';
 
 const T = TEXTES.bilan;
 
@@ -42,6 +43,11 @@ export function creerBilan({ continuer }) {
           el('div', { class: 'bilan-chiffre' }, el('span', { class: 'texte-secondaire' }, T.temps), el('strong', {}, duree(b.dureeMs))),
           el('div', { class: 'bilan-chiffre' }, el('span', { class: 'texte-secondaire' }, T.contamination),
             el('strong', {}, `${b.contamination} %`), el('span', { class: 'bilan-note' }, T.retombee))),
+        // E3 : parcours de l'expédition.
+        el('div', { class: 'bilan-chiffres bilan-parcours' },
+          el('div', { class: 'bilan-chiffre', 'data-id': 'galaxies' }, el('span', { class: 'texte-secondaire' }, TEXTES_PROFONDEUR.bilan.galaxies), el('strong', {}, String(b.galaxies ?? 1))),
+          el('div', { class: 'bilan-chiffre', 'data-id': 'plus-profond' }, el('span', { class: 'texte-secondaire' }, TEXTES_PROFONDEUR.bilan.plusProfond), el('strong', {}, String(b.plusProfond ?? b.profondeur))),
+          el('div', { class: 'bilan-chiffre', 'data-id': 'carburant' }, el('span', { class: 'texte-secondaire' }, TEXTES_PROFONDEUR.bilan.carburant), el('strong', {}, b.capacite ? `${b.carburant}/${b.capacite}` : String(b.carburant ?? 0)))),
         bloc(T.rapporte, rapporte.length
           ? el('ul', { class: 'bilan-ressources' }, rapporte.map((r) => el('li', { class: `ressource-${r.id}` },
             svg(ICONES[r.id], 'viewBox="0 0 24 24" class="icone"'),

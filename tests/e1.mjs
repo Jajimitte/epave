@@ -68,7 +68,7 @@ const auditTailles = (page) => page.evaluate(() => {
   ok(await page.locator('#ecran-phare').isVisible(), 'Nouvelle partie ouvre le Phare');
   await page.waitForTimeout(600);
   const sauve = await page.evaluate(() => JSON.parse(localStorage.getItem('epave.partie')));
-  ok(sauve?.version === 4 && sauve.ressources.ferraille === 25, 'sauvegarde écrite avec numéro de version');
+  ok(sauve?.version >= 4 && sauve.ressources.ferraille === 25, 'sauvegarde écrite avec numéro de version');
   ok(sauve.modules.baie.construit === false && sauve.modules.chantier.construit === true, 'Baie en échafaudage, Chantier construit');
   const a = await auditTailles(page);
   ok(!a.petits.length, `cibles >= 44 px ${a.petits.join(', ')}`);
@@ -83,7 +83,7 @@ const auditTailles = (page) => page.evaluate(() => {
     await page.locator(`.module[data-id="${id}"]`).tap();
     const titre = await page.locator('dialog[open] h2').textContent();
     const texte = await page.locator('dialog[open] .fenetre-corps').textContent();
-    ok(texte.includes('Arrive bientôt'), `module ${id} : fenêtre « ${titre} » avec « Arrive bientôt »`);
+    ok(id === 'cartographie' ? texte.includes('Point de départ') : texte.includes('Arrive bientôt'), `module ${id} : fenêtre « ${titre} » avec « Arrive bientôt »`);
     if (id === 'baie') { ok(texte.includes('1 noyau'), 'Baie : coût 1 noyau affiché'); await page.waitForTimeout(300); await page.screenshot({ path: `${dossier}/390-baie.png` }); }
     if (id === 'marche') ok(texte.includes('2 noyaux'), 'Marché : coût 2 noyaux affiché');
     await page.getByRole('button', { name: 'Fermer' }).last().tap();

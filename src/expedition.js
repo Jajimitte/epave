@@ -41,6 +41,16 @@
 // passe au suivant ; la cible est lâchée si on s'en éloigne trop. Coupé en distorsion et dans
 // la zone morte. Un rocher détruit donne du minerai (cargaison) ; les rochers détruits sont
 // gardés dans ex.rochers (ids séparés par « ; ») et ne reviennent pas.
+// Sauts (E3, saut.js, saut3d.js, panneauxProfondeur.js) : le panneau d'une sortie (ouvert à
+// l'approche, ou par la touche Interagir près d'elle) propose « Sauter ». À la confirmation,
+// le saut est payé et l'expédition passe dans la galaxie de destination en une seule
+// écriture (un rechargement reprend là-bas) ; puis l'animation (2 à 3 s, propre au type de
+// sortie, un appui la passe) se joue sur l'ancienne galaxie, la nouvelle se charge sous
+// l'éclat final. Pendant l'animation, tout est bloqué (comme avec une fenêtre ouverte) et la
+// distorsion est coupée. Profondeur (data/profondeur.js) : la contamination monte un peu plus
+// vite plus profond ; l'onglet « Descente » montre la profondeur et ouvre La descente
+// (descente.js). Gardien (paliers 5, 10, 15) et Source (palier 20) : identifiés dès
+// l'arrivée, avec un repère au bord de l'écran tant qu'ils ne sont pas visités.
 
 import { el, svg, nombre, duree } from './outils.js';
 import { MINICARTE, FLUIDITE } from '../data/rendu3d.js';
@@ -59,7 +69,12 @@ import { ouvrirOptions } from './options.js';
 import { radar, capaciteSoute } from './vaisseau.js';
 import { creerDistorsion, VITESSE_CROISIERE } from './distorsion.js';
 import { creerFluidite } from './fluidite.js';
-import { ouvrirPanneauPoi, ouvrirPanneauSortie } from './panneaux.js';
+import { ouvrirPanneauPoi } from './panneaux.js';
+import { ouvrirPanneauSortie, ouvrirPanneauProfondeur } from './panneauxProfondeur.js';
+import { appliquerSaut, creerAnimationSaut } from './saut.js';
+import { palier, estGardien, estSource, profondeurMax } from './profondeur.js';
+import { ouvrirDescente } from './descente.js';
+import { TEXTES_PROFONDEUR } from '../data/textesProfondeur.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TEXTES } from '../data/textes.js';
 import { SAUVEGARDE } from '../data/regles.js';
@@ -87,6 +102,7 @@ export function nouvelleExpedition(graine, profondeur = 1) {
     brouillard: '', pois: '', sorties: '',
     cargaison, carburant: capaciteSoute(),
     contamination: 0, dureeMs: 0, commenceLe: horloge.maintenant(),
+    galaxies: 1, plusProfond: profondeur, departProfondeur: profondeur, // E3 : parcours
   };
 }
 
@@ -102,7 +118,11 @@ function niveauContamination(c) {
   return n;
 }
 
-const fenetreOuverte = () => Boolean(document.querySelector('dialog[open]'));
+// Pendant un saut (E3), tout est bloqué comme quand une fenêtre est ouverte.
+let sautActif = false;
+const fenetreOuverte = () => sautActif || Boolean(document.querySelector('dialog[open]'));
+const TP = TEXTES_PROFONDEUR;
+const SPECIAUX = ['gardien', 'source'];
 const FLECHE = '<path d="M4 12h13M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
 // Écho d'une sortie : flèche courte et deux ondes derrière elle (elles pulsent, voir CSS).
 const FLECHE_ECHO = '<path d="M10 12h9M15 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
@@ -172,6 +192,17 @@ export function creerExpedition({ terminer }) {
   const bandeau = el('div', { class: 'exp-bandeau', role: 'status', 'aria-live': 'polite' }, bandeauTitre, bandeauTexte);
   const hud = ihm.hud;
   const element = el('section', { id: 'ecran-expedition', class: 'ecran', 'aria-label': T.titre }, carte, calqueReperes, bandeau, hud);
+  // E3 : onglet « Descente » (profondeur toujours affichée ; ouvre La descente) et voile de
+  // l'éclat du saut (couleur propre au type de sortie).
+  const valProfondeur = el('strong', { class: 'descente-valeur' }, '1');
+  const bDescente = el('button', { class: 'onglet onglet-court onglet-descente', type: 'button', title: TP.descente.boutonAide,
+    onclick: () => { if (!fenetreOuverte() && g) ouvrirDescente({ actuelle: g.profondeur }); } },
+  svg(ICONES.balise, 'viewBox="0 0 24 24" class="icone"'), el('span', { class: 'descente-mot' }, TP.descente.bouton), valProfondeur,
+  el('span', { class: 'descente-max', 'aria-hidden': 'true' }, `/${profondeurMax()}`));
+  E.onglets.append(bDescente);
+  const aidePasser = el('p', { class: 'saut-passer', hidden: true }, TP.saut.passer);
+  const voileSaut = el('div', { class: 'saut-voile', hidden: true, 'aria-hidden': 'true' });
+  carte.append(voileSaut, aidePasser);
 
   // Rendu 3D : Three.js est chargé à la première expédition (le titre et le Phare n'en ont
   // pas besoin). Sans WebGL, un message clair remplace la scène.
@@ -249,7 +280,8 @@ export function creerExpedition({ terminer }) {
 
   function charger() {
     ex = partie.etat.expedition;
-    g = genererGalaxie(ex.graine, ex.profondeur);
+    g = galaxiePrete && galaxiePrete.graine === ex.graine && galaxiePrete.profondeur === ex.profondeur ? galaxiePrete : genererGalaxie(ex.graine, ex.profondeur);
+    galaxiePrete = null;
     brouillard = new Brouillard(g.rayon);
     if (ex.brouillard) brouillard.decoder(ex.brouillard);
     etatsPois = new Uint8Array(g.pois.length);
@@ -287,11 +319,90 @@ export function creerExpedition({ terminer }) {
     ihm.viderJournal();
     scanner(true);
     ihm.journal(TEXTES.console.arrivee.replace('{nom}', g.nom));
-    if (ex.note === 'migreeE2' || ex.note === 'migreeE2b') {
+    // E3 : gardien et Source identifiés dès l'arrivée (bien visibles), profondeur affichée.
+    for (const p of g.pois) if (SPECIAUX.includes(p.type) && etatsPois[p.i] < 2) { etatsPois[p.i] = 2; brouillard.reveler(p.x, p.y, g.rayonScanner * 0.8); }
+    valProfondeur.textContent = String(g.profondeur);
+    bDescente.setAttribute('aria-label', `${TP.descente.titre} : ${TP.descente.profondeur.replace('{n}', g.profondeur)} / ${profondeurMax()}`);
+    tauxContamination = (CONTAMINATION.parMinute / 60) * palier(g.profondeur).contamination;
+    if (ex.note === 'arrivee') {
+      annoncerArrivee();
+      partie.modifier(() => { delete ex.note; });
+    } else if (ex.note === 'migreeE2' || ex.note === 'migreeE2b') {
       annoncer(T.migreeTitre, T.migreeTexte, 6000);
       partie.modifier(() => { delete ex.note; });
     } else if (zoneMorte) annoncer(T.zoneMorteTitre, T.zoneMorteTexte);
   }
+
+  function annoncerArrivee() {
+    const S = TP.saut;
+    const n = g.profondeur;
+    if (estSource(n)) annoncer(S.sourceTitre.replace('{n}', n), S.sourceTexte, 7000);
+    else if (estGardien(n)) {
+      annoncer(S.baliseTitre.replace('{n}', n), S.baliseTexte, 7000);
+      ihm.journal(S.journalBalise.replace('{n}', n), 'gain');
+    } else annoncer(S.arriveeTitre.replace('{n}', n), S.arriveeTexte.replace('{nom}', g.nom).replace('{taille}', g.taille.nom).replace('{particularite}', g.particularite.nom), 5000);
+  }
+
+  // --- Saut (E3) ----------------------------------------------------------------------
+  // saut = { anim, sortie, charge } pendant l'animation, sinon null.
+  let saut = null, tauxContamination = CONTAMINATION.parMinute / 60, opaciteVoile = -1;
+  const passerSaut = (e) => {
+    if (!saut) return;
+    if (e.type === 'keydown' && (e.repeat || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key))) return;
+    saut.anim.passer();
+  };
+  function sauter(s) {
+    if (saut || !g || !ex || partie.etat?.expedition !== ex || !g.sorties.includes(s)) return false;
+    let r = null;
+    synchroniser(partie.etat);
+    partie.modifier((etat) => { r = appliquerSaut(etat, s, g.graine); });
+    if (!r?.ok) return false;
+    partie.sauverMaintenant();
+    ihm.journal(TP.saut.journal.replace('{nom}', s.destination.nom).replace('{n}', s.destination.profondeur), 'sortie');
+    const anim = creerAnimationSaut({ type: s.type, depart: { x: v.x, y: v.y, angle: v.angle }, sortie: { x: s.x, y: s.y } });
+    anim.rendu.i = s.i;
+    saut = { anim, sortie: s, charge: false, galaxie: r.galaxie };
+    sautActif = true;
+    cible = null; dist.arreter(); croisiere = 0; v.vx = 0; v.vy = 0; v.boost = 0; boostVoulu = false;
+    tirActif = false; cibleTir = null; tirsEnVol.length = 0; majBoutonTir();
+    if (modeDeplacer) armerDeplacer(false);
+    bAction.hidden = true; proche = null;
+    voileSaut.dataset.type = s.type;
+    voileSaut.hidden = false; opaciteVoile = -1;
+    aidePasser.hidden = false; calqueReperes.hidden = true;
+    window.addEventListener('keydown', passerSaut, true);
+    carte.addEventListener('pointerdown', passerSaut);
+    return true;
+  }
+  function avancerSaut(dt) {
+    const ev = saut.anim.avancer(dt);
+    if (!saut.charge) {
+      const a = saut.anim.vaisseau;
+      v.x = a.x; v.y = a.y; v.angle = a.angle; v.vx = 0; v.vy = 0;
+      v.poussee += (1.6 - v.poussee) * Math.min(1, dt * 4);
+    }
+    if (ev === 'charger') {
+      saut.charge = true;
+      aidePasser.hidden = true; calqueReperes.hidden = false;
+      // La nouvelle galaxie (déjà générée par le paiement) se charge sous l'éclat.
+      galaxiePrete = saut.galaxie;
+      charger();
+      fluidite.repartir();
+    }
+    const o = Math.round(saut.anim.rendu.eclat * 100) / 100;
+    if (o !== opaciteVoile) { opaciteVoile = o; voileSaut.style.opacity = String(o); }
+    if (ev === 'fin') finirSaut();
+  }
+  function finirSaut() {
+    window.removeEventListener('keydown', passerSaut, true);
+    carte.removeEventListener('pointerdown', passerSaut);
+    voileSaut.hidden = true;
+    aidePasser.hidden = true; calqueReperes.hidden = false;
+    saut = null;
+    sautActif = false;
+    fluidite.repartir();
+  }
+  let galaxiePrete = null;
 
   // --- Cargaison, soute et contamination --------------------------------------------
   function rafraichirCargaison() {
@@ -338,6 +449,10 @@ export function creerExpedition({ terminer }) {
     get galaxie() { return g; },
     get contamination() { return ex.contamination; },
     get carburant() { return ex.carburant; },
+    get donnees() { return ex.cargaison.donnees || 0; },
+    // Points repérés (identifiés) jamais visités, laissés derrière par un saut.
+    nonVisites() { let n = 0; for (const e of etatsPois) if (e === 2) n++; return n; },
+    sauter: (s) => sauter(s),
     capaciteSoute,
     etatPoi: (i) => etatsPois[i],
     marquerVisite(p) {
@@ -494,6 +609,8 @@ export function creerExpedition({ terminer }) {
     echos = [];
     repereGalaxie?.bouton.remove();
     repereGalaxie = null;
+    repereSpecial?.bouton.remove();
+    repereSpecial = null;
     obstaclesEtiquettes.length = 0;
   }
 
@@ -613,6 +730,7 @@ export function creerExpedition({ terminer }) {
       const d = Math.hypot(v.x, v.y);
       placerRepere(repereGalaxie, 0, 0, g.nom, Math.max(0, d - g.rayon), 'galaxie');
     } else if (repereGalaxie) { repereGalaxie.bouton.remove(); repereGalaxie = null; }
+    majRepereSpecial();
     const R = radar();
     let garde = 0;
     for (const r of reperes) {
@@ -635,6 +753,23 @@ export function creerExpedition({ terminer }) {
     // Pour les noms des objets (image suivante) : panneaux, repères placés, bandeau.
     obstaclesEtiquettes.length = 0;
     for (let i = 2; i < nRects; i++) obstaclesEtiquettes.push(rects[i]);
+  }
+
+  // E3 : repère du gardien ou de la Source, au bord de l'écran, tant qu'il n'est pas visité
+  // (caché quand il est dans la vue : son nom suffit).
+  let repereSpecial = null;
+  function majRepereSpecial() {
+    const p = zoneMorte || saut ? null : g.pois.find((q) => SPECIAUX.includes(q.type) && etatsPois[q.i] !== 3);
+    if (!p) { if (repereSpecial) { repereSpecial.bouton.remove(); repereSpecial = null; } return; }
+    if (!repereSpecial || repereSpecial.ref !== p) {
+      repereSpecial?.bouton.remove();
+      repereSpecial = creerRepere('radar', 'poi', p);
+      repereSpecial.aria = `${TYPES_POI[p.type].nom}, {d}. Toucher pour y aller.`;
+    }
+    const e = rendu.versEcran(p.x, p.y), z = zoneLibre;
+    const dedans = e.x > z.g + 40 && e.x < z.d - 40 && e.y > z.h + 40 && e.y < z.b - 40;
+    if (repereSpecial.bouton.hidden !== dedans) repereSpecial.bouton.hidden = dedans;
+    if (!dedans) placerRepere(repereSpecial, p.x, p.y, TYPES_POI[p.type].nom, Math.hypot(p.x - v.x, p.y - v.y), p.type);
   }
 
   // --- Zone morte -------------------------------------------------------------------
@@ -1006,7 +1141,8 @@ export function creerExpedition({ terminer }) {
     v.vx = 0; v.vy = 0; croisiere = 0; dist.arreter();
     if (objet.genre === 'poi') {
       if (etatsPois[objet.ref.i] < 2) { etatsPois[objet.ref.i] = 2; aSauver = true; }
-      ouvrirPanneauPoi(objet.ref, api);
+      if (SPECIAUX.includes(objet.ref.type)) ouvrirPanneauProfondeur(objet.ref, api);
+      else ouvrirPanneauPoi(objet.ref, api);
     } else {
       etatsSorties[objet.ref.i] = 2;
       sortiesProches.add(objet.ref.i);
@@ -1083,6 +1219,9 @@ export function creerExpedition({ terminer }) {
       cargaison: { ...ex.cargaison },
       visites,
       nbVisites: Object.values(visites).reduce((a, b) => a + b, 0),
+      // E3 : parcours.
+      galaxies: ex.galaxies || 1, plusProfond: ex.plusProfond || g.profondeur, departProfondeur: ex.departProfondeur || g.profondeur,
+      carburant: ex.carburant, capacite: capaciteSoute(),
     };
     partie.modifier((e) => {
       for (const [id, q] of Object.entries(bilan.cargaison)) if (id in e.ressources) e.ressources[id] += q;
@@ -1176,7 +1315,7 @@ export function creerExpedition({ terminer }) {
     verifierCoupure();
     majProximite();
     ex.dureeMs += dt * 1000;
-    ex.contamination = Math.min(CONTAMINATION.max, ex.contamination + (CONTAMINATION.parMinute / 60) * dt);
+    ex.contamination = Math.min(CONTAMINATION.max, ex.contamination + tauxContamination * dt);
     rafraichirContamination();
     tRadar += dt;
     if (tRadar >= (dist.engagee ? RADAR.intervalleDistorsion : RADAR.intervalle)) { tRadar = 0; balayer(); }
@@ -1184,13 +1323,22 @@ export function creerExpedition({ terminer }) {
 
   // --- Boucle -----------------------------------------------------------------------
   function image(dt) {
-    if (!ex || partie.etat?.expedition !== ex) return;
+    if (!ex || (partie.etat?.expedition !== ex && !saut)) return;
     majFluidite(dt);
     if (rendu.dimensionner()) mesurerDecalage();
-    if (!fenetreOuverte() && !document.hidden) logique(dt);
+    if (saut) avancerSaut(dt);
+    else if (!fenetreOuverte() && !document.hidden) logique(dt);
+    if (!ex || (partie.etat?.expedition !== ex && !saut)) return;
     tAnim += dt;
     ageImpulsion = Math.min(1, ageImpulsion + dt / RADAR.dureeImpulsion);
     suivreCamera(dt);
+    // Saut : la caméra garde le vaisseau et la sortie dans la vue, et se rapproche un peu.
+    const enSaut = saut && !saut.charge;
+    if (enSaut) {
+      const k = 0.45 * Math.min(1, saut.anim.rendu.p * 2);
+      cam.x = v.x + (saut.sortie.x - v.x) * k; cam.y = v.y + (saut.sortie.y - v.y) * k;
+      ecartCam.x = cam.x - v.x; ecartCam.y = cam.y - v.y;
+    }
     majLointain();
     // Sauvegarde régulière de la position et du brouillard (l'écriture recopie l'état).
     tSauvegarde += dt * 1000;
@@ -1217,7 +1365,8 @@ export function creerExpedition({ terminer }) {
       minicarte.dessiner({ x: v.x, y: v.y, angle: v.angle, pois: scenePois, sorties: sceneSorties, reperes: refsReperes, echos: refsEchos, empreinte: rendu.empreinte(), zoneMorte });
     }
     const s = sceneRendu, ma = moinsAnim.matches;
-    s.cam = cam; s.champ = champ; s.decalage = decalage; s.dt = dt; s.moinsAnim = ma; s.t = tAnim; s.vaisseau = v; s.trainee = trainee;
+    s.saut = enSaut ? saut.anim.rendu : null;
+    s.cam = cam; s.champ = enSaut ? champ * (1 - 0.2 * Math.min(1, saut.anim.rendu.p * 1.5)) : champ; s.decalage = decalage; s.dt = dt; s.moinsAnim = ma; s.t = tAnim; s.vaisseau = v; s.trainee = trainee;
     s.rayonScanner = g.rayonScanner;
     s.cible = cible && !cible.objet ? cible : null;
     s.survol = cible?.objet ? cible.objet.ref : proche ? proche.ref : null;
@@ -1247,6 +1396,7 @@ export function creerExpedition({ terminer }) {
   let tHorloge = 0, tMinicarte = 0, etatAffiche = '', vitesseAffichee = -1;
   function etatVaisseau() {
     const C = TEXTES.console;
+    if (saut) return TP.saut.etat;
     if (zoneMorte) return C.etatZoneMorte;
     if (dist.etat === 'charge') return C.etatCharge;
     if (dist.etat === 'active') return C.etatDistorsion;
@@ -1312,6 +1462,8 @@ export function creerExpedition({ terminer }) {
         casesVues: brouillard.vues,
         contamination: ex.contamination, cargaison: { ...ex.cargaison }, carburant: ex.carburant, capacite: capaciteSoute(),
         proche: proche ? `${proche.genre}${proche.ref.i}` : null,
+        saut: saut ? { phase: saut.anim.phase, type: saut.sortie.type, charge: saut.charge } : null,
+        galaxies: ex.galaxies, plusProfond: ex.plusProfond,
         tir: { actif: tirActif, cible: cibleTir ? { id: cibleTir.id, x: cibleTir.x, y: cibleTir.y, s: cibleTir.s, pv: pvRocher(cibleTir) } : null, detruits: rochersDetruits.size, enVol: tirsEnVol.length },
       };
     },
@@ -1345,6 +1497,8 @@ export function creerExpedition({ terminer }) {
       for (const s of g.sorties) if (Math.hypot(s.x - v.x, s.y - v.y) < r) { etatsSorties[s.i] = 2; sortiesProches.add(s.i); }
       aSauver = true;
     },
+    // Essais : ajoute (ou retire) des ressources, comme un butin (carburant : soute).
+    ajouter(res) { return api.ajouterCargaison(res); },
     // Essais : lance un balayage radar tout de suite.
     balayer() { balayer(); },
     // Essais de fluidité : coupe (ou remet) la baisse automatique de la densité.
@@ -1456,6 +1610,7 @@ export function creerExpedition({ terminer }) {
   function fermerExpedition() {
     {
       stop?.(); stop = null;
+      if (saut) finirSaut();
       joystick?.detruire(); joystick = null;
       retirerDesignation?.(); retirerDesignation = null;
       while (retraits.length) retraits.pop()();

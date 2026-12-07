@@ -51,6 +51,8 @@ export const OBJETS = {
     troudenoir: 6,
     faille: 6,
     porte: 6,
+    gardien: 9,           // E3 : monolithe d'environ 46 de large avec ses éclats (415 du monde), bien visible
+    source: 13,           // E3 : la Source, plus grande que le nid-mère
   },
   profondeur: -22,      // hauteur des points d'intérêt sous le plan du vaisseau
   distanceVue: 1.6,     // objets construits jusqu'à cette fraction de la vue au-delà du bord

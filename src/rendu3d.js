@@ -31,7 +31,8 @@
 //   distorsion: { charge, intensite, eclair }, vibration (pixels), moinsAnim (booléen),
 //   obstacles: [{ x0, y0, x1, y1 }] (E2e : rectangles que les noms évitent, repères compris),
 //   limites: { h, b } (E2e : bande verticale libre entre les bandeaux et la console),
-//   tir: { cible: rocher | null } (E2f.2 : la tourelle se tourne vers la cible, réticule) }.
+//   tir: { cible: rocher | null } (E2f.2 : la tourelle se tourne vers la cible, réticule),
+//   saut: rendu de l'animation de saut (E3, saut.js et saut3d.js) ou null }.
 //   L'appelant réutilise le même objet d'une image à l'autre (rien n'est créé par image).
 //
 // Coordonnées : le monde du jeu est en (x, y) ; en 3D, x reste x et y devient z (vers le bas
@@ -63,6 +64,7 @@
 //   de l'écran.
 
 import { creerObjets } from './objets3d.js';
+import { creerEffetsSaut } from './saut3d.js';
 import { ICONES } from './icones.js';
 import { peindreGalaxie } from './peinture.js';
 import { creerAlea, deriver } from './alea.js';
@@ -576,6 +578,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   // --- Vaisseau, anneaux, marqueurs ----------------------------------------------------
   const vaisseau = o.vaisseau();
   scene.add(vaisseau);
+  const effetsSaut = creerEffetsSaut(THREE, scene, { glow: o.glow, inclinaison: -THREE.MathUtils.degToRad(CAMERA_3D.elevation) });
   const vertAnneau = new THREE.Color(0.25, 0.9, 0.3);
   const anneauSelection = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), new THREE.MeshBasicMaterial({ color: vertAnneau, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
   anneauSelection.rotation.x = -Math.PI / 2;
@@ -694,9 +697,11 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     chauffe.add(o.inconnu());
     chauffe.position.set(0, -1e6, 0); // hors de la vue
     scene.add(chauffe);
+    effetsSaut.prechauffe(true);
     const avant = renderer.getRenderTarget();
     renderer.setRenderTarget(rtScene);
     renderer.compile(scene, camera);
+    effetsSaut.prechauffe(false);
     renderer.setRenderTarget(null);
     for (const m of [matFinal, matCopie]) { quad.material = m; renderer.compile(scenePost, camPost); }
     renderer.setRenderTarget(avant);
@@ -749,7 +754,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     if (et.barre) { et.bl = et.barre.offsetWidth; et.bh = et.barre.offsetHeight; }
   }
   const nomObjet = (genre, ref) => (genre === 'sortie' ? SORTIES.types[ref.type].nom : ref.type === 'planete' ? ref.nom : TYPES_POI[ref.type].nom);
-  const VIE = { nid: 12, nidmere: 20 };
+  const VIE = { nid: 12, nidmere: 20, gardien: 30 }; // E3 : le gardien (la Source n'a pas de barre)
   const etiquetteVaisseau = creerEtiquette('', 12);
   etiquetteVaisseau.racine.style.visibility = 'hidden';
   etiquetteVaisseau.cache = true;
@@ -990,6 +995,9 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       f.sprite.material.opacity = f.rythme ? (t % 1.4 < 0.08 ? 1 : 0) : f.base * (0.75 + 0.25 * Math.sin(t * 2));
     }
     tCourant = t;
+    // Saut (E3, saut3d.js) : vaisseau étiré ou caché, effets propres à la sortie.
+    if (sc.saut) effetsSaut.maj(sc.saut, { placer, vaisseau, ech: OBJETS.vaisseau * echelle, zoom: zoomCourant, echelle, t, groupe: objets.get(`sortie${sc.saut.i}`)?.groupe || null });
+    else if (effetsSaut.actif || !vaisseau.visible) { effetsSaut.cacher(); vaisseau.visible = true; }
     majTir(sc, dt, t);
     const ec = OBJETS.vaisseau * echelle;
     anneauSelection.position.set(v.x - camMonde.x, 1, v.y - camMonde.y);
@@ -1117,6 +1125,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       for (const { p, etat, visite } of sc.pois) montrer('poi', p, etat, visite);
     }
     // Étiquette du vaisseau : seulement sa barre de vie (en blocs).
+    etiquetteVaisseau.visible = !sc.saut; // E3 : pas de barre de vie pendant le saut
     positionnerEtiquette(etiquetteVaisseau, v.x, v.y, ec * 9, 8);
     placerEtiquettes(sc.obstacles || [], sc.limites);
 

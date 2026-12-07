@@ -12,6 +12,7 @@ import { creerPhare } from './phare.js';
 import { creerExpedition, nouvelleExpedition } from './expedition.js';
 import { creerBilan } from './bilan.js';
 import { nouvelleGraine } from './alea.js';
+import { profondeurDepart } from './profondeur.js';
 import { TEXTES } from '../data/textes.js';
 import { HORLOGE } from '../data/regles.js';
 
@@ -29,11 +30,13 @@ const titre = creerTitre({
     ecrans.afficher(partie.etat.expedition ? 'expedition' : 'phare');
   },
 });
-// Départ en profondeur 1, avec une nouvelle graine à chaque sortie.
-function partir(graine = nouvelleGraine()) {
+// Départ avec une nouvelle graine à chaque sortie, depuis la profondeur choisie à la
+// Cartographie (E3 : 1 ou une balise posée). profondeur : pour les essais seulement.
+function partir(graine = nouvelleGraine(), profondeur = null) {
   if (!partie.etat) return;
   if (!partie.etat.expedition) {
-    partie.modifier((e) => { e.expeditions += 1; e.expedition = nouvelleExpedition(graine, 1); });
+    const p = profondeur ?? profondeurDepart(partie.etat);
+    partie.modifier((e) => { e.expeditions += 1; e.expedition = nouvelleExpedition(graine, p); });
     partie.sauverMaintenant();
   }
   ecrans.afficher('expedition');

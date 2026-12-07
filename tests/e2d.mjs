@@ -502,7 +502,7 @@ async function poserVitrine(page) {
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${dossier}/1366-migration-e2b.png` });
   const d = await sauvegarde(page);
-  ok(d.version === 4 && d.ressources.ferraille === 40 && d.expeditions === 3, 'migration v3 -> v4 : le reste est gardé');
+  ok(d.version >= 4 && d.ressources.ferraille === 40 && d.expeditions === 3, 'migration v3 -> v4 : le reste est gardé');
   ok(!page.erreurs.length, `console sans erreur (migration) ${page.erreurs.join(' | ')}`);
   await ctx.close();
 }

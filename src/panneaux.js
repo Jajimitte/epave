@@ -2,7 +2,8 @@
 //
 // - ouvrirPanneauPoi(p, api) : planète (« Sonder »), signal (événement à choix), et pour
 //   épave, nid, nid-mère, marchand, anomalie : description et étape à venir.
-// - ouvrirPanneauSortie(s, api) : ce que le scanner lit de la destination. Pas de saut en E2.
+// - Sorties, gardien et Source (E3) : src/panneauxProfondeur.js, qui reprend les outils
+//   exportés ici (vignette, entete, panneau, boutons).
 // api (fourni par expedition.js) : galaxie, contamination, carburant, capaciteSoute(),
 // etatPoi(i), marquerVisite(p), ajouterCargaison(res) -> changements réels (le carburant va
 // dans la soute ; le surplus perdu est dans .perdu), changerContamination(n), reveler(x, y).
@@ -15,18 +16,19 @@
 import { el, svg } from './outils.js';
 import { ecrans } from './ecrans.js';
 import { creerAlea, deriver } from './alea.js';
-import { creerSprites, dessinerSortie } from './dessins.js';
+import { creerSprites } from './dessins.js';
+import { palier } from './profondeur.js';
 import { ICONES } from './icones.js';
 import { entree } from './entree.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TEXTES } from '../data/textes.js';
-import { TYPES_POI, SORTIES, BUTIN_PLANETE, CONTAMINATION } from '../data/galaxies.js';
-import { SIGNAUX, PLANETE_EVENEMENTS, DESCRIPTIONS, A_VENIR, SORTIES_TEXTES } from '../data/evenements.js';
+import { TYPES_POI, BUTIN_PLANETE, CONTAMINATION } from '../data/galaxies.js';
+import { SIGNAUX, PLANETE_EVENEMENTS, DESCRIPTIONS, A_VENIR } from '../data/evenements.js';
 
 const T = TEXTES.panneaux;
 let sprites = null;
 
-function vignette(dessin) {
+export function vignette(dessin) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const c = el('canvas', { class: 'panneau-vignette', 'aria-hidden': 'true', width: 64 * dpr, height: 64 * dpr });
   const x = c.getContext('2d');
@@ -46,7 +48,7 @@ function vignettePoi(type) {
 }
 
 // En-tête : vignette, petite ligne descriptive (facultative), nom en gros, étiquette.
-function entete(vig, titre, sousTitre, etiquette) {
+export function entete(vig, titre, sousTitre, etiquette) {
   return el('div', { class: 'panneau-tete' }, vig,
     el('div', { class: 'panneau-titres' },
       sousTitre ? el('span', { class: 'panneau-type' }, sousTitre) : null,
@@ -84,7 +86,7 @@ function listeEffets(faits, contamination, revele, capacite = 0) {
 // Ouvre un panneau dont le contenu peut être remplacé (étapes successives).
 // montrer(gauche, droite) : deux listes de nœuds ; l'une sous l'autre sur un écran étroit,
 // côte à côte sur un téléphone couché (récit à gauche, données et boutons à droite).
-function panneau(titre) {
+export function panneau(titre) {
   const corps = el('div', { class: 'panneau' });
   const fermer = ecrans.fenetre({ titre, contenu: corps, classe: 'fenetre-panneau' });
   const montrer = (gauche, droite) => {
@@ -96,13 +98,18 @@ function panneau(titre) {
   return { fermer, montrer };
 }
 
-function boutons(liste, classe = '') {
+// b.desactive : bouton grisé (E3, par exemple « Sauter » sans carburant) ; b.decrit : id d'un
+// texte qui explique pourquoi.
+export function boutons(liste, classe = '') {
   return el('div', { class: `panneau-boutons ${classe}` }, liste.map((b, k) => el('button', {
     class: `bouton ${b.principal ? 'bouton-principal' : ''} ${b.choix ? 'bouton-choix' : ''}`,
     type: 'button',
     'data-focus-fenetre': (b.principal || (b.choix && k === 0)) ? '' : undefined,
     'data-touche': b.touche,
     'aria-keyshortcuts': b.touche ? entree.nomTouche(b.touche) : undefined,
+    'data-id': b.id,
+    disabled: b.desactive || undefined,
+    'aria-describedby': b.decrit,
     onclick: b.action,
   }, b.texte, b.touche ? el('kbd', { class: 'touche-clavier', 'aria-hidden': 'true' }, entree.nomTouche(b.touche)) : null)));
 }
@@ -113,7 +120,8 @@ function sonder(p, api) {
   const g = api.galaxie;
   const a = creerAlea(deriver(p.graine, 2));
   const part = g.particularite;
-  const mult = part.butin * (1 + (api.contamination / CONTAMINATION.max) * CONTAMINATION.bonusButinMax);
+  // E3 : la profondeur augmente un peu le butin (data/profondeur.js).
+  const mult = part.butin * palier(g.profondeur).butin * (1 + (api.contamination / CONTAMINATION.max) * CONTAMINATION.bonusButinMax);
   const multiplier = (res = {}) => {
     const r = {};
     // Le carburant ne suit pas les multiplicateurs : c'est un plein, pas du butin.
@@ -219,27 +227,4 @@ export function ouvrirPanneauPoi(p, api) {
   if (p.type === 'planete') return panneauPlanete(p, api);
   if (p.type === 'signal') return panneauSignal(p, api);
   return panneauDescriptif(p, api);
-}
-
-// --- Sorties ---------------------------------------------------------------------------
-
-export function ouvrirPanneauSortie(s, api) {
-  const type = SORTIES.types[s.type];
-  const dest = s.destination;
-  const { montrer, fermer } = panneau(type.nom);
-  sprites ??= creerSprites(Math.min(window.devicePixelRatio || 1, 2));
-  const vig = vignette((x) => dessinerSortie(x, sprites, s.type, 32, 32, 22, 1.3));
-  const ligne = (a, b) => el('li', {}, el('span', { class: 'texte-secondaire' }, a), el('strong', {}, b));
-  montrer([
-    entete(vig, T.versProfondeur.replace('{n}', dest.profondeur), T.sortie, null),
-    el('p', {}, SORTIES_TEXTES[s.type]),
-    el('div', { class: 'encart' }, el('p', {}, el('strong', {}, `${T.aVenir} : `), T.sautE3))], [
-    el('p', { class: 'panneau-lecture' }, T.lectureScanner),
-    el('ul', { class: 'liste-faits' },
-      ligne(T.destination, dest.nom),
-      ligne(T.profondeur, `${dest.profondeur}${type.saut > 1 ? ` (${T.sautDouble})` : ''}`),
-      ligne(T.taille, dest.taille.nom),
-      ligne(T.particularite, dest.particularite.nom)),
-    el('p', { class: 'texte-secondaire' }, dest.particularite.resume),
-    boutons([{ texte: T.fermer, principal: true, action: fermer }])]);
 }

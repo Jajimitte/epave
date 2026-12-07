@@ -9,7 +9,7 @@
 //   incliné en virage), moteurs (sprites), feux (feux de navigation), cabine, tourelle
 //   (Group qui pivote en y, E2f), bouches (bouts des canons, dernier = tourelle).
 // - o.poi(type, graine) -> Group d'un point d'intérêt (épave, planète, marchand, nid,
-//   nid-mère, signal, anomalie) ; o.sortie(type) -> trou noir, faille, porte ancienne.
+//   nid-mère, signal, anomalie ; E3 : gardien, source) ; o.sortie(type) -> trou noir, faille, porte ancienne.
 //   userData commun : rayon (taille visuelle, unités du modèle), lampes [{ sprite, base, ph }]
 //   (lampes qui grésillent), etincelles [Vector3] (points d'où partent des étincelles),
 //   tourne [{ objet, axe, vitesse }] (pièces qui tournent), pulse [{ materiau, base, vitesse }].
@@ -608,6 +608,37 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     return g;
   }
 
+  // --- Gardien (E3) : monolithe d'obsidienne entouré d'éclats qui tournent, œil rouge, grand
+  // anneau d'alerte au sol (bien visible de loin) ------------------------------------------
+  function gardien() {
+    const g = new THREE.Group();
+    const corps = new THREE.Mesh(new THREE.OctahedronGeometry(9, 0), m.sombre);
+    corps.scale.set(1, 2.2, 1); corps.position.y = 4; g.add(corps);
+    const couronne = new THREE.Group();
+    const a = creerAlea(5005);
+    for (let k = 0; k < 7; k++) {
+      const ang = (k / 7) * Math.PI * 2;
+      const e = new THREE.Mesh(new THREE.TetrahedronGeometry(2.2 + a() * 1.6, 0), m.coque);
+      e.position.set(Math.cos(ang) * 17, a() * 6 - 1, Math.sin(ang) * 17); e.rotation.set(a() * 3, a() * 3, a() * 3);
+      couronne.add(e);
+    }
+    g.add(couronne);
+    const oeil = glow(0xff3020, 14, 0.95); oeil.position.y = 10; g.add(oeil);
+    const halo = glow(0xc02010, 80, 0.4); halo.position.y = 2; g.add(halo);
+    const onde = new THREE.Mesh(new THREE.RingGeometry(22, 23.5, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.6, 0.3), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    onde.rotation.x = -Math.PI / 2; g.add(onde);
+    g.userData = { rayon: 24, haut: sommet(g), tourne: [{ objet: couronne, axe: 'y', vitesse: 0.25 }], lampes: [{ sprite: oeil, base: 0.95, ph: 0, doux: true }, { sprite: halo, base: 0.4, ph: 1, doux: true }], onde };
+    return g;
+  }
+  // --- La Source (E3, palier 20) : une masse vivante immense, halo violacé ---------------
+  function source() {
+    const g = nid(true);
+    const h = glow(0x8a30ff, 120, 0.5); h.position.y = -2; g.add(h);
+    const base = g.userData;
+    g.userData = { ...base, lampes: [...base.lampes, { sprite: h, base: 0.5, ph: 2, doux: true }] };
+    return g;
+  }
+
   // Modèles de base (construits une fois, puis clonés).
   const modeles = new Map();
   function modele(cle, fabrique) {
@@ -664,6 +695,8 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
       if (type === 'nid') return copie(modele('nid', () => nid(false)));
       if (type === 'nidmere') return copie(modele('nidmere', () => nid(true)));
       if (type === 'signal') return copie(modele('signal', signal));
+      if (type === 'gardien') return copie(modele('gardien', gardien)); // E3
+      if (type === 'source') return copie(modele('source', source)); // E3
       return copie(modele('anomalie', anomalie));
     },
     sortie(type) {

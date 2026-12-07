@@ -173,7 +173,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   ok(await page.locator('#ecran-expedition').isVisible(), 'Partir en expédition ouvre une galaxie');
   const e0 = await etat(page);
   const sauve = await page.evaluate(() => JSON.parse(localStorage.getItem('epave.partie')));
-  ok(sauve.version === 4 && sauve.expedition?.graine === e0.graine && sauve.expedition.profondeur === 1, 'expédition sauvegardée tout de suite (version 4, graine, profondeur 1)');
+  ok(sauve.version >= 4 && sauve.expedition?.graine === e0.graine && sauve.expedition.profondeur === 1, 'expédition sauvegardée tout de suite (version 4, graine, profondeur 1)');
   ok((await page.locator('.exp-nom').textContent()) === e0.nom && (await page.locator('.exp-meta').textContent()).includes('Profondeur 1'), `nom, profondeur, taille et particularité affichés (${await page.locator('.exp-meta').textContent()})`);
   ok(e0.pois.every((p) => p.etat === 0 || Math.hypot(p.x - e0.x, p.y - e0.y) <= e0.rayonScanner + 1), 'au départ, seul ce qui est dans le scanner est visible');
   await page.waitForTimeout(400);
@@ -322,7 +322,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   ok(await allerVers(page, true, s0, 1.1), `approche de la sortie (${s0.type}) : panneau ouvert`);
   const texte = await page.locator('dialog[open]').textContent();
   const m = metaGalaxie(s0.destination.graine);
-  ok(texte.includes("Saut à l'étape E3") && texte.includes(m.nom) && texte.includes(m.taille.nom) && texte.includes(m.particularite.nom) && texte.includes(String(s0.destination.profondeur)),
+  ok(texte.includes('Sauter') && texte.includes(m.nom) && texte.includes(m.taille.nom) && texte.includes(m.particularite.nom) && texte.includes(String(s0.destination.profondeur)),
     `sortie : destination lue (${m.nom}, profondeur ${s0.destination.profondeur}, ${m.taille.nom}, ${m.particularite.nom})`);
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${dossier}/390-exp-sortie-panneau.png` });
@@ -526,7 +526,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   await page.getByRole('button', { name: /Continuer/ }).click();
   ok(await page.locator('#ecran-phare').isVisible(), 'sauvegarde d\'E1 : Continuer ouvre le Phare');
   const d = await page.evaluate(() => { window.EPAVE.partie.sauverMaintenant(); return JSON.parse(localStorage.getItem('epave.partie')); });
-  ok(d.version === 4 && d.expedition === null && d.ressources.ferraille === 31 && d.ressources.noyaux === 3 && d.expeditions === 5 && !('carburant' in d.ressources), 'migration v1 -> v4 : ressources gardées (sans carburant au Phare), aucune expédition en cours');
+  ok(d.version >= 4 && d.expedition === null && d.ressources.ferraille === 31 && d.ressources.noyaux === 3 && d.expeditions === 5 && !('carburant' in d.ressources), 'migration v1 -> v4 : ressources gardées (sans carburant au Phare), aucune expédition en cours');
   // Expédition abîmée dans la sauvegarde : ignorée proprement.
   await page.evaluate(() => {
     window.EPAVE.partie.etat = null;

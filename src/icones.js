@@ -31,6 +31,10 @@ export const ICONES = {
   nidmere: `<g ${T}><path d="M3.5 14c-1-6 3.5-10.5 8.5-10.5S21.5 8 20.5 14c-.7 4-4.4 6.5-8.5 6.5S4.2 18 3.5 14z"/><circle cx="12" cy="12.5" r="3"/><circle cx="12" cy="12.5" r=".8"/><path d="M7 7L4.5 3.5M17 7l2.5-3.5M12 3.5V1.5"/></g>`,
   marchand: `<g ${T}><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M12 14.5V21M4.2 7.5l5.6 3.2M14.2 13.3l5.6 3.2"/></g>`,
   anomalie: `<g ${T}><path d="M12 12m-1.5 0a1.5 1.5 0 103 0a1.5 1.5 0 10-3 0"/><path d="M12 6.5a5.5 5.5 0 015.5 5.5M12 17.5A5.5 5.5 0 016.5 12M17 4.5a9 9 0 012.5 9M7 19.5a9 9 0 01-2.5-9"/></g>`,
+  gardien: `<g ${T}><path d="M12 2l5 8-5 12-5-12z"/><circle cx="12" cy="10" r="1.6"/><path d="M3 9l3 1M21 9l-3 1M4 16l3-1M20 16l-3-1"/></g>`, // E3
+  source: `<g ${T}><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5" stroke-dasharray="3 2"/><circle cx="12" cy="12" r="10" opacity=".55"/></g>`, // E3
+  balise: `<g ${T}><path d="M7 21V3"/><path d="M7 4h10l-2.5 3.5L17 11H7"/></g>`, // E3 : balise posée
+  phare: `<g ${T}><path d="M10 21l1-12h2l1 12z"/><path d="M9 9h6V6H9z"/><path d="M12 3v3M5 7l3 1M19 7l-3 1M7 21h10"/></g>`, // E3 : le Phare (La descente)
   troudenoir: `<g ${T}><circle cx="12" cy="12" r="3.5" fill="currentColor" fill-opacity=".35"/><ellipse cx="12" cy="12" rx="10" ry="4"/></g>`,
   faille: `<g ${T}><path d="M12 2c-2 4 2 6 0 10s2 6 0 10"/><path d="M8 6c-1.5 3 1 4 0 6.5M16 6c1.5 3-1 4 0 6.5" opacity=".6"/></g>`,
   porte: `<g ${T}><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5" stroke-dasharray="2 2"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></g>`,
