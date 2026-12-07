@@ -47,6 +47,9 @@ export function appliquerSaut(etat, s, graineCourante) {
     plusProfond: Math.max(ex.plusProfond || ex.profondeur, dest.profondeur),
     departProfondeur: ex.departProfondeur || ex.profondeur,
     note: 'arrivee',
+    // Combat (E4) : coque et bouclier continuent ; ennemis, nids et morts sont ceux de
+    // l'ancienne galaxie (ids propres à elle), donc oubliés.
+    combat: ex.combat ? { coque: ex.combat.coque ?? null, bouclier: ex.combat.bouclier ?? null, morts: '', nids: '', actifs: [] } : null,
   };
   const d = etat.descente || (etat.descente = { record: 1, balises: [] });
   d.record = Math.max(d.record || 1, dest.profondeur);

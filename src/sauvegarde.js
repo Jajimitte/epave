@@ -19,8 +19,9 @@ import { metaGalaxie } from './galaxie.js';
 import { capaciteSoute } from './vaisseau.js';
 import { RAYONS_E2, RAYONS_E2B, ZONE_MORTE } from '../data/galaxies.js';
 import { profondeurMax } from './profondeur.js';
+import { IDS_ARMES } from '../data/armes.js';
 
-export const VERSION_SAUVEGARDE = 5;
+export const VERSION_SAUVEGARDE = 6;
 const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
 
@@ -38,11 +39,14 @@ const CLE_SECOURS = 'epave.partie.secours';
 //   redécouvrir : remise à l'échelle, l'ancien brouillard couvrirait des bandes de 60 km de
 //   large sans aucun point connu dedans, et les points d'intérêt ont tous changé de place.
 //   Une position dans la zone morte reste à la même distance du bord.
-// v4 (E2c à E2f) -> v5 (E3) : sauts et profondeur. Nouveaux champs de la partie : depart
+// v4 (E2f) -> v5 (E4) : le vaisseau a ses modules et ses armes (contrat commun E3/E4/E7a) :
+//   vaisseau = { niveaux: { coque, bouclier, radar, scanner, soute, moteurs : 1 },
+//   armes: ['canon', null], armesPossedees: ['canon'] }. Une expédition en cours est gardée ;
+//   sa coque et son bouclier partent pleins (ex.combat est créé au chargement).
+// v5 (E4) -> v6 (E3) : sauts et profondeur. Nouveaux champs de la partie : depart
 //   (profondeur de départ choisie à la Cartographie, 1), descente { record, balises } (record
-//   = profondeur de l'expédition en cours s'il y en a une), vaisseau (niveaux des modules et
-//   armes, forme commune aux étapes E3, E4 et E7a). Une expédition en cours est gardée telle
-//   quelle (même galaxie, même position, zone morte comprise) ; elle gagne son parcours :
+//   = profondeur de l'expédition en cours s'il y en a une). Une expédition en cours est
+//   gardée telle quelle (même galaxie, même position, zone morte comprise) ; elle gagne son parcours :
 //   galaxies traversées (1), profondeur la plus basse et profondeur de départ (la sienne).
 const MIGRATIONS = {
   1: (d) => ({ ...d, expedition: null }),
@@ -81,37 +85,40 @@ const MIGRATIONS = {
     }
     return { ...d, expedition };
   },
-  4: (d) => {
+  4: (d) => ({ ...d, vaisseau: vaisseauNeuf() }),
+  5: (d) => {
     let expedition = d.expedition && typeof d.expedition === 'object' ? { ...d.expedition } : null;
     const p = Math.max(1, Math.floor(Number(expedition?.profondeur) || 1));
     if (expedition) expedition = { ...expedition, galaxies: 1, plusProfond: p, departProfondeur: p };
-    return {
-      ...d, expedition,
-      depart: 1,
-      descente: { record: expedition ? p : 1, balises: [] },
-      vaisseau: d.vaisseau && typeof d.vaisseau === 'object' ? d.vaisseau : vaisseauDefaut(),
-    };
+    return { ...d, expedition, depart: 1, descente: { record: expedition ? p : 1, balises: [] } };
   },
 };
 
-// Vaisseau du joueur (forme commune E3 / E4 / E7a) : niveaux des modules, armes montées (un
-// emplacement vide = null) et armes possédées.
-const NIVEAUX_VAISSEAU = ['coque', 'bouclier', 'radar', 'scanner', 'soute', 'moteurs'];
-export function vaisseauDefaut() {
-  return { niveaux: { coque: 1, bouclier: 1, radar: 1, scanner: 1, soute: 1, moteurs: 1 }, armes: ['canon', null], armesPossedees: ['canon'] };
-}
-function validerVaisseau(x) {
-  const base = vaisseauDefaut();
-  if (!x || typeof x !== 'object') return base;
+// Vaisseau (E4, contrat commun) : forme exacte d'une partie neuve.
+const MODULES_VAISSEAU = ['coque', 'bouclier', 'radar', 'scanner', 'soute', 'moteurs'];
+function vaisseauNeuf() {
   const niveaux = {};
-  for (const id of NIVEAUX_VAISSEAU) {
-    const n = Math.floor(Number(x.niveaux?.[id]));
-    niveaux[id] = Number.isFinite(n) && n >= 1 ? n : 1;
+  for (const m of MODULES_VAISSEAU) niveaux[m] = 1;
+  return { niveaux, armes: ['canon', null], armesPossedees: ['canon'] };
+}
+// Niveaux entiers (au moins 1) ; armes connues seulement ; le canon est toujours possédé ;
+// une arme montée doit être possédée (sinon l'emplacement est vide) ; au moins 2 emplacements.
+function validerVaisseau(v) {
+  const base = vaisseauNeuf();
+  if (!v || typeof v !== 'object') return base;
+  for (const m of MODULES_VAISSEAU) {
+    const n = Math.floor(Number(v.niveaux?.[m]));
+    if (Number.isFinite(n) && n >= 1) base.niveaux[m] = Math.min(99, n);
   }
-  const armesPossedees = Array.isArray(x.armesPossedees) ? [...new Set(x.armesPossedees.filter((a) => typeof a === 'string'))] : [...base.armesPossedees];
-  if (!armesPossedees.includes('canon')) armesPossedees.unshift('canon');
-  const armes = Array.isArray(x.armes) && x.armes.length ? x.armes.map((a) => (typeof a === 'string' && armesPossedees.includes(a) ? a : null)) : [...base.armes];
-  return { ...x, niveaux, armes, armesPossedees };
+  const possedees = new Set(['canon']);
+  if (Array.isArray(v.armesPossedees)) for (const a of v.armesPossedees) if (IDS_ARMES.includes(a)) possedees.add(a);
+  base.armesPossedees = IDS_ARMES.filter((a) => possedees.has(a));
+  if (Array.isArray(v.armes)) {
+    const armes = v.armes.slice(0, 6).map((a) => (possedees.has(a) ? a : null));
+    while (armes.length < 2) armes.push(null);
+    base.armes = armes.map((a, i) => (armes.indexOf(a) === i ? a : null)); // pas deux fois la même
+  }
+  return base;
 }
 
 // Descente (E3) : record de profondeur (au moins 1) et balises posées (paliers des gardiens).
@@ -144,7 +151,7 @@ function nouvelEtat() {
     expedition: null,
     depart: 1,
     descente: { record: 1, balises: [] },
-    vaisseau: vaisseauDefaut(),
+    vaisseau: vaisseauNeuf(),
   };
 }
 
@@ -183,12 +190,28 @@ function valider(d) {
   };
 }
 
-// Champs d'E3 (expédition, départ, descente) et vaisseau.
+// Champs d'E3 (expédition, départ, descente) et vaisseau (E4).
 function validerSuite(d) {
   const expedition = validerExpedition(d.expedition);
   const descente = validerDescente(d.descente, expedition);
   const dep = Math.floor(Number(d.depart) || 1);
   return { expedition, depart: descente.balises.includes(dep) ? dep : 1, descente, vaisseau: validerVaisseau(d.vaisseau) };
+}
+
+// Combat de l'expédition en cours (E4) : coque et bouclier actuels (null = pleins), ennemis
+// tués (ids séparés par « ; », les 8000 derniers), nids entamés (« i:pv:vagues » séparés par
+// « ; ») et ennemis réveillés (position, points de vie, repaire), pour reprendre un combat
+// après un rechargement.
+function validerCombat(c) {
+  if (!c || typeof c !== 'object') return null;
+  const n = (v) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : null);
+  const id = /^[a-z][0-9.]*$/;
+  const morts = typeof c.morts === 'string' ? c.morts.split(';').filter((x) => id.test(x)).slice(-8000).join(';') : '';
+  const nids = typeof c.nids === 'string' && /^[0-9:.;]*$/.test(c.nids) ? c.nids : '';
+  const actifs = Array.isArray(c.actifs) ? c.actifs.slice(0, 200).filter((e) => e && typeof e === 'object' && id.test(e.id)
+    && ['rejeton', 'sentinelle'].includes(e.t) && [e.x, e.y, e.pv, e.hx, e.hy].every((v) => Number.isFinite(Number(v))))
+    .map((e) => ({ id: e.id, t: e.t, x: Number(e.x), y: Number(e.y), pv: Math.max(1, Number(e.pv)), hx: Number(e.hx), hy: Number(e.hy) })) : [];
+  return { coque: n(c.coque), bouclier: n(c.bouclier), morts, nids, actifs };
 }
 
 // Expédition en cours (E2, E2b, E2c) : graine, profondeur, position (n'importe où, zone morte
@@ -225,6 +248,7 @@ function validerExpedition(x) {
     contamination: Math.min(100, Math.max(0, n(x.contamination))),
     dureeMs: Math.max(0, n(x.dureeMs)),
     commenceLe: Math.max(0, n(x.commenceLe)),
+    combat: validerCombat(x.combat),
     ...(x.note === 'migreeE2' || x.note === 'migreeE2b' || x.note === 'arrivee' ? { note: x.note } : {}),
   };
 }

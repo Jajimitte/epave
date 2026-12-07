@@ -8,11 +8,12 @@
 // Nécessite Playwright. Chromium y tourne avec un WebGL logiciel (voir navigateur.mjs) :
 // les temps mesurés ici sont ceux d'un rendu sur processeur, bien plus lent qu'un vrai GPU.
 // Compte les échecs, ne s'arrête pas.
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
 import { genererGalaxie } from '../src/galaxie.js';
 import { DISTORSION, CAMERA, RAYONS_E2B } from '../data/galaxies.js';
+const VERSION = Number(readFileSync(new globalThis.URL('../src/sauvegarde.js', import.meta.url), 'utf8').match(/VERSION_SAUVEGARDE = (\d+)/)[1]); // version courante des sauvegardes
 
 const dossier = process.argv[2] || 'captures';
 mkdirSync(dossier, { recursive: true });
@@ -502,7 +503,7 @@ async function poserVitrine(page) {
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${dossier}/1366-migration-e2b.png` });
   const d = await sauvegarde(page);
-  ok(d.version >= 4 && d.ressources.ferraille === 40 && d.expeditions === 3, 'migration v3 -> v4 : le reste est gardé');
+  ok(d.version === VERSION && d.ressources.ferraille === 40 && d.expeditions === 3, 'migration v3 -> actuelle : le reste est gardé');
   ok(!page.erreurs.length, `console sans erreur (migration) ${page.erreurs.join(' | ')}`);
   await ctx.close();
 }

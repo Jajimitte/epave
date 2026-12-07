@@ -1,9 +1,10 @@
 // Essai de l'étape E1 « comme un vrai joueur » : node tests/e1.mjs [dossier-captures]
 // Nécessite Playwright (require('playwright') disponible). Échoue au premier problème.
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
+const VERSION = Number(readFileSync(new globalThis.URL('../src/sauvegarde.js', import.meta.url), 'utf8').match(/VERSION_SAUVEGARDE = (\d+)/)[1]); // version courante des sauvegardes
 
 const require = createRequire(import.meta.url);
 const dossier = process.argv[2] || 'captures';
@@ -68,7 +69,7 @@ const auditTailles = (page) => page.evaluate(() => {
   ok(await page.locator('#ecran-phare').isVisible(), 'Nouvelle partie ouvre le Phare');
   await page.waitForTimeout(600);
   const sauve = await page.evaluate(() => JSON.parse(localStorage.getItem('epave.partie')));
-  ok(sauve?.version >= 4 && sauve.ressources.ferraille === 25, 'sauvegarde écrite avec numéro de version');
+  ok(sauve?.version === VERSION && sauve.ressources.ferraille === 25, 'sauvegarde écrite avec numéro de version');
   ok(sauve.modules.baie.construit === false && sauve.modules.chantier.construit === true, 'Baie en échafaudage, Chantier construit');
   const a = await auditTailles(page);
   ok(!a.petits.length, `cibles >= 44 px ${a.petits.join(', ')}`);
@@ -272,8 +273,8 @@ const auditTailles = (page) => page.evaluate(() => {
     await page.keyboard.press('Escape');
   }
   await page.getByRole('button', { name: 'Options' }).click();
-  for (let i = 0; i < 10; i++) await page.locator('#opt-calme').click();
-  ok(await page.locator('#opt-calme').getAttribute('aria-checked') === 'true', 'mode calme : activé par défaut, toujours cohérent après 10 clics');
+  for (let i = 0; i < 10; i++) await page.locator('#opt-tir-auto').click();
+  ok(await page.locator('#opt-tir-auto').getAttribute('aria-checked') === 'true', 'tir automatique : activé par défaut, toujours cohérent après 10 clics');
   await page.keyboard.press('Escape');
   ok(!(await page.locator('dialog').count()), 'aucune fenêtre restée ouverte');
   const exp = await page.evaluate(() => window.EPAVE.partie.etat.expeditions);

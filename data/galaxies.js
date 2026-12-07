@@ -27,7 +27,7 @@ export const RAYONS_E2B = { petite: 4500, moyenne: 6900, grande: 9600 };
 // - doubler : types dont chaque tirage place deux exemplaires (deux fois plus de ce type).
 // - nombrePois : multiplie le nombre de points d'intérêt.
 // - butin : quantités multipliées ; chanceVide : probabilité qu'une planète ne donne rien.
-// - jauges : vitesse des jauges de combat (servira à l'étape E4, sans effet en E2).
+// - jauges : vitesse des ennemis (E4 : le combat est en temps réel ; 0,9 = 10 % plus lents).
 export const PARTICULARITES = [
   {
     id: 'nebuleuse', nom: 'Nébuleuse', poidsTirage: 34,
@@ -37,7 +37,7 @@ export const PARTICULARITES = [
   },
   {
     id: 'lourde', nom: 'Gravité lourde', poidsTirage: 33,
-    resume: 'Butin +30 %. Les jauges de combat seront 10 % plus lentes.',
+    resume: 'Butin +30 %. Les ennemis sont 10 % plus lents.',
     scanner: 1, nombrePois: 1, poids: {}, doubler: [], butin: 1.3, chanceVide: 0.1, jauges: 0.9,
     teinteNuages: [120, 62, 34],
   },
