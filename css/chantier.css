@@ -381,3 +381,56 @@
   .ch-panneau-modules, .ch-armes, .ch-emplacements, .prep-emplacements { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .ch-plan, .prep-armement > .prep-plan { flex: none; height: 12rem; }
 }
+
+/* Hangar 3D (hangar3d.js) : le canvas remplace le plan quand la 3D est prête. */
+.hangar-cadre { position: relative; }
+.hangar-canvas { display: none; }
+.hangar-cadre[data-vue="3d"] > .plan-vaisseau { display: none; }
+.hangar-cadre[data-vue="3d"] > .hangar-canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.hangar-cadre[data-vue="3d"] > .hangar-canvas:active { cursor: grabbing; }
+.hangar-aide, .hangar-pastille { display: none; }
+.hangar-cadre[data-vue="3d"] > .hangar-aide {
+  display: block;
+  z-index: 1;
+  position: absolute;
+  right: .7rem;
+  bottom: .5rem;
+  font: 500 1rem var(--police-ui);
+  padding: .15rem .6rem;
+  border-radius: 2px;
+  background: rgba(7, 9, 11, .72);
+  color: #9aa7b1;
+  pointer-events: none;
+}
+.hangar-cadre[data-vue="3d"] > .hangar-pastille {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #ffb347;
+  background: rgba(7, 9, 11, .82);
+  color: #ffd99a;
+  font: 700 1.1rem var(--police-ui);
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(0, 0, 0, .7);
+  will-change: transform;
+  z-index: 2;
+}
+.hangar-cadre[data-vue="3d"] > .hangar-pastille.choisi {
+  border-color: #62e36c;
+  color: #62e36c;
+  box-shadow: 0 0 12px rgba(98, 227, 108, .6), 0 0 0 4px rgba(98, 227, 108, .18);
+}

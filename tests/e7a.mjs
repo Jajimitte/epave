@@ -190,13 +190,14 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   // Radar : un point non détecté à 62 000 km est repéré (portée 70 000 au niveau 3 ; 40 000 avant).
   const essaiRadar = await page.evaluate(() => {
     const x = window.EPAVE.expedition; const e = x.etat;
+    // Le radar ne garde que les 3 points les plus proches : au plus 2 autres plus près.
     const libres = [...e.pois.filter((p) => p.etat === 0), ...e.sorties.filter((s) => s.etat === 0)];
     for (const p of e.pois) {
       if (p.etat !== 0) continue;
-      for (let a = 0; a < 6.28; a += 0.2) {
+      for (let a = 0; a < 6.28; a += 0.1) {
         const px = p.x + Math.cos(a) * 62000, py = p.y + Math.sin(a) * 62000;
         if (Math.hypot(px, py) > e.rayon * 0.85) continue;
-        if (libres.every((q) => q === p || Math.hypot(q.x - px, q.y - py) > 62000)) {
+        if (libres.filter((q) => q !== p && Math.hypot(q.x - px, q.y - py) <= 62000).length <= 2) {
           x.teleporter(px, py); x.balayer();
           return { reperes: x.etat.reperes, cible: `poi${p.i}` };
         }
@@ -299,6 +300,113 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   await page.getByRole('button', { name: 'Cartographie' }).click();
   ok(await ecran(page) === 'phare' || await ecran(page) === 'cartographie', `lien Cartographie : ${await ecran(page)}`);
   ok(page.erreurs.length === 0, `console sans erreur (${page.erreurs.join(' | ')})`);
+  await ctx.close();
+}
+
+// --- 11. Hangar 3D : le vrai vaisseau dans le Chantier et la préparation ----------------------
+{
+  const { ctx, page } = await ouvrir();
+  const hangar = () => page.evaluate(async () => (await (await import('./src/hangar3d.js')).chargerHangar()).etat);
+  await page.getByRole('button', { name: 'Nouvelle partie' }).click();
+  await donner(page, { ferraille: 60, minerai: 30 });
+  await page.locator('.module[data-id="chantier"]').click();
+  await page.waitForSelector('#ecran-chantier .ch-plan[data-vue="3d"]', { timeout: 30000 });
+  ok(await page.locator('#ecran-chantier .ch-plan .hangar-canvas').isVisible(), 'Chantier : le vaisseau 3D remplace le plan');
+  ok(!(await page.locator('#ecran-chantier .ch-plan .plan-vaisseau').isVisible()), 'Chantier : le plan 2D est caché');
+  const i0 = (await hangar()).images;
+  await page.waitForTimeout(600);
+  ok((await hangar()).images > i0, 'Chantier : le hangar s’anime');
+  for (const m of ['coque', 'bouclier', 'radar', 'scanner', 'soute', 'moteurs']) {
+    await page.locator(`.ch-module[data-id="${m}"]`).hover();
+    ok((await hangar()).piece === m, `module ${m} désigné : éclairé sur le modèle 3D`);
+  }
+  await page.locator('.ch-onglet').first().hover();
+  ok((await hangar()).piece === null, 'plus rien d’éclairé hors des cartes');
+  // Glisser et molette.
+  const b = await page.locator('#ecran-chantier .hangar-canvas').boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  for (let k = 1; k <= 8; k++) await page.mouse.move(b.x + b.width / 2 + k * 25, b.y + b.height / 2 + k * 4);
+  await page.mouse.up();
+  await page.mouse.wheel(0, 400);
+  await page.mouse.wheel(0, -900);
+  ok(await ecran(page) === 'chantier', 'glisser et molette : on reste au Chantier');
+  // Achat du laser : il apparaît monté sur le modèle.
+  await page.getByRole('tab', { name: 'Armement' }).click();
+  await page.locator('[data-arme="laser"]').click();
+  ok(JSON.stringify((await hangar()).armes) === '["canon","laser"]', `armes du modèle : ${JSON.stringify((await hangar()).armes)}`);
+  // Retour au Phare : le hangar s'arrête.
+  await page.locator('#ecran-chantier .ch-retour').click();
+  const i1 = (await hangar()).images;
+  await page.waitForTimeout(400);
+  ok((await hangar()).images === i1, 'hors du Chantier : plus aucune image 3D calculée');
+  // Préparation : même modèle, pastilles sur les armes.
+  await page.locator('.bouton-partir').click();
+  await page.waitForSelector('#ecran-preparation .prep-plan[data-vue="3d"]');
+  ok(await page.locator('#ecran-preparation .prep-plan .hangar-canvas').count() === 1, 'Préparation : le canvas 3D a suivi');
+  ok(await page.locator('#ecran-preparation .hangar-pastille').nth(1).isVisible(), 'Préparation : pastilles 1 et 2 sur les armes');
+  await page.waitForTimeout(300);
+  await page.locator('#ecran-preparation .hangar-pastille[data-pastille="1"]').click();
+  ok(await page.locator('.prep-emplacement[data-emplacement="1"]').getAttribute('aria-checked') === 'true', 'pastille 2 : désigne l’emplacement 2');
+  ok((await hangar()).choisi === 1, 'emplacement 2 mis en évidence sur le modèle');
+  await page.locator('.prep-emplacement[data-emplacement="0"] .prep-vider').click();
+  ok(JSON.stringify((await hangar()).armes) === '[null,"laser"]', 'emplacement vidé : support nu sur le modèle');
+  await page.locator('.prep-emplacement[data-emplacement="0"]').click();
+  await page.locator('.prep-arme[data-arme="canon"]').click();
+  // Allers-retours frénétiques.
+  for (let k = 0; k < 6; k++) {
+    await page.locator('#ecran-preparation .ch-retour').click();
+    await page.locator('.module[data-id="chantier"]').click();
+    await page.locator('#ecran-chantier .ch-retour').click();
+    await page.locator('.bouton-partir').click();
+  }
+  await page.waitForSelector('#ecran-preparation .prep-plan[data-vue="3d"] .hangar-canvas');
+  const i2 = (await hangar()).images;
+  await page.waitForTimeout(500);
+  ok((await hangar()).images > i2, 'après les allers-retours : le hangar tourne toujours');
+  // Mesure, processeur ralenti 4 fois. Sans carte graphique (SwiftShader), le nombre d'i/s est
+  // indicatif (comme e2.mjs) ; on vérifie le calcul JS d'une image et l'allègement automatique.
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await page.locator('#ecran-preparation .ch-retour').click();
+  await page.locator('.module[data-id="chantier"]').click();
+  await page.waitForTimeout(800);
+  const a = await hangar();
+  await page.waitForTimeout(3000);
+  const m1 = await hangar();
+  await page.waitForTimeout(9000); // le temps que l'allègement agisse
+  const a2 = await hangar();
+  await page.waitForTimeout(3000);
+  const m2 = await hangar();
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  const ips1 = (m1.images - a.images) / 3, ips2 = (m2.images - a2.images) / 3;
+  console.log(`     (indicatif, rendu logiciel) hangar 3D, processeur x4 : ${ips1.toFixed(1)} i/s au départ, ${ips2.toFixed(1)} i/s après allègement (densité ${m2.densite}, cran ${m2.cran}) ; calcul JS ${m2.calcul.toFixed(1)} ms`);
+  ok(m2.calcul < 8, `calcul JS d'une image du hangar au processeur x4 : ${m2.calcul.toFixed(1)} ms`);
+  ok(ips2 >= 45 || m2.cran > 0, `affichage fluide ou allégé automatiquement (cran ${m2.cran})`);
+  ok(page.erreurs.length === 0, `console sans erreur (${page.erreurs.join(' | ')})`);
+  await page.screenshot({ path: `${dossier}/e7a-hangar3d.png` });
+  await ctx.close();
+}
+
+// --- 12. Sans WebGL : le plan 2D reste ---------------------------------------------------
+{
+  const ctx = await navigateur.newContext({ viewport: { width: 1366, height: 768 } });
+  await ctx.addInitScript(() => {
+    const avant = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...r) { return /webgl/.test(type) ? null : avant.call(this, type, ...r); };
+  });
+  const page = await ctx.newPage();
+  const erreurs = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  await page.goto(URL);
+  await page.waitForFunction(() => window.EPAVE?.pret);
+  await page.getByRole('button', { name: 'Nouvelle partie' }).click();
+  await page.locator('.module[data-id="chantier"]').click();
+  await page.waitForSelector('#ecran-chantier .ch-plan[data-vue="2d"]');
+  ok(await page.locator('#ecran-chantier .plan-vaisseau').isVisible(), 'sans WebGL : le plan 2D reste affiché');
+  await page.locator('.ch-module[data-id="radar"]').hover();
+  ok(await page.locator('#ecran-chantier .pv-piece[data-piece="radar"].allume').count() === 1, 'sans WebGL : le plan s’éclaire toujours');
+  ok(erreurs.length === 0, `sans WebGL : aucune erreur (${erreurs.join(' | ')})`);
   await ctx.close();
 }
 

@@ -19,6 +19,7 @@ import { partie } from './sauvegarde.js';
 import { fond } from './fond.js';
 import { ICONES } from './icones.js';
 import { creerPlan, ICONES_ARMES } from './planVaisseau.js';
+import { hangarSurPlan } from './hangar3d.js';
 import { statsVaisseau, niveauxVaisseau, coutNiveau, manque } from './statsVaisseau.js';
 import { MODULES_VAISSEAU, ARMES_CHANTIER, NIVEAU_MAX, TEXTES_CHANTIER as T } from '../data/chantier.js';
 import { RESSOURCES } from '../data/ressources.js';
@@ -111,6 +112,8 @@ export function creerChantier({ retour }) {
   // --- Baie : plan, légende, fiche ----------------------------------------------------
   const plan = creerPlan({ baie: true });
   plan.element.setAttribute('aria-label', 'Le vaisseau amarré dans sa baie');
+  const cadrePlan = el('div', { class: 'ch-plan' }, plan.element);
+  const vue = hangarSurPlan(cadrePlan, plan, { vue: 'chantier' });
   const legendeNom = el('strong', { class: 'ch-legende-nom' });
   const legendeTexte = el('span', { class: 'ch-legende-texte' });
   const legende = el('p', { class: 'ch-legende', 'aria-live': 'polite' }, legendeNom, legendeTexte);
@@ -140,7 +143,7 @@ export function creerChantier({ retour }) {
       panneaux[k].hidden = !oui;
     }
     if (focus) onglets[id].focus({ preventScroll: true });
-    plan.allumer(null);
+    vue.allumer(null);
     majLegende(null);
   }
 
@@ -157,7 +160,7 @@ export function creerChantier({ retour }) {
   }
 
   function designer(m) {
-    plan.allumer(m ? m.piece : null);
+    vue.allumer(m ? m.piece : null);
     majLegende(m);
   }
   function majLegende(m) {
@@ -268,7 +271,7 @@ export function creerChantier({ retour }) {
             el('p', { class: 'ch-refus', role: 'status' })));
       }));
     panneaux.armement.replaceChildren(montage, armes);
-    plan.armes(v.armes);
+    vue.armes(v.armes);
   }
 
   function clicArme(a) {
@@ -322,7 +325,7 @@ export function creerChantier({ retour }) {
       barre),
     el('div', { class: 'ch-corps' },
       el('section', { class: 'ch-baie', 'aria-label': T.sousTitre },
-        el('div', { class: 'ch-plan' }, plan.element),
+        cadrePlan,
         legende,
         el('div', { class: 'ch-fiche-cadre' }, el('h3', { class: 'ch-sous-titre' }, T.ficheTitre), fiche)),
       el('section', { class: 'ch-atelier' }, liste, panneaux.modules, panneaux.armement)));
@@ -338,6 +341,10 @@ export function creerChantier({ retour }) {
       montrer(onglet === 'armement' ? 'armement' : 'modules');
       rafraichir(partie.etat);
       for (const k of Object.keys(onglets)) onglets[k].toggleAttribute('data-focus-initial', k === actif);
+      vue.entrer();
+    },
+    sortir() {
+      vue.sortir();
     },
   };
 }

@@ -20,6 +20,7 @@ import { partie } from './sauvegarde.js';
 import { fond } from './fond.js';
 import { ICONES } from './icones.js';
 import { creerPlan, ICONES_ARMES } from './planVaisseau.js';
+import { hangarSurPlan } from './hangar3d.js';
 import { statsVaisseau } from './statsVaisseau.js';
 import { ARMES_CHANTIER, TEXTES_CHANTIER as T } from '../data/chantier.js';
 
@@ -70,6 +71,11 @@ export function creerPreparation({ partir, retour, chantier, cartographie }) {
   // --- Armement -----------------------------------------------------------------------
   const plan = creerPlan({ baie: false });
   plan.element.setAttribute('aria-label', 'Le vaisseau et ses emplacements d’armes');
+  // Pastilles 1 et 2 posées sur les armes du modèle 3D ; un clic désigne l'emplacement.
+  const pastilles = [0, 1].map((k) => el('button', { class: 'hangar-pastille', type: 'button', tabindex: '-1', 'aria-hidden': 'true',
+    'data-pastille': String(k), onclick: () => { choisi = k; dessiner(partie.etat); } }, String(k + 1)));
+  const cadrePlan = el('div', { class: 'prep-plan' }, plan.element, ...pastilles);
+  const vue = hangarSurPlan(cadrePlan, plan, { vue: 'preparation', badges: pastilles });
   const emplacements = el('div', { class: 'prep-emplacements', role: 'radiogroup', 'aria-label': T.armement });
   const armes = el('div', { class: 'prep-armes', role: 'group', 'aria-label': T.armesPossedees });
   const avis = el('p', { class: 'prep-avis', role: 'status' });
@@ -86,7 +92,7 @@ export function creerPreparation({ partir, retour, chantier, cartographie }) {
     el('div', { class: 'prep-armement-tete' },
       el('h3', { id: 'prep-armement-titre', class: 'ch-sous-titre' }, T.armement),
       el('span', { class: 'texte-secondaire' }, T.armementAide)),
-    el('div', { class: 'prep-plan' }, plan.element),
+    cadrePlan,
     emplacements,
     el('h4', { class: 'prep-petit-titre' }, T.armesPossedees),
     armes,
@@ -150,8 +156,9 @@ export function creerPreparation({ partir, retour, chantier, cartographie }) {
     else if (avis.textContent === T.aucuneArme) avis.textContent = '';
     avis.classList.toggle('prep-avis-alerte', !v.armes.some(Boolean));
     recap.textContent = v.armes.some(Boolean) ? v.armes.filter(Boolean).map(nomArme).join(' + ') : T.vide;
-    plan.armes(v.armes);
-    plan.choisir(choisi);
+    vue.armes(v.armes);
+    vue.choisir(choisi);
+    pastilles.forEach((p, k) => p.classList.toggle('choisi', k === choisi));
     if (focusArme) armes.querySelector(`[data-arme="${focusArme}"]`)?.focus({ preventScroll: true });
     else if (focusEmpl) emplacements.querySelectorAll('.prep-emplacement')[choisi]?.focus({ preventScroll: true });
   }
@@ -178,6 +185,10 @@ export function creerPreparation({ partir, retour, chantier, cartographie }) {
       const vide = v ? v.armes.indexOf(null) : -1;
       choisi = vide >= 0 ? vide : 0;
       dessiner(partie.etat);
+      vue.entrer();
+    },
+    sortir() {
+      vue.sortir();
     },
   };
 }
