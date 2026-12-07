@@ -18,6 +18,8 @@
 // c.essai (essais automatiques seulement) : ajouter(type, x, y, n, agressif) -> ids,
 // blesser(n, idSource), reparer(), vider(), invulnerable (secondes, lecture et écriture).
 //
+// Profondeur : danger(profondeur) (src/profondeur.js) règle la force (points de vie, dégâts) et
+// le nombre (taille des essaims et des vagues des nids), voir menace() et tailleEssaim().
 // Ennemis : tirés de la graine de la galaxie amas par amas, quand le vaisseau approche
 // (APPARITION) ; ids stables (« r<amas>.<essaim>.<n> », « s<épave> », « v<nid>.<vague>.<n> »,
 // nid « n<poi> ») ; un ennemi tué est noté dans morts et ne revient pas. États : repos (ronde
@@ -31,13 +33,27 @@
 // Rien n'est créé à chaque image : projectiles et tirs en vol sont des pools fixes ; un ennemi
 // n'est créé qu'à son apparition.
 
-import { ENNEMIS, APPARITION, DEFENSE, RETOURS, menace, tailleEssaim } from '../data/ennemis.js';
+import { ENNEMIS, APPARITION, DEFENSE, RETOURS, MENACE } from '../data/ennemis.js';
+import { danger } from './profondeur.js';
 import { ARMES } from '../data/armes.js';
 import { TIR } from '../data/galaxies.js';
 import { creerAlea, deriver } from './alea.js';
 
 const PROJECTILES_MAX = 64, VOL_MAX = 72;
 const entre = (a, [min, max]) => min + Math.floor(a() * (max - min + 1));
+
+// Menace : multiplicateur des points de vie et des dégâts ennemis (1 au palier 1 sans
+// contamination). La profondeur passe par danger() (E3), la contamination par MENACE.
+export function menace(profondeur = 1, contamination = 0) {
+  return danger(profondeur).force * (1 + MENACE.parContamination * Math.max(0, contamination));
+}
+// Taille d'un essaim (4 à 8) : base 4 ou 5 (tirage de 0 à 1), multipliée par le nombre de
+// danger(), plus un à contamination forte.
+export function tailleEssaim(profondeur, contamination, tirage) {
+  const [min, max] = APPARITION.tailleEssaim;
+  const n = Math.round((min + Math.floor(tirage * 2)) * danger(profondeur).nombre) + (contamination >= MENACE.contaminationForte ? 1 : 0);
+  return Math.max(min, Math.min(max, n));
+}
 
 export function creerCombat(hote) {
   let g = null;
@@ -167,7 +183,7 @@ export function creerCombat(hote) {
 
   function majEnnemi(e, dt, v, actifs) {
     const E = ENNEMIS[e.type];
-    const kv = g.particularite?.jauges ?? 1; // gravité lourde : ennemis 10 % plus lents
+    const kv = g.particularite?.vitesseEnnemis ?? 1; // gravité lourde : ennemis 10 % plus lents
     e.tRecharge -= dt; e.tCalme -= dt; e.tFlash -= dt; e.tTirFlash -= dt;
     const dx = v.x - e.x, dy = v.y - e.y, d = Math.hypot(dx, dy) || 1;
     if (e.etat === 'repos' && actifs && d < E.aggro) reveiller(e);
@@ -259,7 +275,7 @@ export function creerCombat(hote) {
       if (n.tVague > 0) continue;
       n.tVague = N.intervalle;
       const a = creerAlea(deriver(g.graine, 4430, n.p.i, n.vagues));
-      const k = entre(a, N.vague) + Math.floor((g.profondeur - 1) / 4);
+      const k = Math.round(entre(a, N.vague) * danger(g.profondeur).nombre);
       for (let m = 0; m < k; m++) {
         const ang = a() * Math.PI * 2;
         creerEnnemi('rejeton', `v${n.p.i}.${n.vagues}.${m}`, n.p.x + Math.cos(ang) * 60, n.p.y + Math.sin(ang) * 60, n.p.x, n.p.y, { groupe: `v${n.p.i}.${n.vagues}`, amas: n.p.amas, agressif: true });

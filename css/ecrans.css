@@ -773,15 +773,6 @@ html[data-peripherique="souris"] .touche-clavier { display: inline-block; }
 .cmd-bouton[aria-disabled="true"] { color: #56605a; cursor: default; }
 .cmd-bouton[aria-disabled="true"] .o { background: radial-gradient(circle at 40% 30%, #3a3f43, #1b1e21 60%, #0b0c0e); filter: none; }
 .cmd-bouton[aria-disabled="true"] svg { filter: none; }
-.cmd-bouton.lk::after {
-  content: '';
-  position: absolute;
-  right: 2px; bottom: 2px;
-  width: 12px; height: 10px;
-  border-radius: 2px;
-  background: #6a7279;
-  box-shadow: 0 -5px 0 -2px #6a7279, inset 0 0 0 1px #2a2f33;
-}
 /* Rentrer au Phare : orange (s'en aller), distinct des ordres de vol. */
 .bouton-rentrer { color: #ffcf8a; }
 .bouton-rentrer .o { background: radial-gradient(circle at 40% 30%, #9a5a1c, #4a2508 60%, #1e0f03); border-color: #2a1505; }
@@ -1176,7 +1167,6 @@ html[data-peripherique="tactile"] .exp-boost { display: grid; }
   .panneau-vignette { width: 48px; height: 48px; }
   .panneau-recit { font-size: 1rem; line-height: 1.45; }
   .fenetre-panneau .liste-faits li { padding-block: .2rem; }
-}
 }
 
 /* ===== Bilan de sortie ============================================================== */

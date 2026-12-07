@@ -27,24 +27,24 @@ export const RAYONS_E2B = { petite: 4500, moyenne: 6900, grande: 9600 };
 // - doubler : types dont chaque tirage place deux exemplaires (deux fois plus de ce type).
 // - nombrePois : multiplie le nombre de points d'intérêt.
 // - butin : quantités multipliées ; chanceVide : probabilité qu'une planète ne donne rien.
-// - jauges : vitesse des ennemis (E4 : le combat est en temps réel ; 0,9 = 10 % plus lents).
+// - vitesseEnnemis : vitesse des ennemis multipliée (0,9 = 10 % plus lents).
 export const PARTICULARITES = [
   {
     id: 'nebuleuse', nom: 'Nébuleuse', poidsTirage: 34,
     resume: 'Scanner réduit de moitié, deux fois plus d\'épaves.',
-    scanner: 0.5, nombrePois: 1, poids: {}, doubler: ['epave'], butin: 1, chanceVide: 0.1, jauges: 1,
+    scanner: 0.5, nombrePois: 1, poids: {}, doubler: ['epave'], butin: 1, chanceVide: 0.1, vitesseEnnemis: 1,
     teinteNuages: [92, 70, 120],
   },
   {
     id: 'lourde', nom: 'Gravité lourde', poidsTirage: 33,
     resume: 'Butin +30 %. Les ennemis sont 10 % plus lents.',
-    scanner: 1, nombrePois: 1, poids: {}, doubler: [], butin: 1.3, chanceVide: 0.1, jauges: 0.9,
+    scanner: 1, nombrePois: 1, poids: {}, doubler: [], butin: 1.3, chanceVide: 0.1, vitesseEnnemis: 0.9,
     teinteNuages: [120, 62, 34],
   },
   {
     id: 'morte', nom: 'Galaxie morte', poidsTirage: 33,
     resume: 'Peu de points d\'intérêt, aucun marchand. Butin rare, mais plus gros.',
-    scanner: 1, nombrePois: 0.45, poids: { marchand: 0 }, doubler: [], butin: 2, chanceVide: 0.5, jauges: 1,
+    scanner: 1, nombrePois: 0.45, poids: { marchand: 0 }, doubler: [], butin: 2, chanceVide: 0.5, vitesseEnnemis: 1,
     teinteNuages: [70, 66, 60],
   },
 ];
@@ -154,23 +154,19 @@ export const VAISSEAU = {
 
 // Scanner.
 export const SCANNER = {
-  rayon: 650,                 // multiplié par la particularité
+  rayon: 650,                 // niveau 1 (Chantier : data/chantier.js) ; multiplié par la particularité
   identification: 0.6,        // un point est identifié à cette fraction du rayon ; avant : « ? »
   celluleBrouillard: 100,     // taille d'une case de la grille du brouillard
   morceauBrouillard: 64,      // côté d'un morceau de brouillard, en cases (créé seulement là où l'on passe)
   toleranceTrace: 30,         // sauvegarde du brouillard : écart toléré en simplifiant le trajet
 };
 
-// Radar longue portée : un module du vaisseau (niveau donné par src/vaisseau.js). Il repère
-// au-delà du scanner ce qui n'a pas encore été détecté (points d'intérêt et sorties).
-// Seul le niveau 1 existe pour l'instant ; les suivants s'achèteront au Chantier (E7).
+// Radar longue portée : un module du vaisseau. Il repère au-delà du scanner ce qui n'a pas
+// encore été détecté (points d'intérêt et sorties). portee : celle du niveau 1 (E2c : x 10,
+// galaxies immenses) ; les niveaux suivants et le type identifié s'achètent au Chantier
+// (data/chantier.js, lus par src/statsVaisseau.js et src/vaisseau.js).
 export const RADAR = {
-  niveaux: [
-    // E2c : portées x 10 (galaxies immenses ; la distorsion parcourt 10 000 unités par seconde).
-    { niveau: 1, nom: 'Radar de bord', portee: 40000, identifie: false },
-    { niveau: 2, nom: 'Radar étendu', portee: 70000, identifie: false },  // portée plus grande
-    { niveau: 3, nom: 'Radar analyseur', portee: 70000, identifie: true }, // le type est lu de loin
-  ],
+  portee: 40000,
   reperes: 3,                 // repères affichés : les plus proches
   intervalle: 2.8,            // secondes entre deux balayages
   intervalleDistorsion: 1,    // en distorsion
@@ -242,18 +238,15 @@ export const BUTIN_PLANETE = {
   carburant: { chance: 0.2, quantite: [1, 1] }, // va dans la soute (jamais au-delà de sa capacité)
 };
 
-// Tir (E2f.2, demande d'Andreas du 6 décembre). Activé par le bouton Tir ou la touche G :
-// la visée prend l'astéroïde le plus proche dans la portée et tire dessus (canons et
-// tourelle en alternance) jusqu'à le détruire, puis passe au suivant ; la cible est lâchée
-// au-delà de decroche, et le tir se coupe quand on rappuie. Pas de tir en distorsion ni
-// dans la zone morte. Unités : celles du monde (le vaisseau mesure environ 140).
+// Tir sur les cibles passives (E2f.2, demande d'Andreas du 6 décembre ; revu en E4). Activé par
+// le bouton Tir ou la touche G : le vaisseau vise le nid ou, avec un laser minier monté,
+// l'astéroïde le plus proche dans la portée, et tire avec ses armes montées (chiffres de tir :
+// data/armes.js) ; la cible est lâchée au-delà de decroche. Pas de tir en distorsion ni dans
+// la zone morte. Unités : celles du monde (le vaisseau mesure environ 140).
 export const TIR = {
-  portee: 700,
+  portee: 700,               // recherche d'un astéroïde (le laser tire jusqu'à sa propre portée)
   decroche: 950,
   tailleMin: 5,              // les plus petits rochers (poussière) ne sont pas visés
-  cadence: 7,                // tirs par seconde
-  degats: 6,
-  vitesse: 2800,             // vitesse des traits
   pvParTaille: 2.2,          // points de vie d'un rocher = taille x pvParTaille
   mineraiParTaille: 1 / 8,   // minerai d'un rocher détruit = arrondi(taille x ceci), au moins 1
   pivot: 8,                  // vitesse de rotation de la tourelle (radians par seconde)

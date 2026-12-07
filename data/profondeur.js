@@ -25,8 +25,8 @@ export const COUT_SAUT = {
 // - nids : poids de tirage des nids multiplié (plus de nids).
 // - tailles : poids de tirage des tailles multipliés (petite, moyenne, grande) : plus profond,
 //   les galaxies sont en moyenne plus grandes.
-// - danger : lu par le combat (session E4) pour régler le nombre et la force des ennemis,
-//   voir danger(profondeur) dans src/profondeur.js.
+// - danger : nombre et force des ennemis, lus par le combat (src/combat.js : menace() et
+//   tailleEssaim()) au moyen de danger(profondeur), dans src/profondeur.js.
 export const PALIERS = [
   { de: 1, nom: 'Bordure', butin: 1, contamination: 1, nids: 1, tailles: { petite: 1, moyenne: 1, grande: 1 }, danger: { nombre: 1, force: 1 } },
   { de: 5, nom: 'Abysses', butin: 1.15, contamination: 1.1, nids: 1.2, tailles: { petite: 0.85, moyenne: 1, grande: 1.2 }, danger: { nombre: 1.15, force: 1.2 } },

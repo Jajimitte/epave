@@ -1,4 +1,4 @@
-// Écran d'expédition (étapes E2, E2b et E2c) : explorer une galaxie.
+// Écran d'expédition (E2 à E4) : explorer une galaxie, sauter vers la suivante, combattre.
 //
 // L'expédition en cours vit dans partie.etat.expedition (voir sauvegarde.js) ; ce module
 // régénère la galaxie depuis sa graine, puis tient en mémoire ce qui change à chaque image
@@ -26,7 +26,7 @@
 // détectées les plus proches dans sa portée ont un repère au bord de l'écran (direction,
 // distance, « inconnu »), qu'on touche pour y aller. Rien dans la zone morte.
 // Zoom : molette, pincement, boutons + et -, touches ; champ visible mémorisé (réglages).
-// Distorsion (E2c, distorsion.js) : bouton à l'écran et touche (Maj par défaut). Charge,
+// Distorsion (E2c, distorsion.js) : bouton à l'écran et touche (F par défaut). Charge,
 // puis très grande vitesse ; on tourne doucement, on ne freine pas net. Elle s'arrête quand
 // on rappuie, quand un point encore inconnu passe à moins de DISTORSION.coupure (message
 // « Distorsion coupée : signal proche »), à l'arrivée d'une destination (sortie anticipée,
@@ -36,18 +36,18 @@
 // dans le brouillard) ; le radar balaie plus souvent. La caméra suit sans retard.
 // Temps, contamination : comptés seulement quand l'écran est visible et qu'aucun panneau
 // n'est ouvert (zone morte comprise).
-// Tir (E2f.2, chiffres dans TIR) : le bouton Tir ou sa touche (G) l'active ou le coupe. Actif,
-// le vaisseau vise l'astéroïde le plus proche dans la portée et tire jusqu'à le détruire, puis
-// passe au suivant ; la cible est lâchée si on s'en éloigne trop. Coupé en distorsion et dans
-// la zone morte. Un rocher détruit donne du minerai (cargaison) ; les rochers détruits sont
-// gardés dans ex.rochers (ids séparés par « ; ») et ne reviennent pas.
+// Tir (E2f.2, revu en E4) : le bouton Tir ou sa touche (G) l'active ou le coupe, pour les
+// cibles passives (nids, et astéroïdes au laser minier). Coupé en distorsion et dans la zone
+// morte. Un rocher détruit donne du minerai (cargaison) ; les rochers détruits sont gardés
+// dans ex.rochers (ids séparés par « ; ») et ne reviennent pas.
 // Sauts (E3, saut.js, saut3d.js, panneauxProfondeur.js) : le panneau d'une sortie (ouvert à
 // l'approche, ou par la touche Interagir près d'elle) propose « Sauter ». À la confirmation,
 // le saut est payé et l'expédition passe dans la galaxie de destination en une seule
 // écriture (un rechargement reprend là-bas) ; puis l'animation (2 à 3 s, propre au type de
 // sortie, un appui la passe) se joue sur l'ancienne galaxie, la nouvelle se charge sous
-// l'éclat final. Pendant l'animation, tout est bloqué (comme avec une fenêtre ouverte) et la
-// distorsion est coupée. Profondeur (data/profondeur.js) : la contamination monte un peu plus
+// l'éclat final. Pendant l'animation, tout est bloqué (comme avec une fenêtre ouverte), la
+// distorsion et le tir sont coupés, et les ennemis lâchent prise (aucun coup ne porte) ; ceux de
+// l'ancienne galaxie disparaissent au chargement de la nouvelle. Profondeur (data/profondeur.js) : la contamination monte un peu plus
 // vite plus profond ; l'onglet « Descente » montre la profondeur et ouvre La descente
 // (descente.js). Gardien (paliers 5, 10, 15) et Source (palier 20) : identifiés dès
 // l'arrivée, avec un repère au bord de l'écran tant qu'ils ne sont pas visités.
@@ -76,7 +76,7 @@ import { creerMinicarte } from './minicarte.js';
 import { ouvrirOptions } from './options.js';
 import { radar, capaciteSoute } from './vaisseau.js';
 import { statsVaisseau } from './statsVaisseau.js';
-import { creerDistorsion, VITESSE_CROISIERE } from './distorsion.js';
+import { creerDistorsion } from './distorsion.js';
 import { creerFluidite } from './fluidite.js';
 import { ouvrirPanneauPoi } from './panneaux.js';
 import { ouvrirPanneauSortie, ouvrirPanneauProfondeur } from './panneauxProfondeur.js';
@@ -87,7 +87,8 @@ import { TEXTES_PROFONDEUR } from '../data/textesProfondeur.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TEXTES } from '../data/textes.js';
 import { SAUVEGARDE } from '../data/regles.js';
-import { VAISSEAU, SCANNER, CAMERA, CONTAMINATION, TYPES_POI, SORTIES, RADAR, ZONE_MORTE, DISTANCES, DISTORSION } from '../data/galaxies.js';
+import { VAISSEAU, SCANNER, CAMERA, CONTAMINATION, TYPES_POI, SORTIES, RADAR, ZONE_MORTE, DISTANCES, DISTORSION, TIR } from '../data/galaxies.js';
+import { ARMES } from '../data/armes.js';
 import { creerCombat } from './combat.js';
 import { creerCombat3D } from './combat3d.js';
 import { creerCombatHud } from './combatHud.js';
@@ -303,6 +304,7 @@ export function creerExpedition({ terminer }) {
     const sv = statsVaisseau(partie.etat);
     g.rayonScanner = sv.scannerPortee * g.particularite.scanner;
     vitesseBase = sv.vitesse;
+    dist.croisiere = vitesseBase * VAISSEAU.croisiere.multiplicateur; // la distorsion rend la main à cette vitesse
     brouillard = new Brouillard(g.rayon);
     if (ex.brouillard) brouillard.decoder(ex.brouillard);
     etatsPois = new Uint8Array(g.pois.length);
@@ -379,13 +381,15 @@ export function creerExpedition({ terminer }) {
     let r = null;
     synchroniser(partie.etat);
     ex.combat = combat.exporter(); // coque et bouclier du moment, gardés par le saut
-    partie.modifier((etat) => { r = appliquerSaut(etat, s, g.graine); });
+    const visites = visitesIci(ex.visites); // pour le bilan : points visités de toute l'expédition
+    partie.modifier((etat) => { r = appliquerSaut(etat, s, g.graine); if (r.ok) etat.expedition.visites = visites; });
     if (!r?.ok) return false;
     partie.sauverMaintenant();
     ihm.journal(TP.saut.journal.replace('{nom}', s.destination.nom).replace('{n}', s.destination.profondeur), 'sortie');
     const anim = creerAnimationSaut({ type: s.type, depart: { x: v.x, y: v.y, angle: v.angle }, sortie: { x: s.x, y: s.y } });
     anim.rendu.i = s.i;
     saut = { anim, sortie: s, charge: false, galaxie: r.galaxie };
+    rendu?.preparerFond(r.galaxie); // calculé par bandes pendant l'approche (pas d'à-coup à l'arrivée)
     sautActif = true;
     cible = null; dist.arreter(); croisiere = 0; v.vx = 0; v.vy = 0; v.boost = 0; boostVoulu = false;
     tirActif = false; majBoutonTir();
@@ -400,6 +404,8 @@ export function creerExpedition({ terminer }) {
   }
   function avancerSaut(dt) {
     const ev = saut.anim.avancer(dt);
+    // Les ennemis de la galaxie quittée lâchent prise (aucun tir, aucun coup) jusqu'au chargement.
+    if (!saut.charge) combat.maj(dt, { peutTirer: false, ennemisActifs: false, tirActif: false, tirAuto: false });
     if (!saut.charge) {
       const a = saut.anim.vaisseau;
       v.x = a.x; v.y = a.y; v.angle = a.angle; v.vx = 0; v.vy = 0;
@@ -1117,7 +1123,7 @@ export function creerExpedition({ terminer }) {
     let ox = 0, oy = 0;
     if (vit > 1) {
       const ux = v.vx / vit, uy = v.vy / vit;
-      const normal = Math.min(vit * CAMERA.anticipation, CAMERA.anticipationMax) - Math.min(vit, VITESSE_CROISIERE) / CAMERA.suivi;
+      const normal = Math.min(vit * CAMERA.anticipation, CAMERA.anticipationMax) - Math.min(vit, dist.croisiere) / CAMERA.suivi;
       const loin = champ * 0.16;
       const k = dist.intensite;
       const l = normal * (1 - k) + loin * k;
@@ -1242,21 +1248,31 @@ export function creerExpedition({ terminer }) {
     });
   }
 
-  function rentrer() {
-    if (!partie.etat?.expedition || partie.etat.expedition !== ex) return;
-    const visites = {};
+  // Bilan de fin de sortie (retour ou chute) : temps, contamination, parcours (E3), points
+  // visités dans la dernière galaxie.
+  // visites : galaxies déjà quittées (ex.visites, gardé par le saut) plus celle-ci.
+  function visitesIci(base = {}) {
+    const visites = { ...base };
     g.pois.forEach((p) => { if (etatsPois[p.i] === 3) visites[p.type] = (visites[p.type] || 0) + 1; });
-    const bilan = {
+    return visites;
+  }
+  function faireBilan() {
+    const visites = visitesIci(ex.visites);
+    return {
       nom: g.nom, profondeur: g.profondeur, dureeMs: ex.dureeMs,
       contamination: Math.floor(ex.contamination),
       cargaison: { ...ex.cargaison },
       visites,
       nbVisites: Object.values(visites).reduce((a, b) => a + b, 0),
-      // E3 : parcours.
       galaxies: ex.galaxies || 1, plusProfond: ex.plusProfond || g.profondeur, departProfondeur: ex.departProfondeur || g.profondeur,
       carburant: ex.carburant, capacite: capaciteSoute(),
-      coqueReparee: combat.coque < combat.max().coque - 0.5, // E4 : réparée au Phare, gratuitement
     };
+  }
+
+  function rentrer() {
+    if (!partie.etat?.expedition || partie.etat.expedition !== ex) return;
+    const bilan = faireBilan();
+    bilan.coqueReparee = combat.coque < combat.max().coque - 0.5; // E4 : réparée au Phare, gratuitement
     partie.modifier((e) => {
       for (const [id, q] of Object.entries(bilan.cargaison)) if (id in e.ressources) e.ressources[id] += q;
       e.expedition = null; // la contamination retombe à 0 avec elle ; la soute n'est pas gardée
@@ -1371,8 +1387,9 @@ export function creerExpedition({ terminer }) {
     if (!tirActif) { annoncerCourt(reglages.valeurs.tirAuto !== false ? TC.tirCoupe : TC.tirCoupeSansAuto); return; }
     if (!armesMontees().some(Boolean)) { annoncerCourt(TC.sansArme); return; }
     const laser = aLaser();
-    const rocher = rendu && rendu.rocherProche(v.x, v.y, 700, 5);
-    const nid = g.pois.some((p) => p.type === 'nid' && !combat.nidDetruitId(p.i) && Math.hypot(p.x - v.x, p.y - v.y) < 760);
+    const rocher = rendu && rendu.rocherProche(v.x, v.y, Math.min(TIR.portee, ARMES.laser.portee), TIR.tailleMin); // comme combat.js
+    const portee = Math.max(...armesMontees().map((a) => ARMES[a]?.portee || 0));
+    const nid = g.pois.some((p) => p.type === 'nid' && !combat.nidDetruitId(p.i) && Math.hypot(p.x - v.x, p.y - v.y) < portee);
     if (!laser && rocher && !nid) { sansLaserAnnonce = true; annoncer(TC.sansLaserTitre, TC.sansLaser, 6000); }
     annoncerCourt(nid || (laser && rocher) ? (laser ? TC.tirActifLaser : TC.tirActif) : TC.tirRien);
   }
@@ -1411,14 +1428,8 @@ export function creerExpedition({ terminer }) {
   // Chute : la cargaison est perdue (et, plus tard, les greffes) ; rien d'autre.
   function perdreEtRentrer() {
     if (!partie.etat?.expedition || partie.etat.expedition !== ex) return;
-    const visites = {};
-    g.pois.forEach((p) => { if (etatsPois[p.i] === 3) visites[p.type] = (visites[p.type] || 0) + 1; });
-    const bilan = {
-      nom: g.nom, profondeur: g.profondeur, dureeMs: ex.dureeMs,
-      contamination: Math.floor(ex.contamination),
-      cargaison: {}, perdu: { ...ex.cargaison }, chute: true,
-      visites, nbVisites: Object.values(visites).reduce((a, b) => a + b, 0),
-    };
+    const bilan = faireBilan();
+    bilan.perdu = bilan.cargaison; bilan.cargaison = {}; bilan.chute = true;
     partie.modifier((e) => { e.expedition = null; });
     partie.sauverMaintenant();
     hudCombat.cacherChute();
@@ -1696,69 +1707,65 @@ export function creerExpedition({ terminer }) {
   }
 
   function demarrer() {
-    {
-      charger();
-      rafraichirContamination();
-      majToucheAction();
-      champ = champVise = bornerChamp(reglages.valeurs.champ);
-      zoomer(1);
-      joystick = entree.creerJoystick(carte);
-      retirerDesignation = entree.surDesignation(carte, designer);
-      retirerAvant = partie.avantEcriture(synchroniser);
-      retraits.push(
-        entree.surAction('valider', (e) => {
-          if (document.activeElement === carte || document.activeElement === document.body) { e.preventDefault(); examinerProche(); }
-        }),
-        entree.surAction('interagir', (e) => { e.preventDefault(); examinerProche(); }),
-        entree.surAction('distorsion', (e) => { e.preventDefault(); basculerDistorsion(); }),
-        entree.surAction('zoomPlus', (e) => { e.preventDefault(); zoomer(CAMERA.pas); }),
-        entree.surAction('zoomMoins', (e) => { e.preventDefault(); zoomer(1 / CAMERA.pas); }),
-        entree.surZoom(carte, (f) => zoomer(f), CAMERA.molette),
-        entree.surAction('stop', (e) => { e.preventDefault(); arreter(); }),
-        entree.surAction('radar', (e) => { e.preventDefault(); tRadar = 0; balayer(); }),
-        entree.surAction('tir', (e) => { e.preventDefault(); basculerTir(); }),
-        reglages.surChangement((cle) => {
-          if (cle === 'touches') majToucheAction();
-          if (cle === 'ips') majCompteur();
-          if (cle === 'tailleTexte') {
-            // Le texte change de taille : noms des objets et repères à remesurer.
-            rendu.remesurer();
-            for (const r of [...reperes, ...echos, repereGalaxie]) if (r) { r.l = 0; r.nomTexte = null; }
-            mesurerDecalage();
-          }
-        }),
-        entree.boutonMaintenu(E.bBoost, 'boost'),
-        entree.surPeripherique(() => requestAnimationFrame(() => { if (stop) mesurerZoneLibre(); })),
-      );
-      fluidite.oublier();
-      majCompteur();
-      signalerTouches();
-      tSauvegarde = 0;
-      rendu.dimensionner();
-      mesurerDecalage();
-      cam.x = v.x; cam.y = v.y;
-      ecartCam.x = 0; ecartCam.y = 0;
-      majBoutonDistorsion();
-      stop = horloge.chaqueImage((dt) => image(dt));
-    }
+    charger();
+    rafraichirContamination();
+    majToucheAction();
+    champ = champVise = bornerChamp(reglages.valeurs.champ);
+    zoomer(1);
+    joystick = entree.creerJoystick(carte);
+    retirerDesignation = entree.surDesignation(carte, designer);
+    retirerAvant = partie.avantEcriture(synchroniser);
+    retraits.push(
+      entree.surAction('valider', (e) => {
+        if (document.activeElement === carte || document.activeElement === document.body) { e.preventDefault(); examinerProche(); }
+      }),
+      entree.surAction('interagir', (e) => { e.preventDefault(); examinerProche(); }),
+      entree.surAction('distorsion', (e) => { e.preventDefault(); basculerDistorsion(); }),
+      entree.surAction('zoomPlus', (e) => { e.preventDefault(); zoomer(CAMERA.pas); }),
+      entree.surAction('zoomMoins', (e) => { e.preventDefault(); zoomer(1 / CAMERA.pas); }),
+      entree.surZoom(carte, (f) => zoomer(f), CAMERA.molette),
+      entree.surAction('stop', (e) => { e.preventDefault(); arreter(); }),
+      entree.surAction('radar', (e) => { e.preventDefault(); tRadar = 0; balayer(); }),
+      entree.surAction('tir', (e) => { e.preventDefault(); basculerTir(); }),
+      reglages.surChangement((cle) => {
+        if (cle === 'touches') majToucheAction();
+        if (cle === 'ips') majCompteur();
+        if (cle === 'tailleTexte') {
+          // Le texte change de taille : noms des objets et repères à remesurer.
+          rendu.remesurer();
+          for (const r of [...reperes, ...echos, repereGalaxie]) if (r) { r.l = 0; r.nomTexte = null; }
+          mesurerDecalage();
+        }
+      }),
+      entree.boutonMaintenu(E.bBoost, 'boost'),
+      entree.surPeripherique(() => requestAnimationFrame(() => { if (stop) mesurerZoneLibre(); })),
+    );
+    fluidite.oublier();
+    majCompteur();
+    signalerTouches();
+    tSauvegarde = 0;
+    rendu.dimensionner();
+    mesurerDecalage();
+    cam.x = v.x; cam.y = v.y;
+    ecartCam.x = 0; ecartCam.y = 0;
+    majBoutonDistorsion();
+    stop = horloge.chaqueImage((dt) => image(dt));
   }
 
   function fermerExpedition() {
-    {
-      stop?.(); stop = null;
-      if (saut) finirSaut();
-      joystick?.detruire(); joystick = null;
-      retirerDesignation?.(); retirerDesignation = null;
-      while (retraits.length) retraits.pop()();
-      clearTimeout(minuterieBandeau);
-      hudCombat.cacherChute();
-      bandeau.classList.remove('visible');
-      obstacleBandeau = null;
-      if (minuterieZoom) { clearTimeout(minuterieZoom); minuterieZoom = null; reglages.changer('champ', Math.round(champVise)); }
-      viderReperes();
-      if (ex && partie.etat?.expedition === ex) partie.sauverMaintenant();
-      retirerAvant?.(); retirerAvant = null;
-      ex = null;
-    }
+    stop?.(); stop = null;
+    if (saut) finirSaut();
+    joystick?.detruire(); joystick = null;
+    retirerDesignation?.(); retirerDesignation = null;
+    while (retraits.length) retraits.pop()();
+    clearTimeout(minuterieBandeau);
+    hudCombat.cacherChute();
+    bandeau.classList.remove('visible');
+    obstacleBandeau = null;
+    if (minuterieZoom) { clearTimeout(minuterieZoom); minuterieZoom = null; reglages.changer('champ', Math.round(champVise)); }
+    viderReperes();
+    if (ex && partie.etat?.expedition === ex) partie.sauverMaintenant();
+    retirerAvant?.(); retirerAvant = null;
+    ex = null;
   }
 }

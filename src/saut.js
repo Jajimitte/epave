@@ -8,7 +8,8 @@
 //   { ok: false, raison: 'perime' | 'max' | 'manque', manque }.
 //   L'expédition est remplacée par un nouvel objet : même cargaison (moins les données
 //   payées), même contamination, même temps ; carburant moins le coût ; brouillard, points
-//   vus et visités, astéroïdes détruits remis à zéro ; vaisseau au départ de la nouvelle
+//   vus et visités, astéroïdes détruits remis à zéro (expedition.js a reporté les points
+//   visités dans ex.visites, pour le bilan) ; vaisseau au départ de la nouvelle
 //   galaxie ; parcours (galaxies, plusProfond) mis à jour ; note 'arrivee' (annonce affichée
 //   à l'arrivée, même après un rechargement). Le record de profondeur et les balises (paliers
 //   des gardiens) de la partie sont mis à jour au même moment.

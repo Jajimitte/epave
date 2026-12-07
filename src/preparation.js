@@ -1,7 +1,7 @@
 // Écran « Préparer l'expédition » (étape E7a), entre le bouton de départ du Phare et
 // l'expédition. Trois choses à vérifier, puis Partir :
-// - le point de départ (champ etat.depart, propriété de la Cartographie ; « Profondeur 1 »
-//   s'il n'existe pas). Il n'est que rappelé ici, avec un lien vers la Cartographie ;
+// - le point de départ (profondeurDepart(etat) : champ etat.depart, propriété de la
+//   Cartographie ; « Profondeur 1 » s'il n'existe pas ou n'est plus permis). Il n'est que rappelé ici, avec un lien vers la Cartographie ;
 // - l'armement : les emplacements (EMPLACEMENTS) à remplir d'un clic avec les armes
 //   possédées. On désigne un emplacement (par défaut le premier vide, sinon le premier),
 //   puis une arme : elle y est montée. Une arme déjà montée ailleurs change de place avec
@@ -10,9 +10,10 @@
 // - un rappel de la coque, du bouclier et de la soute (statsVaisseau), avec un lien vers
 //   le Chantier.
 //
-// - creerPreparation({ partir, retour, chantier, cartographie }) -> écran { element, entrer }
-//   partir() lance l'expédition ; retour() ramène au Phare ; chantier() ouvre le Chantier ;
-//   cartographie() ouvre la Cartographie.
+// - creerPreparation({ partir, retour, chantier }) -> écran { element, entrer }
+//   partir() lance l'expédition ; retour() ramène au Phare ; chantier() ouvre le Chantier.
+//   Le bouton Cartographie ouvre sa fenêtre (descente.js) par-dessus la préparation : le
+//   départ choisi s'y affiche dès qu'on la ferme.
 // - monterArme(i, id) : monte l'arme id (ou null : vide) sur l'emplacement i ; enregistré.
 
 import { el, svg, nombre } from './outils.js';
@@ -22,6 +23,8 @@ import { ICONES } from './icones.js';
 import { creerPlan, ICONES_ARMES } from './planVaisseau.js';
 import { hangarSurPlan } from './hangar3d.js';
 import { statsVaisseau } from './statsVaisseau.js';
+import { profondeurDepart } from './profondeur.js';
+import { ouvrirCartographie } from './descente.js';
 import { ARMES_CHANTIER, TEXTES_CHANTIER as T } from '../data/chantier.js';
 
 const remplir = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
@@ -43,7 +46,7 @@ export function monterArme(i, id) {
   return true;
 }
 
-export function creerPreparation({ partir, retour, chantier, cartographie }) {
+export function creerPreparation({ partir, retour, chantier }) {
   let choisi = 0;
 
   const bRetour = el('button', { class: 'bouton ch-retour', type: 'button', title: T.retourAide, onclick: () => retour() },
@@ -57,7 +60,7 @@ export function creerPreparation({ partir, retour, chantier, cartographie }) {
       el('span', { class: 'prep-depart-icone' }, icone('cartographie')),
       valDepart),
     el('p', { class: 'texte-secondaire' }, T.departAide),
-    el('button', { class: 'bouton', type: 'button', onclick: () => cartographie() }, icone('cartographie'), el('span', {}, T.cartographie)));
+    el('button', { class: 'bouton', type: 'button', onclick: () => ouvrirCartographie() }, icone('cartographie'), el('span', {}, T.cartographie)));
 
   // --- Rappel du vaisseau -------------------------------------------------------------
   const rappel = el('dl', { class: 'ch-fiche prep-rappel' });
@@ -111,7 +114,7 @@ export function creerPreparation({ partir, retour, chantier, cartographie }) {
     if (!etat || element.hidden) return;
     const v = etat.vaisseau;
     const s = statsVaisseau(etat);
-    valDepart.textContent = recapDepart.textContent = remplir(T.profondeur, { n: Number.isFinite(Number(etat.depart)) && Number(etat.depart) >= 1 ? Math.floor(Number(etat.depart)) : 1 });
+    valDepart.textContent = recapDepart.textContent = remplir(T.profondeur, { n: profondeurDepart(etat) });
     rappel.replaceChildren(
       el('div', {}, el('dt', {}, T.coque), el('dd', {}, `${nombre(s.coqueMax)} pts`)),
       el('div', {}, el('dt', {}, T.bouclier), el('dd', {}, `${nombre(s.bouclierMax)} pts`)),
@@ -163,7 +166,6 @@ export function creerPreparation({ partir, retour, chantier, cartographie }) {
     else if (focusEmpl) emplacements.querySelectorAll('.prep-emplacement')[choisi]?.focus({ preventScroll: true });
   }
   partie.surChangement(dessiner);
-
 
   const element = el('section', { id: 'ecran-preparation', class: 'ecran', 'aria-labelledby': 'prep-titre' },
     el('header', { class: 'ch-haut' },

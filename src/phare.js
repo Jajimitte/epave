@@ -5,7 +5,8 @@
 // Les modules viennent de data/modules.js (colonne, rang, coût). Construit : panneau éclairé.
 // Pas encore construit : échafaudage verrouillé avec son coût en noyaux. Chaque module est
 // un vrai bouton (souris, toucher, Tab, Entrée) ; les flèches passent d'un module à l'autre.
-// Toucher un module ouvre sa fenêtre provisoire.
+// Toucher un module : le Chantier ouvre son écran, la Cartographie sa fenêtre (descente.js),
+// les autres une fenêtre provisoire (description, ce qui arrive bientôt).
 
 import { el, svg, nombre, pluriel } from './outils.js';
 import { ecrans } from './ecrans.js';
@@ -130,13 +131,13 @@ export function creerPhare({ partir, menu, chantier }) {
 
   // --- Fenêtres ---------------------------------------------------------------------
   function ouvrirModule(m) {
-    if (m.id === 'chantier' && chantier) { chantier(); return; } // E7a : écran du Chantier
+    if (m.id === 'chantier') { chantier(); return; } // E7a : écran du Chantier
     if (m.id === 'cartographie') { ouvrirCartographie(); return; } // E3 : choix du départ
     const construit = partie.etat?.modules[m.id]?.construit;
     const noyaux = partie.etat?.ressources.noyaux ?? 0;
     const contenu = el('div', { class: 'fiche-module' },
       el('div', { class: 'fiche-tete' },
-        el('span', { class: 'fiche-icone' }, icone(m.id === 'chantier' ? 'partir' : m.id)),
+        el('span', { class: 'fiche-icone' }, icone(m.id)),
         el('span', { class: `etiquette ${construit ? 'etiquette-ok' : 'etiquette-verrou'}` }, construit ? T.enService : T.echafaudage)),
       el('p', {}, m.description),
       construit

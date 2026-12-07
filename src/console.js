@@ -4,7 +4,7 @@
 // hologramme filaire, héros, état), portrait du héros, grille de commandes (boutons ronds).
 // Construit le DOM seulement ; expedition.js le fait vivre.
 //
-// const c = creerConsole(actions) ; actions = { deplacer, stop, interagir, radar,
+// const c = creerConsole(actions) ; actions = { deplacer, stop, interagir, radar, tir,
 //   distorsion, zoomPlus, zoomMoins, rentrer, galaxie, cargaison, options, aide, echelleCarte }.
 // c.hud (à poser sur la carte), c.el (éléments nommés : voir plus bas), c.boutons (grille),
 // c.journal(texte, genre?) ajoute une ligne (genre : 'alerte', 'gain', 'info'),
@@ -14,7 +14,8 @@
 // c.el.bBoost (bouton Boost à maintenir, montré au doigt seulement, en bas à droite de la carte).
 // E2f.2 : PC seulement pour le moment (demande d'Andreas) ; sur téléphone, le Tir reste caché.
 // E4 : c.el.holo (hologramme) et c.el.defense (barres de coque et de bouclier, combatHud.js).
-// E4 : le combat est en temps réel ; l'ancienne jauge d'assaut (écran à jauges) est retirée.
+// Audit : le bouton Bouclier grisé (« arrive avec le combat ») est retiré : depuis E4, le
+// bouclier est passif et se recharge seul (barres sous l'hologramme).
 
 import { el, svg } from './outils.js';
 import { ICONES } from './icones.js';
@@ -38,7 +39,6 @@ const PICTOS = {
   zoomMoins: 'M13 6a7 7 0 1 0 .1 0M10 13h6M18 18l6 6',
   rentrer: 'M12 25h6l-1-13h-4zM10 8h10v4H10zM15 4v4M6 25h18',
   tir: 'M15 4v6M15 20v6M4 15h6M20 15h6M15 9a6 6 0 1 0 .1 0', // viseur (E2f.2)
-  bouclier: 'M15 5l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V8z',
 };
 
 // Hologramme filaire du vaisseau (vert console), vu de dessus (silhouette du modèle 3D, E2f).
@@ -51,11 +51,10 @@ export function creerConsole(actions) {
   // --- Grille de commandes ---------------------------------------------------------------
   const legende = el('div', { class: 'cmd-legende', 'aria-hidden': 'true' }, C.commandes);
   const boutons = {};
-  const bouton = (id, nom, { classe = '', bientot = false, secondaire = false } = {}) => {
+  const bouton = (id, nom, { classe = '', secondaire = false } = {}) => {
     const b = el('button', {
-      class: `cmd-bouton ${classe} ${bientot ? 'lk' : ''} ${secondaire ? 'secondaire' : ''}`.trim(), type: 'button', 'aria-label': nom, 'data-id': id,
-      'aria-disabled': bientot ? 'true' : undefined,
-      onclick: () => { if (!bientot && b.getAttribute('aria-disabled') !== 'true') actions[id]?.(); },
+      class: `cmd-bouton ${classe} ${secondaire ? 'secondaire' : ''}`.trim(), type: 'button', 'aria-label': nom, 'data-id': id,
+      onclick: () => { if (b.getAttribute('aria-disabled') !== 'true') actions[id]?.(); },
     }, el('span', { class: 'o' }, svg(`<path d="${PICTOS[id]}"/>`, 'viewBox="0 0 30 30"')));
     b.dataset.nom = nom;
     const montrer = () => { legende.textContent = b.dataset.legende || nom; };
@@ -75,15 +74,13 @@ export function creerConsole(actions) {
     bouton('zoomPlus', T.zoomPlus, { classe: 'exp-zoom-bouton' }),
     bouton('zoomMoins', T.zoomMoins, { classe: 'exp-zoom-bouton' }),
     bouton('rentrer', T.rentrer, { classe: 'bouton-rentrer' }),
-    bouton('tir', C.tir, { classe: 'exp-tir', secondaire: true }),
-    bouton('bouclier', C.bouclier, { bientot: true, secondaire: true }));
+    bouton('tir', C.tir, { classe: 'exp-tir', secondaire: true }));
   // Charge de la distorsion : jauge sous l'orbe (comme en E2c).
   boutons.distorsion.append(el('span', { class: 'exp-distorsion-jauge', 'aria-hidden': 'true' }));
   boutons.distorsion.setAttribute('aria-pressed', 'false');
   boutons.distorsion.dataset.etat = 'arret';
   boutons.deplacer.setAttribute('aria-pressed', 'false');
   boutons.tir.setAttribute('aria-pressed', 'false'); // E2f.2 : tir activé ou coupé
-  boutons.bouclier.dataset.legende = `${C.bouclier} · ${C.bientot}`;
   const cmd = el('div', { class: 'console-cmd metal' }, el('div', { class: 'hachures', 'aria-hidden': 'true' }), legende, el('div', { class: 'ecran-vert cmd-ecran' }, grille));
 
   // --- Minicarte -----------------------------------------------------------------------
@@ -177,7 +174,6 @@ export function creerConsole(actions) {
     viderJournal() { journalEl.replaceChildren(); },
     majTouches(nomTouche) {
       for (const [id, b] of Object.entries(boutons)) {
-        if (b.classList.contains('lk')) continue;
         const k = nomTouche(id);
         b.dataset.legende = k ? `${b.dataset.nom} · ${k}` : b.dataset.nom;
         if (k) b.setAttribute('aria-keyshortcuts', k); else b.removeAttribute('aria-keyshortcuts');

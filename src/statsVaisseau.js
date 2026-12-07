@@ -1,4 +1,5 @@
-// Statistiques du vaisseau (étape E7a, contrat commun des sessions). Module pur : aucune
+// Statistiques du vaisseau (étape E7a), seule source des chiffres du vaisseau (coque, bouclier,
+// radar, scanner, soute, vitesse) pour tout le jeu. Module pur : aucune
 // dépendance au DOM ni à la sauvegarde, l'état est passé en argument.
 //
 // - statsVaisseau(etat) -> { coqueMax, bouclierMax, bouclierRecharge, radarPortee,

@@ -17,6 +17,8 @@
 //   distorsion rend la main (le pilotage normal reprend en pleine croisière).
 // - d.charge (0 à 1, pendant la charge), d.intensite (0 à 1 : part de la pleine vitesse),
 //   d.eclair (0 à 1 : onde brève au départ), d.etat.
+// - d.croisiere : vitesse de croisière du vaisseau, où la sortie rend la main (celle des
+//   moteurs du niveau 1 par défaut ; expedition.js y met celle des moteurs achetés).
 
 import { DISTORSION, VAISSEAU } from '../data/galaxies.js';
 
@@ -25,7 +27,7 @@ export const VITESSE_CROISIERE = VAISSEAU.vitesseMax * VAISSEAU.croisiere.multip
 export function creerDistorsion() {
   const D = DISTORSION;
   const d = {
-    etat: 'arret', charge: 0, intensite: 0, eclair: 0, vientDeSortir: false,
+    etat: 'arret', charge: 0, intensite: 0, eclair: 0, vientDeSortir: false, croisiere: VITESSE_CROISIERE,
 
     get engagee() { return d.etat === 'active' || d.etat === 'sortie'; },
 
@@ -67,13 +69,13 @@ export function creerDistorsion() {
       if (d.etat === 'active') {
         s = Math.min(D.vitesse, s + D.acceleration * dt);
         // Approche d'une destination : la sortie commence à temps pour finir à D.arrivee.
-        const freinage = (s * s - VITESSE_CROISIERE ** 2) / (2 * D.deceleration);
+        const freinage = (s * s - d.croisiere ** 2) / (2 * D.deceleration);
         if (reste < freinage + D.arrivee) d.etat = 'sortie';
       } else {
         s -= D.deceleration * dt;
-        if (s <= VITESSE_CROISIERE) { s = VITESSE_CROISIERE; d.etat = 'arret'; d.vientDeSortir = true; }
+        if (s <= d.croisiere) { s = d.croisiere; d.etat = 'arret'; d.vientDeSortir = true; }
       }
-      d.intensite = Math.max(0, Math.min(1, (s - VITESSE_CROISIERE) / (D.vitesse - VITESSE_CROISIERE)));
+      d.intensite = Math.max(0, Math.min(1, (s - d.croisiere) / (D.vitesse - d.croisiere)));
       v.vx = Math.cos(cap) * s;
       v.vy = Math.sin(cap) * s;
       v.x += v.vx * dt;

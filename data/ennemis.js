@@ -1,5 +1,5 @@
-// Ennemis de l'espace et combat en temps réel (E4). Aucune logique ici, sauf menace(), une
-// petite formule : on équilibre en changeant ces valeurs.
+// Ennemis de l'espace et combat en temps réel (E4). Aucune logique ici : on équilibre en
+// changeant ces valeurs (src/combat.js les lit).
 // Distances en unités du monde (le vaisseau mesure environ 120 unités de long ; vitesse
 // normale 300, boost 750). Temps en secondes.
 //
@@ -58,25 +58,18 @@ export const APPARITION = {
     { max: 9, tirage: [{ n: 1, poids: 50 }, { n: 2, poids: 35 }, { n: 3, poids: 15 }] },
     { max: 99, tirage: [{ n: 1, poids: 30 }, { n: 2, poids: 40 }, { n: 3, poids: 30 }] },
   ],
-  tailleEssaim: [4, 8],          // bornes du contrat
+  tailleEssaim: [4, 8],          // bornes d'un essaim de Rejetons
   chanceSentinelle: 0.45,        // par épave (+ parProfondeur, au plus 0,9)
   sentinelleParProfondeur: 0.04,
 };
 
-// Menace : multiplicateur des points de vie et des dégâts ennemis, selon la profondeur et la
-// contamination (0 à 100). Palier 1 et contamination nulle : 1. (Si la session E3 ajoute une
-// fonction danger(profondeur) dans main, elle remplacera la part « profondeur ».)
-export const MENACE = { parProfondeur: 0.15, parContamination: 0.005, essaimParProfondeur: 1 / 3 };
-export function menace(profondeur = 1, contamination = 0) {
-  return 1 + MENACE.parProfondeur * (Math.max(1, profondeur) - 1) + MENACE.parContamination * Math.max(0, contamination);
-}
-// Taille d'un essaim (4 à 8) : base 4 ou 5 (tirage), plus un par trois paliers, plus un à
-// contamination forte.
-export function tailleEssaim(profondeur, contamination, tirage) {
-  const [min, max] = APPARITION.tailleEssaim;
-  const n = min + Math.floor(tirage * 2) + Math.floor((Math.max(1, profondeur) - 1) * MENACE.essaimParProfondeur) + (contamination >= 67 ? 1 : 0);
-  return Math.max(min, Math.min(max, n));
-}
+// Menace (src/combat.js) : points de vie et dégâts ennemis multipliés par la force de
+// danger(profondeur) (src/profondeur.js, data/profondeur.js : 1 au palier 1, puis un peu plus
+// à chaque profondeur), et par 1 + parContamination x contamination (0 à 100).
+// Taille d'un essaim (4 à 8, APPARITION.tailleEssaim) : base 4 ou 5 (tirage) multipliée par le
+// nombre de danger(profondeur), plus un à contamination forte (contaminationForte). Les vagues
+// des nids suivent le même nombre.
+export const MENACE = { parContamination: 0.005, contaminationForte: 67 };
 
 // Coque et bouclier du vaisseau (maximums et vitesse de recharge : statsVaisseau()).
 export const DEFENSE = {

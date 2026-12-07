@@ -56,13 +56,6 @@ const preparation = creerPreparation({
   partir: () => partir(),
   retour: () => ecrans.afficher('phare'),
   chantier: () => ecrans.afficher('chantier', 'armement'),
-  // La Cartographie : son écran s'il existe, sinon sa fiche au Phare.
-  cartographie: () => {
-    try { ecrans.afficher('cartographie'); } catch {
-      ecrans.afficher('phare');
-      document.querySelector('#ecran-phare .module[data-id="cartographie"]')?.click();
-    }
-  },
 });
 
 racine.append(titre.element, phare.element, expedition.element, bilan.element, chantier.element, preparation.element);
