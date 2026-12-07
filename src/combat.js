@@ -11,6 +11,7 @@
 //   genre), impact(x, y, genre), touche({ degats, surBouclier, surCoque, source }),
 //   chiffre(x, y, n, genre), minerai(n, rocher), butin(res, objet) -> texte, nidDetruit(p),
 //   vieNid(i, part), chute(), message(cle).
+//   E8 : mods() facultatif (modificateurs de la partie) : degatsArmes (%) règle les armes.
 // c.charger(etatCombat) / c.exporter() : état gardé dans ex.combat (sauvegarde.js).
 // c.maj(dt, { peutTirer, ennemisActifs, tirActif, tirAuto, t }) : une image.
 // c.cible (objet visé : ennemi, nid ou rocher, avec x, y, h, s), c.laser ({ actif, cible }),
@@ -345,6 +346,7 @@ export function creerCombat(hote) {
       if (t.reste <= 0) { t.actif = false; frapper(t.cible, t.degats, true); }
     }
     laser.actif = false;
+    const kArmes = 1 + ((hote.mods?.().degatsArmes) || 0) / 100; // E8 : héros, greffes...
     const armes = armesPretes();
     if (!peutTirer || (!armes.c && !armes.l)) { cible = null; laser.cible = null; return; }
     const avant = cible;
@@ -372,14 +374,14 @@ export function creerCombat(hote) {
         const duree = dist / C.vitesse;
         hote.tirer(canon.bouche, cible, duree);
         canon.bouche = 1 - canon.bouche;
-        t.actif = true; t.cible = cible; t.reste = duree; t.degats = C.degats;
+        t.actif = true; t.cible = cible; t.reste = duree; t.degats = C.degats * kArmes;
         if (--canon.restant > 0) canon.t += 1 / C.cadence; else { canon.restant = C.rafale; canon.t += C.pause + 1 / C.cadence; }
       }
     } else canon.t = Math.max(0, canon.t - dt);
     // Laser : rayon continu depuis la tourelle (fort contre les rochers, faible contre l'essaim).
     if (armes.l && dist <= armes.l.portee) {
       laser.actif = true; laser.cible = cible;
-      frapper(cible, armes.l.dps[genre] * dt, false);
+      frapper(cible, armes.l.dps[genre] * kArmes * dt, false);
     } else laser.cible = null;
   }
 
@@ -473,6 +475,8 @@ export function creerCombat(hote) {
     nidDetruitId: (i) => morts.has(`n${i}`),
     // Le panneau d'un nid demande l'attaque : il devient la cible passive prioritaire.
     attaquerNid(i) { nidForce = i; cible = null; },
+    // E8 : kit de réparation : rend part (0 à 1) de la coque maximale ; renvoie ce qui est rendu.
+    reparer(part) { if (tombe) return 0; const M = max(); const avant = coque; coque = Math.min(M.coque, coque + M.coque * part); return coque - avant; },
     tirBascule() { sansLaserSignale = false; tRecherche = 0; if (cible?.genre !== 'ennemi') cible = null; },
     charger(galaxie, c) {
       g = galaxie;

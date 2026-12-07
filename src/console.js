@@ -161,7 +161,7 @@ export function creerConsole(actions) {
     el: {
       miniCanvas, bEchelle, horlogeExp, bGalaxie, nomGalaxie, metaGalaxie, cargo, valeursCargo, valContamination, niveau, rempli, jauge,
       valSoute, cellules, soute, bAction, libelleAction, toucheAction, consoleBas, onglets, cote, journal: journalEl, metierHeros, nomHeros, legende,
-      ips, bBoost, holo, defense,
+      ips, bBoost, holo, defense, portrait, // E8 : portrait (ouvre la fiche du héros, herosExpedition.js)
     },
     definirHorodateur(fn) { horodateur = fn; },
     journal(texte, genre = '') {
