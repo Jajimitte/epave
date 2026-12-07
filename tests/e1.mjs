@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
+import { VERSION_SAUVEGARDE } from './version.mjs';
 
 const require = createRequire(import.meta.url);
 const dossier = process.argv[2] || 'captures';
@@ -68,7 +69,7 @@ const auditTailles = (page) => page.evaluate(() => {
   ok(await page.locator('#ecran-phare').isVisible(), 'Nouvelle partie ouvre le Phare');
   await page.waitForTimeout(600);
   const sauve = await page.evaluate(() => JSON.parse(localStorage.getItem('epave.partie')));
-  ok(sauve?.version === 4 && sauve.ressources.ferraille === 25, 'sauvegarde écrite avec numéro de version');
+  ok(sauve?.version === VERSION_SAUVEGARDE && sauve.ressources.ferraille === 25, 'sauvegarde écrite avec numéro de version');
   ok(sauve.modules.baie.construit === false && sauve.modules.chantier.construit === true, 'Baie en échafaudage, Chantier construit');
   const a = await auditTailles(page);
   ok(!a.petits.length, `cibles >= 44 px ${a.petits.join(', ')}`);
@@ -79,7 +80,11 @@ const auditTailles = (page) => page.evaluate(() => {
   await page.screenshot({ path: `${dossier}/390-phare.png` });
 
   // Chaque module ouvre sa fenêtre.
-  for (const id of ['chantier', 'atelier', 'labo', 'marche', 'cartographie', 'archives', 'infirmerie', 'baie']) {
+  // E7a : le Chantier ouvre son écran ; son bouton Phare ramène au Phare.
+  await page.locator('.module[data-id="chantier"]').tap();
+  ok(await page.locator('#ecran-chantier').isVisible(), 'module chantier : écran du Chantier');
+  await page.locator('#ecran-chantier .ch-retour').tap();
+  for (const id of ['atelier', 'labo', 'marche', 'cartographie', 'archives', 'infirmerie', 'baie']) {
     await page.locator(`.module[data-id="${id}"]`).tap();
     const titre = await page.locator('dialog[open] h2').textContent();
     const texte = await page.locator('dialog[open] .fenetre-corps').textContent();
@@ -111,6 +116,7 @@ const auditTailles = (page) => page.evaluate(() => {
   // Expédition au tactile (l'écran complet est testé par tests/e2.mjs) : toucher un point,
   // joystick qui apparaît sous le pouce, retour au Phare (avec confirmation).
   await page.getByRole('button', { name: /Partir en expédition/ }).tap();
+  await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 60000 });
   ok(await page.locator('.joystick.pose, .joystick.actif').count() === 0, 'joystick caché tant que le pouce n\'est pas posé');
   const ae = await auditTailles(page);
@@ -235,6 +241,7 @@ const auditTailles = (page) => page.evaluate(() => {
   ok(await page.evaluate(() => document.activeElement.dataset.id) === 'chantier', 'Échap après un clic rend le focus au module');
   await page.focus('.bouton-partir');
   await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter'); // E7a : Préparer l'expédition, focus sur Partir
   ok(await page.locator('#ecran-expedition').isVisible(), 'clavier : Partir en expédition');
   await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 60000 });
   ok(await page.locator('.joystick.pose, .joystick.actif').count() === 0, 'pas de joystick au clavier / souris');
@@ -264,6 +271,7 @@ const auditTailles = (page) => page.evaluate(() => {
   for (let i = 0; i < 12; i++) {
     await rentrer();
     await page.getByRole('button', { name: /Partir en expédition/ }).click();
+    await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
     await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 60000 });
   }
   await rentrer();
@@ -297,6 +305,7 @@ const auditTailles = (page) => page.evaluate(() => {
   await page.screenshot({ path: `${dossier}/844-options.png` });
   await page.locator('dialog[open] .bouton-fermer').tap();
   await page.getByRole('button', { name: /Partir en expédition/ }).tap();
+  await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 60000 });
   await page.screenshot({ path: `${dossier}/844-expedition.png` });
   ok(!page.erreurs.length, `console sans erreur (paysage) ${page.erreurs.join(' | ')}`);
@@ -318,6 +327,7 @@ const auditTailles = (page) => page.evaluate(() => {
   await page.getByRole('button', { name: 'Nouvelle partie' }).tap();
   const phare = await mesurer();
   await page.getByRole('button', { name: /Partir en expédition/ }).tap();
+  await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 60000 });
   const exp = await mesurer();
   // E2d : l'expédition est en 3D ; sans carte graphique, les essais l'affichent par un WebGL

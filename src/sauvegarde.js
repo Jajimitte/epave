@@ -16,10 +16,11 @@ import { RESSOURCES_DEPART, SAUVEGARDE } from '../data/regles.js';
 import { MODULES } from '../data/modules.js';
 import { horloge } from './horloge.js';
 import { metaGalaxie } from './galaxie.js';
-import { capaciteSoute } from './vaisseau.js';
+import { statsVaisseau, vaisseauDepart, validerVaisseau } from './statsVaisseau.js';
+import { lireEtatDepuis } from './vaisseau.js';
 import { RAYONS_E2, RAYONS_E2B, ZONE_MORTE } from '../data/galaxies.js';
 
-export const VERSION_SAUVEGARDE = 4;
+export const VERSION_SAUVEGARDE = 5;
 const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
 
@@ -37,6 +38,10 @@ const CLE_SECOURS = 'epave.partie.secours';
 //   redécouvrir : remise à l'échelle, l'ancien brouillard couvrirait des bandes de 60 km de
 //   large sans aucun point connu dedans, et les points d'intérêt ont tous changé de place.
 //   Une position dans la zone morte reste à la même distance du bord.
+// v4 (E2f) -> v5 (E7a) : champ vaisseau (Chantier) : tous les modules au niveau 1, canon à
+//   rafales possédé et monté sur le premier emplacement (statsVaisseau.js, vaisseauDepart).
+// Capacité de la soute d'une ancienne sauvegarde : celle du niveau 1.
+const capaciteSoute = () => statsVaisseau(null).soute;
 const MIGRATIONS = {
   1: (d) => ({ ...d, expedition: null }),
   2: (d) => {
@@ -74,6 +79,7 @@ const MIGRATIONS = {
     }
     return { ...d, expedition };
   },
+  4: (d) => ({ ...d, vaisseau: vaisseauDepart() }),
 };
 
 const abonnes = new Set();
@@ -94,6 +100,7 @@ function nouvelEtat() {
     heros: { niveau: 1, experience: 0 },
     expeditions: 0,
     expedition: null,
+    vaisseau: vaisseauDepart(),
   };
 }
 
@@ -119,6 +126,7 @@ function valider(d) {
   for (const id of Object.keys(base.ressources)) res[id] = entier(d.ressources?.[id], base.ressources[id]);
   const modules = {};
   for (const m of MODULES) modules[m.id] = { construit: Boolean(d.modules?.[m.id]?.construit ?? base.modules[m.id].construit) };
+  const vaisseau = validerVaisseau(d.vaisseau);
   return {
     version: VERSION_SAUVEGARDE,
     creeLe: entier(d.creeLe, base.creeLe),
@@ -128,7 +136,8 @@ function valider(d) {
     modules,
     heros: { niveau: Math.max(1, entier(d.heros?.niveau, 1)), experience: entier(d.heros?.experience, 0) },
     expeditions: entier(d.expeditions, 0),
-    expedition: validerExpedition(d.expedition),
+    expedition: validerExpedition(d.expedition, statsVaisseau({ vaisseau }).soute),
+    vaisseau,
   };
 }
 
@@ -136,7 +145,7 @@ function valider(d) {
 // comprise, jusqu'à ZONE_MORTE.limiteMonde), brouillard (trajet du scanner, brouillard.js), états des points d'intérêt
 // et des sorties (un chiffre par point), cargaison, soute de carburant, contamination, durée.
 // Les longueurs exactes sont revérifiées contre la galaxie régénérée (expedition.js).
-function validerExpedition(x) {
+function validerExpedition(x, capacite = capaciteSoute()) {
   if (!x || typeof x !== 'object') return null;
   const n = (v, defaut = 0) => (Number.isFinite(Number(v)) ? Number(v) : defaut);
   const graine = n(x.graine, NaN);
@@ -156,7 +165,7 @@ function validerExpedition(x) {
     // E2f.2 : astéroïdes détruits (ids « cx,cy,i » séparés par « ; »), les 6000 derniers.
     rochers: typeof x.rochers === 'string' && /^[-0-9,;]*$/.test(x.rochers) ? x.rochers.split(';').filter(Boolean).slice(-6000).join(';') : '',
     cargaison,
-    carburant: Math.min(capaciteSoute(), Math.max(0, Math.floor(n(x.carburant, capaciteSoute())))),
+    carburant: Math.min(capacite, Math.max(0, Math.floor(n(x.carburant, capacite)))),
     contamination: Math.min(100, Math.max(0, n(x.contamination))),
     dureeMs: Math.max(0, n(x.dureeMs)),
     commenceLe: Math.max(0, n(x.commenceLe)),
@@ -313,6 +322,9 @@ export const partie = {
     if (partie.etat) partie.etat.tempsJeuMs += ms;
   },
 };
+
+// E7a : vaisseau.js lit les niveaux du vaisseau dans la partie chargée.
+lireEtatDepuis(() => partie.etat);
 
 function signaler() {
   for (const fn of [...abonnes]) fn(partie.etat);

@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs';
 import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
 import { genererGalaxie, metaGalaxie } from '../src/galaxie.js';
+import { VERSION_SAUVEGARDE } from './version.mjs';
 
 const require = createRequire(import.meta.url);
 const dossier = process.argv[2] || 'captures';
@@ -170,10 +171,11 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   await page.getByRole('button', { name: 'Nouvelle partie' }).tap();
   const avant = await page.evaluate(() => ({ ...window.EPAVE.partie.etat.ressources }));
   await page.getByRole('button', { name: /Partir en expédition/ }).tap();
+  await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   ok(await page.locator('#ecran-expedition').isVisible(), 'Partir en expédition ouvre une galaxie');
   const e0 = await etat(page);
   const sauve = await page.evaluate(() => JSON.parse(localStorage.getItem('epave.partie')));
-  ok(sauve.version === 4 && sauve.expedition?.graine === e0.graine && sauve.expedition.profondeur === 1, 'expédition sauvegardée tout de suite (version 4, graine, profondeur 1)');
+  ok(sauve.version === VERSION_SAUVEGARDE && sauve.expedition?.graine === e0.graine && sauve.expedition.profondeur === 1, 'expédition sauvegardée tout de suite (version 4, graine, profondeur 1)');
   ok((await page.locator('.exp-nom').textContent()) === e0.nom && (await page.locator('.exp-meta').textContent()).includes('Profondeur 1'), `nom, profondeur, taille et particularité affichés (${await page.locator('.exp-meta').textContent()})`);
   ok(e0.pois.every((p) => p.etat === 0 || Math.hypot(p.x - e0.x, p.y - e0.y) <= e0.rayonScanner + 1), 'au départ, seul ce qui est dans le scanner est visible');
   await page.waitForTimeout(400);
@@ -186,6 +188,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   ok(await page.locator('#ecran-bilan').isVisible(), 'Rentrer au Phare (confirmé) : écran de retour');
   await page.getByRole('button', { name: 'Retour au Phare' }).tap();
   await page.getByRole('button', { name: /Partir en expédition/ }).tap();
+  await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   ok((await etat(page)).graine !== e0.graine, 'nouvelle graine à chaque sortie');
   await page.getByRole('button', { name: 'Rentrer au Phare' }).tap();
   await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).tap();
@@ -367,6 +370,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
     'la cargaison rejoint les réserves du Phare, l\'expédition est close');
   ok((await page.locator('.ressource-ferraille .ressource-valeur').textContent()) === String(res.ressources.ferraille), 'réserves du Phare à jour');
   await page.getByRole('button', { name: /Partir en expédition/ }).tap();
+  await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   ok((await etat(page)).contamination < 1 && Object.values((await etat(page)).cargaison).every((x) => x === 0), 'nouvelle sortie : contamination à 0, cargaison vide');
   ok(!page.erreurs.length, `console sans erreur (390) ${page.erreurs.join(' | ')}`);
   await ctx.close();
@@ -457,6 +461,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
     await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
     await page.getByRole('button', { name: 'Retour au Phare' }).click();
     await page.getByRole('button', { name: /Partir en expédition/ }).click();
+    await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   }
   ok(!(await panneauOuvert(page)) && await page.locator('#ecran-expedition').isVisible(), 'clics frénétiques : état cohérent');
   ok(!page.erreurs.length, `console sans erreur (PC) ${page.erreurs.join(' | ')}`);
@@ -526,7 +531,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   await page.getByRole('button', { name: /Continuer/ }).click();
   ok(await page.locator('#ecran-phare').isVisible(), 'sauvegarde d\'E1 : Continuer ouvre le Phare');
   const d = await page.evaluate(() => { window.EPAVE.partie.sauverMaintenant(); return JSON.parse(localStorage.getItem('epave.partie')); });
-  ok(d.version === 4 && d.expedition === null && d.ressources.ferraille === 31 && d.ressources.noyaux === 3 && d.expeditions === 5 && !('carburant' in d.ressources), 'migration v1 -> v4 : ressources gardées (sans carburant au Phare), aucune expédition en cours');
+  ok(d.version === VERSION_SAUVEGARDE && d.expedition === null && d.ressources.ferraille === 31 && d.ressources.noyaux === 3 && d.expeditions === 5 && !('carburant' in d.ressources), 'migration v1 -> v4 : ressources gardées (sans carburant au Phare), aucune expédition en cours');
   // Expédition abîmée dans la sauvegarde : ignorée proprement.
   await page.evaluate(() => {
     window.EPAVE.partie.etat = null;

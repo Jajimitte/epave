@@ -1,25 +1,44 @@
-// Modules du vaisseau qui s'amélioreront au Chantier (étape E7). Pour l'instant, rien ne
-// s'achète : ces fonctions sont le seul endroit où lire le niveau ou la capacité actuels,
-// et le seul à changer le jour où les améliorations arriveront.
+// Modules du vaisseau, tels que l'expédition les lit. Depuis E7a, les niveaux s'achètent au
+// Chantier et les chiffres viennent de statsVaisseau(etat) (src/statsVaisseau.js,
+// data/chantier.js). Par défaut, ces fonctions lisent la partie chargée, que sauvegarde.js
+// leur donne par lireEtatDepuis(() => partie.etat) ; on peut leur passer un autre état.
+// Module pur : aucune dépendance au DOM (les essais l'importent dans Node : niveau 1).
 //
-// - niveauRadar() -> 1
-// - radar() -> le niveau actuel tel que décrit dans data/galaxies.js (RADAR.niveaux) :
-//   { niveau, nom, portee, identifie }
-// - capaciteSoute() -> 4 (carburant ; data/regles.js, SOUTE.capaciteDepart)
-// Module pur : aucune dépendance au DOM.
+// - niveauRadar() -> 1 à 5
+// - radar() -> { niveau, nom, portee, identifie } (le type est identifié à partir du niveau
+//   RADAR_IDENTIFIE_NIVEAU). Même objet tant que le niveau ne change pas.
+// - capaciteSoute() -> capacité de la soute de carburant (4 au niveau 1)
 
+import { statsVaisseau, niveauxVaisseau } from './statsVaisseau.js';
 import { RADAR } from '../data/galaxies.js';
-import { SOUTE } from '../data/regles.js';
+import { RADAR_IDENTIFIE_NIVEAU } from '../data/chantier.js';
 
-export function niveauRadar() {
-  return 1;
+const NOMS_RADAR = ['Radar de bord', 'Radar étendu', 'Radar analyseur', 'Radar profond', 'Radar abyssal'];
+let dernierRadar = null;
+let etatActuel = () => null;
+
+// sauvegarde.js : d'où lire la partie chargée.
+export function lireEtatDepuis(fn) {
+  etatActuel = fn;
 }
 
-export function radar() {
-  const n = niveauRadar();
-  return RADAR.niveaux.find((x) => x.niveau === n) || RADAR.niveaux[0];
+export function niveauRadar(etat = etatActuel()) {
+  return niveauxVaisseau(etat).radar;
 }
 
-export function capaciteSoute() {
-  return SOUTE.capaciteDepart;
+export function radar(etat = etatActuel()) {
+  const niveau = niveauRadar(etat);
+  const portee = statsVaisseau(etat).radarPortee;
+  if (dernierRadar && dernierRadar.niveau === niveau && dernierRadar.portee === portee) return dernierRadar;
+  dernierRadar = Object.freeze({
+    niveau,
+    nom: NOMS_RADAR[niveau - 1] || RADAR.niveaux[0].nom,
+    portee,
+    identifie: niveau >= RADAR_IDENTIFIE_NIVEAU,
+  });
+  return dernierRadar;
+}
+
+export function capaciteSoute(etat = etatActuel()) {
+  return statsVaisseau(etat).soute;
 }

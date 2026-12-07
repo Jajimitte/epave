@@ -13,6 +13,7 @@ import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
 import { genererGalaxie } from '../src/galaxie.js';
 import { DISTORSION, CAMERA, RAYONS_E2B } from '../data/galaxies.js';
+import { VERSION_SAUVEGARDE } from './version.mjs';
 
 const dossier = process.argv[2] || 'captures';
 mkdirSync(dossier, { recursive: true });
@@ -502,7 +503,7 @@ async function poserVitrine(page) {
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${dossier}/1366-migration-e2b.png` });
   const d = await sauvegarde(page);
-  ok(d.version === 4 && d.ressources.ferraille === 40 && d.expeditions === 3, 'migration v3 -> v4 : le reste est gardé');
+  ok(d.version === VERSION_SAUVEGARDE && d.ressources.ferraille === 40 && d.expeditions === 3, 'migration v3 -> v4 : le reste est gardé');
   ok(!page.erreurs.length, `console sans erreur (migration) ${page.erreurs.join(' | ')}`);
   await ctx.close();
 }

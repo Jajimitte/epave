@@ -57,6 +57,7 @@ import { creerConsole } from './console.js';
 import { creerMinicarte } from './minicarte.js';
 import { ouvrirOptions } from './options.js';
 import { radar, capaciteSoute } from './vaisseau.js';
+import { statsVaisseau } from './statsVaisseau.js';
 import { creerDistorsion, VITESSE_CROISIERE } from './distorsion.js';
 import { creerFluidite } from './fluidite.js';
 import { ouvrirPanneauPoi, ouvrirPanneauSortie } from './panneaux.js';
@@ -187,6 +188,7 @@ export function creerExpedition({ terminer }) {
   let etatsPois = null;   // Uint8Array : 0 inconnu, 1 détecté, 2 identifié, 3 visité
   let etatsSorties = null;
   const v = { x: 0, y: 0, vx: 0, vy: 0, angle: 0, poussee: 0, boost: 0 };
+  let vitesseBase = VAISSEAU.vitesseMax; // E7a : vitesse normale des moteurs (statsVaisseau)
   const cam = { x: 0, y: 0 };
   let cible = null;       // { x, y, objet: { genre: 'poi'|'sortie', ref } | null, radar?: { genre, ref } }
   let trainee = [];
@@ -250,6 +252,10 @@ export function creerExpedition({ terminer }) {
   function charger() {
     ex = partie.etat.expedition;
     g = genererGalaxie(ex.graine, ex.profondeur);
+    // E7a : rayon du scanner et vitesse selon les modules achetés au Chantier.
+    const sv = statsVaisseau(partie.etat);
+    g.rayonScanner = sv.scannerPortee * g.particularite.scanner;
+    vitesseBase = sv.vitesse;
     brouillard = new Brouillard(g.rayon);
     if (ex.brouillard) brouillard.decoder(ex.brouillard);
     etatsPois = new Uint8Array(g.pois.length);
@@ -831,7 +837,7 @@ export function creerExpedition({ terminer }) {
     } else { capRef = null; tCap = 0; }
     const monte = capRef !== null && tCap > C.attente && reste > C.approche;
     croisiere = monte ? Math.min(1, croisiere + dt / C.montee) : Math.max(0, croisiere - dt / C.descente);
-    const vMax = V.vitesseMax * (1 + croisiere * croisiere * (C.multiplicateur - 1) + (boostVoulu ? V.boost.multiplicateur - 1 : 0));
+    const vMax = vitesseBase * (1 + croisiere * croisiere * (C.multiplicateur - 1) + (boostVoulu ? V.boost.multiplicateur - 1 : 0));
     let vx = 0, vy = 0; // vitesse voulue
     if (voulu > 0) {
       // Arrivée en douceur : vitesse limitée pour pouvoir freiner à temps.
@@ -845,7 +851,7 @@ export function creerExpedition({ terminer }) {
     const vVoulue = Math.hypot(vx, vy), vActuelle = Math.hypot(v.vx, v.vy);
     const accelere = vVoulue > vActuelle - 1;
     const aligne = vActuelle < 20 || (vx * v.vx + vy * v.vy) > 0.8 * vVoulue * vActuelle;
-    const frein = V.freinage * Math.max(1, vActuelle / V.vitesseMax);
+    const frein = V.freinage * Math.max(1, vActuelle / vitesseBase);
     const maxDv = (accelere && aligne ? V.acceleration * (boostVoulu ? V.boost.acceleration : 1) : frein) * dt;
     if (dv > maxDv) { v.vx += (dvx / dv) * maxDv; v.vy += (dvy / dv) * maxDv; } else { v.vx = vx; v.vy = vy; }
     v.x += v.vx * dt;

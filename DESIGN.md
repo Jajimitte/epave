@@ -8,7 +8,7 @@ Ton : sombre, horreur spatiale sobre, rien de cartoon. Inspirations : la tension
 Le jeu doit être jouable par un joueur peu à l'aise avec les jeux vidéo : une seule chose à gérer à la fois, cibles tactiles de 44 px minimum, texte de 16 px minimum, aucun réflexe obligatoire, sauvegarde automatique.
 
 ## Boucle
-Phare → choisir son point de départ (profondeur 1 ou une balise posée) → expédition de galaxie en galaxie → retour volontaire, ou chute → Phare.
+Phare → choisir son point de départ (profondeur 1 ou une balise posée) → préparer l'expédition (armes à monter, E7a) → expédition de galaxie en galaxie → retour volontaire, ou chute → Phare.
 
 ## Galaxies
 - Générées à partir d'une graine. Taille : petite, moyenne ou grande. Immenses (décision du 5 décembre) : rayons de 300 000, 600 000 et 900 000 km ; d'un bord à l'autre, environ 1, 2 et 3 minutes en distorsion, 10, 20 et 30 minutes en croisière. On ne les traverse pas à la vitesse normale. Les points d'intérêt sont groupés en amas répartis sur tout le disque (le premier près du départ) : en distorsion, on tombe sur un amas toutes les 20 secondes environ ; dans un amas, la densité est celle d'une petite galaxie d'E2b. De petits détails décoratifs remplissent le vide (débris, astéroïdes, poussière). En volant longtemps dans la même direction, le vaisseau prend une vitesse de croisière, qui retombe en approche.
@@ -33,6 +33,12 @@ Phare → choisir son point de départ (profondeur 1 ou une balise posée) → e
 ## Le Phare (menu principal, présenté comme une scène)
 Station verticale autour du phare, modules accrochés qui s'allument une fois construits. Modules : Chantier (vaisseau amarré, modules du vaisseau), Atelier (équipement du héros), Labo (remèdes ; garder une greffe au retour), Cartographie (choisir sa balise de départ), Archives (journaux et secrets trouvés). À construire avec des noyaux : Marché, Infirmerie, Baie d'expédition (1 noyau), puis d'autres.
 
+## Chantier et préparation de l'expédition (E7a, 7 décembre)
+- Chantier : écran 2D du Phare (même charte), le vaisseau amarré dessiné en grand dans sa baie. Six modules du vaisseau à améliorer, 5 niveaux chacun : Coque (points de coque), Bouclier (points et recharge), Radar (portée ; type des échos identifié à partir du niveau 3), Scanner (rayon), Soute (carburant), Moteurs (vitesse normale ; croisière et boost suivent). Chaque module montre son effet actuel et le suivant en chiffres (« Soute 4 → 5 ») ; désigner un module éclaire sa pièce sur le dessin. Au niveau 1, tout est comme avant le Chantier. Chiffres dans data/chantier.js, lus par src/statsVaisseau.js.
+- Usage du minerai : avec la ferraille, il paie les niveaux du Chantier ; des données s'y ajoutent aux niveaux 4 et 5. Le premier niveau se paie après une ou deux sorties. Un achat refusé dit exactement ce qui manque, sans rien retirer.
+- Armement, dans le Chantier : canon à rafales possédé au départ ; laser minier achetable tôt (prix modeste en ferraille et minerai) ; roquettes et arc affichés « bientôt ». Une arme achetée est montée d'office si un emplacement est vide. Deux emplacements d'armes pour l'instant.
+- Les armes se choisissent avant chaque départ : le bouton « Partir en expédition » ouvre l'écran « Préparer l'expédition » (point de départ rappelé, avec un lien vers la Cartographie où il se choisit ; emplacements remplis d'un clic avec les armes possédées ; rappel de la coque, du bouclier et de la soute ; bouton Partir). Le montage est mémorisé : si rien ne change, partir reste à deux clics.
+
 ## Baie d'expédition (façon Fallout Shelter)
 Module du Phare (1 noyau). On y recrute 1 à 3 récupérateurs non jouables. On les envoie seuls : choix de la profondeur, d'une durée en temps réel (30 min, 2 h, 8 h) et d'un objet confié. Pendant ce temps, un journal horodaté raconte leur sortie, avec des événements écrits et le butin trouvé. Rappel possible à tout moment : le retour prend la moitié du temps écoulé. Plus c'est profond, plus c'est risqué et rentable. Ils peuvent rentrer blessés (repos à l'Infirmerie), jamais mourir. Ils rapportent des ressources, et parfois un signal ou un journal qui débloque une galaxie de l'histoire pour le héros. Le temps passe aussi quand le jeu est fermé : à l'ouverture, le jeu calcule tout ce qui s'est passé depuis.
 
@@ -46,11 +52,11 @@ Un seul héros défini, avec un nom et une histoire qui se découvrent dans les 
 
 ## Tir en exploration (demande d'Andreas du 6 décembre, E2f.2)
 - Bouton Tir (grille de commandes ; PC seulement pour le moment) et touche G (réattribuable) : active ou coupe le tir. Actif, le vaisseau vise l'astéroïde le plus proche dans sa portée (réticule rouille, la tourelle dorsale se tourne vers lui) et tire jusqu'à le détruire (traits rouille des canons et de la tourelle en alternance), puis passe au suivant ; la cible est lâchée si on s'en éloigne trop. Pas de tir en distorsion ni dans la zone morte. Chiffres dans data/galaxies.js (TIR).
-- Un astéroïde détruit éclate et donne du minerai (« +2 minerai ») : nouvelle ressource, roche brute rapportée au Phare, qui servira plus tard à y fabriquer quelque chose. Les astéroïdes détruits ne reviennent pas (gardés dans la sauvegarde de l'expédition).
+- Un astéroïde détruit éclate et donne du minerai (« +2 minerai ») : nouvelle ressource, roche brute rapportée au Phare, qui paie les améliorations du Chantier (E7a). Les astéroïdes détruits ne reviennent pas (gardés dans la sauvegarde de l'expédition).
 - Plus tard (voulu par Andreas) : tir automatique sur les ennemis agressifs à l'approche ; tir sur les passifs avec le bouton Tir.
 - Plus tard (voulu par Andreas, 6 déc.) : plusieurs armes à monter (roquettes, lasers, autres) ; seul le laser mine les astéroïdes. Un équipement propre à chaque expédition selon son but (combat, minage, exploration), dans l'esprit de Star Valor. À trancher : les armes, leurs effets, où et quand on change d'équipement.
 - Au zoom large, s'il y a plus de rochers que le plafond d'affichage, seuls les plus petits disparaissent, partout à la fois (E2f.3).
-- À trancher : comment le tir en temps réel et l'écran de combat à jauges ci-dessous coexistent (Andreas : « les deux coexistent, mais à voir ») ; ce que le minerai devient au Phare ; l'idée d'Andreas d'un Phare où l'on construit des bâtiments et débloque de l'espace, dans l'esprit de StarCraft.
+- À trancher : comment le tir en temps réel et l'écran de combat à jauges ci-dessous coexistent (Andreas : « les deux coexistent, mais à voir ») ; l'idée d'Andreas d'un Phare où l'on construit des bâtiments et débloque de l'espace, dans l'esprit de StarCraft.
 
 ## Combat (même écran dans l'espace et à pied)
 - Jauges actives : chaque action a une jauge qui se remplit toute seule ; pleine, l'action peut être lancée.

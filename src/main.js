@@ -11,6 +11,8 @@ import { creerTitre } from './titre.js';
 import { creerPhare } from './phare.js';
 import { creerExpedition, nouvelleExpedition } from './expedition.js';
 import { creerBilan } from './bilan.js';
+import { creerChantier } from './chantier.js';
+import { creerPreparation } from './preparation.js';
 import { nouvelleGraine } from './alea.js';
 import { TEXTES } from '../data/textes.js';
 import { HORLOGE } from '../data/regles.js';
@@ -38,18 +40,35 @@ function partir(graine = nouvelleGraine()) {
   }
   ecrans.afficher('expedition');
 }
+// E7a : le bouton de départ passe par « Préparer l'expédition » (sauf expédition en cours).
 const phare = creerPhare({
-  partir: () => partir(),
+  partir: () => ecrans.afficher(partie.etat?.expedition ? 'expedition' : 'preparation'),
+  chantier: () => ecrans.afficher('chantier'),
   menu: () => { partie.sauverMaintenant(); ecrans.afficher('titre'); },
 });
 const expedition = creerExpedition({ terminer: (bilan) => ecrans.afficher('bilan', bilan) });
 const bilan = creerBilan({ continuer: () => ecrans.afficher('phare') });
+const chantier = creerChantier({ retour: () => ecrans.afficher('phare') });
+const preparation = creerPreparation({
+  partir: () => partir(),
+  retour: () => ecrans.afficher('phare'),
+  chantier: () => ecrans.afficher('chantier', 'armement'),
+  // La Cartographie : son écran s'il existe, sinon sa fiche au Phare.
+  cartographie: () => {
+    try { ecrans.afficher('cartographie'); } catch {
+      ecrans.afficher('phare');
+      document.querySelector('#ecran-phare .module[data-id="cartographie"]')?.click();
+    }
+  },
+});
 
-racine.append(titre.element, phare.element, expedition.element, bilan.element);
+racine.append(titre.element, phare.element, expedition.element, bilan.element, chantier.element, preparation.element);
 ecrans.enregistrer('titre', titre);
 ecrans.enregistrer('phare', phare);
 ecrans.enregistrer('expedition', expedition);
 ecrans.enregistrer('bilan', bilan);
+ecrans.enregistrer('chantier', chantier);
+ecrans.enregistrer('preparation', preparation);
 
 definirApresImport(() => ecrans.afficher(partie.etat?.expedition ? 'expedition' : 'phare'));
 

@@ -1,0 +1,177 @@
+// Chantier (étape E7a) : améliorations du vaisseau et armement. Aucune logique ici : on
+// équilibre en changeant ces valeurs (src/statsVaisseau.js les lit).
+//
+// MODULES_VAISSEAU : six modules, 5 niveaux chacun. niveaux[k] décrit le niveau k + 1 :
+// - valeurs : les chiffres de statsVaisseau(etat) que ce niveau fixe ;
+// - cout : ce que coûte l'achat de ce niveau (absent au niveau 1, déjà là).
+// Au niveau 1, chaque valeur reprend la constante du jeu d'avant le Chantier (radar,
+// scanner, soute, vitesse), pour que rien ne change tant qu'on n'a rien acheté.
+// effets : les lignes affichées au Chantier (« Soute 4 → 5 ») ; cle = clé de statsVaisseau,
+// unite = suffixe, ou format(valeur, niveau) pour un texte à part.
+// piece : la partie du dessin du vaisseau qui s'éclaire quand on désigne ce module.
+//
+// Coûts : le niveau 2 se paie après une ou deux sorties (une sortie rapporte environ
+// 15 à 30 ferraille des planètes et 15 à 40 minerai des astéroïdes) ; des données
+// s'ajoutent aux niveaux 4 et 5.
+//
+// ARMES_CHANTIER : noms, descriptions et prix des armes (identifiants du contrat commun :
+// canon, laser, roquettes, arc). Les chiffres de combat sont ailleurs (data/armes.js).
+// prix : null = possédée dès le départ ; bientot : affichée mais pas encore en vente.
+
+import { VAISSEAU, SCANNER, RADAR } from './galaxies.js';
+import { SOUTE } from './regles.js';
+
+// Emplacements d'armes montés sur le vaisseau.
+export const EMPLACEMENTS = 2;
+export const NIVEAU_MAX = 5;
+
+// Le radar identifie le type de ce qu'il repère à partir de ce niveau.
+export const RADAR_IDENTIFIE_NIVEAU = 3;
+
+const km = (n) => `${new Intl.NumberFormat('fr-FR').format(n)} km`;
+
+export const MODULES_VAISSEAU = [
+  {
+    id: 'coque', nom: 'Coque', piece: 'coque',
+    description: 'Plaques de blindage rivetées sur la carcasse. Ce que le vaisseau encaisse avant de céder.',
+    effets: [{ cle: 'coqueMax', nom: 'Coque', unite: ' pts' }],
+    niveaux: [
+      { valeurs: { coqueMax: 100 } },
+      { valeurs: { coqueMax: 125 }, cout: { ferraille: 20, minerai: 6 } },
+      { valeurs: { coqueMax: 155 }, cout: { ferraille: 40, minerai: 18 } },
+      { valeurs: { coqueMax: 190 }, cout: { ferraille: 75, minerai: 35, donnees: 1 } },
+      { valeurs: { coqueMax: 230 }, cout: { ferraille: 120, minerai: 60, donnees: 2 } },
+    ],
+  },
+  {
+    id: 'bouclier', nom: 'Bouclier', piece: 'bouclier',
+    description: 'Un champ mince qui prend les coups avant la coque, puis se recharge seul.',
+    effets: [
+      { cle: 'bouclierMax', nom: 'Bouclier', unite: ' pts' },
+      { cle: 'bouclierRecharge', nom: 'Recharge', unite: ' pts/s' },
+    ],
+    niveaux: [
+      { valeurs: { bouclierMax: 50, bouclierRecharge: 5 } },
+      { valeurs: { bouclierMax: 62, bouclierRecharge: 6 }, cout: { ferraille: 15, minerai: 10 } },
+      { valeurs: { bouclierMax: 76, bouclierRecharge: 7 }, cout: { ferraille: 35, minerai: 25 } },
+      { valeurs: { bouclierMax: 92, bouclierRecharge: 8.5 }, cout: { ferraille: 65, minerai: 45, donnees: 1 } },
+      { valeurs: { bouclierMax: 110, bouclierRecharge: 10 }, cout: { ferraille: 110, minerai: 75, donnees: 2 } },
+    ],
+  },
+  {
+    id: 'radar', nom: 'Radar', piece: 'radar',
+    description: 'L’antenne longue portée. Elle repère ce qui n’est pas encore découvert, bien au-delà du scanner.',
+    effets: [
+      { cle: 'radarPortee', nom: 'Portée', format: km },
+      { nom: 'Type des échos', format: (_, n) => (n >= RADAR_IDENTIFIE_NIVEAU ? 'identifié' : 'inconnu') },
+    ],
+    niveaux: [
+      { valeurs: { radarPortee: RADAR.niveaux[0].portee } },
+      { valeurs: { radarPortee: 55000 }, cout: { ferraille: 12, minerai: 10 } },
+      { valeurs: { radarPortee: 70000 }, cout: { ferraille: 30, minerai: 25 } },
+      { valeurs: { radarPortee: 85000 }, cout: { ferraille: 60, minerai: 45, donnees: 1 } },
+      { valeurs: { radarPortee: 100000 }, cout: { ferraille: 100, minerai: 70, donnees: 3 } },
+    ],
+  },
+  {
+    id: 'scanner', nom: 'Scanner', piece: 'scanner',
+    description: 'Les capteurs du nez. Ils lèvent le brouillard autour du vaisseau et identifient ce qui s’y trouve.',
+    effets: [{ cle: 'scannerPortee', nom: 'Rayon', format: km }],
+    niveaux: [
+      { valeurs: { scannerPortee: SCANNER.rayon } },
+      { valeurs: { scannerPortee: 750 }, cout: { ferraille: 15, minerai: 8 } },
+      { valeurs: { scannerPortee: 850 }, cout: { ferraille: 35, minerai: 22 } },
+      { valeurs: { scannerPortee: 960 }, cout: { ferraille: 65, minerai: 40, donnees: 1 } },
+      { valeurs: { scannerPortee: 1100 }, cout: { ferraille: 110, minerai: 65, donnees: 2 } },
+    ],
+  },
+  {
+    id: 'soute', nom: 'Soute', piece: 'soute',
+    description: 'Les réservoirs de carburant, pleins à chaque départ. Un saut vers une autre galaxie coûte 1.',
+    effets: [{ cle: 'soute', nom: 'Soute', unite: ' carburant' }],
+    niveaux: [
+      { valeurs: { soute: SOUTE.capaciteDepart } },
+      { valeurs: { soute: 5 }, cout: { ferraille: 15, minerai: 10 } },
+      { valeurs: { soute: 6 }, cout: { ferraille: 35, minerai: 25 } },
+      { valeurs: { soute: 7 }, cout: { ferraille: 70, minerai: 45, donnees: 1 } },
+      { valeurs: { soute: 8 }, cout: { ferraille: 115, minerai: 75, donnees: 2 } },
+    ],
+  },
+  {
+    id: 'moteurs', nom: 'Moteurs', piece: 'moteurs',
+    description: 'Les deux moteurs à anneau. Plus de poussée : vitesse normale, croisière et boost en profitent.',
+    effets: [{ cle: 'vitesse', nom: 'Vitesse', unite: ' km/s' }],
+    niveaux: [
+      { valeurs: { vitesse: VAISSEAU.vitesseMax } },
+      { valeurs: { vitesse: 315 }, cout: { ferraille: 18, minerai: 8 } },
+      { valeurs: { vitesse: 330 }, cout: { ferraille: 40, minerai: 20 } },
+      { valeurs: { vitesse: 350 }, cout: { ferraille: 75, minerai: 40, donnees: 1 } },
+      { valeurs: { vitesse: 375 }, cout: { ferraille: 120, minerai: 65, donnees: 2 } },
+    ],
+  },
+];
+
+export const ARMES_CHANTIER = [
+  {
+    id: 'canon', nom: 'Canon à rafales', prix: null,
+    description: 'Deux tubes sous les ailes, des rafales courtes. Fiable, sans rien de spécial.',
+  },
+  {
+    id: 'laser', nom: 'Laser minier', prix: { ferraille: 20, minerai: 10 },
+    description: 'Un rayon continu qui découpe la roche. La seule arme qui mine les astéroïdes.',
+  },
+  {
+    id: 'roquettes', nom: 'Roquettes', prix: null, bientot: true,
+    description: 'Salves de projectiles lourds, lents à recharger.',
+  },
+  {
+    id: 'arc', nom: 'Arc', prix: null, bientot: true,
+    description: 'Une décharge qui saute d’une cible à l’autre.',
+  },
+];
+
+// Textes des écrans du Chantier et de la préparation de l'expédition.
+export const TEXTES_CHANTIER = {
+  titre: 'Chantier',
+  sousTitre: 'Vaisseau amarré',
+  retour: 'Phare',
+  retourAide: 'Retour au Phare',
+  ongletModules: 'Modules',
+  ongletArmement: 'Armement',
+  niveau: 'Niveau',
+  niveauMax: 'Niveau maximal',
+  ameliorer: 'Améliorer',
+  achete: '{nom} : niveau {n}.',
+  manque: 'Pas assez de ressources : il manque {liste}.',
+  ficheTitre: 'Fiche du vaisseau',
+  armesTitre: 'Armes',
+  montage: 'Montage actuel',
+  emplacement: 'Emplacement {n}',
+  vide: 'Vide',
+  montageAide: 'Les armes se choisissent avant chaque départ, dans « Préparer l’expédition ».',
+  possedee: 'Possédée',
+  montee: 'Montée',
+  bientot: 'Bientôt',
+  acheter: 'Acheter',
+  armeAchetee: '{nom} acheté.',
+  armeAcheteeMontee: '{nom} acheté et monté sur l’emplacement {n}.',
+  // Préparer l'expédition
+  prepTitre: 'Préparer l’expédition',
+  depart: 'Point de départ',
+  profondeur: 'Profondeur {n}',
+  departAide: 'Le point de départ se choisit dans la Cartographie.',
+  cartographie: 'Cartographie',
+  armement: 'Armement',
+  armementAide: 'Choisissez un emplacement, puis une arme.',
+  armesPossedees: 'Armes possédées',
+  vider: 'Vider',
+  aucuneArme: 'Aucune arme montée : vous partirez sans pouvoir tirer.',
+  vaisseau: 'Vaisseau',
+  coque: 'Coque',
+  bouclier: 'Bouclier',
+  soute: 'Soute',
+  carburant: '{n} carburant',
+  chantierLien: 'Améliorer au Chantier',
+  partir: 'Partir',
+  monteSur: '{nom} monté sur l’emplacement {n}.',
+};

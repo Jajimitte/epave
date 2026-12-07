@@ -49,7 +49,7 @@ function icone(id) {
   return svg(ICONES[id] || ICONES.archives, 'viewBox="0 0 24 24" class="icone"');
 }
 
-export function creerPhare({ partir, menu }) {
+export function creerPhare({ partir, menu, chantier }) {
   // --- Barre des ressources ---------------------------------------------------------
   const valeurs = {};
   const barreRes = el('button', { class: 'barre-ressources', type: 'button', 'aria-label': T.stockTitre, onclick: ouvrirStock },
@@ -122,6 +122,7 @@ export function creerPhare({ partir, menu }) {
 
   // --- Fenêtres ---------------------------------------------------------------------
   function ouvrirModule(m) {
+    if (m.id === 'chantier' && chantier) { chantier(); return; } // E7a : écran du Chantier
     const construit = partie.etat?.modules[m.id]?.construit;
     const noyaux = partie.etat?.ressources.noyaux ?? 0;
     const contenu = el('div', { class: 'fiche-module' },

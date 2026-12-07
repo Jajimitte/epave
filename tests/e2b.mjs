@@ -12,6 +12,7 @@ import { deriver } from '../src/alea.js';
 import { niveauRadar, radar, capaciteSoute } from '../src/vaisseau.js';
 import { TAILLES, RADAR, GENERATION, CAMERA, RAYONS_E2B } from '../data/galaxies.js';
 import { SIGNAUX } from '../data/evenements.js';
+import { VERSION_SAUVEGARDE } from './version.mjs';
 
 const require = createRequire(import.meta.url);
 const dossier = process.argv[2] || 'captures';
@@ -181,6 +182,7 @@ async function mesurerFluidite(page, ms = 3000) {
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
   ok(!(await page.locator('.barre-ressources .ressource-carburant').count()), 'Phare : le carburant n\'est plus dans la barre des réserves');
   await page.getByRole('button', { name: /Partir en expédition/ }).click();
+  await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 30000 });
   ok((await page.locator('.exp-soute-valeur').textContent()) === '4/4', 'départ : soute pleine affichée (4/4)');
   const G = graine('grande', 'lourde');
@@ -416,6 +418,7 @@ async function mesurerFluidite(page, ms = 3000) {
   ok(await page.evaluate(() => JSON.parse(localStorage.getItem('epave.options')).touches.interagir.code) === 'KeyJ', 'réglage des touches sauvegardé');
   await page.getByRole('button', { name: /Continuer/ }).click();
   await page.getByRole('button', { name: /Partir en expédition/ }).click();
+  await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   const e = await etat(page);
   const pl = e.pois.find((p) => p.type === 'planete');
   await teleporter(page, pl.x + 60, pl.y);
@@ -505,6 +508,7 @@ async function mesurerFluidite(page, ms = 3000) {
   await fermerPanneau(page);
   await page.screenshot({ path: `${dossier}/390-phare.png` });
   await page.getByRole('button', { name: /Partir en expédition/ }).tap();
+  await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   ok((await etat(page)).carburant === 4 && (await page.locator('.exp-soute-valeur').textContent()) === '4/4', 'nouveau départ : soute de nouveau pleine (4/4)');
   ok(!page.erreurs.length, `console sans erreur (soute) ${page.erreurs.join(' | ')}`);
   await ctx.close();
@@ -614,7 +618,7 @@ for (const [l, h] of [[390, 844], [844, 390]]) {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${dossier}/1366-migration-e2.png` });
   const d = await sauvegarde(page);
-  ok(d.version === 4 && !('carburant' in d.ressources) && d.ressources.ferraille === 40 && d.expeditions === 3 && !d.expedition.note, 'migration v2 -> v4 : carburant retiré du Phare, le reste gardé');
+  ok(d.version === VERSION_SAUVEGARDE && !('carburant' in d.ressources) && d.ressources.ferraille === 40 && d.expeditions === 3 && !d.expedition.note, 'migration v2 -> v4 : carburant retiré du Phare, le reste gardé');
   // Code d'export d'E2 : même migration.
   const code = await page.evaluate((G) => {
     const json = JSON.stringify({ version: 2, ressources: { ferraille: 5, carburant: 9 }, expedition: { graine: G, x: 0, y: 0, cargaison: { carburant: 3 } } });
@@ -625,7 +629,7 @@ for (const [l, h] of [[390, 844], [844, 390]]) {
   }, G);
   const r = await page.evaluate((c) => window.EPAVE.partie.importerCode(c), code);
   const d2 = await page.evaluate(() => window.EPAVE.partie.etat);
-  ok(r.ok && d2.version === 4 && !('carburant' in d2.ressources) && d2.expedition.carburant === 4, 'code d\'export d\'E2 : importé et migré');
+  ok(r.ok && d2.version === VERSION_SAUVEGARDE && !('carburant' in d2.ressources) && d2.expedition.carburant === 4, 'code d\'export d\'E2 : importé et migré');
   ok(!page.erreurs.length, `console sans erreur (migration) ${page.erreurs.join(' | ')}`);
   await ctx.close();
 }
