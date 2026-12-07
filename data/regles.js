@@ -31,7 +31,7 @@ export const SOUTE = {
 
 // Options par défaut. champ : zoom de la carte d'expédition (voir CAMERA dans galaxies.js).
 export const OPTIONS_DEFAUT = {
-  modeCalme: true,
+  tirAuto: true,  // E4 : tir automatique sur les ennemis agressifs (remplace le mode calme, retiré)
   tailleTexte: 'normal',
   volume: 70,
   champ: 1800,

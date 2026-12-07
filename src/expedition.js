@@ -41,6 +41,14 @@
 // passe au suivant ; la cible est lâchée si on s'en éloigne trop. Coupé en distorsion et dans
 // la zone morte. Un rocher détruit donne du minerai (cargaison) ; les rochers détruits sont
 // gardés dans ex.rochers (ids séparés par « ; ») et ne reviennent pas.
+// Combat (E4, combat.js, combat3d.js, combatHud.js) : le tir devient celui des armes montées
+// (partie.etat.vaisseau.armes). Le tir automatique (option, activé par défaut) vise et tire
+// seul sur les ennemis agressifs ; le Tir (G) garde son rôle pour les cibles passives (nids,
+// et astéroïdes si un laser minier est monté : le canon ne mine pas). Coque et bouclier
+// (statsVaisseau) : barres dans la console, hologramme abîmé ; le bouclier se recharge après
+// quelques secondes sans dégâts, la coque seulement au Phare (au retour, gratuitement). État du
+// combat dans ex.combat (recopié avant chaque écriture). Coque à 0 : le vaisseau explose,
+// écran « Vaisseau perdu », la cargaison est perdue, retour au Phare et bilan.
 
 import { el, svg, nombre, duree } from './outils.js';
 import { MINICARTE, FLUIDITE } from '../data/rendu3d.js';
@@ -63,7 +71,13 @@ import { ouvrirPanneauPoi, ouvrirPanneauSortie } from './panneaux.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TEXTES } from '../data/textes.js';
 import { SAUVEGARDE } from '../data/regles.js';
-import { VAISSEAU, SCANNER, CAMERA, CONTAMINATION, TYPES_POI, SORTIES, RADAR, ZONE_MORTE, DISTANCES, DISTORSION, TIR } from '../data/galaxies.js';
+import { VAISSEAU, SCANNER, CAMERA, CONTAMINATION, TYPES_POI, SORTIES, RADAR, ZONE_MORTE, DISTANCES, DISTORSION } from '../data/galaxies.js';
+import { creerCombat } from './combat.js';
+import { creerCombat3D } from './combat3d.js';
+import { creerCombatHud } from './combatHud.js';
+import { statsVaisseau } from './statsVaisseau.js';
+import { TEXTES_COMBAT as TC } from '../data/textesCombat.js';
+import { RETOURS, DEFENSE } from '../data/ennemis.js';
 
 const T = TEXTES.expedition;
 const RES_CARGO = RESSOURCES.filter((r) => !r.soute && r.id !== 'noyaux').map((r) => r.id);
@@ -172,6 +186,7 @@ export function creerExpedition({ terminer }) {
   const bandeau = el('div', { class: 'exp-bandeau', role: 'status', 'aria-live': 'polite' }, bandeauTitre, bandeauTexte);
   const hud = ihm.hud;
   const element = el('section', { id: 'ecran-expedition', class: 'ecran', 'aria-label': T.titre }, carte, calqueReperes, bandeau, hud);
+  const hudCombat = creerCombatHud({ ihm, parent: element, calqueReperes });
 
   // Rendu 3D : Three.js est chargé à la première expédition (le titre et le Phare n'en ont
   // pas besoin). Sans WebGL, un message clair remplace la scène.
@@ -245,6 +260,7 @@ export function creerExpedition({ terminer }) {
     ex.pois = Array.from(etatsPois).join('');
     ex.sorties = Array.from(etatsSorties).join('');
     ex.rochers = Array.from(rochersDetruits).join(';');
+    ex.combat = combat.exporter();
   }
 
   function charger() {
@@ -268,7 +284,8 @@ export function creerExpedition({ terminer }) {
     v.boost = 0; boostVoulu = false;
     rochersDetruits = new Set(typeof ex.rochers === 'string' && ex.rochers ? ex.rochers.split(';') : []);
     if (rendu) rendu.rochersDetruits = rochersDetruits;
-    tirActif = false; cibleTir = null; tirsEnVol.length = 0; pvRochers.clear(); majBoutonTir();
+    tirActif = false; majBoutonTir();
+    chargerCombat();
     // Reprise à côté d'une sortie : son panneau ne se rouvre pas tout seul.
     for (const s of g.sorties) if (Math.hypot(s.x - v.x, s.y - v.y) < VAISSEAU.porteeSortie * 1.6) sortiesProches.add(s.i);
     scenePois = g.pois.map((p) => ({ p, etat: 0, visite: false }));
@@ -287,6 +304,7 @@ export function creerExpedition({ terminer }) {
     ihm.viderJournal();
     scanner(true);
     ihm.journal(TEXTES.console.arrivee.replace('{nom}', g.nom));
+    if (repriseCombat) ihm.journal(TC.reprise, 'info');
     if (ex.note === 'migreeE2' || ex.note === 'migreeE2b') {
       annoncer(T.migreeTitre, T.migreeTexte, 6000);
       partie.modifier(() => { delete ex.note; });
@@ -374,6 +392,14 @@ export function creerExpedition({ terminer }) {
       if (perdu > 0) ihm.journal(TEXTES.console.perdu, 'alerte');
       Object.defineProperty(fait, 'perdu', { value: perdu, enumerable: false });
       return fait;
+    },
+    // Combat (E4) : état d'un nid (null s'il n'a pas encore été approché) et attaque demandée
+    // depuis son panneau (le Tir s'active et vise ce nid en priorité).
+    etatNid: (i) => combat.etatNid(i),
+    attaquerNid(p) {
+      combat.attaquerNid(p.i);
+      if (!tirActif) { tirActif = true; combat.tirBascule(); majBoutonTir(); }
+      ihm.journal(TC.nidAttaque, 'info');
     },
     changerContamination(n) {
       partie.modifier(() => { ex.contamination = Math.min(CONTAMINATION.max, Math.max(0, ex.contamination + n)); });
@@ -638,8 +664,9 @@ export function creerExpedition({ terminer }) {
   }
 
   // --- Zone morte -------------------------------------------------------------------
-  function annoncer(titre, texte, dureeMs = 4500) {
+  function annoncer(titre, texte, dureeMs = 4500, danger = false) {
     ihm.journal(`${titre}. ${texte}`, 'alerte');
+    bandeau.classList.toggle('danger', danger); // E4 : annonce rouge (coque critique)
     bandeauTitre.textContent = titre;
     bandeauTexte.textContent = texte;
     bandeau.classList.add('visible');
@@ -677,7 +704,7 @@ export function creerExpedition({ terminer }) {
 
   // --- Déplacement ------------------------------------------------------------------
   function designer(p) {
-    if (fenetreOuverte() || !g || !rendu) return;
+    if (fenetreOuverte() || !g || !rendu || chuteEnCours) return;
     const libre = modeDeplacer;
     if (modeDeplacer) armerDeplacer(false);
     // Un point d'intérêt ou une sortie sous le doigt ? (au moins 30 px, ou la taille de l'objet
@@ -711,7 +738,7 @@ export function creerExpedition({ terminer }) {
 
   // « Stop » : plus de destination, la distorsion se coupe, le vaisseau freine.
   function arreter() {
-    if (fenetreOuverte() || !g) return;
+    if (fenetreOuverte() || !g || chuteEnCours) return;
     cible = null;
     if (dist.etat === 'charge' || dist.etat === 'active') dist.couper();
     capRef = null; tCap = 0; croisiere = 0;
@@ -745,7 +772,7 @@ export function creerExpedition({ terminer }) {
   }
 
   function basculerDistorsion() {
-    if (fenetreOuverte() || !g) return;
+    if (fenetreOuverte() || !g || chuteEnCours) return;
     if (dist.etat === 'charge' || dist.etat === 'active') dist.couper(); else lancerDistorsion();
     majBoutonDistorsion();
   }
@@ -998,7 +1025,7 @@ export function creerExpedition({ terminer }) {
   }
 
   function examinerProche() {
-    if (proche && !fenetreOuverte()) { cible = null; ouvrir(proche); }
+    if (proche && !fenetreOuverte() && !chuteEnCours) { cible = null; ouvrir(proche); }
   }
 
   function ouvrir(objet) {
@@ -1062,7 +1089,7 @@ export function creerExpedition({ terminer }) {
   }
 
   function demanderRetour() {
-    if (fenetreOuverte() || !ex) return;
+    if (fenetreOuverte() || !ex || chuteEnCours) return;
     ecrans.fenetre({
       titre: T.retourTitre,
       contenu: el('p', {}, T.retourTexte),
@@ -1083,6 +1110,7 @@ export function creerExpedition({ terminer }) {
       cargaison: { ...ex.cargaison },
       visites,
       nbVisites: Object.values(visites).reduce((a, b) => a + b, 0),
+      coqueReparee: combat.coque < combat.max().coque - 0.5, // E4 : réparée au Phare, gratuitement
     };
     partie.modifier((e) => {
       for (const [id, q] of Object.entries(bilan.cargaison)) if (id in e.ressources) e.ressources[id] += q;
@@ -1116,61 +1144,145 @@ export function creerExpedition({ terminer }) {
   }
 
   // Ce qui avance avec le temps (pilotage, scanner, zone morte, radar, contamination).
-  // --- Tir (E2f.2) --------------------------------------------------------------------
-  let tirActif = false, cibleTir = null, tCadence = 0, boucheSuivante = 0, rochersDetruits = new Set();
-  const tirsEnVol = [], pvRochers = new Map();
+  // --- Tir et combat (E2f.2, E4) --------------------------------------------------------
+  let tirActif = false, rochersDetruits = new Set();
+  let combat3d = null;
+  let secousse = 0, chuteEnCours = false, chuteAffichee = false, tChute = 0, partCoque = -1;
+  let bouclierTombe = false, coqueBasseSignalee = false, sansLaserAnnonce = false, repriseCombat = false;
+  const groupesSignales = new Set();
+  const armesMontees = () => partie.etat?.vaisseau?.armes || ['canon', null];
+  const aLaser = () => armesMontees().includes('laser');
+  const combat = creerCombat({
+    get vaisseau() { return v; },
+    stats: () => statsVaisseau(partie.etat),
+    armes: armesMontees,
+    contamination: () => ex?.contamination || 0,
+    multiplicateurButin: () => (g?.particularite.butin || 1) * (1 + (CONTAMINATION.bonusButinMax * (ex?.contamination || 0)) / CONTAMINATION.max),
+    rocherProche: (x, y, p, m) => rendu?.rocherProche(x, y, p, m) || null,
+    get rochersDetruits() { return rochersDetruits; },
+    tirer: (b, c, d) => rendu?.tirer(b, c, d),
+    exploser: (o, texte, genre) => { rendu?.exploser(o, texte); combat3d?.eclater(o, genre); },
+    impact: (x, y, genre) => combat3d?.impact(x, y, genre),
+    chiffre: (x, y, n, genre) => combat3d?.chiffre(x, y, n, genre),
+    touche: ({ surBouclier, surCoque }) => {
+      aSauver = true;
+      if (surBouclier > 0) combat3d?.toucheBouclier();
+      if (surCoque > 0) combat3d?.toucheCoque(v.x, v.y);
+      secousse = Math.min(12, secousse + (surCoque > 0 ? RETOURS.secousse.touche : RETOURS.secousse.bouclier));
+      hudCombat.coup(surCoque > 0);
+      if (surCoque > 0) combat3d?.chiffre(v.x, v.y, Math.round(surCoque), 'vaisseau');
+      else combat3d?.chiffre(v.x, v.y, Math.round(surBouclier), 'bouclier');
+      if (combat.bouclier < 0.5 && !bouclierTombe) { bouclierTombe = true; ihm.journal(TC.bouclierBas, 'alerte'); }
+      const M = combat.max();
+      if (combat.coque > 0 && combat.coque <= M.coque * DEFENSE.coqueBasse && !coqueBasseSignalee) {
+        coqueBasseSignalee = true;
+        annoncer(TC.coqueCritique, TC.coqueBasse, 5000, true);
+      }
+    },
+    minerai: (n, r) => {
+      ex.cargaison.minerai = (ex.cargaison.minerai || 0) + n;
+      rafraichirCargaison();
+      aSauver = true;
+      rendu.exploser(r, T.gainMinerai.replace('{n}', n));
+    },
+    butin: (res) => {
+      const fait = api.ajouterCargaison(res);
+      return Object.entries(fait).filter(([, q]) => q > 0).map(([id, q]) => TC.gain.replace('{n}', q).replace('{res}', RESSOURCES.find((r) => r.id === id).nom.toLowerCase())).join(' ') || null;
+    },
+    nidDetruit: (p) => {
+      rendu?.eteindre('poi', p.i);
+      if (etatsPois[p.i] < 3) etatsPois[p.i] = 3;
+      ihm.journal(TC.nidDetruit, 'gain');
+      aSauver = true;
+      partie.programmer();
+    },
+    vieNid: (i, part) => rendu?.vieObjet('poi', i, part),
+    chute: () => declencherChute(false),
+    message: (cle) => {
+      if (cle === 'vague') ihm.journal(TC.vague, 'alerte');
+      if (cle === 'sansLaser') {
+        if (!sansLaserAnnonce) { sansLaserAnnonce = true; annoncer(TC.sansLaserTitre, TC.sansLaser, 6000); } else ihm.journal(TC.sansLaserCourt, 'info');
+      }
+    },
+  });
+  function chargerCombat() {
+    rendu?.oublierCombat();
+    combat.charger(g, ex.combat);
+    for (const id of combat.morts) if (id[0] === 'n') rendu?.eteindre('poi', Number(id.slice(1)));
+    combat3d?.remettre();
+    hudCombat.vider();
+    groupesSignales.clear();
+    secousse = 0; chuteEnCours = false; chuteAffichee = false; partCoque = -1;
+    bouclierTombe = combat.bouclier < 0.5; coqueBasseSignalee = combat.coque <= combat.max().coque * DEFENSE.coqueBasse;
+    if (combat.tombe) declencherChute(true);
+    repriseCombat = !combat.tombe && Boolean(ex.combat?.actifs?.length);
+  }
   function majBoutonTir() { for (const b of [ihm.boutons.tir]) b.setAttribute('aria-pressed', String(tirActif)); }
   function basculerTir() {
+    if (chuteEnCours) return;
     tirActif = !tirActif;
-    if (!tirActif) cibleTir = null;
+    combat.tirBascule();
     majBoutonTir();
-    const rien = tirActif && rendu && !rendu.rocherProche(v.x, v.y, TIR.portee, TIR.tailleMin);
-    annoncerCourt(tirActif ? (rien ? T.tirRien : T.tirActif) : T.tirCoupe);
+    if (!tirActif) { annoncerCourt(reglages.valeurs.tirAuto !== false ? TC.tirCoupe : TC.tirCoupeSansAuto); return; }
+    if (!armesMontees().some(Boolean)) { annoncerCourt(TC.sansArme); return; }
+    const laser = aLaser();
+    const rocher = rendu && rendu.rocherProche(v.x, v.y, 700, 5);
+    const nid = g.pois.some((p) => p.type === 'nid' && !combat.nidDetruitId(p.i) && Math.hypot(p.x - v.x, p.y - v.y) < 760);
+    if (!laser && rocher && !nid) { sansLaserAnnonce = true; annoncer(TC.sansLaserTitre, TC.sansLaser, 6000); }
+    annoncerCourt(nid || (laser && rocher) ? (laser ? TC.tirActifLaser : TC.tirActif) : TC.tirRien);
   }
-  function tirPossible() { return tirActif && !zoneMorte && dist.etat === 'arret'; }
-  function majTir(dt) {
-    for (let i = tirsEnVol.length - 1; i >= 0; i--) {
-      const t = tirsEnVol[i];
-      t.reste -= dt;
-      if (t.reste <= 0) { tirsEnVol.splice(i, 1); toucher(t.r); }
+  function tirPossible() { return !zoneMorte && dist.etat === 'arret' && !chuteEnCours; }
+  function majCombat(dt) {
+    combat.maj(dt, {
+      peutTirer: tirPossible(),
+      ennemisActifs: !zoneMorte && dist.etat !== 'active' && dist.etat !== 'sortie' && !chuteEnCours,
+      tirActif, tirAuto: reglages.valeurs.tirAuto !== false,
+    });
+    for (const e of combat.ennemis) {
+      if (e.etat !== 'agressif' || groupesSignales.has(e.groupe)) continue;
+      groupesSignales.add(e.groupe);
+      ihm.journal(TC.contact.replace('{nom}', e.type === 'rejeton' ? TC.essaim : TC.sentinelle), 'alerte');
     }
-    if (!tirPossible()) { cibleTir = null; return; }
-    if (cibleTir && (rochersDetruits.has(cibleTir.id) || Math.hypot(cibleTir.x - v.x, cibleTir.y - v.y) > TIR.decroche)) cibleTir = null;
-    if (!cibleTir) {
-      cibleTir = rendu.rocherProche(v.x, v.y, TIR.portee, TIR.tailleMin);
-      tCadence = 0;
-      if (!cibleTir) return;
-    }
-    tCadence -= dt;
-    while (tCadence <= 0 && cibleTir) {
-      tCadence += 1 / TIR.cadence;
-      const duree = Math.hypot(cibleTir.x - v.x, cibleTir.y - v.y) / TIR.vitesse;
-      rendu.tirer(boucheSuivante, cibleTir, duree);
-      boucheSuivante = (boucheSuivante + 1) % 3;
-      tirsEnVol.push({ r: cibleTir, reste: duree });
-      // Ne pas tirer plus que nécessaire : dégâts en vol déjà suffisants -> on attend.
-      const enVol = tirsEnVol.reduce((n, t) => n + (t.r === cibleTir ? 1 : 0), 0);
-      if (enVol * TIR.degats >= pvRocher(cibleTir)) break;
-    }
+    if (bouclierTombe && combat.bouclier >= combat.max().bouclier - 0.01) { bouclierTombe = false; ihm.journal(TC.bouclierRecharge, 'info'); }
   }
-  const pvRocher = (r) => pvRochers.get(r.id) ?? r.s * TIR.pvParTaille;
-  function toucher(r) {
-    if (rochersDetruits.has(r.id)) return;
-    const pv = pvRocher(r) - TIR.degats;
-    if (pv > 0) { pvRochers.set(r.id, pv); return; }
-    pvRochers.delete(r.id);
-    rochersDetruits.add(r.id);
-    const n = Math.max(1, Math.round(r.s * TIR.mineraiParTaille));
-    ex.cargaison.minerai = (ex.cargaison.minerai || 0) + n;
-    rafraichirCargaison();
+  // Coque à 0 : explosion, puis (quelques instants après) l'écran « Vaisseau perdu ».
+  function declencherChute(immediat) {
+    if (chuteEnCours) return;
+    chuteEnCours = true; chuteAffichee = false;
+    tirActif = false; majBoutonTir();
+    cible = null; v.vx = 0; v.vy = 0; dist.arreter(); croisiere = 0;
+    if (!immediat) { combat3d?.exploserVaisseau(v.x, v.y); secousse = 14; }
+    tChute = immediat ? 0 : RETOURS.explosionChute;
     aSauver = true;
-    rendu.exploser(r, T.gainMinerai.replace('{n}', n));
-    if (cibleTir === r) cibleTir = null;
+    partie.sauverMaintenant();
+  }
+  function majChute(dt) {
+    if (!chuteEnCours || chuteAffichee) return;
+    tChute -= dt;
+    if (tChute > 0) return;
+    chuteAffichee = true;
+    hudCombat.chute(ex.cargaison, () => perdreEtRentrer());
+  }
+  // Chute : la cargaison est perdue (et, plus tard, les greffes) ; rien d'autre.
+  function perdreEtRentrer() {
+    if (!partie.etat?.expedition || partie.etat.expedition !== ex) return;
+    const visites = {};
+    g.pois.forEach((p) => { if (etatsPois[p.i] === 3) visites[p.type] = (visites[p.type] || 0) + 1; });
+    const bilan = {
+      nom: g.nom, profondeur: g.profondeur, dureeMs: ex.dureeMs,
+      contamination: Math.floor(ex.contamination),
+      cargaison: {}, perdu: { ...ex.cargaison }, chute: true,
+      visites, nbVisites: Object.values(visites).reduce((a, b) => a + b, 0),
+    };
+    partie.modifier((e) => { e.expedition = null; });
+    partie.sauverMaintenant();
+    hudCombat.cacherChute();
+    terminer(bilan);
   }
 
   function logique(dt) {
     bouger(dt);
-    majTir(dt);
+    majCombat(dt);
     scanner();
     majZoneMorte();
     verifierCoupure();
@@ -1187,7 +1299,9 @@ export function creerExpedition({ terminer }) {
     if (!ex || partie.etat?.expedition !== ex) return;
     majFluidite(dt);
     if (rendu.dimensionner()) mesurerDecalage();
-    if (!fenetreOuverte() && !document.hidden) logique(dt);
+    if (!fenetreOuverte() && !document.hidden && !chuteEnCours) logique(dt);
+    majChute(dt);
+    secousse = Math.max(0, secousse - secousse * RETOURS.secousse.decroissance * dt - dt);
     tAnim += dt;
     ageImpulsion = Math.min(1, ageImpulsion + dt / RADAR.dureeImpulsion);
     suivreCamera(dt);
@@ -1225,9 +1339,16 @@ export function creerExpedition({ terminer }) {
     if (ageImpulsion < 1 && !ma) { s.impulsion = impulsionRendu; impulsionRendu.age = ageImpulsion; impulsionRendu.rayon = radar().portee; } else s.impulsion = null;
     s.distorsion.charge = dist.etat === 'charge' ? dist.charge : 0; s.distorsion.intensite = dist.intensite; s.distorsion.eclair = dist.eclair;
     s.obstacles = obstaclesEtiquettes; s.limites = zoneLibre;
-    s.tir.cible = cibleTir;
+    s.tir.cible = chuteEnCours ? null : combat.cible;
+    s.secousse = secousse;
     rendu.dessiner(s);
     majReperes();
+    // Combat : barres, hologramme, barre du vaisseau, repères des ennemis hors champ.
+    const M = combat.max();
+    hudCombat.majDefense(combat.coque, M.coque, combat.bouclier, M.bouclier);
+    const pc = Math.ceil((combat.coque / M.coque) * 12) / 12;
+    if (pc !== partCoque) { partCoque = pc; rendu.vieVaisseau(pc); }
+    hudCombat.majReperes(combat.ennemis, rendu.versEcran, zoneLibre, rendu.versEcran(v.x, v.y));
   }
 
   // Fluidité : compteur (écrit seulement quand le nombre change) et allègement automatique.
@@ -1278,6 +1399,7 @@ export function creerExpedition({ terminer }) {
         rendu = creerRendu3D(THREE, { mergeGeometries }, {
           canvas, etiquettes: calqueEtiquettes,
         });
+        combat3d = creerCombat3D(rendu, combat);
         return rendu;
       })();
       chargementRendu.catch(() => { chargementRendu = null; });
@@ -1312,7 +1434,13 @@ export function creerExpedition({ terminer }) {
         casesVues: brouillard.vues,
         contamination: ex.contamination, cargaison: { ...ex.cargaison }, carburant: ex.carburant, capacite: capaciteSoute(),
         proche: proche ? `${proche.genre}${proche.ref.i}` : null,
-        tir: { actif: tirActif, cible: cibleTir ? { id: cibleTir.id, x: cibleTir.x, y: cibleTir.y, s: cibleTir.s, pv: pvRocher(cibleTir) } : null, detruits: rochersDetruits.size, enVol: tirsEnVol.length },
+        tir: { actif: tirActif, cible: combat.cible && !combat.cible.genre ? { id: combat.cible.id, x: combat.cible.x, y: combat.cible.y, s: combat.cible.s } : null, detruits: rochersDetruits.size, laser: combat.laser.actif },
+        combat: {
+          coque: combat.coque, bouclier: combat.bouclier, max: combat.max(), tombe: combat.tombe, chute: chuteEnCours, ecranChute: chuteAffichee,
+          cible: combat.cible ? { id: combat.cible.id, genre: combat.cible.genre || 'rocher', x: combat.cible.x, y: combat.cible.y } : null,
+          ennemis: combat.ennemis.map((e) => ({ id: e.id, type: e.type, etat: e.etat, x: e.x, y: e.y, pv: e.pv, pvMax: e.pvMax })),
+          projectiles: combat.projectiles.filter((p) => p.actif).length, morts: combat.morts.size, armes: [...armesMontees()],
+        },
       };
     },
     versEcran: (x, y) => {
@@ -1372,6 +1500,8 @@ export function creerExpedition({ terminer }) {
     // Essais : le rendu 3D est prêt et la boucle tourne.
     get pret() { return Boolean(stop); },
     get rendu() { return rendu; },
+    get combat() { return combat; },
+    basculerTir() { basculerTir(); },
     sortir() {
       enCours = false;
       jeton++;
@@ -1460,6 +1590,7 @@ export function creerExpedition({ terminer }) {
       retirerDesignation?.(); retirerDesignation = null;
       while (retraits.length) retraits.pop()();
       clearTimeout(minuterieBandeau);
+      hudCombat.cacherChute();
       bandeau.classList.remove('visible');
       obstacleBandeau = null;
       if (minuterieZoom) { clearTimeout(minuterieZoom); minuterieZoom = null; reglages.changer('champ', Math.round(champVise)); }

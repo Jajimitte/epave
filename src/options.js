@@ -1,4 +1,4 @@
-// Fenêtre Options : mode calme, taille du texte, compteur d'images par seconde, volume, commandes du clavier (écran
+// Fenêtre Options : tir automatique sur les ennemis (E4, remplace le mode calme), taille du texte, compteur d'images par seconde, volume, commandes du clavier (écran
 // Commandes, commandes.js), export et import de la sauvegarde.
 // ouvrirOptions({ apresImport }) : apresImport est appelé quand un code a été chargé.
 
@@ -10,6 +10,7 @@ import { ouvrirCommandes } from './commandes.js';
 import { renduLogiciel } from './fluidite.js';
 import { TEXTES } from '../data/textes.js';
 import { TAILLES_TEXTE } from '../data/regles.js';
+import { TEXTES_COMBAT } from '../data/textesCombat.js';
 
 const T = TEXTES.options;
 let apresImportParDefaut = () => {};
@@ -25,18 +26,18 @@ function texteRendu() {
 export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
   const v = reglages.valeurs;
 
-  // Mode calme : interrupteur.
+  // Tir automatique sur les ennemis (E4) : interrupteur, activé par défaut.
   const interrupteur = el('button', {
-    class: 'interrupteur', type: 'button', role: 'switch', id: 'opt-calme',
-    'aria-checked': String(v.modeCalme), 'aria-describedby': 'opt-calme-aide', 'data-focus-fenetre': '',
+    class: 'interrupteur', type: 'button', role: 'switch', id: 'opt-tir-auto',
+    'aria-checked': String(v.tirAuto !== false), 'aria-describedby': 'opt-tir-auto-aide', 'data-focus-fenetre': '',
     onclick: () => {
-      const n = !reglages.valeurs.modeCalme;
-      reglages.changer('modeCalme', n);
+      const n = reglages.valeurs.tirAuto === false;
+      reglages.changer('tirAuto', n);
       interrupteur.setAttribute('aria-checked', String(n));
-      etatCalme.textContent = n ? 'Activé' : 'Désactivé';
+      etatTirAuto.textContent = n ? 'Activé' : 'Désactivé';
     },
   }, el('span', { class: 'interrupteur-piste', 'aria-hidden': 'true' }, el('span', { class: 'interrupteur-bouton' })));
-  const etatCalme = el('span', { class: 'option-etat' }, v.modeCalme ? 'Activé' : 'Désactivé');
+  const etatTirAuto = el('span', { class: 'option-etat' }, v.tirAuto !== false ? 'Activé' : 'Désactivé');
 
   // Compteur d'images par seconde (E2e) : interrupteur, éteint par défaut.
   const etatIps = el('span', { class: 'option-etat' }, v.ips ? 'Activé' : 'Désactivé');
@@ -124,9 +125,9 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
   const contenu = el('div', { class: 'options' },
     el('div', { class: 'option' },
       el('div', { class: 'option-tete' },
-        el('label', { for: 'opt-calme', class: 'option-nom' }, T.modeCalme),
-        el('div', { class: 'option-commande' }, etatCalme, interrupteur)),
-      el('p', { id: 'opt-calme-aide', class: 'option-aide' }, T.modeCalmeAide)),
+        el('label', { for: 'opt-tir-auto', class: 'option-nom' }, TEXTES_COMBAT.optionTirAuto),
+        el('div', { class: 'option-commande' }, etatTirAuto, interrupteur)),
+      el('p', { id: 'opt-tir-auto-aide', class: 'option-aide' }, TEXTES_COMBAT.optionTirAutoAide)),
     el('div', { class: 'option' },
       el('div', { class: 'option-nom', id: 'opt-taille' }, T.tailleTexte),
       tailles),

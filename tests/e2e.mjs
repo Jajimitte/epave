@@ -312,7 +312,7 @@ for (const ecran of [{ largeur: 1366, hauteur: 768 }, { largeur: 390, hauteur: 8
 }
 
 // --- 2. Migration des touches d'E2d ------------------------------------------------------------
-const E2D = (t) => ({ modeCalme: false, tailleTexte: 'normal', volume: 70, champ: 1800, qualite: 'haute', touches: {
+const E2D = (t) => ({ modeCalme: true, tailleTexte: 'normal', volume: 70, champ: 1800, qualite: 'haute', touches: {
   haut: { code: 'KeyW', nom: '' }, bas: { code: 'KeyS', nom: '' }, gauche: { code: 'KeyA', nom: '' }, droite: { code: 'KeyD', nom: '' },
   interagir: { code: 'KeyE', nom: '' }, distorsion: { code: 'ShiftLeft', nom: '' }, zoomPlus: { code: 'KeyR', nom: '' }, zoomMoins: { code: 'KeyF', nom: '' },
   stop: { code: 'KeyX', nom: '' }, radar: { code: 'KeyC', nom: '' }, fermer: { code: 'Escape', nom: '' }, ...t } });
@@ -321,7 +321,7 @@ const E2D = (t) => ({ modeCalme: false, tailleTexte: 'normal', volume: 70, champ
   const { ctx, page } = await ouvrir({ largeur: 1366, hauteur: 768, options: E2D({}) });
   let o = await touches(page);
   ok(o.version === 2 && o.touches.distorsion.code === 'KeyF' && o.touches.zoomMoins.code === 'KeyT' && o.touches.boost.code === 'ShiftLeft', `réglages d'E2d (distorsion sur Maj) migrés : distorsion F, zoom arrière T, boost Maj (version ${o.version})`);
-  ok(o.champ === 1800 && o.volume === 70 && o.modeCalme === false, 'les autres réglages sont gardés (l\'ancienne qualité est ignorée)');
+  ok(o.champ === 1800 && o.volume === 70 && o.tirAuto === true && !('modeCalme' in o), 'les autres réglages sont gardés (l\'ancienne qualité et le mode calme, retiré en E4, sont ignorés)');
   await partir(page, VITRINE);
   await auto(page, false);
   ok((await journal(page)).includes('la distorsion passe sur F'), 'le journal annonce le changement de touches');

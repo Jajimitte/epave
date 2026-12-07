@@ -1,0 +1,94 @@
+/* Combat dans l'espace (E4) : barres de coque et de bouclier, hologramme abîmé, voiles
+   rouges, repères des ennemis hors champ, chiffres de dégâts, écran « Vaisseau perdu ».
+   Couleurs de la charte ; le bouclier a une teinte froide à lui (#7fd6e6). */
+
+/* --- Barres sous l'hologramme ------------------------------------------------------ */
+.info-holo { position: relative; }
+.info-defense { display: grid; gap: .2rem; width: 100%; min-width: 0; font-family: var(--police-ui); }
+.def-ligne { display: grid; grid-template-columns: 4.6rem minmax(1.5rem, 1fr) 2.1rem; align-items: center; gap: .35rem; }
+.def-nom { font: 600 1rem/1 var(--police-ui); letter-spacing: .02em; color: #a9e8ae; white-space: nowrap; }
+.def-piste { position: relative; height: 10px; border: 1px solid rgba(0, 0, 0, .9); background: #07100a; box-shadow: inset 0 0 4px #000; overflow: hidden; }
+.def-rempli { position: absolute; inset: 0; transform-origin: left center; background: linear-gradient(180deg, #8af091, #3fbf4a); box-shadow: 0 0 6px rgba(98, 227, 108, .6); transition: transform .18s ease-out; }
+.def-val { font: 700 1rem/1 var(--police-ui); font-variant-numeric: tabular-nums; text-align: right; color: #d9f5dc; }
+.def-coque[data-niveau="abime"] .def-rempli { background: linear-gradient(180deg, #ffd27a, #d98a2a); box-shadow: 0 0 6px rgba(255, 179, 71, .6); }
+.def-coque[data-niveau="abime"] .def-nom, .def-coque[data-niveau="abime"] .def-val { color: #ffd99a; }
+.def-coque[data-niveau="critique"] .def-rempli { background: linear-gradient(180deg, #ff7a6a, #c8302a); box-shadow: 0 0 8px rgba(224, 69, 58, .8); }
+.def-coque[data-niveau="critique"] .def-nom, .def-coque[data-niveau="critique"] .def-val { color: #ff9b8f; }
+.def-bouclier .def-nom, .def-bouclier .def-val { color: #a8e6f0; }
+.def-bouclier .def-rempli { background: linear-gradient(180deg, #b6f0fa, #4aaec4); box-shadow: 0 0 6px rgba(127, 214, 230, .6); }
+.def-bouclier.vide .def-nom, .def-bouclier.vide .def-val { color: #6f8a90; }
+
+/* --- Hologramme : couleur, fissures et bouclier --------------------------------------- */
+.hologramme .holo-fissures path { opacity: 0; transition: opacity .3s; }
+.info-holo[data-fissures="1"] .holo-fissures .f1,
+.info-holo[data-fissures="2"] .holo-fissures .f1, .info-holo[data-fissures="2"] .holo-fissures .f2,
+.info-holo[data-fissures="3"] .holo-fissures path { opacity: .95; }
+.hologramme .holo-bouclier { stroke: #7fd6e6; opacity: calc(var(--bouclier, 1) * .75); stroke-dasharray: 6 4; transition: opacity .3s; }
+.info-holo[data-etat="abime"] .hologramme { color: #ffb347; filter: drop-shadow(0 0 4px rgba(255, 179, 71, .7)); }
+.info-holo[data-etat="critique"] .hologramme { color: #ff5a4a; filter: drop-shadow(0 0 5px rgba(224, 69, 58, .85)); animation: holo-critique 1.1s steps(2, jump-none) infinite; }
+@keyframes holo-critique { 50% { opacity: .55; } }
+.info-holo.touche .hologramme { animation: holo-touche .38s linear; }
+@keyframes holo-touche {
+  0% { transform: translateX(0); opacity: 1; }
+  20% { transform: translateX(-3px); opacity: .45; }
+  40% { transform: translateX(2px); opacity: .9; }
+  60% { transform: translateX(-1px); opacity: .5; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+/* --- Voiles rouges -------------------------------------------------------------------- */
+.combat-alerte, .combat-coup { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; }
+.combat-alerte { box-shadow: inset 0 0 90px 24px rgba(224, 40, 30, .55); transition: opacity .6s; }
+.combat-alerte.visible { opacity: 1; animation: alerte-pouls 1.8s ease-in-out infinite; }
+@keyframes alerte-pouls { 50% { opacity: .55; } }
+.combat-coup { background: radial-gradient(ellipse at center, transparent 45%, rgba(224, 40, 30, .32) 100%); }
+.combat-coup.touche { animation: coup .42s ease-out; }
+@keyframes coup { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+/* --- Repères des ennemis agressifs hors champ ----------------------------------------- */
+.repere-ennemi { position: absolute; left: 0; top: 0; width: 40px; height: 40px; display: grid; place-items: center; will-change: transform; }
+.repere-ennemi svg { width: 30px; height: 30px; fill: #ff4a3a; stroke: #2a0604; stroke-width: 1.2; filter: drop-shadow(0 0 6px rgba(255, 60, 40, .9)); animation: repere-pouls 1s ease-in-out infinite; }
+@keyframes repere-pouls { 50% { opacity: .6; } }
+
+/* --- Chiffres de dégâts (discrets) ---------------------------------------------------- */
+.degat-flottant { position: absolute; left: 0; top: 0; will-change: transform, opacity; font: 600 1rem/1 var(--police-ui); color: #f2e6d0; letter-spacing: .02em; text-shadow: 0 1px 0 #000, 0 0 4px #000; white-space: nowrap; opacity: .9; }
+.degat-flottant[data-genre="vaisseau"] { color: #ff6b5a; font-weight: 700; }
+.degat-flottant[data-genre="bouclier"] { color: #9fe4f0; }
+
+/* --- Étiquettes : nid détruit --------------------------------------------------------- */
+.etiquette-3d.eteint .etiquette-nom { color: var(--texte-2); border-color: rgba(147, 163, 154, .25); text-decoration: line-through; text-decoration-color: rgba(224, 69, 58, .7); }
+.etiquette-vie i.vide { background: rgba(255, 255, 255, .1); box-shadow: none; }
+
+/* --- Panneau d'un nid : résistance ---------------------------------------------------- */
+.panneau-resistance { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .6rem; font-family: var(--police-ui); }
+.resistance-piste { position: relative; height: 12px; border: 1px solid #000; background: #120707; overflow: hidden; }
+.resistance-piste i { position: absolute; inset: 0; transform-origin: left center; background: linear-gradient(180deg, #ff7a6a, #b52a22); }
+
+/* --- Écran « Vaisseau perdu » --------------------------------------------------------- */
+.combat-chute {
+  position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 1.5rem;
+  background: radial-gradient(ellipse at center, rgba(20, 6, 5, .86), rgba(2, 2, 3, .97) 70%);
+  opacity: 0; transition: opacity .8s ease;
+}
+.combat-chute.visible { opacity: 1; }
+.chute-cadre {
+  width: min(30rem, 100%); display: grid; gap: .9rem; padding: 1.6rem 1.8rem;
+  border: 1px solid #4a1d18; border-top: 2px solid var(--alerte); border-radius: 4px;
+  background: linear-gradient(180deg, #140d0c, #0a0808); box-shadow: 0 20px 60px rgba(0, 0, 0, .8);
+}
+.chute-cadre h2 { color: #ff7a6a; font-size: 1.9rem; text-transform: uppercase; letter-spacing: .14em; }
+.chute-texte { color: var(--texte); font-family: 'IBM Plex Sans', system-ui, sans-serif; line-height: 1.45; }
+.chute-perdu h3 { font-size: 1rem; color: var(--texte-2); text-transform: uppercase; letter-spacing: .08em; margin-bottom: .35rem; }
+.chute-perdu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
+.chute-perdu li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: .5rem; font-family: var(--police-ui); }
+.chute-perdu li strong { color: #ff8a7a; font-variant-numeric: tabular-nums; }
+.chute-perdu .icone { width: 22px; height: 22px; }
+.chute-cadre .bouton { justify-self: start; min-height: 44px; }
+
+/* Bilan après une chute. */
+.bilan-chute .bilan-tete h2 { color: #ff7a6a; }
+.bilan-perdu strong { color: #ff8a7a; }
+
+/* Annonce de danger (coque critique) : titre et liseré rouges. */
+.exp-bandeau.danger { border-color: rgba(224, 69, 58, .55); border-left-color: var(--alerte); }
+.exp-bandeau.danger strong { color: #ff7a6a; }

@@ -2,11 +2,15 @@
 // E2f.1 : nouveau vaisseau (tourelle, bouches des canons). E2f.2 : tir sur les astéroïdes
 // (bouton Tir et touche G, visée du plus proche, minerai, cible lâchée trop loin, pas de tir
 // en distorsion, rochers détruits gardés au rechargement, minerai déchargé au Phare, clics
-// frénétiques, appels de dessin). PC seulement pour le moment (demande d'Andreas du 6 déc.). Compte les échecs, ne s'arrête pas.
+// frénétiques, appels de dessin). Depuis E4, seul le laser minier mine : il est monté ici en
+// modifiant la sauvegarde (l'achat d'armes viendra avec le Chantier). PC seulement pour le moment (demande d'Andreas du 6 déc.). Compte les échecs, ne s'arrête pas.
 import { mkdirSync } from 'node:fs';
 import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
 import { TIR } from '../data/galaxies.js';
+import { ARMES } from '../data/armes.js';
+
+const PORTEE = Math.min(TIR.portee, ARMES.laser.portee);
 
 const dossier = process.argv[2] || 'captures';
 mkdirSync(dossier, { recursive: true });
@@ -36,7 +40,14 @@ async function partir(page, tactile = false) {
   if (tactile) await b.tap(); else await b.click();
   await page.evaluate((g) => window.EPAVE.partir(g), VITRINE);
   await pret(page);
-  await page.evaluate(() => { window.EPAVE.expedition.fluiditeAuto = false; });
+  await page.evaluate(() => {
+    const { partie, expedition: x } = window.EPAVE;
+    x.fluiditeAuto = false;
+    // E4 : laser minier monté (sauvegarde), vaisseau à l'abri des ennemis pendant l'essai du minage.
+    partie.etat.vaisseau.armesPossedees = ['canon', 'laser'];
+    partie.etat.vaisseau.armes = ['canon', 'laser'];
+    x.combat.essai.invulnerable = 1e9;
+  });
 }
 const tir = (page) => page.evaluate(() => window.EPAVE.expedition.etat.tir);
 const etat = (page) => page.evaluate(() => window.EPAVE.expedition.etat);
@@ -80,18 +91,23 @@ const boutonTir = (page) => page.locator('.cmd-bouton[data-id="tir"]');
   ok(Boolean(champ), 'un champ d\'astéroïdes près du départ');
   await aller(page, champ);
   await page.waitForTimeout(500);
-  ok((await tir(page)).cible === null && (await tir(page)).enVol === 0, 'tir coupé : aucune cible, aucun tir');
+  ok((await tir(page)).cible === null && !(await tir(page)).laser, 'tir coupé : aucune cible, aucun tir');
   await page.keyboard.press('KeyG');
   await page.waitForTimeout(150);
   let t = await tir(page);
   const e0 = await etat(page);
   const d0 = t.cible ? Math.hypot(t.cible.x - e0.x, t.cible.y - e0.y) : Infinity;
-  ok(t.actif && t.cible && d0 <= TIR.portee, `G : tir activé, cible à ${Math.round(d0)} (portée ${TIR.portee})`);
+  ok(t.actif && t.cible && d0 <= PORTEE, `G : tir activé, cible à ${Math.round(d0)} (portée ${PORTEE})`);
   ok(await boutonTir(page).getAttribute('aria-pressed') === 'true', 'bouton Tir enfoncé');
   ok((await page.locator('.exp-journal').textContent()).includes('Tir activé'), 'journal : « Tir activé »');
   // C'est bien le plus proche (parmi les rochers visables).
-  const plusProche = await page.evaluate(({ x, y, p, m }) => window.EPAVE.expedition.rendu.rocherProche(x, y, p, m)?.id, { x: e0.x, y: e0.y, p: TIR.portee, m: TIR.tailleMin });
-  ok(plusProche === t.cible.id, 'la cible est le rocher le plus proche');
+  // Lu dans la même image que la cible (le laser détruit vite les petits rochers).
+  let proche = {};
+  for (let k = 0; k < 30 && !(proche.vise && proche.vise === proche.attendu); k++) {
+    proche = await page.evaluate(({ p, m }) => { const x = window.EPAVE.expedition; const e = x.etat; return { vise: e.tir.cible?.id, attendu: x.rendu.rocherProche(e.x, e.y, p, m)?.id }; }, { p: PORTEE, m: TIR.tailleMin });
+    await page.waitForTimeout(20);
+  }
+  ok(proche.vise && proche.vise === proche.attendu, `la cible est le rocher le plus proche (${proche.vise} / ${proche.attendu})`);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${dossier}/1440-tir.png` });
   await page.waitForTimeout(3000);
@@ -132,7 +148,7 @@ const boutonTir = (page) => page.locator('.cmd-bouton[data-id="tir"]');
   t = await tir(page);
   ok(!t.actif && !t.cible && await boutonTir(page).getAttribute('aria-pressed') === 'false', 'G : tir coupé');
   await page.waitForTimeout(800);
-  ok((await tir(page)).enVol === 0, 'tir coupé : plus rien en vol');
+  ok(!(await tir(page)).laser, 'tir coupé : laser éteint');
 
   // --- 5. Rechargement : rochers détruits gardés ------------------------------------------
   const detruits = (await tir(page)).detruits;

@@ -21,10 +21,12 @@
     var MODULES = {
       src: ['alea', 'audio', 'bilan', 'brouillard', 'commandes', 'console', 'dessins', 'distorsion', 'ecrans', 'entree', 'expedition',
         'fluidite', 'fond', 'galaxie', 'horloge', 'icones', 'main', 'minicarte', 'objets3d', 'options', 'outils', 'panneaux', 'peinture',
-        'phare', 'reglages', 'rendu3d', 'sauvegarde', 'titre', 'vaisseau'],
-      data: ['evenements', 'galaxies', 'modules', 'regles', 'rendu3d', 'ressources', 'textes'],
+        'phare', 'reglages', 'rendu3d', 'sauvegarde', 'titre', 'vaisseau',
+        'combat', 'combat3d', 'combatHud', 'statsVaisseau'],
+      data: ['evenements', 'galaxies', 'modules', 'regles', 'rendu3d', 'ressources', 'textes',
+        'armes', 'ennemis', 'textesCombat'],
     };
-    var STYLES = ['css/base.css', 'css/ecrans.css'];
+    var STYLES = ['css/base.css', 'css/ecrans.css', 'css/combat.css'];
     var THREE = 'https://cdn.jsdelivr.net/npm/three@0.160.0/';
     function demarrer(v) {
       window.EPAVE_VERSION = v;
