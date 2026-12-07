@@ -315,7 +315,9 @@ for (const graine of graines) {
   // Amélioration d'un module (le moins cher que l'on peut payer).
   await page.locator('#ecran-phare .module[data-id="chantier"]').click();
   const achetables = await page.locator('#ch-panneau-modules .ch-acheter.bouton-principal').count();
-  ok(achetables > 0, `${nom} : au moins un module améliorable après la sortie (${achetables})`);
+  // DESIGN : « le premier niveau se paie après une ou deux sorties » (la ferraille vient surtout
+  // des planètes sondées, que cette partie ne sonde pas) : sinon, une remarque, pas un échec.
+  if (!achetables) note(`${nom} : aucun module encore payable après une sortie (${JSON.stringify((await partieEtat(page)).ressources)})`);
   if (achetables) {
     const id = await page.locator('#ch-panneau-modules .ch-acheter.bouton-principal').first().getAttribute('data-achat');
     await page.locator('#ch-panneau-modules .ch-acheter.bouton-principal').first().click();
