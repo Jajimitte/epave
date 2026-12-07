@@ -1,0 +1,201 @@
+/* Crises de campagne (E10) : écran de crise (rouge sombre, alerte), suivi au Phare et dans
+   la console, module du Phare tenu par une crise. Même charte que le reste (métal, Exo 2),
+   le vert console laisse la place au rouge alerte. */
+
+/* --- Écran de crise ----------------------------------------------------------------- */
+.fenetre-crise { width: min(68rem, calc(100vw - 24px)); }
+.fenetre-crise.fenetre-crise-fin, .fenetre-crise.fenetre-crise-bloque { width: min(36rem, calc(100vw - 24px)); }
+.fenetre-crise::backdrop { background: radial-gradient(ellipse at center, rgba(40, 4, 2, .62), rgba(4, 1, 1, .86)); backdrop-filter: blur(2px); }
+.fenetre-crise .fenetre-cadre {
+  background:
+    linear-gradient(180deg, rgba(224, 69, 58, .10), transparent 26%),
+    repeating-linear-gradient(0deg, rgba(255, 60, 40, .025) 0 1px, transparent 1px 3px),
+    #130a09;
+  border-color: #4a2320;
+  border-top: 2px solid var(--alerte);
+  box-shadow: var(--ombre), 0 0 0 1px rgba(0, 0, 0, .6), 0 0 48px rgba(224, 69, 58, .14), inset 0 1px 0 rgba(255, 140, 120, .06);
+}
+.fenetre-crise .fenetre-entete { border-bottom-color: #3a1d1a; }
+.fenetre-crise .fenetre-entete h2 { color: #ff8a7d; letter-spacing: .22em; }
+.fenetre-crise .fenetre-actions { border-top-color: #3a1d1a; }
+.fenetre-crise .fenetre-actions::before, .fenetre-crise .fenetre-actions::after { background: #5a2a25; }
+.fenetre-crise .fenetre-corps { padding-block: .8rem .9rem; gap: .65rem; }
+.fenetre-crise .bouton-principal {
+  border-color: #b8463a;
+  background: linear-gradient(180deg, #5e1d17, #34100c);
+  color: #ffe6e1;
+  box-shadow: inset 0 1px 0 rgba(255, 170, 150, .2), 0 2px 0 #1a0605;
+}
+.fenetre-crise .bouton-principal:hover { border-color: #e0614f; background: linear-gradient(180deg, #74241c, #3f130e); }
+.fenetre-crise :focus-visible { outline-color: #ff8a7d; }
+
+.crise { display: grid; gap: .6rem; }
+.crise h3, .crise h4, .crise p { margin: 0; }
+
+/* Bandeau d'alerte : triangle, mention, rayures de danger qui défilent doucement. */
+.crise-alerte {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .3rem .7rem;
+  border: 1px solid #6a2a23;
+  background: linear-gradient(90deg, rgba(224, 69, 58, .24), rgba(224, 69, 58, .06));
+  color: #ff9d90;
+  font: 700 1rem/1.2 var(--police-ui);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  overflow: hidden;
+}
+.crise-alerte .icone { width: 1.35rem; height: 1.35rem; flex: none; animation: crise-pulse 1.6s ease-in-out infinite; }
+.crise-hachures {
+  flex: 1;
+  align-self: stretch;
+  min-width: 2rem;
+  margin: -.3rem -.7rem -.3rem .4rem;
+  background: repeating-linear-gradient(-45deg, rgba(224, 69, 58, .55) 0 10px, rgba(0, 0, 0, .55) 10px 20px);
+  background-size: 28.28px 100%;
+  opacity: .55;
+  animation: crise-defile 2.4s linear infinite;
+}
+.crise-alerte.apaisee { color: #b9d8c4; border-color: #2f4a3a; background: linear-gradient(90deg, rgba(127, 194, 155, .16), transparent); }
+.crise-alerte.apaisee .icone, .crise-alerte.apaisee .crise-hachures { animation: none; }
+.crise-alerte.apaisee .crise-hachures { background: repeating-linear-gradient(-45deg, rgba(127, 194, 155, .35) 0 10px, rgba(0, 0, 0, .5) 10px 20px); }
+@keyframes crise-pulse { 50% { opacity: .45; } }
+@keyframes crise-defile { to { background-position: 28.28px 0; } }
+@media (prefers-reduced-motion: reduce) { .crise-alerte .icone, .crise-hachures, .suivi-crise-icone { animation: none; } }
+
+.crise-tete { display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem 1rem; }
+.crise-nom {
+  font: 700 2rem/1.05 var(--police-ui);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: #ffd6cf;
+  text-shadow: 0 0 18px rgba(224, 69, 58, .45);
+}
+.crise-accroche { color: #ff8a7d; font: 600 1.1rem/1.3 var(--police-ui); }
+.crise-recit { font: 400 1rem/1.5 var(--police-texte); color: #e3d6d2; max-width: 62rem; }
+.crise-effet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .2rem .8rem;
+  padding: .45rem .8rem;
+  border-left: 3px solid var(--alerte);
+  background: rgba(224, 69, 58, .1);
+  font: 600 1rem/1.35 var(--police-ui);
+  color: #ffe2dc;
+}
+.crise-effet.leve { border-left-color: #ffb347; background: rgba(255, 179, 71, .08); color: #f3dfc4; }
+.crise-effet-nom { color: #ff8a7d; text-transform: uppercase; letter-spacing: .14em; }
+.crise-effet.leve .crise-effet-nom { color: #ffb347; }
+.crise-reserves { font-size: 1rem; }
+.crise-choisir {
+  margin-top: .1rem !important;
+  font: 600 1rem/1.2 var(--police-ui);
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  color: #c9a8a2;
+}
+
+/* Trois choix côte à côte. */
+.crise-choix-liste { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; }
+.crise-choix {
+  --teinte: #e0453a;
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  padding: .7rem .8rem .8rem;
+  border: 1px solid #3c2522;
+  border-top: 3px solid var(--teinte);
+  border-radius: var(--rayon);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .035), transparent 40%), #0d0807;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+.crise-choix-remede { --teinte: #7fc29b; }
+.crise-choix-attente { --teinte: #ffb347; }
+.crise-choix-sacrifice { --teinte: #e0453a; }
+.crise-choix-genre {
+  font: 700 1rem/1 var(--police-ui);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--teinte);
+}
+.crise-choix h4 { font: 700 1.15rem/1.2 var(--police-ui); color: #f2e8e5; }
+.crise-choix-texte { font: 400 1rem/1.4 var(--police-texte); color: #cfc2be; flex: 1; }
+.crise-choix-details { display: grid; gap: .25rem; }
+.crise-ligne { display: flex; flex-wrap: wrap; gap: .15rem .5rem; align-items: baseline; font: 500 1rem/1.3 var(--police-ui); }
+.crise-ligne > span { color: #a99894; text-transform: uppercase; letter-spacing: .08em; }
+.crise-ligne > strong { color: #f6ece9; }
+.crise-aide { color: #a99894; font: 400 1rem/1.3 var(--police-ui); }
+.crise-manque { color: #ff8a7d; font: 600 1rem/1.3 var(--police-ui); }
+.crise-bouton {
+  margin-top: .2rem;
+  width: 100%;
+  border-color: color-mix(in srgb, var(--teinte) 70%, #000);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--teinte) 26%, #120a09), color-mix(in srgb, var(--teinte) 10%, #0a0605));
+  color: #fff3ef;
+}
+.crise-bouton:hover:not(:disabled) { border-color: var(--teinte); background: linear-gradient(180deg, color-mix(in srgb, var(--teinte) 36%, #120a09), color-mix(in srgb, var(--teinte) 14%, #0a0605)); }
+.crise-bouton:disabled { opacity: .55; cursor: not-allowed; }
+.crise-bouton-sacrifice.confirmer { background: linear-gradient(180deg, #8a2219, #4a0f0a); border-color: #ff6a5a; }
+
+.crise-fin .crise-nom { font-size: 1.6rem; }
+
+/* --- Suivi (Phare et console) ----------------------------------------------------- */
+.suivi-crise {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: var(--cible);
+  padding: .3rem .4rem .3rem .65rem;
+  border: 1px solid #6a2a23;
+  border-left: 3px solid var(--alerte);
+  border-radius: var(--rayon);
+  background: linear-gradient(90deg, rgba(90, 18, 12, .92), rgba(20, 8, 7, .9));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .55), 0 0 18px rgba(224, 69, 58, .15);
+  color: #ffe2dc;
+  font: 500 1rem/1.2 var(--police-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.suivi-crise[hidden] { display: none; }
+.suivi-crise:hover { border-color: #b8463a; }
+.suivi-crise[data-statut="attente"] { border-left-color: #ffb347; background: linear-gradient(90deg, rgba(70, 40, 10, .9), rgba(20, 12, 7, .9)); box-shadow: 0 4px 12px rgba(0, 0, 0, .55); }
+.suivi-crise-icone { width: 1.4rem; height: 1.4rem; flex: none; color: #ff7466; animation: crise-pulse 1.6s ease-in-out infinite; }
+.suivi-crise[data-statut="attente"] .suivi-crise-icone { color: #ffb347; animation: none; }
+.suivi-crise-textes { display: grid; gap: .1rem; min-width: 0; flex: 1; }
+.suivi-crise-nom { text-transform: uppercase; letter-spacing: .1em; color: #ffb3a8; font-weight: 700; }
+.suivi-crise[data-statut="attente"] .suivi-crise-nom { color: #ffd08a; }
+.suivi-crise-detail { color: #eadcd8; }
+.suivi-crise-voir {
+  flex: none;
+  padding: .35rem .6rem;
+  border: 1px solid #8a3a30;
+  border-radius: var(--rayon);
+  color: #ffd6cf;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  font-weight: 600;
+}
+
+/* Console d'expédition : sous la contamination et la soute (même largeur). */
+.suivi-crise-exp {
+  position: absolute;
+  right: max(10px, env(safe-area-inset-right));
+  top: calc(max(10px, env(safe-area-inset-top)) + 54px + 64px);
+  width: 26rem;
+  max-width: calc(100% - 24px);
+  pointer-events: auto;
+}
+
+/* Phare : sous les réserves et le record. */
+.suivi-crise-phare { width: min(100%, 40rem); margin-inline: auto; }
+
+/* Module du Phare tenu par une crise. */
+.module.module-crise { border-color: #6a2a23; box-shadow: inset 3px 0 0 var(--alerte), 0 0 14px rgba(224, 69, 58, .18); }
+.module.module-crise .module-visuel { color: #ff7466; }
+.module-bloque { color: #ff8a7d; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
+
+/* Repère au bord de l'écran vers la cible de la quête (E10). */
+.exp-repere.repere-quete, .exp-repere.repere-quete[data-type] { --type: #ff6a5a; border-color: #e0453a; color: #ffb3a8; background: rgba(40, 8, 6, .9); box-shadow: 0 0 12px rgba(224, 69, 58, .35); }
+.exp-repere.repere-quete .repere-textes > :first-child { color: #ff8a7d; }
