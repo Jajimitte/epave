@@ -78,6 +78,7 @@ const ROCHERS_MAX = 700;
 // Taille affichée des rochers par rapport à leur taille de jeu (E2f.2b : au zoom normal, ils
 // faisaient quelques pixels sombres et on ne les voyait pas).
 const ROCHER_VISUEL = 2.4;
+const HISTO = 40; // cases de l'histogramme des tailles (une par unité de taille)
 const ETOILES_MAX = 3000, POUSSIERE_MAX = 1800, ETINCELLES_MAX = 160;
 const BOITE_ETOILES = 14000, BOITE_POUSSIERE = 5000;
 const LUMIERES = 3;
@@ -385,6 +386,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   rochers.count = 0;
   scene.add(rochers);
   const casesRochers = new Map();
+  const histoTailles = new Uint16Array(HISTO);
   let poisParCase = new Map();
   // Rochers d'une case : parfois un champ dense, souvent quelques rochers épars ; aucun sur
   // un point d'intérêt ; raréfiés sur la bande de fin de galaxie (aucun dans la zone morte).
@@ -919,12 +921,33 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
 
     // Astéroïdes des cases visibles (les plus gros d'abord ; au zoom large, les tout petits
     // ne sont plus dessinés).
+    // Au zoom large, plus de rochers visibles que le plafond : on garde les plus gros partout
+    // (seuil de taille choisi d'après un histogramme des tailles), au lieu de couper des champs
+    // entiers une fois le plafond atteint (E2f.3).
     let n = 0;
     if (g && Math.hypot(camMonde.x, camMonde.y) < g.rayon * 1.02) {
       const C = CASE_ROCHERS, max = Math.min(ROCHERS_MAX, Q.asteroides);
-      const sMin = 2.4 / zoomCourant / 2.6;
+      let sMin = 2.4 / zoomCourant / 2.6;
       const cx0 = Math.floor((camMonde.x - demi) / C), cx1 = Math.floor((camMonde.x + demi) / C);
       const cy0 = Math.floor((camMonde.y - demi) / C), cy1 = Math.floor((camMonde.y + demi) / C);
+      histoTailles.fill(0);
+      let total = 0;
+      for (let cy = cy0; cy <= cy1; cy++) {
+        for (let cx = cx0; cx <= cx1; cx++) {
+          for (const r of lireCaseRochers(cx, cy)) {
+            if (r.s < sMin) break;
+            if (detruits.has(r.id)) continue;
+            if (Math.abs(r.x - camMonde.x) > demi || Math.abs(r.y - camMonde.y) > demi) continue;
+            histoTailles[Math.min(HISTO - 1, Math.floor(r.s))]++;
+            total++;
+          }
+        }
+      }
+      if (total > max) {
+        let b = 0;
+        while (b < HISTO - 1 && total > max) total -= histoTailles[b++];
+        sMin = Math.max(sMin, b);
+      }
       for (let cy = cy0; cy <= cy1 && n < max; cy++) {
         for (let cx = cx0; cx <= cx1 && n < max; cx++) {
           for (const r of lireCaseRochers(cx, cy)) {

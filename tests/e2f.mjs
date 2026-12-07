@@ -66,6 +66,15 @@ const boutonTir = (page) => page.locator('.cmd-bouton[data-id="tir"]');
   const tb = await b.boundingBox();
   ok(tb.width >= 44 && tb.height >= 44, `bouton Tir assez grand (${Math.round(tb.width)} x ${Math.round(tb.height)})`);
 
+  // Dézoom au maximum : pas de champs entiers coupés au plafond (E2f.3).
+  await page.mouse.move(720, 400);
+  for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 400); await page.waitForTimeout(30); }
+  await page.waitForTimeout(400);
+  const rz = await page.evaluate(() => { window.EPAVE.expedition.mesurerImage(); return window.EPAVE.expedition.rendu.mesures.rochers; });
+  ok(rz > 100 && rz < 700, `dézoom maximal : ${rz} rochers dessinés, sous le plafond (les plus petits écartés partout)`);
+  for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, -400); await page.waitForTimeout(30); }
+  await page.waitForTimeout(300);
+
   // --- 2. Tir sur un champ d'astéroïdes ---------------------------------------------------
   const champ = await trouverChamp(page);
   ok(Boolean(champ), 'un champ d\'astéroïdes près du départ');
