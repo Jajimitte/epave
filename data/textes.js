@@ -114,8 +114,6 @@ export const TEXTES = {
     etatZoneMorte: 'Zone morte',
     vitesse: '{v} km/s',
     deplacerArme: 'Touchez un point : le vaisseau y va sans s\'amarrer.',
-    jaugeAssaut: 'Jauge d\'assaut',
-    frappeParfaite: 'Frappe parfaite +50 %',
     arrivee: 'Arrivée dans {nom}.',
     identifie: 'Scanner : {nom} identifié.',
     identifiee: 'Scanner : {nom} identifiée.',
@@ -181,8 +179,6 @@ export const TEXTES = {
   },
   options: {
     titre: 'Options',
-    modeCalme: 'Mode calme',
-    modeCalmeAide: "En combat, le temps s'arrête pendant que vous choisissez votre action.",
     tailleTexte: 'Taille du texte',
     volume: 'Volume',
     volumeAide: 'Servira au lecteur de musique, plus tard.',

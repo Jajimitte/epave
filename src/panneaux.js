@@ -3,6 +3,9 @@
 // - ouvrirPanneauPoi(p, api) : planète (« Sonder »), signal (événement à choix), et pour
 //   épave, nid, nid-mère, marchand, anomalie : description et étape à venir.
 // - ouvrirPanneauSortie(s, api) : ce que le scanner lit de la destination. Pas de saut en E2.
+// - E4 : nid : résistance, bouton « Attaquer le nid » (api.attaquerNid : le Tir s'active et
+//   le vise en priorité), « Détruit » une fois éteint (api.etatNid). Nid-mère : pas jouable
+//   avant E9, son panneau le dit.
 // api (fourni par expedition.js) : galaxie, contamination, carburant, capaciteSoute(),
 // etatPoi(i), marquerVisite(p), ajouterCargaison(res) -> changements réels (le carburant va
 // dans la soute ; le surplus perdu est dans .perdu), changerContamination(n), reveler(x, y).
@@ -22,6 +25,7 @@ import { RESSOURCES } from '../data/ressources.js';
 import { TEXTES } from '../data/textes.js';
 import { TYPES_POI, SORTIES, BUTIN_PLANETE, CONTAMINATION } from '../data/galaxies.js';
 import { SIGNAUX, PLANETE_EVENEMENTS, DESCRIPTIONS, A_VENIR, SORTIES_TEXTES } from '../data/evenements.js';
+import { TEXTES_COMBAT as TC } from '../data/textesCombat.js';
 
 const T = TEXTES.panneaux;
 let sprites = null;
@@ -211,11 +215,33 @@ function panneauDescriptif(p, api) {
     entete(vignettePoi(p.type), T.sousTitres[p.type], null, dejaVu ? { texte: T.visite, classe: 'etiquette-ok' } : null),
     el('p', {}, choisirTexte(DESCRIPTIONS[p.type], p.graine))], [
     p.type === 'nidmere' ? el('p', { class: 'texte-secondaire' }, T.nidmereAide) : null,
-    el('div', { class: 'encart' }, el('p', {}, el('strong', {}, `${T.aVenir} : `), A_VENIR[p.type])),
+    el('div', { class: 'encart' }, el('p', {}, el('strong', {}, `${T.aVenir} : `), p.type === 'nidmere' ? TC.nidmere : A_VENIR[p.type])),
     boutons([{ texte: T.fermer, principal: true, action: fermer }])]);
 }
 
+// Nid (E4) : cible fixe du combat. Sa résistance, et l'attaque en un bouton.
+function panneauNid(p, api) {
+  const type = TYPES_POI.nid;
+  const dejaVu = api.etatPoi(p.i) === 3;
+  api.marquerVisite(p);
+  const e = api.etatNid?.(p.i);
+  const detruit = Boolean(e?.detruit);
+  const part = e ? Math.max(0, e.pv / e.pvMax) : 1;
+  const { montrer, fermer } = panneau(type.nom);
+  const etiquette = detruit ? { texte: TC.nidDetruitEtiquette, classe: 'etiquette-ok' } : dejaVu ? { texte: T.visite, classe: 'etiquette-ok' } : null;
+  const pourcent = Math.ceil(part * 100);
+  montrer([
+    entete(vignettePoi(p.type), T.sousTitres[p.type], null, etiquette),
+    el('p', {}, detruit ? TC.nidDetruitTexte : choisirTexte(DESCRIPTIONS[p.type], p.graine))], [
+    detruit ? null : el('div', { class: 'panneau-resistance', role: 'meter', 'aria-label': TC.nidPv, 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pourcent) },
+      el('span', {}, TC.nidPv), el('span', { class: 'resistance-piste', 'aria-hidden': 'true' }, el('i', { style: `transform: scaleX(${part.toFixed(3)})` })), el('strong', {}, `${pourcent} %`)),
+    detruit ? null : el('p', { class: 'texte-secondaire' }, TC.nidAide),
+    boutons(detruit ? [{ texte: T.fermer, principal: true, action: fermer }]
+      : [{ texte: TC.nidAttaquer, principal: true, action: () => { fermer(); api.attaquerNid(p); } }, { texte: T.plusTard, action: fermer }])]);
+}
+
 export function ouvrirPanneauPoi(p, api) {
+  if (p.type === 'nid' && api.attaquerNid) return panneauNid(p, api);
   if (p.type === 'planete') return panneauPlanete(p, api);
   if (p.type === 'signal') return panneauSignal(p, api);
   return panneauDescriptif(p, api);

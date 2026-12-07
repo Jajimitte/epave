@@ -1,10 +1,11 @@
 // Essai de l'étape E2 « comme un vrai joueur » : node tests/e2.mjs [dossier-captures]
 // Nécessite Playwright (require('playwright') disponible). Compte les échecs, ne s'arrête pas.
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
 import { genererGalaxie, metaGalaxie } from '../src/galaxie.js';
+const VERSION = Number(readFileSync(new globalThis.URL('../src/sauvegarde.js', import.meta.url), 'utf8').match(/VERSION_SAUVEGARDE = (\d+)/)[1]); // version courante des sauvegardes
 
 const require = createRequire(import.meta.url);
 const dossier = process.argv[2] || 'captures';
@@ -173,7 +174,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   ok(await page.locator('#ecran-expedition').isVisible(), 'Partir en expédition ouvre une galaxie');
   const e0 = await etat(page);
   const sauve = await page.evaluate(() => JSON.parse(localStorage.getItem('epave.partie')));
-  ok(sauve.version === 4 && sauve.expedition?.graine === e0.graine && sauve.expedition.profondeur === 1, 'expédition sauvegardée tout de suite (version 4, graine, profondeur 1)');
+  ok(sauve.version === VERSION && sauve.expedition?.graine === e0.graine && sauve.expedition.profondeur === 1, 'expédition sauvegardée tout de suite (version courante, graine, profondeur 1)');
   ok((await page.locator('.exp-nom').textContent()) === e0.nom && (await page.locator('.exp-meta').textContent()).includes('Profondeur 1'), `nom, profondeur, taille et particularité affichés (${await page.locator('.exp-meta').textContent()})`);
   ok(e0.pois.every((p) => p.etat === 0 || Math.hypot(p.x - e0.x, p.y - e0.y) <= e0.rayonScanner + 1), 'au départ, seul ce qui est dans le scanner est visible');
   await page.waitForTimeout(400);
@@ -306,8 +307,8 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${dossier}/390-exp-visite.png` });
 
-  // Épave et nid : panneau descriptif, étape à venir.
-  for (const [type, attendu] of [['epave', "Abordage à l'étape E5"], ['nid', "Combat à l'étape E4"], ['nidmere', "Combat à l'étape E4"]]) {
+  // Épave et nid : panneau descriptif ; le nid s'attaque (E4), le nid-mère attend E9.
+  for (const [type, attendu] of [['epave', "Abordage à l'étape E5"], ['nid', 'Attaquer le nid'], ['nidmere', 'E9']]) {
     const p = e.pois.find((q) => q.type === type);
     if (!p) continue;
     if (await allerVers(page, true, p)) {
@@ -526,7 +527,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   await page.getByRole('button', { name: /Continuer/ }).click();
   ok(await page.locator('#ecran-phare').isVisible(), 'sauvegarde d\'E1 : Continuer ouvre le Phare');
   const d = await page.evaluate(() => { window.EPAVE.partie.sauverMaintenant(); return JSON.parse(localStorage.getItem('epave.partie')); });
-  ok(d.version === 4 && d.expedition === null && d.ressources.ferraille === 31 && d.ressources.noyaux === 3 && d.expeditions === 5 && !('carburant' in d.ressources), 'migration v1 -> v4 : ressources gardées (sans carburant au Phare), aucune expédition en cours');
+  ok(d.version === VERSION && d.expedition === null && d.ressources.ferraille === 31 && d.ressources.noyaux === 3 && d.expeditions === 5 && !('carburant' in d.ressources), 'migration v1 -> actuelle : ressources gardées (sans carburant au Phare), aucune expédition en cours');
   // Expédition abîmée dans la sauvegarde : ignorée proprement.
   await page.evaluate(() => {
     window.EPAVE.partie.etat = null;

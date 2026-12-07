@@ -19,6 +19,13 @@
 // r.tirer(bouche, rocher, duree) lance un trait depuis une bouche du vaisseau (index de
 // userData.bouches) qui arrive sur le rocher en duree secondes ; r.exploser(rocher, texte)
 // fait éclater le rocher (étincelles, éclair, texte qui monte, par exemple « +2 minerai »).
+// Combat (E4) : r.tirer et r.exploser acceptent aussi un ennemi ou un nid (objet { x, y, h, s,
+// d: 0, ph }) ; le réticule devient rouge sur un ennemi ou un nid (genre). r.ajouterCouche(fn)
+// : fn(scene, dt, t) appelée à chaque image juste avant le dessin (combat3d.js) ; r.interne :
+// ce dont une couche a besoin (THREE, scène, placer, versEcran, vaisseau, zoom...).
+// r.vieObjet(genre, i, part) : barre de vie d'un point d'intérêt (nid) ; r.eteindre(genre, i) :
+// nid détruit (plus de lueur ni de pulsation) ; r.vieVaisseau(part) : barre du vaisseau.
+// scene.secousse (pixels) : légère secousse de l'image quand le vaisseau est touché.
 //
 // Image nette (E2e.2, ALLEGEMENT dans data/rendu3d.js) : le canvas couvre la carte, dessiné à
 // la définition de l'écran (densité plafonnée à 1,5). L'allègement retire d'abord le halo
@@ -504,6 +511,8 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     ud.tourelle.rotation.y += Math.max(-pas, Math.min(pas, dA));
     // Réticule autour de la cible.
     reticule.visible = Boolean(cib);
+    const rouge = Boolean(cib?.genre);
+    if (rouge !== reticuleRouge) { reticuleRouge = rouge; reticule.material.color.setRGB(...(rouge ? [3, 0.35, 0.25] : [2.2, 0.75, 0.3])); }
     if (cib) {
       posRocher(cib, t, reticule.position); reticule.position.y = 2;
       reticule.scale.setScalar(Math.max(22 / zoomCourant, cib.s * ROCHER_VISUEL * Math.min(1.5, echelle) * 1.5));
@@ -586,6 +595,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   reticule.rotation.order = 'XZY'; reticule.rotation.x = -Math.PI / 2;
   reticule.visible = false; reticule.renderOrder = 39;
   scene.add(reticule);
+  let reticuleRouge = false;
   const anneauScanner = new THREE.Mesh(new THREE.RingGeometry(0.995, 1, 128), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.38, 0.89, 0.42), transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
   anneauScanner.rotation.x = -Math.PI / 2;
   scene.add(anneauScanner);
@@ -750,6 +760,13 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   }
   const nomObjet = (genre, ref) => (genre === 'sortie' ? SORTIES.types[ref.type].nom : ref.type === 'planete' ? ref.nom : TYPES_POI[ref.type].nom);
   const VIE = { nid: 12, nidmere: 20 };
+  // Combat (E4) : vie des points d'intérêt (part de 0 à 1) et nids éteints (détruits).
+  const viesObjets = new Map(), eteints = new Set(), couches = [];
+  function majBarre(barre, part) {
+    if (!barre) return;
+    const n = barre.childElementCount, k = Math.ceil(Math.max(0, Math.min(1, part)) * n - 1e-6);
+    for (let j = 0; j < n; j++) barre.children[j].classList.toggle('vide', j >= k);
+  }
   const etiquetteVaisseau = creerEtiquette('', 12);
   etiquetteVaisseau.racine.style.visibility = 'hidden';
   etiquetteVaisseau.cache = true;
@@ -844,6 +861,12 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       const amp = (sc.vibration * dis.intensite) / zoomCourant;
       camera.position.x += amp * (Math.sin(t * 47) * 0.6 + Math.sin(t * 89 + 1.3) * 0.4);
       camera.position.z += amp * (Math.sin(t * 53 + 0.7) * 0.6 + Math.sin(t * 97 + 2.1) * 0.4);
+    }
+    // Secousse quand le vaisseau est touché (E4) : courte, lisse, jamais en mode réduit.
+    if (sc.secousse > 0 && !sc.moinsAnim) {
+      const amp = sc.secousse / zoomCourant;
+      camera.position.x += amp * (Math.sin(t * 61) * 0.7 + Math.sin(t * 37 + 0.4) * 0.3);
+      camera.position.z += amp * (Math.sin(t * 57 + 1.1) * 0.7 + Math.sin(t * 43 + 2.3) * 0.3);
     }
     camera.lookAt(camera.position.x - DIR_CAM.x * distance, 0, camera.position.z - DIR_CAM.z * distance);
     camera.setViewOffset(L, H, 0, -Math.round(sc.decalage || 0), L, H);
@@ -991,6 +1014,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     }
     tCourant = t;
     majTir(sc, dt, t);
+    for (const c of couches) c(sc, dt, t);
     const ec = OBJETS.vaisseau * echelle;
     anneauSelection.position.set(v.x - camMonde.x, 1, v.y - camMonde.y);
     anneauSelection.scale.setScalar(ec * 8.6);
@@ -1080,7 +1104,12 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
         if (!montre) positionnerEtiquette(e.etiquette, 0, 0, 0, 0); // la cache
       }
       if (!montre) return;
-      if (!e.etiquette) e.etiquette = creerEtiquette(nomObjet(genre, ref), genre === 'poi' ? VIE[ref.type] : 0, ref.type);
+      if (!e.etiquette) {
+        e.etiquette = creerEtiquette(nomObjet(genre, ref), genre === 'poi' ? VIE[ref.type] : 0, ref.type);
+        if (e.etiquette.barre && genre === 'poi' && (ref.type === 'nid' || ref.type === 'nidmere')) e.etiquette.barre.dataset.couleur = 'rouge';
+        if (viesObjets.has(e.cle)) majBarre(e.etiquette.barre, viesObjets.get(e.cle));
+        if (eteints.has(e.cle)) { e.etiquette.racine.classList.add('eteint'); if (e.etiquette.barre) e.etiquette.barre.hidden = true; }
+      }
       if (e.etiquette.visite !== Boolean(visite)) { e.etiquette.visite = Boolean(visite); e.etiquette.racine.classList.toggle('visite', e.etiquette.visite); }
       const gr = e.groupe;
       // Échelle propre au type ; le haut du modèle reste sous le plan du vaisseau.
@@ -1091,7 +1120,8 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       const u = gr.userData;
       if (u.tourne) for (const r of u.tourne) r.objet.rotation[r.axe] += r.vitesse * dt;
       if (u.derive) gr.rotation.y += u.derive * dt;
-      if (u.pulse) for (const p of u.pulse) p.materiau.emissiveIntensity = p.base * (0.55 + 0.45 * Math.sin(t * p.vitesse + ref.i));
+      const eteint = eteints.has(e.cle);
+      if (u.pulse) for (const p of u.pulse) p.materiau.emissiveIntensity = eteint ? 0.03 : p.base * (0.55 + 0.45 * Math.sin(t * p.vitesse + ref.i));
       if (u.onde) { const f = (t * 0.6 + ref.i * 0.13) % 1; u.onde.scale.setScalar(1 + f * 2.2); u.onde.material.opacity = 0.8 * (1 - f); }
       if (u.lampes) {
         lampesEp.set(gr, ep);
@@ -1100,7 +1130,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
           if (l.clignote) f = (t + ref.i * 0.3) % 1.6 < 0.18 ? 1 : 0.12;
           else if (l.doux) f = 0.7 + 0.3 * Math.sin(t * 1.7 + l.ph + ref.i);
           else f = Math.sin(t * 3 + l.ph) > -0.85 && Math.random() > 0.03 ? 1 : 0.15; // grésille
-          l.sprite.material.opacity = l.base * f;
+          l.sprite.material.opacity = eteint ? 0 : l.base * f;
           if (l.pos) {
             const o = poolLampes[lampesVisibles.length] || (poolLampes[lampesVisibles.length] = { l: null, gr: null, f: 0 });
             o.l = l; o.gr = gr; o.f = f;
@@ -1375,6 +1405,24 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       return r * 0.75 * echelleType(ref?.type) * echelle * zoomCourant;
     },
     marquerClic(x, y) { clic.x = x; clic.y = y; tMarqueur = 0; marqueur.visible = true; },
+    // Combat (E4).
+    ajouterCouche(fn) { couches.push(fn); },
+    get interne() {
+      return { THREE, fusion: extras.mergeGeometries, scene, camMonde, placer, versEcran, objets3d: o, vaisseau, exploser, etiquettes, elevation: ELEV, get zoom() { return zoomCourant; }, get echelle() { return echelle; }, get dpr() { return dpr; }, get largeur() { return L; }, get hauteur() { return H; } };
+    },
+    vieObjet(genre, i, part) {
+      const cle = `${genre}${i}`;
+      viesObjets.set(cle, part);
+      majBarre(objets.get(cle)?.etiquette?.barre, part);
+    },
+    eteindre(genre, i) {
+      const cle = `${genre}${i}`;
+      eteints.add(cle);
+      const et = objets.get(cle)?.etiquette;
+      if (et) { et.racine.classList.add('eteint'); if (et.barre) et.barre.hidden = true; }
+    },
+    oublierCombat() { viesObjets.clear(); eteints.clear(); },
+    vieVaisseau(part) { majBarre(etiquetteVaisseau.barre, part); etiquetteVaisseau.barre.dataset.couleur = part < 0.3 ? 'rouge' : 'vert'; },
     nomVaisseau(nom) { etiquetteVaisseau.nom.textContent = nom; },
     // Après un changement de taille du texte : les étiquettes seront remesurées.
     remesurer() { for (const e of objets.values()) if (e.etiquette) e.etiquette.l = 0; etiquetteVaisseau.l = 0; },

@@ -805,13 +805,6 @@ html[data-peripherique="souris"] .touche-clavier { display: inline-block; }
   box-shadow: 0 0 0 2px #1b2026, 0 0 0 3px #ffb347, 0 0 16px rgba(255, 140, 60, .7);
 }
 
-/* Jauge d'assaut (composant prêt pour le combat, E4). */
-.jauge-assaut { display: grid; gap: .3rem; width: min(26rem, 90vw); font-family: var(--police-ui); }
-.assaut-tete { display: flex; justify-content: space-between; color: var(--console); text-transform: uppercase; letter-spacing: .06em; }
-.assaut-piste { position: relative; height: 18px; border: 1px solid #000; background: #0b0f0c; box-shadow: inset 0 0 8px #000; }
-.assaut-fond { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(98, 227, 108, .12) 0 1px, transparent 1px 10%); }
-.assaut-zone { position: absolute; top: 0; bottom: 0; left: 70%; width: 12%; background: linear-gradient(180deg, #ffcf6a, #c8862c); box-shadow: 0 0 10px rgba(255, 200, 100, .6); }
-.assaut-curseur { position: absolute; top: -4px; bottom: -4px; left: 0; width: 3px; margin-left: -1px; background: #fff; box-shadow: 0 0 8px #fff; }
 
 /* Repères au bord de l'écran : radar (vert) et galaxie vue de la zone morte (ambre). */
 .exp-reperes { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
