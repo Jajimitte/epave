@@ -161,3 +161,10 @@
   .phare-record-sep, .phare-depart-valeur, .phare-record-long { display: none; }
   .phare-record-court { display: inline; }
 }
+/* Téléphone à l'horizontale : onglet Descente réduit au drapeau et à la profondeur. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .exp-onglets { max-width: calc(50% - 8rem); } /* la jauge centrale fait 14,5rem */
+  .exp-onglets .onglet { padding-inline: .6rem; } /* place pour le nom de la galaxie */
+  .onglet-descente { padding-inline: .45rem; gap: .25rem; }
+  .onglet-descente .descente-max { display: none; }
+}
