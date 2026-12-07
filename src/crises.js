@@ -22,8 +22,9 @@
 // - criseActive(etat) -> { def, a, statut } ou null ; statut : 'nouvelle' (aucun choix),
 //   'quete', 'attente' (gêne levée), 'revenue' (attente finie : les trois choix reviennent).
 // - geneActive(etat) : la gêne s'applique (crise active, pas en attente).
-// - verifier(etat, { enExpedition, contamination, profondeur }) -> def déclenchée ou null.
-//   À appeler dans partie.modifier (change etat.crise).
+// - candidate(etat, ctx) -> def qui se déclencherait, sans rien changer ;
+//   verifier(etat, { enExpedition, contamination, profondeur }) -> def déclenchée ou null.
+//   À appeler dans partie.modifier (change etat.crise), seulement si candidate() répond.
 // - choisir(etat, choix, { enExpedition }) -> { ok, raison?, manque?, pertes? } ; choix :
 //   'remede' (la quête commence), 'attente' (paie le coût dans les réserves du Phare),
 //   'sacrifice' (perte définitive, fin de la crise).
@@ -130,16 +131,23 @@ export function peutDeclencher(etat) {
     && (etat.expeditions || 0) > (c?.repitJusqua || 0);
 }
 
-export function verifier(etat, ctx = {}) {
+// La crise qui se déclencherait maintenant, sans rien changer (pour ne passer par
+// partie.modifier, donc par une écriture, que si c'est le cas).
+export function candidate(etat, ctx = {}) {
   if (!peutDeclencher(etat)) return null;
-  const c = champ(etat);
+  const resolues = etat.crise?.resolues || [];
   for (const def of CRISES) {
-    if (c.resolues.some((r) => r.id === def.id)) continue;
-    if (!remplie(def, etat, ctx)) continue;
-    c.active = { id: def.id, depuis: etat.expeditions || 0, vue: false, choix: null, attentes: 0, jusqua: 0, revenue: false, quete: null };
-    return def;
+    if (resolues.some((r) => r.id === def.id)) continue;
+    if (remplie(def, etat, ctx)) return def;
   }
   return null;
+}
+
+export function verifier(etat, ctx = {}) {
+  const def = candidate(etat, ctx);
+  if (!def) return null;
+  champ(etat).active = { id: def.id, depuis: etat.expeditions || 0, vue: false, choix: null, attentes: 0, jusqua: 0, revenue: false, quete: null };
+  return def;
 }
 
 export function compterEpave(etat) {

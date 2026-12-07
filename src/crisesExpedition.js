@@ -20,7 +20,7 @@
 //   clé contamination), relu une fois par seconde.
 
 import { partie } from './sauvegarde.js';
-import { criseActive, verifier, choisirCible, guerir, compterEpave, objectif, bloque, definition } from './crises.js';
+import { criseActive, candidate, verifier, choisirCible, guerir, compterEpave, objectif, bloque, definition } from './crises.js';
 import { ouvrirCrise, ouvrirFinCrise, creerSuiviCrise, listeRessources, textePertes } from './crisesEcran.js';
 import { modificateurs } from './modificateurs.js';
 import { TEXTES_CRISES as T } from '../data/crises.js';
@@ -54,8 +54,10 @@ export function creerCrisesExpedition(hote) {
   function declencher() {
     const g = hote.galaxie(), ex = hote.expedition();
     if (!g || !ex) return;
+    const ctx = { enExpedition: true, contamination: ex.contamination, profondeur: g.profondeur };
+    if (!candidate(partie.etat, ctx)) return; // rien à écrire : pas de partie.modifier
     let def = null;
-    partie.modifier((e) => { def = verifier(e, { enExpedition: true, contamination: ex.contamination, profondeur: g.profondeur }); });
+    partie.modifier((e) => { def = verifier(e, ctx); });
     if (!def) return;
     partie.sauverMaintenant();
     if (def.gene.bloque?.distorsion) hote.couperDistorsion();

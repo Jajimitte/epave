@@ -21,7 +21,7 @@ import { MODULES } from '../data/modules.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TEXTES } from '../data/textes.js';
 import { creerSuiviCrise, ouvrirCrise, ouvrirFinCrise, garderModule } from './crisesEcran.js';
-import { bloque, criseActive, verifier, definition } from './crises.js';
+import { bloque, criseActive, candidate, verifier, definition } from './crises.js';
 import { TEXTES_CRISES } from '../data/crises.js';
 
 const T = TEXTES.phare;
@@ -194,7 +194,7 @@ export function creerPhare({ partir, menu, chantier }) {
   let minuterieCrise = null;
   function verifierCrise() {
     let def = null;
-    partie.modifier((e) => { def = verifier(e, { enExpedition: false }); });
+    if (candidate(partie.etat, { enExpedition: false })) partie.modifier((e) => { def = verifier(e, { enExpedition: false }); });
     if (def) { partie.sauverMaintenant(); ecrans.message(`${TEXTES_CRISES.declenchee.replace('{nom}', def.nom)}. ${def.accroche}`, 5000); }
     const c = criseActive(partie.etat);
     clearTimeout(minuterieCrise);
