@@ -187,7 +187,7 @@ export function creerCarteStellaire({ actuelle = null, record = 1, balises = [],
   for (let p = 0; p <= max; p++) {
     const phare = p === 0, g = estGardien(p), so = estSource(p);
     const cle = phare ? 1 : p; // le Phare vaut le départ « profondeur 1 »
-    const classes = ['fil-noeud', 'astre', phare ? 'fil-phare' : '', g ? 'fil-gardien' : '', so ? 'fil-source' : '',
+    const classes = ['fil-noeud', 'astre', phare ? 'fil-phare' : '', p === 1 ? 'pres-phare' : '', g ? 'fil-gardien' : '', so ? 'fil-source' : '',
       !phare && p <= atteint ? 'atteint' : '', p === actuelle ? 'ici' : '', balises.includes(p) ? 'balise' : '',
       (phare && depart === 1) || (!phare && p === depart && p !== 1) ? 'depart' : ''].filter(Boolean).join(' ');
     const etats = phare ? [] : [g ? D.gardien : '', so ? D.source : '', p === actuelle ? D.ici : '', p === record ? D.record : '',

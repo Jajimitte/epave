@@ -272,13 +272,15 @@ for (const graine of graines) {
   const voulus = ['troudenoir', 'faille', 'porte'];
   for (let k = 0; k < 8 && (await ex(page)).profondeur < 5; k++) {
     const e = await ex(page);
-    const types = e.sorties.map((s) => s.type);
-    let type = voulus.find((t) => types.includes(t) && !faits.some((f) => f.type === t)) || null;
+    // Seulement les sorties qui ne dépassent pas le palier 5 (une porte du palier 4 sauterait
+    // le gardien, donc la balise).
+    const types = e.sorties.filter((s) => s.destination.profondeur <= 5).map((s) => s.type);
+    const type = voulus.find((t) => types.includes(t) && !faits.some((f) => f.type === t)) || types[0] || null;
+    if (!type) { note(`${nom} : au palier ${e.profondeur}, aucune sortie ne mène au palier 5 sans le dépasser`); break; }
     if (type === 'porte' && (e.cargaison.donnees || 0) < 2) {
       note(`${nom} : porte ancienne vue au palier ${e.profondeur}, mais ${e.cargaison.donnees || 0} donnée(s) : on donne 2 données (sondage de planètes non joué)`);
       await page.evaluate(() => window.EPAVE.expedition.ajouter({ donnees: 2 }));
     }
-    if (type && e.sorties.find((s) => s.type === type).destination.profondeur > 5) type = types.find((t) => t !== 'porte') || type;
     if (e.carburant < 1) { note(`${nom} : soute vide au palier ${e.profondeur}, on ajoute 1 carburant`); await page.evaluate(() => window.EPAVE.expedition.ajouter({ carburant: 1 })); }
     const r = await sauter(page, nom, type);
     if (r && !r.refuse) faits.push(r);
@@ -287,9 +289,9 @@ for (const graine of graines) {
   const typesFaits = [...new Set(faits.map((f) => f.type))];
   ok(typesFaits.length >= 2, `${nom} : sauts par ${typesFaits.join(', ')} (${faits.length} sauts)`);
   let e = await ex(page);
-  ok(e.profondeur >= 5, `${nom} : palier ${e.profondeur} atteint`);
+  ok(e.profondeur === 5, `${nom} : palier ${e.profondeur} atteint`);
   const pe = await partieEtat(page);
-  ok(pe.descente.balises.includes(5) || e.profondeur > 5, `${nom} : balise posée (${JSON.stringify(pe.descente.balises)})`);
+  ok(pe.descente.balises.includes(5), `${nom} : balise posée (${JSON.stringify(pe.descente.balises)})`);
   await page.screenshot({ path: `${dossier}/${nom}-palier5.png` });
   // Combat au palier 5.
   await combattre(page, `${nom}-p5`, 'rejeton');
