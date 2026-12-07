@@ -1,14 +1,18 @@
 // Génération d'une galaxie à partir d'une graine (même graine = même galaxie).
 // Module pur : aucune dépendance au DOM (les tests Node l'importent directement).
 //
-// - metaGalaxie(graine) -> { nom, taille, particularite } : ce que lit le scanner d'une
-//   destination. Ce sont les premiers tirages de la graine : genererGalaxie les retrouve.
+// - metaGalaxie(graine, profondeur = 1) -> { nom, taille, particularite } : ce que lit le
+//   scanner d'une destination. Ce sont les premiers tirages de la graine : genererGalaxie les
+//   retrouve. E3 : plus profond, les galaxies sont en moyenne plus grandes (data/profondeur.js) ;
+//   aux paliers 1 à 4, rien ne change.
 // - genererGalaxie(graine, profondeur) -> {
 //     graine, profondeur, nom, taille, particularite, rayon, rayonScanner,
 //     depart: { x, y }, coeur: rayon du cœur,
 //     amas: [{ x, y, r }]                          (amas[0] : près du départ)
 //     pois: [{ i, type, x, y, graine, nom, amas }] (le nid-mère est toujours pois[0])
 //     sorties: [{ i, type, x, y, saut, amas, destination: { graine, profondeur, nom, taille, particularite } }]
+//       (E3 : destination.profondeur ne dépasse jamais profondeurMax() ; au palier max, la
+//       galaxie de la Source n'a aucune sortie)
 //     nuages: [{ x, y, r, a }],
 //     bras: { n, sens, angles: [...] } (bras spiraux, pour le décor et la densité d'étoiles) }
 // - attenuationBord(g, r) -> 1 dans la galaxie, puis décroît doucement sur la bande de fin
@@ -20,12 +24,15 @@
 // disque (tirage du « meilleur candidat » sur les centres d'amas, puis dans chaque amas).
 
 import { creerAlea, deriver } from './alea.js';
+import { palier, profondeurMax, estGardien, estSource } from './profondeur.js';
 import { TAILLES, PARTICULARITES, TYPES_POI, GENERATION, SORTIES, NOMS, SCANNER, FIN_GALAXIE } from '../data/galaxies.js';
 
-export function metaGalaxie(graine) {
+export function metaGalaxie(graine, profondeur = 1) {
   const a = creerAlea(deriver(graine, 1));
   const nom = `${a.choisir(NOMS.debuts)}${a.choisir(NOMS.fins)}-${a.entier(NOMS.numero[0], NOMS.numero[1])}`;
-  const taille = a.pondere(TAILLES);
+  const mt = palier(profondeur).tailles;
+  const choix = a.pondere(TAILLES.map((t) => ({ id: t.id, poids: t.poids * (mt[t.id] ?? 1) })));
+  const taille = TAILLES.find((t) => t.id === choix.id);
   const particularite = a.pondere(PARTICULARITES, 'poidsTirage');
   return { nom, taille, particularite };
 }
@@ -63,7 +70,7 @@ export function densiteEtoiles(g, x, y) {
 }
 
 export function genererGalaxie(graine, profondeur = 1) {
-  const meta = metaGalaxie(graine);
+  const meta = metaGalaxie(graine, profondeur);
   const { taille, particularite } = meta;
   const R = taille.rayon;
   const a = creerAlea(deriver(graine, 2));
@@ -164,6 +171,16 @@ export function genererGalaxie(graine, profondeur = 1) {
   pris.add(kNid);
   const pNid = placerDans(kNid) || { x: amas[kNid].x, y: amas[kNid].y };
   pois.push({ type: 'nidmere', ...pNid, amas: kNid });
+  // E3 : gardien (paliers 5, 10, 15) ou Source (palier 20), dans un amas à mi-distance.
+  const special = estGardien(profondeur) ? 'gardien' : estSource(profondeur) ? 'source' : null;
+  if (special) {
+    let k = -1;
+    for (const f of [0.35, 0.2, 0]) { k = amasLoin(f); if (k >= 0) break; }
+    if (k < 0) k = 0;
+    pris.add(k);
+    const pS = placerDans(k) || { x: amas[k].x + G.espacementPois, y: amas[k].y };
+    pois.push({ type: special, ...pS, amas: k });
+  }
 
   // 3. Sorties : 1 à 3, chacune dans son amas, loin du départ, hors du cœur.
   const nbSorties = a.pondere(SORTIES.nombre).n;
@@ -179,22 +196,25 @@ export function genererGalaxie(graine, profondeur = 1) {
     const t = a.pondere(typesSortie);
     sorties.push({ type: t.id, saut: t.saut, ...p, amas: ka });
   }
-  if (!sorties.length) { // jamais de galaxie sans sortie
+  // Au palier max (la Source), aucune sortie au-delà.
+  if (profondeur >= profondeurMax()) sorties.length = 0;
+  else if (!sorties.length) { // jamais de galaxie sans sortie
     const p = { x: -depart.x * 0.8, y: -depart.y * 0.8 };
     sorties.push({ type: 'troudenoir', saut: 1, ...p, amas: -1 });
   }
   sorties.forEach((s, i) => {
     s.i = i;
     const g = deriver(graine, 100, i);
-    s.destination = { graine: g, profondeur: profondeur + s.saut, ...metaGalaxie(g) };
+    const p = Math.min(profondeurMax(), profondeur + s.saut);
+    s.destination = { graine: g, profondeur: p, ...metaGalaxie(g, p) };
   });
 
   // 4. Autres points d'intérêt, répartis dans les amas (l'amas du départ en a au moins
   // trois, dont une planète et un signal).
   const nb = Math.max(3, Math.round(taille.pois * particularite.nombrePois));
   const table = Object.entries(TYPES_POI)
-    .filter(([id]) => id !== 'nidmere')
-    .map(([id, t]) => ({ id, poids: t.poids * (particularite.poids[id] ?? 1) }));
+    .filter(([id]) => id !== 'nidmere' && id !== 'gardien' && id !== 'source')
+    .map(([id, t]) => ({ id, poids: t.poids * (particularite.poids[id] ?? 1) * (id === 'nid' ? palier(profondeur).nids : 1) }));
   for (let k = 0; k < nb; k++) {
     const type = k === 0 ? 'planete' : k === 1 ? 'signal' : a.pondere(table).id;
     const ka = k < 3 ? 0 : Math.floor(a() * amas.length);

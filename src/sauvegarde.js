@@ -18,9 +18,10 @@ import { horloge } from './horloge.js';
 import { metaGalaxie } from './galaxie.js';
 import { capaciteSoute } from './vaisseau.js';
 import { RAYONS_E2, RAYONS_E2B, ZONE_MORTE } from '../data/galaxies.js';
+import { profondeurMax } from './profondeur.js';
 import { IDS_ARMES } from '../data/armes.js';
 
-export const VERSION_SAUVEGARDE = 5;
+export const VERSION_SAUVEGARDE = 6;
 const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
 
@@ -42,6 +43,11 @@ const CLE_SECOURS = 'epave.partie.secours';
 //   vaisseau = { niveaux: { coque, bouclier, radar, scanner, soute, moteurs : 1 },
 //   armes: ['canon', null], armesPossedees: ['canon'] }. Une expédition en cours est gardée ;
 //   sa coque et son bouclier partent pleins (ex.combat est créé au chargement).
+// v5 (E4) -> v6 (E3) : sauts et profondeur. Nouveaux champs de la partie : depart
+//   (profondeur de départ choisie à la Cartographie, 1), descente { record, balises } (record
+//   = profondeur de l'expédition en cours s'il y en a une). Une expédition en cours est
+//   gardée telle quelle (même galaxie, même position, zone morte comprise) ; elle gagne son parcours :
+//   galaxies traversées (1), profondeur la plus basse et profondeur de départ (la sienne).
 const MIGRATIONS = {
   1: (d) => ({ ...d, expedition: null }),
   2: (d) => {
@@ -80,6 +86,12 @@ const MIGRATIONS = {
     return { ...d, expedition };
   },
   4: (d) => ({ ...d, vaisseau: vaisseauNeuf() }),
+  5: (d) => {
+    let expedition = d.expedition && typeof d.expedition === 'object' ? { ...d.expedition } : null;
+    const p = Math.max(1, Math.floor(Number(expedition?.profondeur) || 1));
+    if (expedition) expedition = { ...expedition, galaxies: 1, plusProfond: p, departProfondeur: p };
+    return { ...d, expedition, depart: 1, descente: { record: expedition ? p : 1, balises: [] } };
+  },
 };
 
 // Vaisseau (E4, contrat commun) : forme exacte d'une partie neuve.
@@ -109,6 +121,16 @@ function validerVaisseau(v) {
   return base;
 }
 
+// Descente (E3) : record de profondeur (au moins 1) et balises posées (paliers des gardiens).
+function validerDescente(x, expedition) {
+  const max = profondeurMax();
+  const balises = Array.isArray(x?.balises)
+    ? [...new Set(x.balises.map((b) => Math.floor(Number(b))).filter((b) => Number.isFinite(b) && b > 1 && b <= max))].sort((a, b) => a - b)
+    : [];
+  const record = Math.min(max, Math.max(1, Math.floor(Number(x?.record) || 1), expedition?.plusProfond || 1, ...balises));
+  return { record, balises };
+}
+
 const abonnes = new Set();
 let minuterie = null;
 let surErreur = () => {};
@@ -127,6 +149,8 @@ function nouvelEtat() {
     heros: { niveau: 1, experience: 0 },
     expeditions: 0,
     expedition: null,
+    depart: 1,
+    descente: { record: 1, balises: [] },
     vaisseau: vaisseauNeuf(),
   };
 }
@@ -162,9 +186,16 @@ function valider(d) {
     modules,
     heros: { niveau: Math.max(1, entier(d.heros?.niveau, 1)), experience: entier(d.heros?.experience, 0) },
     expeditions: entier(d.expeditions, 0),
-    expedition: validerExpedition(d.expedition),
-    vaisseau: validerVaisseau(d.vaisseau),
+    ...validerSuite(d),
   };
+}
+
+// Champs d'E3 (expédition, départ, descente) et vaisseau (E4).
+function validerSuite(d) {
+  const expedition = validerExpedition(d.expedition);
+  const descente = validerDescente(d.descente, expedition);
+  const dep = Math.floor(Number(d.depart) || 1);
+  return { expedition, depart: descente.balises.includes(dep) ? dep : 1, descente, vaisseau: validerVaisseau(d.vaisseau) };
 }
 
 // Combat de l'expédition en cours (E4) : coque et bouclier actuels (null = pleins), ennemis
@@ -197,9 +228,15 @@ function validerExpedition(x) {
   const chiffres = (t) => (typeof t === 'string' && /^[0-3]*$/.test(t) ? t : '');
   const L = ZONE_MORTE.limiteMonde;
   const coord = (c) => Math.min(L, Math.max(-L, n(c)));
+  const profondeur = Math.min(profondeurMax(), Math.max(1, Math.floor(n(x.profondeur, 1))));
+  // E3 : parcours de l'expédition (galaxies traversées, la plus profonde, celle du départ).
+  const departProfondeur = Math.min(profondeur, Math.max(1, Math.floor(n(x.departProfondeur, profondeur))));
   return {
     graine,
-    profondeur: Math.max(1, Math.floor(n(x.profondeur, 1))),
+    profondeur,
+    galaxies: Math.max(1, Math.floor(n(x.galaxies, 1))),
+    plusProfond: Math.min(profondeurMax(), Math.max(profondeur, Math.floor(n(x.plusProfond, profondeur)))),
+    departProfondeur,
     x: coord(x.x), y: coord(x.y), angle: n(x.angle),
     brouillard: typeof x.brouillard === 'string' ? x.brouillard : '',
     pois: chiffres(x.pois),
@@ -212,7 +249,7 @@ function validerExpedition(x) {
     dureeMs: Math.max(0, n(x.dureeMs)),
     commenceLe: Math.max(0, n(x.commenceLe)),
     combat: validerCombat(x.combat),
-    ...(x.note === 'migreeE2' || x.note === 'migreeE2b' ? { note: x.note } : {}),
+    ...(x.note === 'migreeE2' || x.note === 'migreeE2b' || x.note === 'arrivee' ? { note: x.note } : {}),
   };
 }
 

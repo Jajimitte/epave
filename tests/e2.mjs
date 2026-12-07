@@ -323,7 +323,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   ok(await allerVers(page, true, s0, 1.1), `approche de la sortie (${s0.type}) : panneau ouvert`);
   const texte = await page.locator('dialog[open]').textContent();
   const m = metaGalaxie(s0.destination.graine);
-  ok(texte.includes("Saut à l'étape E3") && texte.includes(m.nom) && texte.includes(m.taille.nom) && texte.includes(m.particularite.nom) && texte.includes(String(s0.destination.profondeur)),
+  ok(texte.includes('Sauter') && texte.includes(m.nom) && texte.includes(m.taille.nom) && texte.includes(m.particularite.nom) && texte.includes(String(s0.destination.profondeur)),
     `sortie : destination lue (${m.nom}, profondeur ${s0.destination.profondeur}, ${m.taille.nom}, ${m.particularite.nom})`);
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${dossier}/390-exp-sortie-panneau.png` });
