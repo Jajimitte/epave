@@ -171,6 +171,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   await page.getByRole('button', { name: 'Nouvelle partie' }).tap();
   const avant = await page.evaluate(() => ({ ...window.EPAVE.partie.etat.ressources }));
   await page.getByRole('button', { name: /Partir en expédition/ }).tap();
+  await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   ok(await page.locator('#ecran-expedition').isVisible(), 'Partir en expédition ouvre une galaxie');
   const e0 = await etat(page);
   const sauve = await page.evaluate(() => JSON.parse(localStorage.getItem('epave.partie')));
@@ -187,6 +188,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   ok(await page.locator('#ecran-bilan').isVisible(), 'Rentrer au Phare (confirmé) : écran de retour');
   await page.getByRole('button', { name: 'Retour au Phare' }).tap();
   await page.getByRole('button', { name: /Partir en expédition/ }).tap();
+  await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   ok((await etat(page)).graine !== e0.graine, 'nouvelle graine à chaque sortie');
   await page.getByRole('button', { name: 'Rentrer au Phare' }).tap();
   await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).tap();
@@ -368,6 +370,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
     'la cargaison rejoint les réserves du Phare, l\'expédition est close');
   ok((await page.locator('.ressource-ferraille .ressource-valeur').textContent()) === String(res.ressources.ferraille), 'réserves du Phare à jour');
   await page.getByRole('button', { name: /Partir en expédition/ }).tap();
+  await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   ok((await etat(page)).contamination < 1 && Object.values((await etat(page)).cargaison).every((x) => x === 0), 'nouvelle sortie : contamination à 0, cargaison vide');
   ok(!page.erreurs.length, `console sans erreur (390) ${page.erreurs.join(' | ')}`);
   await ctx.close();
@@ -458,6 +461,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
     await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
     await page.getByRole('button', { name: 'Retour au Phare' }).click();
     await page.getByRole('button', { name: /Partir en expédition/ }).click();
+    await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   }
   ok(!(await panneauOuvert(page)) && await page.locator('#ecran-expedition').isVisible(), 'clics frénétiques : état cohérent');
   ok(!page.erreurs.length, `console sans erreur (PC) ${page.erreurs.join(' | ')}`);

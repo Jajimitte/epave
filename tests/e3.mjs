@@ -12,6 +12,7 @@ import { genererGalaxie, metaGalaxie } from '../src/galaxie.js';
 import { danger, profondeurMax, palier, coutSaut, manqueSaut } from '../src/profondeur.js';
 import { appliquerSaut, creerAnimationSaut } from '../src/saut.js';
 import { TAILLES } from '../data/galaxies.js';
+import { VERSION_SAUVEGARDE } from './version.mjs';
 
 const dossier = process.argv[2] || 'captures';
 mkdirSync(dossier, { recursive: true });
@@ -382,6 +383,9 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
   ok((await page.locator('.phare-record').textContent()).includes('Départ : profondeur 5'), 'Phare : départ affiché');
   // Départ depuis la balise : profondeur 5, nouvelle graine à chaque fois.
   await page.locator('.bouton-partir').click();
+  // E7a : Préparer l'expédition rappelle le point de départ choisi à la Cartographie.
+  ok((await page.locator('.prep-depart-valeur').textContent()).includes('5'), `préparation : départ « ${await page.locator('.prep-depart-valeur').textContent()} »`);
+  await page.locator('.prep-partir').click();
   await pret(page);
   const d1 = await etat(page);
   ok(d1.profondeur === 5 && d1.pois.some((p) => p.type === 'gardien'), `départ depuis la balise : profondeur ${d1.profondeur}, galaxie d'un gardien`);
@@ -389,6 +393,7 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
   await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
   await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour au Phare' }).click();
   await page.locator('.bouton-partir').click();
+  await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   await pret(page);
   const d2 = await etat(page);
   ok(d2.profondeur === 5 && d2.graine !== d1.graine, `second départ depuis la balise : nouvelle graine (${d1.graine} puis ${d2.graine})`);
@@ -466,7 +471,7 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
   await pret(page);
   const e = await etat(page);
   const p = await page.evaluate(() => window.EPAVE.partie.etat);
-  ok(p.version === 6 && p.depart === 1 && p.descente.record === 1 && p.descente.balises.length === 0, `migration v4 -> v6 : version ${p.version}, départ ${p.depart}, ${JSON.stringify(p.descente)}`);
+  ok(p.version === VERSION_SAUVEGARDE && p.depart === 1 && p.descente.record === 1 && p.descente.balises.length === 0, `migration v4 -> actuelle : version ${p.version}, départ ${p.depart}, ${JSON.stringify(p.descente)}`);
   ok(JSON.stringify(p.vaisseau) === JSON.stringify({ niveaux: { coque: 1, bouclier: 1, radar: 1, scanner: 1, soute: 1, moteurs: 1 }, armes: ['canon', null], armesPossedees: ['canon'] }), 'migration : champ vaisseau de la forme commune');
   ok(e.zoneMorte && Math.abs(Math.hypot(e.x, e.y) - loin) < 2 && e.carburant === 2 && Math.round(e.contamination) >= 41 && e.cargaison.ferraille === 9, `migration : expédition gardée dans la zone morte (${Math.round(Math.hypot(e.x, e.y) - g.rayon)} km du bord), soute 2, contamination ${Math.round(e.contamination)}`);
   ok(e.galaxies === 1 && e.plusProfond === 1, 'migration : parcours de l\'expédition (1 galaxie, profondeur 1)');

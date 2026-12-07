@@ -16,12 +16,12 @@ import { RESSOURCES_DEPART, SAUVEGARDE } from '../data/regles.js';
 import { MODULES } from '../data/modules.js';
 import { horloge } from './horloge.js';
 import { metaGalaxie } from './galaxie.js';
-import { capaciteSoute } from './vaisseau.js';
+import { statsVaisseau, vaisseauDepart, validerVaisseau } from './statsVaisseau.js';
+import { lireEtatDepuis } from './vaisseau.js';
 import { RAYONS_E2, RAYONS_E2B, ZONE_MORTE } from '../data/galaxies.js';
 import { profondeurMax } from './profondeur.js';
-import { IDS_ARMES } from '../data/armes.js';
 
-export const VERSION_SAUVEGARDE = 6;
+export const VERSION_SAUVEGARDE = 7;
 const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
 
@@ -48,6 +48,11 @@ const CLE_SECOURS = 'epave.partie.secours';
 //   = profondeur de l'expédition en cours s'il y en a une). Une expédition en cours est
 //   gardée telle quelle (même galaxie, même position, zone morte comprise) ; elle gagne son parcours :
 //   galaxies traversées (1), profondeur la plus basse et profondeur de départ (la sienne).
+// v6 (E3) -> v7 (E7a) : Chantier. Le champ vaisseau suit ses règles (statsVaisseau.js,
+//   validerVaisseau) : niveaux de 1 à NIVEAU_MAX, exactement EMPLACEMENTS emplacements,
+//   chaque arme montée possédée et montée une seule fois.
+// Capacité de la soute d'une ancienne sauvegarde : celle du niveau 1.
+const capaciteSoute = () => statsVaisseau(null).soute;
 const MIGRATIONS = {
   1: (d) => ({ ...d, expedition: null }),
   2: (d) => {
@@ -85,41 +90,15 @@ const MIGRATIONS = {
     }
     return { ...d, expedition };
   },
-  4: (d) => ({ ...d, vaisseau: vaisseauNeuf() }),
+  4: (d) => ({ ...d, vaisseau: vaisseauDepart() }),
   5: (d) => {
     let expedition = d.expedition && typeof d.expedition === 'object' ? { ...d.expedition } : null;
     const p = Math.max(1, Math.floor(Number(expedition?.profondeur) || 1));
     if (expedition) expedition = { ...expedition, galaxies: 1, plusProfond: p, departProfondeur: p };
     return { ...d, expedition, depart: 1, descente: { record: expedition ? p : 1, balises: [] } };
   },
+  6: (d) => ({ ...d, vaisseau: validerVaisseau(d.vaisseau) }),
 };
-
-// Vaisseau (E4, contrat commun) : forme exacte d'une partie neuve.
-const MODULES_VAISSEAU = ['coque', 'bouclier', 'radar', 'scanner', 'soute', 'moteurs'];
-function vaisseauNeuf() {
-  const niveaux = {};
-  for (const m of MODULES_VAISSEAU) niveaux[m] = 1;
-  return { niveaux, armes: ['canon', null], armesPossedees: ['canon'] };
-}
-// Niveaux entiers (au moins 1) ; armes connues seulement ; le canon est toujours possédé ;
-// une arme montée doit être possédée (sinon l'emplacement est vide) ; au moins 2 emplacements.
-function validerVaisseau(v) {
-  const base = vaisseauNeuf();
-  if (!v || typeof v !== 'object') return base;
-  for (const m of MODULES_VAISSEAU) {
-    const n = Math.floor(Number(v.niveaux?.[m]));
-    if (Number.isFinite(n) && n >= 1) base.niveaux[m] = Math.min(99, n);
-  }
-  const possedees = new Set(['canon']);
-  if (Array.isArray(v.armesPossedees)) for (const a of v.armesPossedees) if (IDS_ARMES.includes(a)) possedees.add(a);
-  base.armesPossedees = IDS_ARMES.filter((a) => possedees.has(a));
-  if (Array.isArray(v.armes)) {
-    const armes = v.armes.slice(0, 6).map((a) => (possedees.has(a) ? a : null));
-    while (armes.length < 2) armes.push(null);
-    base.armes = armes.map((a, i) => (armes.indexOf(a) === i ? a : null)); // pas deux fois la même
-  }
-  return base;
-}
 
 // Descente (E3) : record de profondeur (au moins 1) et balises posées (paliers des gardiens).
 function validerDescente(x, expedition) {
@@ -151,7 +130,7 @@ function nouvelEtat() {
     expedition: null,
     depart: 1,
     descente: { record: 1, balises: [] },
-    vaisseau: vaisseauNeuf(),
+    vaisseau: vaisseauDepart(),
   };
 }
 
@@ -190,12 +169,14 @@ function valider(d) {
   };
 }
 
-// Champs d'E3 (expédition, départ, descente) et vaisseau (E4).
+// Champs d'E3 (expédition, départ, descente) et vaisseau (E4, règles du Chantier E7a) ; la
+// soute de l'expédition est bornée par celle du vaisseau.
 function validerSuite(d) {
-  const expedition = validerExpedition(d.expedition);
+  const vaisseau = validerVaisseau(d.vaisseau);
+  const expedition = validerExpedition(d.expedition, statsVaisseau({ vaisseau }).soute);
   const descente = validerDescente(d.descente, expedition);
   const dep = Math.floor(Number(d.depart) || 1);
-  return { expedition, depart: descente.balises.includes(dep) ? dep : 1, descente, vaisseau: validerVaisseau(d.vaisseau) };
+  return { expedition, depart: descente.balises.includes(dep) ? dep : 1, descente, vaisseau };
 }
 
 // Combat de l'expédition en cours (E4) : coque et bouclier actuels (null = pleins), ennemis
@@ -218,7 +199,7 @@ function validerCombat(c) {
 // comprise, jusqu'à ZONE_MORTE.limiteMonde), brouillard (trajet du scanner, brouillard.js), états des points d'intérêt
 // et des sorties (un chiffre par point), cargaison, soute de carburant, contamination, durée.
 // Les longueurs exactes sont revérifiées contre la galaxie régénérée (expedition.js).
-function validerExpedition(x) {
+function validerExpedition(x, capacite = capaciteSoute()) {
   if (!x || typeof x !== 'object') return null;
   const n = (v, defaut = 0) => (Number.isFinite(Number(v)) ? Number(v) : defaut);
   const graine = n(x.graine, NaN);
@@ -244,7 +225,7 @@ function validerExpedition(x) {
     // E2f.2 : astéroïdes détruits (ids « cx,cy,i » séparés par « ; »), les 6000 derniers.
     rochers: typeof x.rochers === 'string' && /^[-0-9,;]*$/.test(x.rochers) ? x.rochers.split(';').filter(Boolean).slice(-6000).join(';') : '',
     cargaison,
-    carburant: Math.min(capaciteSoute(), Math.max(0, Math.floor(n(x.carburant, capaciteSoute())))),
+    carburant: Math.min(capacite, Math.max(0, Math.floor(n(x.carburant, capacite)))),
     contamination: Math.min(100, Math.max(0, n(x.contamination))),
     dureeMs: Math.max(0, n(x.dureeMs)),
     commenceLe: Math.max(0, n(x.commenceLe)),
@@ -402,6 +383,9 @@ export const partie = {
     if (partie.etat) partie.etat.tempsJeuMs += ms;
   },
 };
+
+// E7a : vaisseau.js lit les niveaux du vaisseau dans la partie chargée.
+lireEtatDepuis(() => partie.etat);
 
 function signaler() {
   for (const fn of [...abonnes]) fn(partie.etat);

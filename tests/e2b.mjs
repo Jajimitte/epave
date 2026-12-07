@@ -182,6 +182,7 @@ async function mesurerFluidite(page, ms = 3000) {
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
   ok(!(await page.locator('.barre-ressources .ressource-carburant').count()), 'Phare : le carburant n\'est plus dans la barre des réserves');
   await page.getByRole('button', { name: /Partir en expédition/ }).click();
+  await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 30000 });
   ok((await page.locator('.exp-soute-valeur').textContent()) === '4/4', 'départ : soute pleine affichée (4/4)');
   const G = graine('grande', 'lourde');
@@ -417,6 +418,7 @@ async function mesurerFluidite(page, ms = 3000) {
   ok(await page.evaluate(() => JSON.parse(localStorage.getItem('epave.options')).touches.interagir.code) === 'KeyJ', 'réglage des touches sauvegardé');
   await page.getByRole('button', { name: /Continuer/ }).click();
   await page.getByRole('button', { name: /Partir en expédition/ }).click();
+  await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   const e = await etat(page);
   const pl = e.pois.find((p) => p.type === 'planete');
   await teleporter(page, pl.x + 60, pl.y);
@@ -507,6 +509,7 @@ async function mesurerFluidite(page, ms = 3000) {
   await fermerPanneau(page);
   await page.screenshot({ path: `${dossier}/390-phare.png` });
   await page.getByRole('button', { name: /Partir en expédition/ }).tap();
+  await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   ok((await etat(page)).carburant === 4 && (await page.locator('.exp-soute-valeur').textContent()) === '4/4', 'nouveau départ : soute de nouveau pleine (4/4)');
   ok(!page.erreurs.length, `console sans erreur (soute) ${page.erreurs.join(' | ')}`);
   await ctx.close();

@@ -342,6 +342,7 @@ for (const [largeur, hauteur] of [[1366, 768], [1920, 1080]]) {
   ok(apresChute.expedition === null && JSON.stringify(apresChute.ressources) === JSON.stringify(avantChute.ressources), `${nom} : réserves du Phare intactes (cargaison perdue, rien d'autre)`);
   ok(JSON.stringify(apresChute.vaisseau) === JSON.stringify(avantChute.vaisseau) && JSON.stringify(apresChute.modules) === JSON.stringify(avantChute.modules), `${nom} : vaisseau, armes et modules gardés`);
   await page.getByRole('button', { name: /Partir en expédition/ }).click();
+  await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   await pret(page);
   c = await cbt(page);
   ok(c.coque === c.max.coque && c.bouclier === c.max.bouclier && !c.tombe, `${nom} : nouvelle sortie : coque et bouclier pleins (réparés au Phare)`);

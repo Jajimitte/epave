@@ -499,6 +499,7 @@ let tailleSauvegarde = 0;
   await recharger(page);
   await page.getByRole('button', { name: /Continuer/ }).click();
   await page.getByRole('button', { name: /Partir en expédition/ }).click();
+  await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   await page.waitForTimeout(300);
   await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 30000 });
   ok((await page.locator('.exp-distorsion').getAttribute('aria-keyshortcuts')) === 'V', 'après rechargement : le bouton indique V');
