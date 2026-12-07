@@ -5,8 +5,8 @@
 // - Sorties, gardien et Source (E3) : src/panneauxProfondeur.js, qui reprend les outils
 //   exportés ici (vignette, entete, panneau, boutons).
 // - E4 : nid : résistance, bouton « Attaquer le nid » (api.attaquerNid : le Tir s'active et
-//   le vise en priorité), « Détruit » une fois éteint (api.etatNid). Nid-mère : pas jouable
-//   avant E9, son panneau le dit.
+//   le vise en priorité), « Détruit » une fois éteint (api.etatNid). Nid-mère : depuis E9,
+//   c'est panneauxBoss.js qui l'ouvre (ce panneau ne sert plus que de repli).
 // - E5 : épave : panneauEpave.js (bouton « Aborder », api.aborder et api.etatEpave).
 // api (fourni par expedition.js) : galaxie, contamination, carburant, capaciteSoute(),
 // etatPoi(i), marquerVisite(p), ajouterCargaison(res) -> changements réels (le carburant va

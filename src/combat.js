@@ -32,12 +32,21 @@
 // passives : nids, et astéroïdes si un laser minier est monté (le canon ne mine pas).
 // Rien n'est créé à chaque image : projectiles et tirs en vol sont des pools fixes ; un ennemi
 // n'est créé qu'à son apparition.
+//
+// Boss (E9, src/boss.js) : nids-mères et gardiens, créés au chargement de la galaxie. Le tir
+// automatique vise le boss engagé comme un ennemi agressif (point de son bord le plus proche).
+// c.boss : le module des boss (liste, actif, eteinte, projectiles, marques, etat(i), engager(i),
+// essai). hote.boss(evenement, b, donnees) reçoit ses événements. Nid-mère détruit : galaxie
+// éteinte, ennemis présents et à venir affaiblis (ETEINTE dans data/boss.js). État des boss :
+// c.exporter().boss (« i:pv:phase ») ; un boss abattu est noté « b<i> » dans morts.
 
 import { ENNEMIS, APPARITION, DEFENSE, RETOURS, MENACE } from '../data/ennemis.js';
 import { danger } from './profondeur.js';
 import { ARMES } from '../data/armes.js';
 import { TIR } from '../data/galaxies.js';
 import { creerAlea, deriver } from './alea.js';
+import { creerBoss } from './boss.js';
+import { ETEINTE } from '../data/boss.js';
 
 const PROJECTILES_MAX = 64, VOL_MAX = 72;
 const entre = (a, [min, max]) => min + Math.floor(a() * (max - min + 1));
@@ -74,14 +83,26 @@ export function creerCombat(hote) {
   const canon = { t: 0, restant: 0, bouche: 0 };
 
   const max = () => { const s = hote.stats(); return { coque: s.coqueMax, bouclier: s.bouclierMax, recharge: s.bouclierRecharge }; };
-  const vivant = (o) => o && (o.genre === 'ennemi' ? o.pv > 0 && parId.get(o.id) === o : o.genre === 'nid' ? o.pv > 0 : !hote.rochersDetruits.has(o.id));
+  const vivant = (o) => o && (o.genre === 'ennemi' ? o.pv > 0 && parId.get(o.id) === o : o.genre === 'nid' ? o.pv > 0 : o.genre === 'boss' ? boss.vivant(o) : !hote.rochersDetruits.has(o.id));
+  // E9 : galaxie éteinte (nid-mère détruit) : ennemis affaiblis.
+  const affaibli = () => (boss.eteinte ? ETEINTE.force : 1);
+  const boss = creerBoss(hote, {
+    get g() { return g; },
+    get morts() { return morts; },
+    get ennemis() { return ennemis; },
+    blesser: (n, source) => blesser(n, source),
+    creerEnnemi: (...a) => creerEnnemi(...a),
+    tuer: (e, sansButin) => tuer(e, sansButin),
+    menace: () => menace(g.profondeur, hote.contamination()),
+    affaiblir(f) { for (const e of ennemis) { e.pv *= f; e.pvMax *= f; e.m *= f; } },
+  });
   const d2 = (o, v) => (o.x - v.x) ** 2 + (o.y - v.y) ** 2;
 
   // --- Apparition ------------------------------------------------------------------------
   function creerEnnemi(type, id, x, y, hx, hy, { groupe = id, amas = -1, pv = null, agressif = false } = {}) {
     if (morts.has(id) || parId.has(id)) return null;
     const E = ENNEMIS[type];
-    const m = menace(g.profondeur, hote.contamination());
+    const m = menace(g.profondeur, hote.contamination()) * affaibli();
     const pvMax = Math.round(E.pv * m);
     const ph = (deriver(g.graine, id.length, x | 0, y | 0) % 6283) / 1000;
     const e = {
@@ -275,7 +296,7 @@ export function creerCombat(hote) {
       if (n.tVague > 0) continue;
       n.tVague = N.intervalle;
       const a = creerAlea(deriver(g.graine, 4430, n.p.i, n.vagues));
-      const k = Math.round(entre(a, N.vague) * danger(g.profondeur).nombre);
+      const k = Math.max(1, Math.round(entre(a, N.vague) * danger(g.profondeur).nombre * (boss.eteinte ? ETEINTE.vagues : 1)));
       for (let m = 0; m < k; m++) {
         const ang = a() * Math.PI * 2;
         creerEnnemi('rejeton', `v${n.p.i}.${n.vagues}.${m}`, n.p.x + Math.cos(ang) * 60, n.p.y + Math.sin(ang) * 60, n.p.x, n.p.y, { groupe: `v${n.p.i}.${n.vagues}`, amas: n.p.amas, agressif: true });
@@ -311,7 +332,10 @@ export function creerCombat(hote) {
         if (temps - e.tAttaque < DEFENSE.attaquantRecent && dd < dA) { dA = dd; attaquant = e; }
         if (dd < dP) { dP = dd; proche = e; }
       }
-      const garder = cible?.genre === 'ennemi' && vivant(cible) && cible.etat === 'agressif' && d2(cible, v) < decroche * decroche;
+      const b = boss.cible(v, porteeE); // E9 : le boss engagé, comme un ennemi agressif
+      if (b && d2(b, v) < dP) { dP = d2(b, v); proche = b; }
+      if (b && temps - b.tAttaque < DEFENSE.attaquantRecent && d2(b, v) < dA) { dA = d2(b, v); attaquant = b; }
+      const garder = (cible?.genre === 'ennemi' || cible?.genre === 'boss') && vivant(cible) && cible.etat === 'agressif' && d2(cible, v) < decroche * decroche;
       if (attaquant && attaquant !== cible && !(garder && temps - cible.tAttaque < DEFENSE.attaquantRecent)) return attaquant;
       if (garder) return cible;
       if (proche) return proche;
@@ -379,7 +403,7 @@ export function creerCombat(hote) {
     // Laser : rayon continu depuis la tourelle (fort contre les rochers, faible contre l'essaim).
     if (armes.l && dist <= armes.l.portee) {
       laser.actif = true; laser.cible = cible;
-      frapper(cible, armes.l.dps[genre] * dt, false);
+      frapper(cible, (armes.l.dps[genre] ?? armes.l.dps.ennemi) * dt, false);
     } else laser.cible = null;
   }
 
@@ -395,6 +419,15 @@ export function creerCombat(hote) {
       const k = Math.max(1, Math.round(o.s * TIR.mineraiParTaille));
       hote.minerai(k, o);
       if (cible === o) cible = null;
+      return;
+    }
+    if (genre === 'boss') {
+      // E9 : dégâts du boss (exposé : bonus), chiffres comme pour un ennemi.
+      if (trait) hote.impact(o.x, o.y, 'ennemi');
+      const f = boss.frapper(o, n);
+      if (!o.acc) aChiffrer.push(o);
+      o.acc += f;
+      if (o.pv <= 0 && cible === o) cible = null;
       return;
     }
     if (trait) hote.impact(o.x, o.y, genre);
@@ -413,14 +446,14 @@ export function creerCombat(hote) {
     if (o.pv <= 0) tuer(o);
   }
 
-  function tuer(e) {
+  function tuer(e, sansButin = false) {
     morts.add(e.id);
     const i = ennemis.indexOf(e);
     if (i >= 0) retirer(i);
     let texte = null;
     const E = ENNEMIS[e.type];
     const dernier = !ennemis.some((o) => o.groupe === e.groupe);
-    if (!e.id.startsWith('v') && E.butin && (e.type === 'sentinelle' || dernier)) {
+    if (!sansButin && !/^[vw]/.test(e.id) && E.butin && (e.type === 'sentinelle' || dernier)) {
       const a = creerAlea(deriver(g.graine, 4440, e.id.length, e.x | 0));
       const res = {};
       for (const [k, b] of Object.entries(E.butin)) { const q = Math.round(entre(a, b) * hote.multiplicateurButin()); if (q > 0) res[k] = q; }
@@ -447,7 +480,7 @@ export function creerCombat(hote) {
       const o = aChiffrer[i];
       o.tChiffre -= dt;
       if (o.tChiffre > 0 && o.pv > 0) continue;
-      if (o.acc >= 0.5) hote.chiffre(o.x, o.y, Math.round(o.acc), o.genre);
+      if (o.acc >= 0.5) hote.chiffre(o.x, o.y, Math.round(o.acc), o.genre === 'boss' && o.boss.expose > 0 ? 'expose' : o.genre);
       o.acc = 0; o.tChiffre = RETOURS.chiffres.regroupement;
       aChiffrer[i] = aChiffrer[aChiffrer.length - 1]; aChiffrer.pop();
     }
@@ -463,6 +496,7 @@ export function creerCombat(hote) {
     get tombe() { return tombe; },
     get morts() { return morts; },
     get nidForce() { return nidForce; },
+    get boss() { return boss; },
     max,
     // Nids connus (pour le panneau d'un nid) : { pv, pvMax, detruit } ou null.
     etatNid(i) {
@@ -509,12 +543,15 @@ export function creerCombat(hote) {
       invulnerable = c?.actifs?.length ? DEFENSE.invulnerableReprise : 0;
       if (coque <= 0) { coque = 0; tombe = true; }
       for (const n of nids.values()) if (n.pv < n.pvMax) hote.vieNid(n.p.i, n.pv / n.pvMax);
+      boss.charger(g, c?.boss || '');
+      if (c?.boss) invulnerable = Math.max(invulnerable, DEFENSE.invulnerableReprise);
     },
     exporter() {
       const r = (x) => Math.round(x);
       return {
         coque: Math.round(coque * 10) / 10, bouclier: Math.round(bouclier * 10) / 10,
         morts: Array.from(morts).join(';'),
+        boss: boss.exporter(),
         nids: Array.from(nids.values()).filter((n) => n.pv < n.pvMax || n.vagues).map((n) => `${n.p.i}:${r(n.pv)}:${n.vagues}`).join(';'),
         actifs: ennemis.filter((e) => e.etat !== 'repos' || e.pv < e.pvMax || e.id[0] === 'v')
           .map((e) => ({ id: e.id, t: e.type, x: r(e.x), y: r(e.y), pv: Math.max(1, Math.ceil(e.pv)), hx: r(e.hx), hy: r(e.hy) })),
@@ -532,6 +569,8 @@ export function creerCombat(hote) {
       for (let i = 0; i < ennemis.length; i++) majEnnemi(ennemis[i], dt, v, ennemisActifs);
       separer();
       majProjectiles(dt, v, ennemisActifs);
+      boss.maj(dt, v, ennemisActifs);
+      if (tombe) return;
       majArmes(dt, v, { peutTirer, tirActif, tirAuto });
       majChiffres(dt);
       if (tombe) return;
