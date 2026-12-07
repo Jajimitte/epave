@@ -13,6 +13,7 @@ import { creerExpedition, nouvelleExpedition } from './expedition.js';
 import { creerBilan } from './bilan.js';
 import { creerChantier } from './chantier.js';
 import { creerPreparation } from './preparation.js';
+import { garderModule } from './crisesEcran.js';
 import { nouvelleGraine } from './alea.js';
 import { profondeurDepart } from './profondeur.js';
 import { TEXTES } from '../data/textes.js';
@@ -55,7 +56,7 @@ const chantier = creerChantier({ retour: () => ecrans.afficher('phare') });
 const preparation = creerPreparation({
   partir: () => partir(),
   retour: () => ecrans.afficher('phare'),
-  chantier: () => ecrans.afficher('chantier', 'armement'),
+  chantier: () => { if (!garderModule('chantier')) ecrans.afficher('chantier', 'armement'); }, // E10 : l'IA parasite peut tenir le Chantier
 });
 
 racine.append(titre.element, phare.element, expedition.element, bilan.element, chantier.element, preparation.element);
