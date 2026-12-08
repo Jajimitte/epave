@@ -31,7 +31,8 @@ export const BAIE = {
 
   // Repos au retour : fraction du temps passé dehors (au moins min) ; blessé : base + parProfondeur
   // x p, multiplié par la durée (reposBlesse), le trait et le stimpak.
-  repos: { fraction: 0.1, minMs: 5 * 60000, blesseMs: 60 * 60000, blesseParProfondeurMs: 8 * 60000 },
+  // infirmerie : multiplie le repos d'un blessé quand l'Infirmerie est construite (1 noyau).
+  repos: { fraction: 0.1, minMs: 5 * 60000, blesseMs: 60 * 60000, blesseParProfondeurMs: 8 * 60000, infirmerie: 0.5 },
 
   // Niveaux de risque affichés (chance de blessure).
   niveauxRisque: [
