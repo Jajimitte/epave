@@ -14,6 +14,7 @@ import { TEXTES } from '../data/textes.js';
 import { DESCRIPTIONS } from '../data/evenements.js';
 import { TYPES_POI } from '../data/galaxies.js';
 import { TEXTES_ABORDAGE as TA } from '../data/textesAbordage.js';
+import { LAMPE } from '../data/abordage.js';
 
 const T = TEXTES.panneaux;
 let sprites = null;
@@ -29,7 +30,7 @@ export function panneauEpave(p, api) {
   const { montrer, fermer } = panneau(TYPES_POI.epave.nom);
   const etiquette = fouillee ? { texte: TA.fouillee, classe: 'etiquette-ok' } : entamee ? { texte: TA.entamee, classe: 'etiquette-verrou' } : null;
   const description = DESCRIPTIONS.epave[deriver(p.graine, 1) % DESCRIPTIONS.epave.length];
-  const batteries = Math.round(statsHeros(partie.etat).batteries);
+  const batteries = Math.round(statsHeros(partie.etat).batteries * LAMPE.secondesParCharge); // charges (E8) -> secondes
   montrer([
     entete(vig, T.sousTitres.epave, null, etiquette),
     el('p', {}, description)], [

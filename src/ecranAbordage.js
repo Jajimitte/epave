@@ -26,7 +26,7 @@ import { fond } from './fond.js';
 import { creerFluidite } from './fluidite.js';
 import { genererEpave, segmentEn } from './abordageGen.js';
 import { creerAbordage, butinVide, texteButin } from './abordage.js';
-import { statsHeros } from './heros.js';
+import { statsHeros, utiliserConsommable, ajouterConsommable, consommable } from './heros.js';
 import { modificateurs } from './modificateurs.js';
 import { menace } from './combat.js';
 import { palier } from './profondeur.js';
@@ -49,15 +49,11 @@ export function nouvelAbordage(p, ex) {
   return { graine: p.graine, poi: p.i, butin: butinVide(), blesses: '', precedente: -1, ...(Number.isFinite(ex.pvHeros) ? { pv: ex.pvHeros } : {}) };
 }
 
-// Stats du héros à pied : statsHeros (E8) plus les modificateurs (pvHeros, degatsHeros).
+// Stats du héros à pied : statsHeros (E8, modificateurs déjà appliqués), dans les unités de
+// l'abordage : batteries (charges) -> secondes de lampe, vitesse (100 = allure normale) -> 1.
 function statsAPied() {
   const s = statsHeros(partie.etat);
-  const m = modificateurs(partie.etat);
-  return {
-    ...s,
-    pvMax: Math.round(s.pvMax * (1 + (m.pvHeros || 0) / 100)),
-    degats: s.degats * (1 + (m.degatsHeros || 0) / 100),
-  };
+  return { ...s, pvMax: Math.round(s.pvMax), batteries: s.batteries * LAMPE.secondesParCharge, vitesse: s.vitesse / 100 };
 }
 
 function portraitProvisoire(c) {
@@ -113,7 +109,7 @@ export function creerEcranAbordage({ retour }) {
   const bouton = (id, picto, texte, aide, action) => el('button', { class: `bouton ab-commande ab-${id}`, type: 'button', 'data-id': id, title: aide, onclick: action },
     svg(picto, 'viewBox="0 0 24 24" class="icone"'), el('span', {}, texte));
   const nbStimpak = el('span', { class: 'ab-compte' }, '0');
-  const bStimpak = bouton('stimpak', PICTO.stimpak, TA.stimpak, TA.stimpakAide, () => utiliserStimpak());
+  const bStimpak = bouton('stimpak', PICTO.stimpak, TA.stimpak, TA.stimpakAide.replace('{n}', consommable('stimpak')?.effet.soin ?? ''), () => utiliserStimpak());
   bStimpak.append(nbStimpak);
   const bReculer = bouton('reculer', PICTO.reculer, TA.reculer, TA.reculerAide, () => { if (ab && !fenetreOuverte()) ab.reculer(); });
   const bSortir = bouton('sortir', PICTO.sortir, TA.sortir, TA.sortirAide, () => { if (ab && !fenetreOuverte()) ab.sortir(); });
@@ -258,10 +254,11 @@ export function creerEcranAbordage({ retour }) {
     const c = partie.etat.consommables || {};
     if (!(c.stimpak > 0)) { ligneJournal(TA.stimpakAucun, 'alerte'); return; }
     if (ab.heros.pv >= ab.heros.pvMax - 0.5) { ligneJournal(TA.stimpakPlein, 'info'); return; }
-    if (ab.soigner(HEROS_PIED.stimpak) > 0) {
-      partie.modifier((e) => { e.consommables = { ...(e.consommables || {}), stimpak: Math.max(0, (e.consommables?.stimpak || 0) - 1) }; });
-      aSauver = true;
-    }
+    // Consommable d'E8 (heros.js) : retiré du stock, son effet { soin } est appliqué ici.
+    let effet = null;
+    partie.modifier((e) => { effet = utiliserConsommable(e, 'stimpak'); });
+    if (effet?.soin) ab.soigner(effet.soin / ab.heros.pvMax);
+    aSauver = true;
   }
 
   function image(dt) {
@@ -335,7 +332,7 @@ export function creerEcranAbordage({ retour }) {
       x.epaves[String(p.graine)] = persistant;
       if (gagne) {
         for (const id of ['ferraille', 'echantillons', 'donnees']) x.cargaison[id] = (x.cargaison[id] || 0) + (butin[id] || 0);
-        etat.consommables = { ...(etat.consommables || {}), stimpak: (etat.consommables?.stimpak || 0) + (butin.stimpak || 0) };
+        if (butin.stimpak) ajouterConsommable(etat, 'stimpak', butin.stimpak); // E8 : plafonné
         etat.journaux = [...new Set([...(etat.journaux || []), ...butin.journaux])];
         etat.plans = [...new Set([...(etat.plans || []), ...butin.plans])];
         x.pvHeros = e.pv >= ab.heros.pvMax ? null : e.pv;

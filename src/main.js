@@ -14,6 +14,7 @@ import { creerBilan } from './bilan.js';
 import { creerChantier } from './chantier.js';
 import { creerPreparation } from './preparation.js';
 import { creerEcranAbordage } from './ecranAbordage.js';
+import { creerAtelier } from './atelier.js';
 import { garderModule } from './crisesEcran.js';
 import { nouvelleGraine } from './alea.js';
 import { profondeurDepart } from './profondeur.js';
@@ -49,11 +50,13 @@ function partir(graine = nouvelleGraine(), profondeur = null) {
 const phare = creerPhare({
   partir: () => ecrans.afficher(partie.etat?.expedition ? 'expedition' : 'preparation'),
   chantier: () => ecrans.afficher('chantier'),
+  atelier: () => ecrans.afficher('atelier'), // E8
   menu: () => { partie.sauverMaintenant(); ecrans.afficher('titre'); },
 });
 const expedition = creerExpedition({ terminer: (bilan) => ecrans.afficher('bilan', bilan) });
 const bilan = creerBilan({ continuer: () => ecrans.afficher('phare') });
 const chantier = creerChantier({ retour: () => ecrans.afficher('phare') });
+const atelier = creerAtelier({ retour: () => ecrans.afficher('phare') });
 const preparation = creerPreparation({
   partir: () => partir(),
   retour: () => ecrans.afficher('phare'),
@@ -62,7 +65,7 @@ const preparation = creerPreparation({
 
 // E5 : abordage d'une épave ; retour au vaisseau dans la galaxie.
 const abordage = creerEcranAbordage({ retour: () => ecrans.afficher(partie.etat?.expedition ? 'expedition' : 'phare') });
-racine.append(titre.element, phare.element, expedition.element, bilan.element, chantier.element, preparation.element, abordage.element);
+racine.append(titre.element, phare.element, expedition.element, bilan.element, chantier.element, preparation.element, atelier.element, abordage.element);
 ecrans.enregistrer('abordage', abordage);
 ecrans.enregistrer('titre', titre);
 ecrans.enregistrer('phare', phare);
@@ -70,6 +73,7 @@ ecrans.enregistrer('expedition', expedition);
 ecrans.enregistrer('bilan', bilan);
 ecrans.enregistrer('chantier', chantier);
 ecrans.enregistrer('preparation', preparation);
+ecrans.enregistrer('atelier', atelier);
 
 definirApresImport(() => ecrans.afficher(partie.etat?.expedition ? 'expedition' : 'phare'));
 

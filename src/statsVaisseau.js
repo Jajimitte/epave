@@ -7,6 +7,8 @@
 //   data/chantier.js. Sans état ou sans champ vaisseau : tout au niveau 1 (valeurs du jeu
 //   d'avant le Chantier). Le résultat est gelé et réutilisé tant que les niveaux ne changent
 //   pas : on peut l'appeler à chaque image sans rien créer.
+//   E8 : avec un état, les bonus en % de modificateurs(etat) (héros, greffes...) s'appliquent à
+//   coqueMax, bouclierMax et vitesse (arrondis) ; même résultat gelé tant qu'ils ne changent pas.
 // - niveauxVaisseau(etat) -> { coque, bouclier, radar, scanner, soute, moteurs } (1 à 5).
 // - vaisseauDepart() -> champ vaisseau d'une nouvelle partie :
 //   { niveaux: { tout à 1 }, armes: ['canon', null], armesPossedees: ['canon'] }.
@@ -17,6 +19,7 @@
 // - manque(ressources, cout) -> { id: quantité manquante } (vide si tout est payable).
 
 import { MODULES_VAISSEAU, ARMES_CHANTIER, EMPLACEMENTS, NIVEAU_MAX } from '../data/chantier.js';
+import { modificateurs } from './modificateurs.js';
 
 const IDS_MODULES = MODULES_VAISSEAU.map((m) => m.id);
 const IDS_ARMES = ARMES_CHANTIER.map((a) => a.id);
@@ -36,7 +39,20 @@ export function niveauxVaisseau(etat) {
 let cache = null;
 const derniers = new Array(IDS_MODULES.length).fill(0);
 
+let cacheMods = null, baseMods = null, modsMods = null;
 export function statsVaisseau(etat) {
+  const base = statsNiveaux(etat);
+  if (!etat) return base;
+  const m = modificateurs(etat);
+  if (!m.coqueMax && !m.bouclierMax && !m.vitesse) return base;
+  if (cacheMods && baseMods === base && modsMods === m) return cacheMods;
+  const k = (c) => 1 + (m[c] || 0) / 100;
+  baseMods = base; modsMods = m;
+  cacheMods = Object.freeze({ ...base, coqueMax: Math.round(base.coqueMax * k('coqueMax')), bouclierMax: Math.round(base.bouclierMax * k('bouclierMax')), vitesse: Math.round(base.vitesse * k('vitesse')) });
+  return cacheMods;
+}
+
+function statsNiveaux(etat) {
   const src = etat?.vaisseau?.niveaux;
   let pareil = cache !== null;
   for (let i = 0; i < IDS_MODULES.length; i++) {

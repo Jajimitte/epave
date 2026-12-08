@@ -16,7 +16,7 @@ export const TEXTES_ABORDAGE = {
   lampe: 'Lampe',
   lampeVide: 'Lampe vide',
   stimpak: 'Stimpak',
-  stimpakAide: 'Soigne la moitié de la santé',
+  stimpakAide: 'Rend {n} points de santé',
   stimpakAucun: 'Plus de stimpak.',
   stimpakPlein: 'Le héros est déjà en pleine forme.',
   reculer: 'Reculer',

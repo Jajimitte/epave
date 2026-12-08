@@ -44,7 +44,7 @@ export const HEROS_PIED = {
   portee: 7,              // portée de son arme (m), dans la salle
   cadence: 0.8,           // secondes entre deux tirs
   variation: 0.25,        // dégâts de x (1 - v) à x (1 + v)
-  stimpak: 0.5,           // part des points de vie rendue par un stimpak
+  stimpak: 0.5,           // soin par défaut de ab.soigner (en jeu : le stimpak d'E8, data/heros.js)
   blesseApresChute: 0.3,  // part des points de vie au retour au vaisseau après une chute
 };
 
@@ -52,6 +52,7 @@ export const HEROS_PIED = {
 // (FAIBLE de sa lumière) et les ennemis frappent plus fort (ennemisAbordage.js).
 // Elle se recharge sur le vaisseau entre deux abordages.
 export const LAMPE = {
+  secondesParCharge: 100, // autonomie d'une charge de batterie (statsHeros().batteries : E8)
   faible: 0.28,
   alerte: 0.2,            // sous cette part : jauge rouge, message
 };

@@ -1,0 +1,259 @@
+/* Le héros (étape E8) : Atelier, fiche du héros, barre d'XP et kit de réparation dans la
+   console, barre des compétences actives (abordage). Même charte que le Chantier : métal
+   riveté, vert console pour l'interface, ambre des lampes, rouille en accent ; chaque voie a
+   sa couleur (Combat rouille, Technique vert console, Psi violet pâle). PC : rien ne défile
+   de 1366 x 768 à 1920 x 1080. */
+
+#ecran-atelier {
+  display: grid;
+  grid-template-rows: auto minmax(0, 54rem);
+  align-content: center;
+  gap: .7rem;
+  justify-items: center;
+}
+.at-corps { grid-template-columns: minmax(0, .78fr) minmax(0, 1.5fr); }
+
+/* --- Niveau et XP (fiche, Atelier, console) ------------------------------------------- */
+.hr-niveau { display: grid; gap: .3rem; }
+.hr-niveau-ligne { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; }
+.hr-niveau-n { font: 700 1.15rem/1.1 var(--police-ui); letter-spacing: .06em; color: var(--lampe); }
+.hr-xp-texte { color: var(--texte-2); font: 500 1rem/1.2 var(--police-ui); font-variant-numeric: tabular-nums; }
+.hr-xp {
+  display: block; position: relative; height: 8px; overflow: hidden;
+  border: 1px solid #3e4a55; border-radius: 2px; background: #0b0e11;
+}
+.hr-xp-rempli {
+  position: absolute; inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #b8691f, #ffd99a);
+  box-shadow: 0 0 8px rgba(255, 217, 154, .5);
+}
+.hr-points { font: 600 1rem/1.2 var(--police-ui); color: var(--texte-2); }
+.hr-points-libres { color: var(--console); text-shadow: 0 0 10px rgba(98, 227, 108, .35); }
+
+/* --- Statistiques -------------------------------------------------------------------- */
+.hr-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem .9rem; margin: 0; }
+.hr-stats div {
+  display: flex; justify-content: space-between; align-items: baseline; gap: .5rem;
+  padding: .15rem 0; border-bottom: 1px solid var(--ligne);
+}
+.hr-stats dt { color: var(--texte-2); font-family: var(--police-ui); }
+.hr-stats dd { margin: 0; font: 600 1rem/1.2 var(--police-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hr-apercu { font-weight: 700; }
+.hr-mieux .hr-apercu { color: var(--console); text-shadow: 0 0 10px rgba(98, 227, 108, .35); }
+.hr-moins .hr-apercu { color: var(--alerte); }
+
+/* --- Voies --------------------------------------------------------------------------- */
+.hr-voies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; min-height: 0; }
+.hr-voie {
+  display: grid; grid-template-rows: auto 1fr; gap: .4rem; min-height: 0;
+  padding: .55rem .6rem .6rem;
+  border: 1px solid #3a434a; border-top: 3px solid var(--voie);
+  border-radius: var(--rayon);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--voie) 10%, transparent), transparent 35%), linear-gradient(180deg, #1f262b, #121619);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .45);
+}
+.hr-voie-tete { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; gap: .1rem .5rem; }
+.hr-voie-nom { font-size: 1.1rem; letter-spacing: .12em; text-transform: uppercase; color: var(--voie); }
+.hr-voie-rang { grid-row: 2; color: var(--texte-2); font: 600 1rem/1.1 var(--police-ui); font-variant-numeric: tabular-nums; }
+.hr-investir { grid-row: 1 / 3; grid-column: 2; min-width: 3.4rem; padding-inline: .7rem; }
+.hr-investir:disabled { opacity: .45; cursor: default; }
+.hr-competences { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; align-content: start; }
+.hr-comp {
+  display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); column-gap: .4rem;
+  padding: .12rem .3rem; border-radius: 2px;
+  color: #6f7b80; line-height: 1.15;
+}
+.hr-comp-rang {
+  grid-row: 1 / 3; align-self: center; justify-self: center;
+  width: 1.55rem; height: 1.55rem; display: grid; place-items: center;
+  border: 1px solid #3e4a55; border-radius: 2px;
+  font: 600 1rem/1 var(--police-ui); font-variant-numeric: tabular-nums;
+}
+.hr-comp-nom { font: 600 1rem/1.15 var(--police-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hr-comp-effet { font: 400 1rem/1.15 var(--police-ui); color: #59646a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hr-active .hr-comp-rang { border-radius: 50%; }
+.hr-acquise { color: var(--texte); background: color-mix(in srgb, var(--voie) 9%, transparent); }
+.hr-acquise .hr-comp-rang { border-color: var(--voie); background: var(--voie); color: #0b0e11; box-shadow: 0 0 8px color-mix(in srgb, var(--voie) 60%, transparent); }
+.hr-acquise .hr-comp-effet { color: var(--texte-2); }
+
+/* --- Atelier : le héros (gauche) ----------------------------------------------------- */
+.at-heros { gap: .6rem; }
+.at-identite { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .9rem; align-items: end; }
+.at-identite-texte { display: grid; gap: .25rem; align-content: end; padding-bottom: .2rem; }
+.at-portrait, .hr-portrait {
+  width: 9.5rem; height: 12rem; display: block; flex: none;
+  border: 1px solid #3a434a; border-top-color: #5d6870; border-radius: 2px;
+  box-shadow: inset 0 0 20px rgba(0, 0, 0, .8), 0 6px 14px rgba(0, 0, 0, .5);
+}
+.at-portrait { height: clamp(12rem, 22vh, 15rem); width: auto; aspect-ratio: 4 / 5; }
+.hr-nom { font: 700 1.5rem/1 var(--police-ui); letter-spacing: .14em; text-transform: uppercase; }
+.hr-metier { color: var(--texte-2); font: 500 1rem/1.2 var(--police-ui); letter-spacing: .06em; }
+.at-legende {
+  margin-top: auto; min-height: 4.4rem;
+  padding: .55rem .8rem; border-left: 3px solid var(--lampe); background: rgba(255, 217, 154, .05);
+  color: var(--texte-2); line-height: 1.35;
+}
+.at-legende strong { color: var(--lampe); font: 600 1rem/1.2 var(--police-ui); letter-spacing: .06em; text-transform: uppercase; }
+
+/* --- Atelier : onglets ---------------------------------------------------------------- */
+.ch-onglet.at-a-depenser::after {
+  content: ''; display: inline-block; width: 8px; height: 8px; margin-left: .45rem; vertical-align: middle;
+  border-radius: 50%; background: var(--console); box-shadow: 0 0 8px var(--console);
+}
+.at-emplacements { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; height: 100%; }
+.at-emplacement {
+  display: grid; grid-template-rows: auto 1fr; gap: .35rem; min-height: 0;
+  padding: .5rem .6rem .55rem;
+  border: 1px solid #3a434a; border-top-color: #58636b; border-radius: var(--rayon);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .03), transparent 40%), linear-gradient(180deg, #232a2f, #13171a);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .45), inset 0 -12px 20px -14px rgba(255, 217, 154, .12);
+}
+.at-empl-titre { display: flex; align-items: center; gap: .45rem; font-size: 1.05rem; letter-spacing: .12em; text-transform: uppercase; }
+.at-empl-titre .icone { width: 1.4rem; height: 1.4rem; color: var(--lampe); }
+.at-objets { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 3px; min-height: 0; }
+.at-objet {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "nom nom action" "effet cout action" "refus refus refus";
+  align-items: center; gap: 0 .5rem;
+  padding: .2rem .45rem; border: 1px solid transparent; border-radius: 2px;
+  background: rgba(0, 0, 0, .22);
+}
+.at-objet:hover, .at-objet:focus-within { border-color: #4a555e; background: rgba(255, 255, 255, .03); }
+.at-objet.at-equipe { border-color: rgba(98, 227, 108, .45); background: rgba(98, 227, 108, .07); }
+.at-objet-texte { display: contents; }
+.at-objet-nom { grid-area: nom; }
+.at-objet-effet { grid-area: effet; }
+.at-objet .ch-cout { grid-area: cout; justify-self: end; gap: .45rem; }
+.at-objet > .at-bouton, .at-objet > .etiquette { grid-area: action; }
+.at-objet-nom { font: 600 1rem/1.2 var(--police-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.at-objet-effet { color: var(--texte-2); font: 400 1rem/1.2 var(--police-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.at-bouton { min-width: 6.6rem; padding-inline: .7rem; }
+.at-objet .etiquette { justify-self: end; }
+.at-refus { grid-area: refus; }
+
+.at-consos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; align-content: start; }
+.at-conso {
+  display: grid; gap: .55rem; align-content: start;
+  padding: .7rem .8rem;
+  border: 1px solid #3a434a; border-top-color: #58636b; border-radius: var(--rayon);
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 217, 154, .08), transparent 60%), linear-gradient(180deg, #232a2f, #13171a);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .45);
+}
+.at-conso-tete { display: grid; gap: .35rem; }
+.at-conso-nom { font-size: 1.1rem; letter-spacing: .1em; text-transform: uppercase; }
+.at-ou { justify-self: start; color: var(--lampe); font-size: 1rem; }
+.at-conso-desc { color: var(--texte-2); line-height: 1.35; min-height: 4em; }
+.at-conso-visuel {
+  display: grid; place-items: center; height: 7.5rem;
+  border: 1px solid #1f272d; border-radius: 2px;
+  background: radial-gradient(ellipse at 50% 55%, rgba(255, 217, 154, .12), transparent 65%), #0a0d10;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, .8); color: var(--lampe);
+}
+.at-conso-visuel svg { width: 4.6rem; height: 4.6rem; filter: drop-shadow(0 0 8px rgba(255, 179, 71, .35)); }
+.at-panneau-consommables { display: grid; grid-template-rows: auto auto; align-content: start; gap: .9rem; }
+.at-encart { display: grid; gap: .3rem; padding: .7rem .9rem; border-left: 3px solid var(--console); background: rgba(98, 227, 108, .06); color: var(--texte-2); line-height: 1.4; }
+.at-encart strong { color: #a9f0ae; font: 600 1rem/1.2 var(--police-ui); letter-spacing: .06em; text-transform: uppercase; }
+.at-bonus { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .2rem .9rem; }
+.at-bonus li { display: flex; justify-content: space-between; gap: .5rem; padding: .1rem 0; border-bottom: 1px solid var(--ligne); font-family: var(--police-ui); }
+.at-bonus li span:first-child { color: var(--texte-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.at-bonus li strong { color: var(--console); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.at-bonus li.at-malus strong { color: var(--alerte); }
+.at-bonus-vide { color: var(--texte-2); }
+.at-stock { display: grid; gap: .3rem; }
+.at-crans { display: flex; gap: 3px; }
+.at-crans i { width: 12px; height: 16px; border: 1px solid #3e4a55; background: #0b0e11; transform: skewX(-12deg); }
+.at-crans i.plein { border-color: #ffd99a; background: linear-gradient(180deg, #ffd99a, #b8691f); box-shadow: 0 0 6px rgba(255, 217, 154, .4); }
+.at-stock-texte { font: 600 1rem/1.2 var(--police-ui); font-variant-numeric: tabular-nums; }
+.at-conso .ch-pied .at-bouton { margin-left: auto; }
+.at-panneau-competences .hr-voies { height: 100%; }
+.at-panneau-competences .hr-competences { align-content: space-evenly; }
+
+/* --- Fiche du héros (fenêtre) --------------------------------------------------------- */
+.fenetre-heros { width: min(72rem, calc(100vw - 24px)); }
+.fenetre-heros .fenetre-corps { padding: .8rem 1.1rem; overflow: hidden; }
+.fenetre-heros .fenetre-actions { padding-block: .6rem .7rem; }
+.hr-fiche { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: 1.1rem; }
+.hr-fiche-g { display: grid; gap: .5rem; align-content: start; }
+.hr-identite { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .8rem; align-items: end; }
+.hr-identite .hr-portrait { width: 7.5rem; height: 9.4rem; }
+.hr-identite-texte { display: grid; gap: .25rem; }
+.hr-histoire { color: var(--texte-2); line-height: 1.3; }
+.hr-sous-titre { font: 600 1rem/1.2 var(--police-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--texte-2); margin: .3rem 0 0; }
+.hr-deux { display: grid; grid-template-columns: 1.3fr 1fr; gap: .8rem; }
+.hr-equipement, .hr-conso-liste { list-style: none; margin: .3rem 0 0; padding: 0; display: grid; gap: .15rem; }
+.hr-equipement li { display: grid; line-height: 1.15; }
+.hr-equipement li .texte-secondaire { font-size: 1rem; }
+.hr-equipement strong { font: 600 1rem/1.2 var(--police-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hr-conso-liste li { display: flex; justify-content: space-between; gap: .5rem; border-bottom: 1px solid var(--ligne); font-family: var(--police-ui); }
+.hr-fiche-d .hr-voie { padding-block: .45rem .5rem; }
+
+/* --- Phare : bouton du héros ----------------------------------------------------------- */
+.phare-haut-ligne { display: flex; flex-wrap: wrap; gap: .4rem .6rem; justify-content: center; }
+.phare-heros {
+  display: inline-flex; align-items: center; gap: .45rem;
+  min-height: var(--cible); padding: .3rem .8rem;
+  border: 1px solid var(--ligne); border-radius: var(--rayon);
+  background: linear-gradient(180deg, rgba(52, 59, 65, .94), rgba(23, 26, 30, .94));
+  color: var(--texte); font: 600 1rem/1.2 var(--police-ui); cursor: pointer; white-space: nowrap;
+}
+.phare-heros:hover { border-color: var(--ligne-claire); }
+.phare-heros strong { color: var(--lampe); letter-spacing: .06em; }
+.phare-heros-points { color: var(--console); }
+/* Téléphone : comme le record (à gauche), le héros se pose sur le ciel, à droite. */
+@media (max-width: 600px) {
+  .phare-haut-ligne { display: contents; }
+  .phare-heros { position: absolute; top: calc(100% + .4rem); right: 0; z-index: 1; }
+}
+
+/* --- Console de l'expédition ---------------------------------------------------------- */
+.hr-xp-console { height: 5px; margin: .15rem 0 .1rem; max-width: 12rem; }
+.console-portrait[role="button"] { cursor: pointer; }
+.console-portrait[role="button"]:hover { filter: brightness(1.15); }
+.hr-kit {
+  /* Rangé dans le panneau du héros (DOM), mais posé sur le bas du portrait sur PC. */
+  position: absolute; bottom: 12px; right: -96px; z-index: 2;
+  display: grid; place-items: center;
+  width: var(--cible); height: var(--cible); padding: 0;
+  border: 1px solid #3e4a55; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, rgba(46, 53, 58, .95), rgba(14, 17, 20, .95));
+  color: var(--texte); cursor: pointer; pointer-events: auto;
+}
+.hr-kit .icone { width: 1.35rem; height: 1.35rem; color: var(--lampe); }
+.hr-kit:hover, .hr-kit:focus-visible { border-color: var(--lampe); }
+.hr-kit-n {
+  position: absolute; right: -6px; bottom: -6px; min-width: 1.3rem; padding: 0 .2rem;
+  border-radius: .6rem; background: #14181b; border: 1px solid var(--lampe);
+  font: 700 1rem/1.2rem var(--police-ui); text-align: center; font-variant-numeric: tabular-nums; color: var(--lampe);
+}
+@media (max-width: 1180px) { .hr-kit { right: -80px; } }
+/* Sans portrait (petits écrans) : coin haut droit du panneau, le texte s'écarte. */
+@media (max-width: 900px), (orientation: landscape) and (max-height: 540px) {
+  .hr-kit { top: 6px; right: 6px; bottom: auto; }
+  .console-info:has(.hr-kit) .info-textes { padding-right: calc(var(--cible) + 2px); }
+}
+/* Téléphone couché : panneau étroit ; le kit se pose juste à sa droite (vide avant la grille). */
+@media (orientation: landscape) and (max-height: 540px) {
+  .hr-kit { top: 50%; right: auto; left: calc(100% + 8px); transform: translateY(-50%); }
+  .console-info:has(.hr-kit) .info-textes { padding-right: 0; }
+}
+/* Comme le métier, la barre d'XP s'efface quand la console est compacte. */
+@media (max-width: 640px), (orientation: landscape) and (max-height: 540px) { .hr-xp-console { display: none; } }
+.hr-kit-vide { opacity: .55; }
+.hr-kit-vide .hr-kit-n { color: var(--texte-2); }
+
+/* --- Barre des compétences actives (abordage, E5) ------------------------------------- */
+.hr-barre-actives { display: flex; gap: .5rem; }
+.hr-active-bouton {
+  position: relative; display: grid; place-items: center; width: 4.2rem; height: 4.2rem;
+  border: 2px solid var(--voie); border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--voie) 30%, #1a1f23), #0b0e11);
+  color: var(--texte); cursor: pointer; font: 600 .8rem/1 var(--police-ui);
+}
+.hr-active-nom { font-size: 0; }
+.hr-active-bouton::before {
+  content: ''; position: absolute; inset: 0;
+  background: conic-gradient(rgba(0, 0, 0, .72) calc(var(--recharge, 0) * 360deg), transparent 0);
+}
+.hr-active-bouton kbd { position: absolute; right: .3rem; bottom: .2rem; font-size: 1rem; }
+.hr-active-reste { position: relative; font: 700 1.2rem/1 var(--police-ui); color: var(--texte); }
+.hr-active-bouton.hr-en-cours { box-shadow: 0 0 14px var(--voie); }
+.hr-active-bouton.hr-en-recharge { cursor: default; }

@@ -121,9 +121,6 @@ const navigateur = await lancerNavigateur();
 const pages = [];
 
 async function ouvrir(largeur = 1366, hauteur = 768) {
-  // Une page par section : la précédente est fermée (sinon les scènes 3D s'accumulent et le
-  // rendu logiciel sature le processeur ; correctif de la fusion E5).
-  for (const p of pages.splice(0)) await p.context().close().catch(() => {});
   const ctx = await navigateur.newContext({ viewport: { width: largeur, height: hauteur } });
   const page = await ctx.newPage();
   page.erreurs = [];
@@ -455,7 +452,7 @@ for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   await page.getByRole('button', { name: /Continuer/ }).click();
   await page.waitForFunction(() => document.body.dataset.ecran === 'phare');
   const d = await page.evaluate(() => window.EPAVE.partie.etat);
-  ok(d.version === VERSION_SAUVEGARDE && VERSION_SAUVEGARDE >= 8 && !d.crise.active && d.crise.epaves === 0 && d.ressources.ferraille === 31 && d.vaisseau.niveaux.coque === 2, 'migration v7 -> v8 : champ crise neuf, le reste gardé');
+  ok(d.version === VERSION_SAUVEGARDE && VERSION_SAUVEGARDE >= 8 && !d.crise.active && d.crise.epaves === 0 && d.ressources.ferraille === 31 && d.vaisseau.niveaux.coque === 2, `migration v7 -> v${VERSION_SAUVEGARDE} : champ crise neuf, le reste gardé`);
 
   // Coût d'une image (calcul et dessin, sans faire avancer le temps) : même vol avec et sans
   // crise suivie (repère « Quête », minicarte, encart). SwiftShader dessine sur le processeur :
