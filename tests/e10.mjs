@@ -121,6 +121,9 @@ const navigateur = await lancerNavigateur();
 const pages = [];
 
 async function ouvrir(largeur = 1366, hauteur = 768) {
+  // Une page par section : la précédente est fermée (sinon les scènes 3D s'accumulent et le
+  // rendu logiciel sature le processeur ; correctif de la fusion E5).
+  for (const p of pages.splice(0)) await p.context().close().catch(() => {});
   const ctx = await navigateur.newContext({ viewport: { width: largeur, height: hauteur } });
   const page = await ctx.newPage();
   page.erreurs = [];

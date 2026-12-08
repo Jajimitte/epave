@@ -263,6 +263,16 @@ export function creerRenduAbordage(THREE, { canvas, calque, mergeGeometries, cre
   scene.add(racine);
   let E = null, AB = null;
   let salles = [];       // par segment : { voile, opacite, lampe, vis }
+  // Voile d'une salle encore inconnue : opaque et dessiné avant tout le reste, pour que le test
+  // de profondeur épargne le calcul de la lumière derrière lui (rendu logiciel surtout).
+  // Visitée ou en fondu : transparent, dessiné après l'intérieur.
+  function poserVoile(sa) {
+    const m = sa.voile.material;
+    const opaque = sa.opacite > 0.96;
+    m.opacity = sa.opacite; m.transparent = !opaque; m.depthWrite = opaque;
+    sa.voile.renderOrder = opaque ? -1 : 5;
+    sa.voile.visible = sa.opacite > 0.01;
+  }
   let objets = new Map(); // id caisse/console -> mesh
   let modelesEnnemis = new Map();
   let heros = null, herosRef = null;
@@ -415,8 +425,7 @@ export function creerRenduAbordage(THREE, { canvas, calque, mergeGeometries, cre
     // Voiles posés tout de suite à leur valeur (reprise après un rechargement).
     for (const sa of salles) {
       sa.opacite = sa.s.i === ab.heros.seg ? 0 : ab.visitees.has(sa.s.i) ? 0.5 : 0.97;
-      sa.voile.material.opacity = sa.opacite;
-      sa.voile.visible = sa.opacite > 0.01;
+      poserVoile(sa);
     }
     for (const id of ab.ouverts) marquerOuvert(id);
 
@@ -652,8 +661,7 @@ export function creerRenduAbordage(THREE, { canvas, calque, mergeGeometries, cre
       const i = sa.s.i;
       const vise = i === salleHeros ? 0 : AB.visitees.has(i) ? 0.5 : 0.97;
       sa.opacite += (vise - sa.opacite) * Math.min(1, dt * (vise < sa.opacite ? 5 : 2));
-      sa.voile.material.opacity = sa.opacite;
-      sa.voile.visible = sa.opacite > 0.01;
+      poserVoile(sa);
       const allumee = AB.visitees.has(i);
       if (allumee !== sa.allumee) { sa.allumee = allumee; sa.lampe.material = allumee ? mats.lampe : mats.lampeEteinte; }
     }

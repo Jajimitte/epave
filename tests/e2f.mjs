@@ -114,7 +114,9 @@ const boutonTir = (page) => page.locator('.cmd-bouton[data-id="tir"]');
   t = await tir(page);
   const e1 = await etat(page);
   ok(t.detruits >= 2 && e1.cargaison.minerai >= t.detruits, `en 3,5 s : ${t.detruits} rochers détruits, ${e1.cargaison.minerai} minerai`);
-  ok((await page.locator('.exp-cargaison').getAttribute('aria-label')).includes(`${e1.cargaison.minerai} minerai`), `cargaison : « ${await page.locator('.exp-cargaison').getAttribute('aria-label')} »`);
+  // Lus dans la même image (le laser continue de miner entre deux lectures ; correctif de la fusion E5).
+  const lu = await page.evaluate(() => ({ m: window.EPAVE.expedition.etat.cargaison.minerai, l: document.querySelector('.exp-cargaison').getAttribute('aria-label') }));
+  ok(lu.l.includes(`${lu.m} minerai`), `cargaison : « ${lu.l} »`);
 
   // --- 3. Trop loin : cible lâchée ; distorsion : pas de tir -------------------------------
   const avant = await tir(page);
