@@ -234,20 +234,26 @@ function ouvrirJournal(recrue, sortie) {
     actions: [{ texte: T.fermer, principal: true }],
   });
 }
+// Vrai si une ligne visible dépasse le bas de la liste.
+function depasse(liste) {
+  const bas = liste.getBoundingClientRect().bottom + 1;
+  return [...liste.children].some((x) => !x.hidden && x.getBoundingClientRect().bottom > bas);
+}
 // Remplit la liste ; si elle déborde, cache les plus anciennes (sauf le départ) et propose
 // de tout lire dans une fenêtre.
 function remplirJournal(liste, recrue, sortie, lignes) {
   liste.replaceChildren(...lignes.map(ligneJournal));
-  if (liste.scrollHeight <= liste.clientHeight + 1) return;
+  if (!depasse(liste)) return;
   const items = [...liste.children];
   let caches = 0;
   const plus = el('li', { class: 'ba-plus' }, el('button', { class: 'bouton ba-tout-lire', type: 'button', onclick: () => ouvrirJournal(recrue, sortie) }));
   liste.insertBefore(plus, items[1] || null);
-  for (let i = 1; i < items.length - 1 && liste.scrollHeight > liste.clientHeight + 1; i++) {
+  for (let i = 1; i < items.length - 1 && depasse(liste); i++) {
     items[i].hidden = true;
     caches += 1;
     plus.firstChild.textContent = `${remplir(T.plusAnciennes, { n: caches })} · ${T.toutLire}`;
   }
+  if (depasse(liste)) { items[0].hidden = true; caches += 1; plus.firstChild.textContent = `${remplir(T.plusAnciennes, { n: caches })} · ${T.toutLire}`; }
 }
 
 // --- Écran -----------------------------------------------------------------------------------
@@ -520,9 +526,9 @@ export function creerBaie({ retour }) {
         sd ? el('p', { class: 'ba-info-sortie' }, remplir(T.enteteSortie, { p: sd.profondeur, d: dureeDe(sd.duree).nom, objet: sd.objet ? consommable(sd.objet)?.nom.toLowerCase() || sd.objet : T.sansObjet })) : null),
       listeDerniere,
       el('div', { class: 'ba-pied' }, retourVal, bEnvoyer));
+    majForm(); // d'abord : le formulaire rempli fixe la place laissée au journal
     if (sd) remplirJournal(listeDerniere, r, sd, journal(r, sd, maintenant()));
     else listeDerniere.append(el('li', { class: 'ba-ligne ba-l-calme' }, el('span', { class: 'ba-heure' }, '--:--'), el('span', { class: 'ba-ligne-texte texte-secondaire' }, T.aucuneSortie)));
-    majForm();
     let derniereMinute = Math.floor(maintenant() / 60000);
     majDetail = (t) => { const m = Math.floor(t / 60000); if (m !== derniereMinute) { derniereMinute = m; majForm(); } };
   }
@@ -543,8 +549,6 @@ export function creerBaie({ retour }) {
       pied.append(el('div', { class: 'ba-pied-texte' }, compte, barreP));
     }
     detail.replaceChildren(entete(r), el('h4', { class: 'ch-sous-titre ba-section' }, T.journal, info), liste, pied);
-    if (s) remplirJournal(liste, r, s, journal(r, s, t));
-    else liste.append(el('li', { class: 'ba-ligne ba-l-calme' }, el('span', { class: 'ba-ligne-texte texte-secondaire' }, T.aucuneSortie)));
     majDetail = (t2) => {
       const x = recrue(r.id);
       if (!x) return;
@@ -555,7 +559,9 @@ export function creerBaie({ retour }) {
       if (compte.textContent !== texte) compte.textContent = texte;
       barreP.firstChild.style.transform = `scaleX(${progression(x, t2).toFixed(4)})`;
     };
-    majDetail(t);
+    majDetail(t); // d'abord : le pied rempli fixe la place laissée au journal
+    if (s) remplirJournal(liste, r, s, journal(r, s, t));
+    else liste.append(el('li', { class: 'ba-ligne ba-l-calme' }, el('span', { class: 'ba-ligne-texte texte-secondaire' }, T.aucuneSortie)));
   }
 
   function demanderRappel(id) {

@@ -199,6 +199,7 @@ await avancer(page, 4 * H);
 await page.waitForTimeout(1200);
 await page.screenshot({ path: `${dossier}/e7b-1366-journal-8h.png` });
 ok((await defilements(page)).length === 0, `journal de 8 h : rien ne défile ${JSON.stringify(await defilements(page))}`);
+ok(!(await page.evaluate(() => [...document.querySelectorAll('#ecran-baie .ba-journal')].some((l) => { const bas = l.getBoundingClientRect().bottom + 1; return [...l.children].some((x) => !x.hidden && x.getBoundingClientRect().bottom > bas); }))), 'journal de 8 h : aucune ligne coupée');
 retours = await avancer(page, 4 * H + MIN);
 const rb = retours.find((x) => x.blessure), rs = retours.find((x) => !x.blessure);
 ok(retours.length === 2 && rb && rs, `retours : ${retours.map((x) => `${x.nom}${x.blessure ? ' (blessé·e)' : ''}`).join(', ')}`);
@@ -241,6 +242,11 @@ ok(await ecran(page) === 'baie', 'Baie construite : le module ouvre son écran')
 await page.locator(`.ba-carte[data-id="${C}"]`).click();
 await page.waitForTimeout(300);
 ok(await page.locator('.ba-journal-dernier .ba-tout-lire').isVisible() && (await defilements(page)).length === 0, 'dernière sortie sous la préparation : lignes anciennes repliées, rien ne défile');
+const coupee = await page.evaluate(() => [...document.querySelectorAll('#ecran-baie .ba-journal')].some((l) => {
+  const bas = l.getBoundingClientRect().bottom + 1;
+  return [...l.children].some((x) => !x.hidden && x.getBoundingClientRect().bottom > bas);
+}));
+ok(!coupee, 'aucune ligne du journal coupée en bas');
 await page.screenshot({ path: `${dossier}/e7b-1366-derniere-sortie.png` });
 await page.locator('.ba-journal-dernier .ba-tout-lire').click();
 const nComplet = await page.locator('dialog[open] .ba-ligne').count();
