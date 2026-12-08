@@ -84,11 +84,15 @@ const auditTailles = (page) => page.evaluate(() => {
   await page.locator('.module[data-id="chantier"]').tap();
   ok(await page.locator('#ecran-chantier').isVisible(), 'module chantier : écran du Chantier');
   await page.locator('#ecran-chantier .ch-retour').tap();
-  for (const id of ['atelier', 'labo', 'marche', 'cartographie', 'archives', 'infirmerie', 'baie']) {
+  // E8 : l'Atelier ouvre son écran aussi.
+  await page.locator('.module[data-id="atelier"]').tap();
+  ok(await page.locator('#ecran-atelier').isVisible(), 'module atelier : écran de l\'Atelier');
+  await page.locator('#ecran-atelier .ch-retour').tap();
+  for (const id of ['labo', 'marche', 'cartographie', 'archives', 'infirmerie', 'baie']) {
     await page.locator(`.module[data-id="${id}"]`).tap();
     const titre = await page.locator('dialog[open] h2').textContent();
     const texte = await page.locator('dialog[open] .fenetre-corps').textContent();
-    ok(id === 'cartographie' ? texte.includes('Point de départ') : texte.includes('Arrive bientôt'), `module ${id} : fenêtre « ${titre} » avec « Arrive bientôt »`);
+    ok(id === 'cartographie' ? texte.includes('Point de départ') : ['baie', 'infirmerie'].includes(id) ? texte.includes('Une fois construite') : texte.includes('Arrive bientôt'), `module ${id} : fenêtre « ${titre} » avec « Arrive bientôt » (Baie, E7b : « Une fois construite »)`);
     if (id === 'baie') { ok(texte.includes('1 noyau'), 'Baie : coût 1 noyau affiché'); await page.waitForTimeout(300); await page.screenshot({ path: `${dossier}/390-baie.png` }); }
     if (id === 'marche') ok(texte.includes('2 noyaux'), 'Marché : coût 2 noyaux affiché');
     await page.getByRole('button', { name: 'Fermer' }).last().tap();

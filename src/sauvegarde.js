@@ -20,8 +20,13 @@ import { statsVaisseau, vaisseauDepart, validerVaisseau } from './statsVaisseau.
 import { lireEtatDepuis } from './vaisseau.js';
 import { RAYONS_E2, RAYONS_E2B, ZONE_MORTE, TYPES_POI } from '../data/galaxies.js';
 import { profondeurMax } from './profondeur.js';
+import { herosDepart, validerHeros, consommablesDepart, validerConsommables } from './heros.js';
+import { validerPartieAbordage, validerExpeditionAbordage } from './sauvegardeAbordage.js';
+import { criseDepart, validerCrise } from './crises.js';
+import { baieDepart, validerBaie } from './baieEtat.js';
+import { nouvelleGraine } from './alea.js';
 
-export const VERSION_SAUVEGARDE = 7;
+export const VERSION_SAUVEGARDE = 12;
 const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
 
@@ -51,6 +56,17 @@ const CLE_SECOURS = 'epave.partie.secours';
 // v6 (E3) -> v7 (E7a) : Chantier. Le champ vaisseau suit ses règles (statsVaisseau.js,
 //   validerVaisseau) : niveaux de 1 à NIVEAU_MAX, exactement EMPLACEMENTS emplacements,
 //   chaque arme montée possédée et montée une seule fois.
+// v7 (E7a) -> v8 (E10) : crises de campagne. Nouveau champ crise (crises.js : aucune crise
+//   active, aucune résolue, épaves visitées comptées à partir de 0).
+// v8 (E10) -> v9 (E8) : héros complet (heros.js, validerHeros : niveau et XP gardés, voies à 0,
+//   équipement de départ) et consommables gardés au Phare ({ stimpak: 2, batterie: 1, kit: 1 }).
+// v9 (E8) -> v10 (E5) : abordage. Nouveaux champs de la partie : journaux et plans trouvés
+//   (vides) ; une expédition en cours est gardée, sans épave abordée (ses champs abordage,
+//   epaves et pvHeros : sauvegardeAbordage.js). Les consommables sont ceux d'E8 (heros.js).
+// v10 (E5) -> v11 (E7b) : Baie d'expédition. Nouveau champ baie (baieEtat.js : aucun
+//   récupérateur, graine des candidats, signaux reçus vides) ; la Baie reste à construire.
+// v11 (E7b) -> v12 (EV) : plusieurs vaisseaux. Le champ vaisseau gagne modele ('canonniere') et
+//   modelesPossedes (['canonniere']) ; niveaux et armes sont gardés (validerVaisseau).
 // Capacité de la soute d'une ancienne sauvegarde : celle du niveau 1.
 const capaciteSoute = () => statsVaisseau(null).soute;
 const MIGRATIONS = {
@@ -98,6 +114,11 @@ const MIGRATIONS = {
     return { ...d, expedition, depart: 1, descente: { record: expedition ? p : 1, balises: [] } };
   },
   6: (d) => ({ ...d, vaisseau: validerVaisseau(d.vaisseau) }),
+  7: (d) => ({ ...d, crise: criseDepart() }),
+  8: (d) => ({ ...d, heros: validerHeros(d.heros), consommables: consommablesDepart() }),
+  9: (d) => ({ ...d, journaux: d.journaux || [], plans: d.plans || [] }),
+  10: (d) => ({ ...d, baie: baieDepart(nouvelleGraine()) }),
+  11: (d) => ({ ...d, vaisseau: validerVaisseau(d.vaisseau) }),
 };
 
 // Descente (E3) : record de profondeur (au moins 1) et balises posées (paliers des gardiens).
@@ -125,12 +146,16 @@ function nouvelEtat() {
     tempsJeuMs: 0,
     ressources: { ...RESSOURCES_DEPART },
     modules,
-    heros: { niveau: 1, experience: 0 },
+    heros: herosDepart(),
+    consommables: consommablesDepart(),
     expeditions: 0,
     expedition: null,
     depart: 1,
     descente: { record: 1, balises: [] },
     vaisseau: vaisseauDepart(),
+    ...validerPartieAbordage({}), // E5
+    crise: criseDepart(), // E10
+    baie: baieDepart(nouvelleGraine()), // E7b
   };
 }
 
@@ -163,9 +188,12 @@ function valider(d) {
     tempsJeuMs: entier(d.tempsJeuMs, 0),
     ressources: res,
     modules,
-    heros: { niveau: Math.max(1, entier(d.heros?.niveau, 1)), experience: entier(d.heros?.experience, 0) },
+    heros: validerHeros(d.heros),
+    consommables: validerConsommables(d.consommables),
     expeditions: entier(d.expeditions, 0),
     ...validerSuite(d),
+    ...validerPartieAbordage(d), // E5 : journaux, plans
+    baie: validerBaie(d.baie), // E7b : récupérateurs, sorties, signaux
   };
 }
 
@@ -176,7 +204,7 @@ function validerSuite(d) {
   const expedition = validerExpedition(d.expedition, statsVaisseau({ vaisseau }).soute);
   const descente = validerDescente(d.descente, expedition);
   const dep = Math.floor(Number(d.depart) || 1);
-  return { expedition, depart: descente.balises.includes(dep) ? dep : 1, descente, vaisseau };
+  return { expedition, depart: descente.balises.includes(dep) ? dep : 1, descente, vaisseau, crise: validerCrise(d.crise) };
 }
 
 // Combat de l'expédition en cours (E4) : coque et bouclier actuels (null = pleins), ennemis
@@ -192,7 +220,9 @@ function validerCombat(c) {
   const actifs = Array.isArray(c.actifs) ? c.actifs.slice(0, 200).filter((e) => e && typeof e === 'object' && id.test(e.id)
     && ['rejeton', 'sentinelle'].includes(e.t) && [e.x, e.y, e.pv, e.hx, e.hy].every((v) => Number.isFinite(Number(v))))
     .map((e) => ({ id: e.id, t: e.t, x: Number(e.x), y: Number(e.y), pv: Math.max(1, Number(e.pv)), hx: Number(e.hx), hy: Number(e.hy) })) : [];
-  return { coque: n(c.coque), bouclier: n(c.bouclier), morts, nids, actifs };
+  // E9 : boss entamés (« i:pv:phase », « :1 » en plein combat, séparés par « ; ») ; les boss abattus sont dans morts (« b<i> »).
+  const boss = typeof c.boss === 'string' && /^[0-9:.;]*$/.test(c.boss) ? c.boss : '';
+  return { coque: n(c.coque), bouclier: n(c.bouclier), morts, nids, actifs, boss };
 }
 
 // Expédition en cours (E2, E2b, E2c) : graine, profondeur, position (n'importe où, zone morte
@@ -233,6 +263,7 @@ function validerExpedition(x, capacite = capaciteSoute()) {
     // Points d'intérêt visités dans les galaxies déjà quittées (bilan) : { type: nombre }.
     visites: Object.fromEntries(Object.keys(TYPES_POI).map((t) => [t, Math.max(0, Math.floor(n(x.visites?.[t])))]).filter(([, q]) => q > 0)),
     ...(x.note === 'migreeE2' || x.note === 'migreeE2b' || x.note === 'arrivee' ? { note: x.note } : {}),
+    ...validerExpeditionAbordage(x), // E5 : abordage, epaves, pvHeros
   };
 }
 

@@ -23,6 +23,7 @@ import { ICONES } from './icones.js';
 import { creerPlan, ICONES_ARMES } from './planVaisseau.js';
 import { hangarSurPlan } from './hangar3d.js';
 import { statsVaisseau } from './statsVaisseau.js';
+import { modeleDe } from './flotte.js';
 import { profondeurDepart } from './profondeur.js';
 import { ouvrirCartographie } from './descente.js';
 import { ARMES_CHANTIER, TEXTES_CHANTIER as T } from '../data/chantier.js';
@@ -74,8 +75,9 @@ export function creerPreparation({ partir, retour, chantier }) {
   // --- Armement -----------------------------------------------------------------------
   const plan = creerPlan({ baie: false });
   plan.element.setAttribute('aria-label', 'Le vaisseau et ses emplacements d’armes');
-  // Pastilles 1 et 2 posées sur les armes du modèle 3D ; un clic désigne l'emplacement.
-  const pastilles = [0, 1].map((k) => el('button', { class: 'hangar-pastille', type: 'button', tabindex: '-1', 'aria-hidden': 'true',
+  // Pastilles posées sur les armes du modèle 3D ; un clic désigne l'emplacement. EV : jusqu'à
+  // trois (le hangar cache celles que le vaisseau piloté n'a pas).
+  const pastilles = [0, 1, 2].map((k) => el('button', { class: 'hangar-pastille', type: 'button', tabindex: '-1', 'aria-hidden': 'true',
     'data-pastille': String(k), onclick: () => { choisi = k; dessiner(partie.etat); } }, String(k + 1)));
   const cadrePlan = el('div', { class: 'prep-plan' }, plan.element, ...pastilles);
   const vue = hangarSurPlan(cadrePlan, plan, { vue: 'preparation', badges: pastilles });
@@ -113,6 +115,7 @@ export function creerPreparation({ partir, retour, chantier }) {
   function dessiner(etat) {
     if (!etat || element.hidden) return;
     const v = etat.vaisseau;
+    if (choisi >= v.armes.length) choisi = 0; // EV : vaisseau changé, moins d'emplacements
     const s = statsVaisseau(etat);
     valDepart.textContent = recapDepart.textContent = remplir(T.profondeur, { n: profondeurDepart(etat) });
     rappel.replaceChildren(
@@ -123,6 +126,7 @@ export function creerPreparation({ partir, retour, chantier }) {
     const focusAvant = document.activeElement;
     const focusArme = focusAvant?.dataset?.arme;
     const focusEmpl = focusAvant?.classList?.contains('prep-emplacement');
+    emplacements.dataset.n = String(v.armes.length); // EV : 1 à 3 emplacements
     emplacements.replaceChildren(...v.armes.map((a, k) => {
       const b = el('div', { class: `prep-emplacement${k === choisi ? ' choisi' : ''}${a ? '' : ' vide'}`, role: 'radio',
         tabindex: k === choisi ? '0' : '-1', 'aria-checked': String(k === choisi), 'data-emplacement': String(k),
@@ -159,6 +163,7 @@ export function creerPreparation({ partir, retour, chantier }) {
     else if (avis.textContent === T.aucuneArme) avis.textContent = '';
     avis.classList.toggle('prep-avis-alerte', !v.armes.some(Boolean));
     recap.textContent = v.armes.some(Boolean) ? v.armes.filter(Boolean).map(nomArme).join(' + ') : T.vide;
+    vue.modele(modeleDe(etat)); // EV : le vaisseau piloté
     vue.armes(v.armes);
     vue.choisir(choisi);
     pastilles.forEach((p, k) => p.classList.toggle('choisi', k === choisi));

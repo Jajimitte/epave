@@ -235,7 +235,7 @@ async function sauter(page, nom, type) {
   ok(!memes.length && Math.abs(e.x - v4.expedition.x) < 1 && Math.abs(e.y - v4.expedition.y) < 1 && e.dureeMs >= 754321 && e.contamination >= 37.5 && e.contamination < 39,
     `E2f.3 : expédition en cours intacte (graine, position, brouillard, points, rochers, carburant, contamination, durée)${memes.length ? ` ; différents : ${memes.join(', ')}` : ''}`);
   ok(JSON.stringify(e.cargaison) === JSON.stringify(v4.expedition.cargaison) && JSON.stringify(p.ressources) === JSON.stringify(v4.ressources), `E2f.3 : cargaison et réserves intactes (${JSON.stringify(p.ressources)})`);
-  ok(JSON.stringify(p.vaisseau) === JSON.stringify({ niveaux: { coque: 1, bouclier: 1, radar: 1, scanner: 1, soute: 1, moteurs: 1 }, armes: ['canon', null], armesPossedees: ['canon'] })
+  ok(JSON.stringify(p.vaisseau) === JSON.stringify({ niveaux: { coque: 1, bouclier: 1, radar: 1, scanner: 1, soute: 1, moteurs: 1 }, armes: ['canon', null], armesPossedees: ['canon'], modele: 'canonniere', modelesPossedes: ['canonniere'] })
     && p.depart === 1 && p.descente.record === 1 && e.galaxies === 1 && e.departProfondeur === 1, `E2f.3 : champs ajoutés depuis (vaisseau, départ, descente, parcours) ${JSON.stringify(p.vaisseau.armes)}`);
   const c = await cbt(page);
   ok(c.coque === 100 && c.bouclier === 50 && !erreurs.length, `E2f.3 : l'expédition reprend, coque et bouclier pleins (${erreurs.join(' | ')})`);
@@ -290,8 +290,11 @@ for (const graine of graines) {
   ok(typesFaits.length >= 2, `${nom} : sauts par ${typesFaits.join(', ')} (${faits.length} sauts)`);
   let e = await ex(page);
   ok(e.profondeur === 5, `${nom} : palier ${e.profondeur} atteint`);
+  // E9 : la balise se pose en abattant le gardien (abattu ici d'un coup : son combat est essayé dans e9.mjs).
+  await page.evaluate(() => { const B = window.EPAVE.expedition.combat.boss; for (const b of B.liste) if (b.type !== 'nidmere') B.essai.abattre(b.i); });
+  await page.waitForTimeout(400);
   const pe = await partieEtat(page);
-  ok(pe.descente.balises.includes(5), `${nom} : balise posée (${JSON.stringify(pe.descente.balises)})`);
+  ok(pe.descente.balises.includes(5), `${nom} : gardien abattu, balise posée (${JSON.stringify(pe.descente.balises)})`);
   await page.screenshot({ path: `${dossier}/${nom}-palier5.png` });
   // Combat au palier 5.
   await combattre(page, `${nom}-p5`, 'rejeton');

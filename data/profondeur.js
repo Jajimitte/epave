@@ -1,8 +1,8 @@
 // Profondeur, sauts et balises (étape E3). Aucune logique ici : on équilibre en changeant
 // ces valeurs (src/profondeur.js les lit).
 
-// Paliers 1 à max. Gardiens aux paliers listés : arriver dans leur galaxie pose une balise
-// (en attendant le combat contre le gardien, étape E9). La Source au palier source : aucune
+// Paliers 1 à max. Gardiens aux paliers listés : abattre le gardien de leur galaxie pose une
+// balise (E9, data/boss.js). La Source au palier source : aucune
 // sortie au-delà (son combat arrive à l'étape E11).
 export const DESCENTE = {
   max: 20,

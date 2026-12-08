@@ -9,8 +9,9 @@
 // - bruit : bruit rose stéréo de 4 s qui boucle sans raccord ; ir : réponse de la
 //   réverbération d'espace (stéréo, queue longue qui s'assombrit).
 // - ondes : PeriodicWave des nappes (chaude, froide, sombre, verre), voir ONDES.
-// Les notes enregistrées (piano, cloches, tambours...) sont calculées dans un
-// OfflineAudioContext : le navigateur les rend hors du fil principal, sans à-coup d'image.
+// Les notes enregistrées (piano, cloches, tambours...) sont calculées dans des
+// OfflineAudioContext, un petit lot à la fois : le navigateur les rend hors du fil
+// principal, sur un seul cœur, sans à-coup d'image.
 // Seuls le bruit et la réponse de la réverbération (calculs courts) sont faits ici.
 
 import { TIMBRES, ONDES, MIXAGE } from '../data/musique.js';
@@ -25,27 +26,35 @@ export function choisir(banque, midi) {
   return { tampon: banque.tampons[k], vitesse: 2 ** ((midi - h[k]) / 12) };
 }
 
-// Rend une suite de notes dans un seul OfflineAudioContext, puis découpe chaque note.
-async function rendreSerie(sr, nombre, duree, construire) {
+const pause = () => new Promise((r) => { setTimeout(r, 0); });
+
+// Rend une suite de notes par petits lots (un OfflineAudioContext à la fois, `lot` notes
+// chacun), puis découpe chaque note. Un lot à la fois : le rendu n'occupe qu'un cœur du
+// processeur, et le jeu garde les autres (aucune image figée au premier clic).
+async function rendreSerie(sr, nombre, duree, construire, lot = 4) {
   const longueur = Math.ceil(sr * duree);
-  const o = new OfflineAudioContext(1, longueur * nombre, sr);
-  const bruit = bruitBlanc(o, 0.5);
-  for (let i = 0; i < nombre; i++) construire(o, o.destination, i, i * duree, bruit);
-  const rendu = await o.startRendering();
-  const source = rendu.getChannelData(0);
   const tampons = [];
-  for (let i = 0; i < nombre; i++) {
-    const t = new AudioBuffer({ numberOfChannels: 1, length: longueur, sampleRate: sr });
-    const d = t.getChannelData(0);
-    d.set(source.subarray(i * longueur, (i + 1) * longueur));
-    // Dernières 40 ms ramenées à zéro : une note coupée en fin de tampon ne claque jamais.
-    const f = Math.min(longueur, Math.floor(sr * 0.04));
-    for (let k = 0; k < f; k++) d[longueur - 1 - k] *= k / f;
-    // Chaque note ramenée au même crête (0,8) : le volume se règle ensuite à la lecture.
-    let crete = 0;
-    for (let k = 0; k < longueur; k++) crete = Math.max(crete, Math.abs(d[k]));
-    if (crete > 0) { const g = 0.8 / crete; for (let k = 0; k < longueur; k++) d[k] *= g; }
-    tampons.push(t);
+  for (let debut = 0; debut < nombre; debut += lot) {
+    const n = Math.min(lot, nombre - debut);
+    const o = new OfflineAudioContext(1, longueur * n, sr);
+    const bruit = bruitBlanc(o, 0.5);
+    for (let i = 0; i < n; i++) construire(o, o.destination, debut + i, i * duree, bruit);
+    const rendu = await o.startRendering();
+    const source = rendu.getChannelData(0);
+    for (let i = 0; i < n; i++) {
+      const t = new AudioBuffer({ numberOfChannels: 1, length: longueur, sampleRate: sr });
+      const d = t.getChannelData(0);
+      d.set(source.subarray(i * longueur, (i + 1) * longueur));
+      // Dernières 40 ms ramenées à zéro : une note coupée en fin de tampon ne claque jamais.
+      const f = Math.min(longueur, Math.floor(sr * 0.04));
+      for (let k = 0; k < f; k++) d[longueur - 1 - k] *= k / f;
+      // Chaque note ramenée au même crête (0,8) : le volume se règle ensuite à la lecture.
+      let crete = 0;
+      for (let k = 0; k < longueur; k++) crete = Math.max(crete, Math.abs(d[k]));
+      if (crete > 0) { const g = 0.8 / crete; for (let k = 0; k < longueur; k++) d[k] *= g; }
+      tampons.push(t);
+    }
+    await pause();
   }
   return tampons;
 }
@@ -301,18 +310,15 @@ export async function fabriquerTimbres(ctx) {
   const hauteursPiano = [];
   for (let m = P.de; m <= P.a; m += P.pas) hauteursPiano.push(m);
   const nomsTambours = Object.keys(T);
-  const [piano, cloche, frappe, tambours, pouls, grincements] = await Promise.all([
-    rendreSerie(sr, hauteursPiano.length, P.duree, (o, s, i, t0, b) => notePiano(o, s, hauteursPiano[i], t0, b)),
-    rendreSerie(sr, C.hauteurs.length, C.duree, (o, s, i, t0, b) => noteCloche(o, s, mtof(C.hauteurs[i]), t0, C.partiels, C.tenue * (60 / C.hauteurs[i]) ** 0.5, b, C.duree)),
-    rendreSerie(sr, 1, F.duree, (o, s, i, t0, b) => noteCloche(o, s, mtof(F.hauteur), t0, F.partiels, 2.2, b, F.duree)),
-    rendreSerie(sr, nomsTambours.length, 1.5, (o, s, i, t0, b) => noteTambour(o, s, t0, T[nomsTambours[i]], b)),
-    rendreSerie(sr, 1, TIMBRES.pouls.duree, (o, s, i, t0) => notePouls(o, s, t0)),
-    rendreSerie(sr, G.variantes, G.duree, (o, s, i, t0) => noteGrincement(o, s, i, t0)),
-  ]);
+  const piano = await rendreSerie(sr, hauteursPiano.length, P.duree, (o, s, i, t0, b) => notePiano(o, s, hauteursPiano[i], t0, b));
+  const cloche = await rendreSerie(sr, C.hauteurs.length, C.duree, (o, s, i, t0, b) => noteCloche(o, s, mtof(C.hauteurs[i]), t0, C.partiels, C.tenue * (60 / C.hauteurs[i]) ** 0.5, b, C.duree));
+  const frappe = await rendreSerie(sr, 1, F.duree, (o, s, i, t0, b) => noteCloche(o, s, mtof(F.hauteur), t0, F.partiels, 2.2, b, F.duree));
+  const tambours = await rendreSerie(sr, nomsTambours.length, 1.5, (o, s, i, t0, b) => noteTambour(o, s, t0, T[nomsTambours[i]], b));
+  const pouls = await rendreSerie(sr, 1, TIMBRES.pouls.duree, (o, s, i, t0) => notePouls(o, s, t0));
+  const grincements = await rendreSerie(sr, G.variantes, G.duree, (o, s, i, t0) => noteGrincement(o, s, i, t0));
   const ondes = {};
   for (const [nom, def] of Object.entries(ONDES)) ondes[nom] = onde(ctx, def);
   // Calculs en JavaScript séparés par une pause : jamais une longue tâche qui fige une image.
-  const pause = () => new Promise((r) => { setTimeout(r, 0); });
   await pause();
   const bruit = bruitRose(sr, 4);
   await pause();

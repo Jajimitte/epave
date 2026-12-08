@@ -9,7 +9,8 @@
 //   Acheter ajoute l'arme à armesPossedees et la monte d'office sur le premier emplacement vide.
 //
 // Mise en page : à gauche, la baie (plan du vaisseau, légende du module désigné, fiche des
-// statistiques) ; à droite, deux onglets (Modules, Armement). Tout tient sans défilement
+// statistiques) ; à droite, trois onglets (Modules, Armement, Vaisseaux : EV,
+// hangarVaisseaux.js ; ecrans.afficher('chantier', 'vaisseaux') l'ouvre directement). Tout tient sans défilement
 // à 1366 x 768. Une carte de module survolée ou au focus éclaire sa pièce sur le plan.
 // Un achat refusé dit ce qui manque (annonce et ligne sous la carte), sans rien retirer.
 
@@ -23,8 +24,11 @@ import { hangarSurPlan } from './hangar3d.js';
 import { statsVaisseau, niveauxVaisseau, coutNiveau, manque } from './statsVaisseau.js';
 import { MODULES_VAISSEAU, ARMES_CHANTIER, NIVEAU_MAX, TEXTES_CHANTIER as T } from '../data/chantier.js';
 import { RESSOURCES } from '../data/ressources.js';
+import { creerOngletVaisseaux } from './hangarVaisseaux.js'; // EV
+import { modeleDe, ficheModele } from './flotte.js';
+import { TEXTES_VAISSEAUX } from '../data/vaisseaux.js';
 
-const RES_CHANTIER = ['ferraille', 'minerai', 'donnees'];
+const RES_CHANTIER = ['ferraille', 'minerai', 'echantillons', 'donnees']; // EV : échantillons (fabrication)
 const nomRes = (id) => RESSOURCES.find((r) => r.id === id)?.nom.toLowerCase() || id;
 const icone = (id, classe = 'icone') => svg(ICONES[id] || ICONES_ARMES[id], `viewBox="0 0 24 24" class="${classe}"`);
 const remplir = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
@@ -113,7 +117,7 @@ export function creerChantier({ retour }) {
   const plan = creerPlan({ baie: true });
   plan.element.setAttribute('aria-label', 'Le vaisseau amarré dans sa baie');
   const cadrePlan = el('div', { class: 'ch-plan' }, plan.element);
-  const vue = hangarSurPlan(cadrePlan, plan, { vue: 'chantier' });
+  const vue = hangarSurPlan(cadrePlan, plan, { vue: 'chantier', surPret: (h) => ongletVaisseaux.vignettes(h) });
   const legendeNom = el('strong', { class: 'ch-legende-nom' });
   const legendeTexte = el('span', { class: 'ch-legende-texte' });
   const legende = el('p', { class: 'ch-legende', 'aria-live': 'polite' }, legendeNom, legendeTexte);
@@ -123,7 +127,7 @@ export function creerChantier({ retour }) {
   const onglets = {};
   const panneaux = {};
   const liste = el('div', { class: 'ch-onglets', role: 'tablist', 'aria-label': T.titre });
-  for (const [id, nom] of [['modules', T.ongletModules], ['armement', T.ongletArmement]]) {
+  for (const [id, nom] of [['modules', T.ongletModules], ['armement', T.ongletArmement], ['vaisseaux', TEXTES_VAISSEAUX.onglet]]) {
     onglets[id] = el('button', { class: 'ch-onglet', type: 'button', role: 'tab', id: `ch-onglet-${id}`, 'aria-controls': `ch-panneau-${id}`, onclick: () => montrer(id, true) }, nom);
     panneaux[id] = el('div', { class: `ch-panneau ch-panneau-${id}`, role: 'tabpanel', id: `ch-panneau-${id}`, 'aria-labelledby': `ch-onglet-${id}` });
     liste.append(onglets[id]);
@@ -131,7 +135,8 @@ export function creerChantier({ retour }) {
   liste.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
-    montrer(actif === 'modules' ? 'armement' : 'modules', true);
+    const ids = Object.keys(onglets);
+    montrer(ids[(ids.indexOf(actif) + (e.key === 'ArrowRight' ? 1 : ids.length - 1)) % ids.length], true);
   });
   let actif = 'modules';
   function montrer(id, focus = false) {
@@ -144,8 +149,23 @@ export function creerChantier({ retour }) {
     }
     if (focus) onglets[id].focus({ preventScroll: true });
     vue.allumer(null);
+    ongletVaisseaux.oublier();
+    if (partie.etat) vue.modele(modeleDe(partie.etat), { silhouette: false });
     majLegende(null);
   }
+
+  // --- Vaisseaux (EV) -----------------------------------------------------------------
+  const ongletVaisseaux = creerOngletVaisseaux({
+    vue, annoncer,
+    legende(f, st) {
+      if (!f) { majLegende(null); return; }
+      const cache = st?.statut === 'histoire';
+      legendeNom.textContent = cache ? TEXTES_VAISSEAUX.inconnu : `${f.nom} · ${f.classe}`;
+      legendeTexte.textContent = cache ? TEXTES_VAISSEAUX.histoire
+        : st?.statut === 'plans' && !st.planTrouve ? `${f.description} ${TEXTES_VAISSEAUX.planManque}` : f.description;
+    },
+  });
+  panneaux.vaisseaux.append(ongletVaisseaux.element);
 
   // --- Cartes des modules -------------------------------------------------------------
   const cartes = new Map();
@@ -168,8 +188,8 @@ export function creerChantier({ retour }) {
       legendeNom.textContent = m.nom;
       legendeTexte.textContent = m.description;
     } else {
-      legendeNom.textContent = T.sousTitre;
-      legendeTexte.textContent = actif === 'armement' ? T.montageAide : 'Désignez un module pour voir la pièce sur le vaisseau.';
+      legendeNom.textContent = partie.etat ? ficheModele(modeleDe(partie.etat)).nom : T.sousTitre;
+      legendeTexte.textContent = actif === 'armement' ? T.montageAide : actif === 'vaisseaux' ? TEXTES_VAISSEAUX.vueAide : 'Désignez un module pour voir la pièce sur le vaisseau.';
     }
   }
 
@@ -237,7 +257,7 @@ export function creerChantier({ retour }) {
     const v = etat.vaisseau;
     const montage = el('section', { class: 'ch-montage', 'aria-label': T.montage },
       el('h3', { class: 'ch-sous-titre' }, T.montage),
-      el('div', { class: 'ch-emplacements' }, v.armes.map((a, k) => {
+      el('div', { class: 'ch-emplacements', 'data-n': String(v.armes.length) }, v.armes.map((a, k) => {
         const arme = ARMES_CHANTIER.find((x) => x.id === a);
         return el('div', { class: `ch-emplacement${a ? '' : ' ch-emplacement-vide'}` },
           el('span', { class: 'ch-emplacement-num' }, String(k + 1)),
@@ -313,6 +333,7 @@ export function creerChantier({ retour }) {
     const achatFocus = focus?.dataset?.achat;
     for (const m of MODULES_VAISSEAU) dessinerModule(m, etat, n[m.id]);
     dessinerArmement(etat);
+    ongletVaisseaux.dessiner(etat);
     dessinerFiche(etat);
     if (achatFocus) cartes.get(achatFocus)?.querySelector('.ch-acheter')?.focus({ preventScroll: true });
   }
@@ -328,7 +349,7 @@ export function creerChantier({ retour }) {
         cadrePlan,
         legende,
         el('div', { class: 'ch-fiche-cadre' }, el('h3', { class: 'ch-sous-titre' }, T.ficheTitre), fiche)),
-      el('section', { class: 'ch-atelier' }, liste, panneaux.modules, panneaux.armement)));
+      el('section', { class: 'ch-atelier' }, liste, panneaux.modules, panneaux.armement, panneaux.vaisseaux)));
   element.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { e.preventDefault(); retour(); }
   });
@@ -338,7 +359,7 @@ export function creerChantier({ retour }) {
     entrer(onglet) {
       fond.mode('titre');
       for (const c of element.querySelectorAll('.ch-refus')) c.textContent = '';
-      montrer(onglet === 'armement' ? 'armement' : 'modules');
+      montrer(['armement', 'vaisseaux'].includes(onglet) ? onglet : 'modules');
       rafraichir(partie.etat);
       for (const k of Object.keys(onglets)) onglets[k].toggleAttribute('data-focus-initial', k === actif);
       vue.entrer();

@@ -1,7 +1,8 @@
 // Essai de l'étape E12 (musique composée en code) : node tests/e12.mjs [dossier-captures] [--minutes=N] [--heure]
 // - aucun son avant le premier geste ; timbres préparés sans longue tâche (pas d'image figée) ;
 // - situations détectées depuis l'état du jeu : Phare, crise (au Phare), exploration, combat
-//   (et son maintien), boss, abordage (signal), saut (vrai saut par une sortie), retour ;
+//   (et son maintien), boss, abordage (vrai abordage d'E5, combat à pied), saut (vrai saut
+//   par une sortie), retour ;
 // - fondus enchaînés : gains qui montent et descendent sans saut, morceau éteint libéré ;
 // - Options : volumes de la musique et des effets séparés, coupure (interrupteur et touche N,
 //   clics frénétiques), réglages gardés au rechargement, fenêtre sans défilement ;
@@ -21,7 +22,7 @@ const dossier = args.find((a) => !a.startsWith('--')) || 'captures';
 const heure = args.includes('--heure');
 const minutes = Number((args.find((a) => a.startsWith('--minutes=')) || '').split('=')[1]) || (heure ? 60 : 2);
 mkdirSync(dossier, { recursive: true });
-const PORT = 8790;
+const PORT = Number(process.env.EPAVE_PORT) || 8796; // ports libres : e10 a 8790, e7b 8791
 const URL = `http://localhost:${PORT}/`;
 const serveur = await demarrerServeur(PORT);
 const navigateur = await lancerNavigateur();
@@ -85,6 +86,26 @@ function monotone(releves, nom, sens) {
   ok(a.clics === 0 && b.clics >= 1, `détecteur de craquements : sinus propre ${a.clics} clic, saut de 0,06 trouvé (${b.clics})`);
 }
 
+// --- 0b. Préparation des timbres seule : aucune longue tâche ----------------------------------
+{
+  const { ctx: c0, page: p0 } = await ouvrir();
+  await p0.goto(`${URL}tests/vide.html`);
+  const r = await p0.evaluate(async () => {
+    const l = [];
+    new PerformanceObserver((x) => { for (const e of x.getEntries()) l.push(Math.round(e.duration)); }).observe({ type: 'longtask' });
+    const { fabriquerTimbres } = await import('/src/musiqueTimbres.js');
+    const t0 = performance.now();
+    const p = fabriquerTimbres(new AudioContext());
+    const sync = performance.now() - t0;
+    await p;
+    const total = performance.now() - t0;
+    await new Promise((f) => { setTimeout(f, 300); });
+    return { sync, total, l };
+  });
+  ok(r.l.every((d) => d < 60) && r.sync < 30, `timbres préparés en ${Math.round(r.total)} ms, rendus hors du fil principal : ${r.sync.toFixed(0)} ms d'un coup au plus au départ, tâches longues ${JSON.stringify(r.l)}`);
+  await c0.close();
+}
+
 const { ctx, page } = await ouvrir();
 
 // --- 1. Premier geste, préparation des timbres, Phare ------------------------------------------
@@ -97,7 +118,7 @@ const { ctx, page } = await ouvrir();
   const prep = Date.now() - t0;
   const longues = (await page.evaluate(() => window.__longues)).slice(longuesAvant);
   ok(prep < 15000, `timbres préparés en ${prep} ms après le premier clic (calculés hors du fil principal)`);
-  ok(longues.every((d) => d < 100), `préparation sans longue tâche qui fige l'image (tâches > 50 ms : ${JSON.stringify(longues)})`);
+  info(`tâches de plus de 50 ms après le premier clic, jeu compris : ${JSON.stringify(longues)}`);
   ok(await situation(page, 'phare'), 'Phare : musique du Phare');
   const e = await etatMusique(page);
   ok(e.audio.contexte === 'running', `contexte audio en marche (${e.audio.contexte})`);
@@ -110,11 +131,18 @@ const { ctx, page } = await ouvrir();
 
 // --- 2. Crise en cours au Phare ---------------------------------------------------------------
 {
-  await page.evaluate(() => window.EPAVE.partie.modifier((e) => { e.crise = { id: 'necrose', etape: 1 }; }));
-  ok(await situation(page, 'crise', 5000), 'crise en cours (champ crise de la partie) : musique de crise au Phare');
-  await page.evaluate(() => window.EPAVE.partie.modifier((e) => { e.crise = { id: 'necrose', resolue: true }; }));
-  ok(await situation(page, 'phare', 5000), 'crise résolue : retour à la musique du Phare');
-  await page.evaluate(() => window.EPAVE.partie.modifier((e) => { delete e.crise; }));
+  ok(await page.evaluate(() => window.EPAVE.partie.etat.crise?.active === null), 'nouvelle partie : aucune crise active');
+  const active = (choix) => page.evaluate((choix) => window.EPAVE.partie.modifier((e) => {
+    e.crise.active = { id: 'necrose', depuis: e.expeditions, vue: true, choix, attentes: choix === 'attente' ? 1 : 0, jusqua: choix === 'attente' ? e.expeditions + 3 : 0, revenue: false, quete: null };
+  }), choix);
+  await active(null);
+  ok(await situation(page, 'crise', 5000), 'crise active (E10) : musique de crise au Phare');
+  await active('attente');
+  ok(await situation(page, 'phare', 5000), 'crise mise en attente (gêne levée) : retour au Phare');
+  await active(null);
+  ok(await situation(page, 'crise', 5000), 'crise de nouveau active : musique de crise');
+  await page.evaluate(() => window.EPAVE.partie.modifier((e) => { e.crise.active = null; }));
+  ok(await situation(page, 'phare', 5000), 'crise finie : retour à la musique du Phare');
 }
 
 // --- 3. Options : son, volumes séparés, coupure -------------------------------------------------
@@ -241,9 +269,18 @@ const pos = () => page.evaluate(() => { const e = window.EPAVE.expedition.etat; 
   ok(e.voix > 0 && e.voix <= MIXAGE.voixMax * e.morceaux.length, `le boss joue : ${e.voix} voix`);
   await page.evaluate(() => window.EPAVE.expedition.combat.essai.vider());
   ok(await situation(page, 'exploration', (DETECTION.combatMaintien + 4) * 1000), 'boss vaincu : retour à l\'exploration');
+  // Vrai boss (E9) : le nid-mère de la galaxie, engagé.
+  const nid = await page.evaluate(() => window.EPAVE.expedition.etat.pois.find((p) => p.type === 'nidmere'));
+  if (nid) {
+    await page.evaluate((p) => { const x = window.EPAVE.expedition; x.teleporter(p.x + 900, p.y); x.identifierPres(1500); x.combat.essai.invulnerable = 1e9; x.combat.boss.engager(p.i); }, nid);
+    ok(await situation(page, 'boss', 5000), `nid-mère engagé (E9) : musique de boss`);
+    await page.screenshot({ path: `${dossier}/e12-1366-boss.png` });
+    await page.evaluate((p) => { const x = window.EPAVE.expedition; x.teleporter(p.x + 60000, p.y); x.combat.essai.vider(); }, nid);
+    ok(await situation(page, 'exploration', (DETECTION.combatMaintien + 8) * 1000), 'loin du nid-mère (il se replie) : retour à l\'exploration');
+  } else ok(false, 'galaxie sans nid-mère : boss réel non essayé');
 }
 
-// --- 8. Abordage (signal d'E5) et signaux frénétiques -----------------------------------------
+// --- 8. Abordage signalé et signaux frénétiques -----------------------------------------
 {
   await page.evaluate(() => window.EPAVE.musique.signaler('abordage', true));
   ok(await situation(page, 'abordage', 3000), 'abordage signalé : drones et grincements');
@@ -373,6 +410,36 @@ await ctx.close();
   ok(r.voixMax <= MIXAGE.voixMax * 3 && r.morceauxMax <= 3, `${duree / 60} min : voix bornées (au plus ${r.voixMax}, ${r.morceauxMax} morceaux à la fois, ${r.finVoix} à la fin)`);
   ok(p2.erreurs.length === 0, `console sans erreur (rendu long) ${JSON.stringify(p2.erreurs.slice(0, 3))}`);
   await c2.close();
+}
+
+// --- 12b. Vrai abordage (E5) : drones, puis combat à pied --------------------------------------
+{
+  const { ctx: c4, page: p4 } = await ouvrir();
+  await p4.getByRole('button', { name: 'Nouvelle partie' }).click();
+  await p4.evaluate(() => window.EPAVE.partir(1063));
+  await p4.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 120000 });
+  await p4.evaluate(() => { window.EPAVE.expedition.fluiditeAuto = false; });
+  const ep = await p4.evaluate(() => {
+    const e = window.EPAVE.expedition.etat;
+    return e.pois.filter((p) => p.type === 'epave').sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0];
+  });
+  await p4.evaluate((p) => { const x = window.EPAVE.expedition; x.teleporter(p.x + 160, p.y); x.identifierPres(500); x.combat.essai.vider(); x.combat.essai.invulnerable = 1e9; }, ep);
+  await p4.waitForTimeout(250);
+  const ecr = await p4.evaluate((p) => window.EPAVE.expedition.versEcran(p.x, p.y), ep);
+  await p4.mouse.click(ecr.x, ecr.y);
+  await p4.locator('dialog[open] button[data-id="aborder"]').click();
+  await p4.waitForFunction(() => window.EPAVE.abordage.pret, null, { timeout: 60000 });
+  ok(await situation(p4, 'abordage', 6000), "abordage d'une épave : drones, grincements, silence tendu");
+  await p4.waitForTimeout(3000);
+  await p4.screenshot({ path: `${dossier}/e12-1366-abordage.png` });
+  const cible = await p4.evaluate(() => window.EPAVE.abordage.ab.ennemis.filter((e) => !e.mort).map((e) => e.seg)[0]);
+  if (cible !== undefined) {
+    await p4.evaluate((s) => window.EPAVE.abordage.ab.aller(s), cible);
+    await p4.waitForFunction(() => window.EPAVE.abordage.ab.enCombat, null, { timeout: 60000 });
+    ok(await situation(p4, 'combat', 4000), "combat à pied pendant l'abordage : musique de combat");
+  } else ok(false, 'épave sans ennemi : combat à pied non essayé');
+  ok(p4.erreurs.length === 0, `console sans erreur (abordage) ${JSON.stringify(p4.erreurs.slice(0, 3))}`);
+  await c4.close();
 }
 
 // --- 13. 1920 x 1080 : Options -----------------------------------------------------------------

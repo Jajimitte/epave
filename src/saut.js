@@ -4,15 +4,15 @@
 // - appliquerSaut(etat, sortie, graineCourante) : paie le saut et fait passer l'expédition
 //   dans la galaxie de destination, d'un seul coup (à appeler dans partie.modifier). Rien
 //   n'est fait si l'expédition n'est plus celle de graineCourante (double appui, rechargement)
-//   ou si l'on ne peut pas payer. Renvoie { ok: true, galaxie, cout, balise, source } ou
+//   ou si l'on ne peut pas payer. Renvoie { ok: true, galaxie, cout, gardien, source } ou
 //   { ok: false, raison: 'perime' | 'max' | 'manque', manque }.
 //   L'expédition est remplacée par un nouvel objet : même cargaison (moins les données
 //   payées), même contamination, même temps ; carburant moins le coût ; brouillard, points
 //   vus et visités, astéroïdes détruits remis à zéro (expedition.js a reporté les points
 //   visités dans ex.visites, pour le bilan) ; vaisseau au départ de la nouvelle
 //   galaxie ; parcours (galaxies, plusProfond) mis à jour ; note 'arrivee' (annonce affichée
-//   à l'arrivée, même après un rechargement). Le record de profondeur et les balises (paliers
-//   des gardiens) de la partie sont mis à jour au même moment.
+//   à l'arrivée, même après un rechargement). Le record de profondeur de la partie est mis à
+//   jour au même moment (E9 : la balise d'un gardien se pose quand on l'abat).
 // - creerAnimationSaut({ type, depart: { x, y, angle }, sortie: { x, y }, durees }) -> a :
 //   a.avancer(dt) -> 'charger' (une fois, au plus fort de l'éclat : la nouvelle galaxie se
 //   charge sous l'éclat), 'fin' (une fois), ou null ; a.passer() saute à l'éclat (puis
@@ -54,9 +54,8 @@ export function appliquerSaut(etat, s, graineCourante) {
   };
   const d = etat.descente || (etat.descente = { record: 1, balises: [] });
   d.record = Math.max(d.record || 1, dest.profondeur);
-  const balise = estGardien(dest.profondeur);
-  if (balise && !d.balises.includes(dest.profondeur)) d.balises = [...d.balises, dest.profondeur].sort((a, b) => a - b);
-  return { ok: true, galaxie: g, cout, balise, source: estSource(dest.profondeur) };
+  // E9 : la balise d'un gardien se pose en l'abattant (expedition.js), plus à l'arrivée.
+  return { ok: true, galaxie: g, cout, gardien: estGardien(dest.profondeur), source: estSource(dest.profondeur) };
 }
 
 const lisse = (u) => u * u * (3 - 2 * u);

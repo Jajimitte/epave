@@ -1,6 +1,7 @@
 // Rendu 3D d'une galaxie (étape E2d), vue plongeante façon RTS, avec Three.js 0.160.
 //
-// const r = creerRendu3D(THREE, extras, { canvas, etiquettes }) ;
+// const r = creerRendu3D(THREE, extras, { canvas, etiquettes, modele }) ; modele() (EV) donne
+//   l'identifiant du vaisseau piloté (data/vaisseaux.js), suivi à chaque image ;
 //   extras = { mergeGeometries } (chargé par expedition.js) ; etiquettes : calque DOM des noms
 //   et barres de vie.
 // r.galaxie(g, brouillard) au chargement d'une galaxie ; r.dimensionner() suit la taille du
@@ -25,6 +26,8 @@
 // ce dont une couche a besoin (THREE, scène, placer, versEcran, vaisseau, zoom...).
 // r.vieObjet(genre, i, part) : barre de vie d'un point d'intérêt (nid) ; r.eteindre(genre, i) :
 // nid détruit (plus de lueur ni de pulsation) ; r.vieVaisseau(part) : barre du vaisseau.
+// E9 : r.masquer(genre, i, 'modele' | 'tout') : un boss (boss3d.js) remplace le modèle d'un point
+// d'intérêt (et son nom avec 'tout') ; r.teinte(r, v, b) multiplie le fond (galaxie éteinte).
 // scene.secousse (pixels) : légère secousse de l'image quand le vaisseau est touché.
 //
 // Image nette (E2e.2, ALLEGEMENT dans data/rendu3d.js) : le canvas couvre la carte, dessiné à
@@ -92,7 +95,7 @@ const ETOILES_MAX = 3000, POUSSIERE_MAX = 1800, ETINCELLES_MAX = 160;
 const BOITE_ETOILES = 14000, BOITE_POUSSIERE = 5000;
 const LUMIERES = 3;
 
-export function creerRendu3D(THREE, extras, { canvas, etiquettes }) {
+export function creerRendu3D(THREE, extras, { canvas, etiquettes, modele = null }) {
   const Q = RENDU;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1); // le canvas est dimensionné à la main (densité de l'allègement)
@@ -314,18 +317,18 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     uLoin: { value: fondVu[0].texture }, uPres: { value: fondVu[1].texture },
     uOffLoin: v2(), uOffPres: v2(), uTuileLoin: { value: FOND.loin.tuile }, uTuilePres: { value: FOND.pres.tuile },
     uProfLoin: { value: FOND.loin.profondeur }, uProfPres: { value: FOND.pres.profondeur }, uCam: { value: new THREE.Vector3() },
-    uEclat: { value: 1 }, uEclatPres: { value: FOND.pres.eclat },
+    uEclat: { value: 1 }, uEclatPres: { value: FOND.pres.eclat }, uTeinte: { value: new THREE.Vector3(1, 1, 1) },
   };
   const fond = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false, uniforms: uFond,
     vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
     fragmentShader: `uniform sampler2D uLoin;uniform sampler2D uPres;uniform vec2 uOffLoin;uniform vec2 uOffPres;uniform float uTuileLoin;uniform float uTuilePres;
-      uniform float uProfLoin;uniform float uProfPres;uniform vec3 uCam;uniform float uEclat;uniform float uEclatPres;varying vec3 vW;void main(){
+      uniform float uProfLoin;uniform float uProfPres;uniform vec3 uCam;uniform float uEclat;uniform float uEclatPres;uniform vec3 uTeinte;varying vec3 vW;void main(){
       vec3 c=texture2D(uLoin,uOffLoin+vW.xz/uTuileLoin).rgb;c*=c;
       vec2 q=uCam.xz+(vW.xz-uCam.xz)*((uCam.y+uProfPres)/(uCam.y+uProfLoin));
       vec4 p=texture2D(uPres,uOffPres+q/uTuilePres);p.rgb*=p.rgb;
       c=c*(1.-p.a*.35)+p.rgb*uEclatPres;
-      gl_FragColor=vec4(c*uEclat,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
+      gl_FragColor=vec4(c*uEclat*uTeinte,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
   }));
   fond.rotation.x = -Math.PI / 2;
   fond.renderOrder = -10;
@@ -623,7 +626,20 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   }
 
   // --- Vaisseau, anneaux, marqueurs ----------------------------------------------------
-  const vaisseau = o.vaisseau();
+  // EV : un support fixe (combat3d et saut3d le gardent) dont l'enfant est le modèle du
+  // vaisseau piloté ; modele() (option) donne son identifiant, vérifié à chaque image.
+  const vaisseau = new THREE.Group();
+  const modeles = new Map();
+  let modeleActuel = null;
+  function changerModele(id) {
+    let m = modeles.get(id);
+    if (!m) { m = o.vaisseau(id); modeles.set(id, m); }
+    if (modeleActuel) vaisseau.remove(modeles.get(modeleActuel));
+    vaisseau.add(m);
+    vaisseau.userData = m.userData;
+    modeleActuel = id;
+  }
+  changerModele(modele?.() || 'canonniere');
   scene.add(vaisseau);
   const effetsSaut = creerEffetsSaut(THREE, scene, { glow: o.glow, inclinaison: -THREE.MathUtils.degToRad(CAMERA_3D.elevation) });
   const vertAnneau = new THREE.Color(0.25, 0.9, 0.3);
@@ -804,7 +820,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   const nomObjet = (genre, ref) => (genre === 'sortie' ? SORTIES.types[ref.type].nom : ref.type === 'planete' ? ref.nom : TYPES_POI[ref.type].nom);
   const VIE = { nid: 12, nidmere: 20, gardien: 30 }; // E3 : le gardien (la Source n'a pas de barre)
   // Combat (E4) : vie des points d'intérêt (part de 0 à 1) et nids éteints (détruits).
-  const viesObjets = new Map(), eteints = new Set(), couches = [];
+  const viesObjets = new Map(), eteints = new Set(), couches = [], masques = new Map();
   function majBarre(barre, part) {
     if (!barre) return;
     const n = barre.childElementCount, k = Math.ceil(Math.max(0, Math.min(1, part)) * n - 1e-6);
@@ -1029,6 +1045,8 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     rochers.instanceMatrix.needsUpdate = true;
 
     // Vaisseau : position, cap, roulis en virage, flottement, moteurs, feux.
+    const idModele = modele?.() || 'canonniere';
+    if (idModele !== modeleActuel) changerModele(idModele);
     placer(vaisseau, v.x, v.y, 8 + Math.sin(t * 1.4) * 1.2);
     vaisseau.scale.setScalar(OBJETS.vaisseau * echelle);
     let dA = v.angle - angleAvant;
@@ -1049,6 +1067,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     for (const f of ud.feux) {
       f.sprite.material.opacity = f.rythme ? (t % 1.4 < 0.08 ? 1 : 0) : f.base * (0.75 + 0.25 * Math.sin(t * 2));
     }
+    for (const r of ud.tourne) r.objet.rotation[r.axe] += r.vitesse * dt; // foret, antenne (EV)
     tCourant = t;
     // Saut (E3, saut3d.js) : vaisseau étiré ou caché, effets propres à la sortie.
     if (sc.saut) effetsSaut.maj(sc.saut, { placer, vaisseau, ech: OBJETS.vaisseau * echelle, zoom: zoomCourant, echelle, t, groupe: objets.get(`sortie${sc.saut.i}`)?.groupe || null });
@@ -1132,13 +1151,14 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
         e.inconnu.scale.set(s, s, 1);
         e.inconnu.material.opacity = 0.75 + 0.25 * Math.sin(t * 3 + ref.i);
       } else if (e.inconnu) e.inconnu.visible = false;
-      const montre = voir && etat >= 2;
+      const masque = masques.get(e.cle); // E9 : modèle remplacé par celui d'un boss (boss3d.js)
+      const montre = voir && etat >= 2 && masque !== 'tout';
       if (montre && !e.groupe) {
         e.groupe = genre === 'sortie' ? o.sortie(ref.type) : o.poi(ref.type, ref.graine ?? ref.i);
         e.groupe.rotation.y = ((ref.graine ?? ref.i * 977) % 628) / 100;
         scene.add(e.groupe);
       }
-      if (e.groupe) e.groupe.visible = montre;
+      if (e.groupe) e.groupe.visible = montre && !masque;
       if (e.etiquette) {
         e.etiquette.visible = montre;
         if (!montre) positionnerEtiquette(e.etiquette, 0, 0, 0, 0); // la cache
@@ -1462,7 +1482,12 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       const et = objets.get(cle)?.etiquette;
       if (et) { et.racine.classList.add('eteint'); if (et.barre) et.barre.hidden = true; }
     },
-    oublierCombat() { viesObjets.clear(); eteints.clear(); },
+    oublierCombat() { viesObjets.clear(); eteints.clear(); masques.clear(); },
+    // E9 : masquer(genre, i, 'modele' | 'tout') : le modèle d'un point d'intérêt (et, avec
+    // 'tout', son nom) n'est plus dessiné, un boss le remplace ; teinte(r, v, b) : multiplie
+    // le fond (galaxie éteinte), 1, 1, 1 par défaut.
+    masquer(genre, i, mode) { masques.set(`${genre}${i}`, mode); },
+    teinte(r, v, b) { uFond.uTeinte.value.set(r, v, b); },
     vieVaisseau(part) { majBarre(etiquetteVaisseau.barre, part); etiquetteVaisseau.barre.dataset.couleur = part < 0.3 ? 'rouge' : 'vert'; },
     nomVaisseau(nom) { etiquetteVaisseau.nom.textContent = nom; },
     // Après un changement de taille du texte : les étiquettes seront remesurées.

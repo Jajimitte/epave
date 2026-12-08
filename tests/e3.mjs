@@ -316,27 +316,26 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
   let e = await etat(page);
   verifierArrivee(e, s.destination, 'palier 5');
   const bandeau = await page.locator('.exp-bandeau').textContent();
-  ok(bandeau.includes('Balise posée') && bandeau.includes('E9'), `palier 5 : message clair (« ${bandeau} »)`);
-  const descente = await page.evaluate(() => window.EPAVE.partie.etat.descente);
-  ok(descente.balises.includes(5) && descente.record === 5, `palier 5 : balise posée, record 5 (${JSON.stringify(descente)})`);
+  // E9 : la balise se pose en abattant le gardien, plus à l'arrivée.
+  ok(bandeau.includes('Un gardien garde cette profondeur') && !bandeau.includes('Balise posée'), `palier 5 : message clair (« ${bandeau} »)`);
+  let descente = await page.evaluate(() => window.EPAVE.partie.etat.descente);
+  ok(!descente.balises.includes(5) && descente.record === 5, `palier 5 : pas encore de balise, record 5 (${JSON.stringify(descente)})`);
   const gardien = e.pois.find((p) => p.type === 'gardien');
   ok(gardien && gardien.etat >= 2, 'palier 5 : le gardien est identifié dès l\'arrivée');
   ok(await page.locator('.exp-repere[data-cible="poi' + gardien.i + '"]').count() === 1 && await page.locator('.exp-repere[data-cible="poi' + gardien.i + '"]').isVisible(), 'palier 5 : repère du gardien au bord de l\'écran');
   await page.screenshot({ path: `${dossier}/1920-palier5-arrivee.png` });
-  // Le panneau du gardien.
-  await page.evaluate((p) => { const x = window.EPAVE.expedition; x.teleporter(p.x + 60, p.y); }, gardien);
-  await page.waitForFunction((i) => window.EPAVE.expedition.etat.proche === `poi${i}`, gardien.i);
-  await page.evaluate((p) => window.EPAVE.expedition.teleporter(p.x + 700, p.y + 300), gardien);
-  await page.waitForTimeout(400);
+  // Le panneau du gardien (E9 : il s'ouvre à son approche), puis le gardien abattu pose la balise.
+  await page.evaluate((p) => window.EPAVE.expedition.teleporter(p.x + 1500, p.y + 300), gardien);
+  await page.locator('dialog[open] button[data-id="affronter"]').waitFor();
   await page.waitForTimeout(450); // fin du fondu d'ouverture
   await page.screenshot({ path: `${dossier}/1920-gardien.png` });
-  await page.evaluate((p) => window.EPAVE.expedition.teleporter(p.x + 60, p.y), gardien);
-  await page.waitForFunction((i) => window.EPAVE.expedition.etat.proche === `poi${i}`, gardien.i);
-  await page.keyboard.press('KeyE');
-  await page.locator('dialog[open]').waitFor();
   const tg = await page.locator('dialog[open]').textContent();
-  ok(tg.includes("Combat contre le gardien à l'étape E9") && tg.includes('Balise posée'), 'panneau du gardien : « Combat contre le gardien à l\'étape E9 »');
-  await page.keyboard.press('Escape');
+  ok(tg.includes('Gardien de la profondeur 5') && tg.includes('Affronter'), 'panneau du gardien à son approche : « Affronter »');
+  await page.locator('dialog[open] button[data-id="affronter"]').click();
+  await page.evaluate((i) => window.EPAVE.expedition.combat.boss.essai.abattre(i), gardien.i);
+  await page.waitForTimeout(500);
+  descente = await page.evaluate(() => window.EPAVE.partie.etat.descente);
+  ok(descente.balises.includes(5) && descente.record === 5, `palier 5 : gardien abattu, balise posée (${JSON.stringify(descente)})`);
   // La descente depuis l'expédition.
   await page.locator('.onglet-descente').click();
   await page.locator('dialog[open] .fil').waitFor();
@@ -472,7 +471,7 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
   const e = await etat(page);
   const p = await page.evaluate(() => window.EPAVE.partie.etat);
   ok(p.version === VERSION_SAUVEGARDE && p.depart === 1 && p.descente.record === 1 && p.descente.balises.length === 0, `migration v4 -> actuelle : version ${p.version}, départ ${p.depart}, ${JSON.stringify(p.descente)}`);
-  ok(JSON.stringify(p.vaisseau) === JSON.stringify({ niveaux: { coque: 1, bouclier: 1, radar: 1, scanner: 1, soute: 1, moteurs: 1 }, armes: ['canon', null], armesPossedees: ['canon'] }), 'migration : champ vaisseau de la forme commune');
+  ok(JSON.stringify(p.vaisseau) === JSON.stringify({ niveaux: { coque: 1, bouclier: 1, radar: 1, scanner: 1, soute: 1, moteurs: 1 }, armes: ['canon', null], armesPossedees: ['canon'], modele: 'canonniere', modelesPossedes: ['canonniere'] }), 'migration : champ vaisseau de la forme commune');
   ok(e.zoneMorte && Math.abs(Math.hypot(e.x, e.y) - loin) < 2 && e.carburant === 2 && Math.round(e.contamination) >= 41 && e.cargaison.ferraille === 9, `migration : expédition gardée dans la zone morte (${Math.round(Math.hypot(e.x, e.y) - g.rayon)} km du bord), soute 2, contamination ${Math.round(e.contamination)}`);
   ok(e.galaxies === 1 && e.plusProfond === 1, 'migration : parcours de l\'expédition (1 galaxie, profondeur 1)');
   ok(!page.erreurs.length, `migration : console sans erreur ${page.erreurs.join(' | ')}`);

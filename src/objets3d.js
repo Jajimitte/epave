@@ -5,7 +5,9 @@
 // sphères ; fusion : mergeGeometries (three/addons/utils/BufferGeometryUtils.js), qui fond
 // les pièces fixes d'un même matériau en un seul maillage (un appel de dessin au lieu de
 // dizaines) ; sans elle, les pièces restent séparées.
-// - o.vaisseau() -> Group du vaisseau du joueur (nez vers +x) ; userData : corps (Group
+// - o.vaisseau(modele) -> Group du vaisseau du joueur (nez vers +x) ; EV : modele = 'canonniere'
+//   (par défaut, construit ici) ou un modèle de vaisseaux3d.js ('cargo', 'intercepteur',
+//   'minier', 'epave'), même userData ; userData : corps (Group
 //   incliné en virage), moteurs (sprites), feux (feux de navigation), cabine, tourelle
 //   (Group qui pivote en y, E2f), bouches (bouts des canons, dernier = tourelle).
 // - o.poi(type, graine) -> Group d'un point d'intérêt (épave, planète, marchand, nid,
@@ -25,6 +27,7 @@
 // les matériaux qui changent par exemplaire (lampes, teinte d'une planète) sont copiés.
 
 import { creerAlea, deriver } from './alea.js';
+import { construireVaisseau, REPERES } from './vaisseaux3d.js';
 
 // Bruit fractal lu dans la texture uBruit (période : 16 unités en x et y) ; en z, deux
 // tranches décalées, mélangées en douceur. Même allure que fbm(p), pour bien moins cher.
@@ -281,7 +284,8 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     geo.translate(0, y, 0);
     return new THREE.Mesh(geo, mat);
   };
-  function vaisseau() {
+  function vaisseau(modele = 'canonniere') {
+    if (modele !== 'canonniere') return construireVaisseau(modele, { THREE, plaque, boite, cylindreX, glow, fondre, mv, m });
     const g = new THREE.Group();
     const corps = new THREE.Group();
     g.add(corps);
@@ -342,7 +346,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     tourelle.add(boite(0.5, 0.08, 1.02, mv.livree, -0.25, 0.66, 0));
     corps.add(tourelle);
     bouches.push(new THREE.Vector3(2.3, 0.45, 0)); // bout des tubes, repère de la tourelle
-    g.userData = { corps, moteurs, feux, cabine: verriere, tourelle, bouches, rayon: 8 };
+    g.userData = { corps, moteurs, feux, cabine: verriere, tourelle, bouches, rayon: 8, tourne: [], modele: 'canonniere', reperes: REPERES.canonniere };
     return g;
   }
 

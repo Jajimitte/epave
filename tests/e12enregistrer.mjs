@@ -14,7 +14,7 @@ const dossier = process.argv[2] || 'enregistrements';
 const secondes = Number(process.argv[3]) || 40;
 const graine = Number(process.argv[4]) || 2026;
 mkdirSync(dossier, { recursive: true });
-const PORT = 8791;
+const PORT = Number(process.env.EPAVE_PORT) || 8797;
 const serveur = await demarrerServeur(PORT);
 const navigateur = await lancerNavigateur();
 const page = await (await navigateur.newContext()).newPage();

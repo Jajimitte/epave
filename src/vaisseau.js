@@ -8,9 +8,11 @@
 // - radar() -> { niveau, nom, portee, identifie } (le type est identifié à partir du niveau
 //   RADAR_IDENTIFIE_NIVEAU). Même objet tant que le niveau ne change pas.
 // - capaciteSoute() -> capacité de la soute de carburant (4 au niveau 1)
+// - modeleVaisseau() -> id du modèle piloté (EV : 'canonniere', 'cargo'...), lu par le rendu 3D.
 
 import { statsVaisseau, niveauxVaisseau } from './statsVaisseau.js';
 import { RADAR_IDENTIFIE_NIVEAU } from '../data/chantier.js';
+import { modeleDe } from './flotte.js';
 
 const NOMS_RADAR = ['Radar de bord', 'Radar étendu', 'Radar analyseur', 'Radar profond', 'Radar abyssal'];
 let dernierRadar = null;
@@ -40,4 +42,8 @@ export function radar(etat = etatActuel()) {
 
 export function capaciteSoute(etat = etatActuel()) {
   return statsVaisseau(etat).soute;
+}
+
+export function modeleVaisseau(etat = etatActuel()) {
+  return modeleDe(etat);
 }

@@ -14,8 +14,13 @@
 // - hangar.armes(['canon', 'laser']) : armes montées (null = emplacement vide) ;
 //   hangar.choisir(i) : met l'emplacement i en évidence.
 // - hangar.etat : { images, calcul (ms JS par image), cran, densite, vue, piece, armes,
-//   choisi } (essais).
-// - hangarSurPlan(cadre, plan, { vue, badges }) -> { allumer, armes, choisir, entrer, sortir } :
+//   choisi, modele, silhouette, emplacements } (essais).
+// - EV : hangar.modele(id, { silhouette }) : montre ce vaisseau (modèles d'objets3d.js et de
+//   vaisseaux3d.js, gardés une fois construits) ; silhouette : sombre à liseré froid, sans
+//   lueurs ni armes montées (vaisseau pas encore obtenu). Armes et repères suivent le modèle.
+//   hangar.vignette(id, silhouette, largeur, hauteur) -> image (data URL) du vaisseau de
+//   trois quarts, faite une fois (studio3d.js), pour les cartes du hangar.
+// - hangarSurPlan(cadre, plan, { vue, badges }) -> { allumer, armes, choisir, modele, hangar, entrer, sortir } :
 //   double un plan 2D (planVaisseau.js) ; tout ce qu'on lui dit va aux deux. entrer() charge
 //   la 3D et la monte dans le cadre (cadre.dataset.vue = '3d', le plan est alors caché),
 //   sortir() l'arrête. Sans 3D, cadre.dataset.vue = '2d' et le plan reste.
@@ -33,6 +38,7 @@
 import { creerObjets } from './objets3d.js';
 import { horloge } from './horloge.js';
 import { creerFluidite } from './fluidite.js';
+import { photographier } from './studio3d.js';
 
 const moinsAnim = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -82,7 +88,7 @@ export function chargerHangar() {
   return promesse;
 }
 
-export function hangarSurPlan(cadre, plan, { vue = 'chantier', badges = [] } = {}) {
+export function hangarSurPlan(cadre, plan, { vue = 'chantier', badges = [], surPret = null } = {}) {
   cadre.classList.add('hangar-cadre');
   const aide = document.createElement('span');
   aide.className = 'hangar-aide';
@@ -94,16 +100,20 @@ export function hangarSurPlan(cadre, plan, { vue = 'chantier', badges = [] } = {
     allumer(p) { etat.piece = p; plan.allumer(p); h?.allumer(p); },
     armes(l) { etat.armes = [...l]; plan.armes(l); h?.armes(l); },
     choisir(i) { etat.choisi = i; plan.choisir(i); h?.choisir(i); },
+    modele(id, o = {}) { etat.modele = [id, o]; h?.modele(id, o); },
+    get hangar() { return h; },
     entrer() {
       actif = true;
       chargerHangar().then((x) => {
         if (!actif) return;
         h = x;
         h.monter(cadre, { vue, badges });
+        if (etat.modele) h.modele(...etat.modele);
         h.armes(etat.armes);
         h.choisir(etat.choisi);
         if (etat.piece) h.allumer(etat.piece);
         cadre.dataset.vue = '3d';
+        surPret?.(h); // EV : vignettes des vaisseaux
       }, () => { cadre.dataset.vue = '2d'; });
     },
     sortir() {
@@ -338,32 +348,13 @@ function construire(THREE, RoomEnvironment) {
     scene.add(poutre);
   }
 
-  // --- Vaisseau ---------------------------------------------------------------------------
-  const vaisseau = objets.vaisseau();
-  vaisseau.position.y = 2.75;
-  scene.add(vaisseau);
-  const corps = vaisseau.userData.corps;
-  const coqueMats = new Set();
-  const tuyeres = [];
-  vaisseau.traverse((o) => {
-    if (!o.isMesh) return;
-    // Tuyères : au repos dans le hangar, elles rougeoient à peine (pleine poussée quand on
-    // désigne les moteurs).
-    if (o.material.isMeshBasicMaterial && o.material.color.r > 3.5 && o.geometry.type === 'CircleGeometry') {
-      o.material = o.material.clone();
-      tuyeres.push(o.material);
-    }
-    o.castShadow = true;
-    o.receiveShadow = true;
-    if (o.material.isMeshStandardMaterial) {
-      o.material.envMapIntensity = 0.9;
-      if (o.material.map) coqueMats.add(o.material); // plaques de la coque
-    }
-  });
-
-  // Armes des deux emplacements (emplacement 1 : aile gauche, z < 0).
+  // --- Vaisseaux (EV) ---------------------------------------------------------------------
+  // Un modèle par vaisseau (objets3d.js, vaisseaux3d.js), préparé à la première demande puis
+  // gardé : changer de vaisseau ne fait qu'échanger deux maillages. Chaque modèle a ses
+  // emplacements d'armes (userData.montures, sinon les canons d'aile de la canonnière) et ses
+  // repères de modules (userData.reperes). En silhouette, toutes ses pièces prennent un
+  // matériau sombre à liseré froid (vaisseau pas encore obtenu).
   const COTES = [-1, 1];
-  const canons = COTES.map((s) => corps.children.filter((c) => c.isMesh && Math.abs(c.position.z - s * 3.6) < 0.01 && Math.abs(c.position.y + 0.35) < 0.01));
   const laserVert = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 3, 0.9) });
   const jaune = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.1, 0.8) });
   const cyl = (r, l, mat, x, n = 12) => {
@@ -399,29 +390,7 @@ function construire(THREE, RoomEnvironment) {
     }
     return g;
   }
-  const montures = COTES.map((s) => {
-    const g = new THREE.Group();
-    g.position.set(0, -0.35, s * 3.6);
-    corps.add(g);
-    return g;
-  });
-  const modeles = new Map(); // `${id}:${k}` -> Group
-  let armesActuelles = [null, null];
-  function armes(liste) {
-    armesActuelles = [liste[0] ?? null, liste[1] ?? null];
-    renderer.shadowMap.needsUpdate = true;
-    montures.forEach((m, k) => {
-      const id = armesActuelles[k];
-      for (const c of canons[k]) c.visible = id === 'canon';
-      for (const enfant of [...m.children]) m.remove(enfant);
-      if (id === 'canon') return;
-      const cle = `${id}:${k}`;
-      if (!modeles.has(cle)) modeles.set(cle, modeleArme(id));
-      m.add(modeles.get(cle));
-    });
-  }
 
-  // --- Surlignage des modules et des emplacements -------------------------------------------
   const vert = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 2.2, 0.6), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
   const vertDoux = new THREE.MeshBasicMaterial({ color: 0x62e36c, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   const repere = (r, x, y, z, axe = 'y') => {
@@ -430,44 +399,166 @@ function construire(THREE, RoomEnvironment) {
     t.position.set(x, y, z);
     return t;
   };
-  const groupes = {};
-  const marque = (id, ...objs) => {
-    const g = new THREE.Group();
-    g.add(...objs);
-    g.visible = false;
-    corps.add(g);
-    groupes[id] = g;
-  };
-  marque('moteurs', repere(1.35, -3.2, 0.15, -2.5, 'x'), repere(1.35, -3.2, 0.15, 2.5, 'x'), repere(1.35, -4.6, 0.15, -2.5, 'x'), repere(1.35, -4.6, 0.15, 2.5, 'x'));
-  marque('radar', repere(0.7, -4, 2.25, -0.55), repere(1.2, -4, 2.25, -0.55));
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(3.2, 7, 32, 1, true), vertDoux);
-  cone.rotation.z = Math.PI / 2;
-  cone.position.set(10.4, 0, 0);
-  marque('scanner', cone, repere(0.9, 7.1, 0, 0, 'x'));
-  marque('soute', repere(1.1, -0.6, 0.95, -1.55), repere(1.1, -0.6, 0.95, 1.55), repere(1.6, 0.3, -1.0, 0));
-  const bulle = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({
+  const geoBulle = new THREE.SphereGeometry(1, 48, 24);
+  const matBulle = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: { uT: { value: 0 } },
     vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 p = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
     fragmentShader: 'uniform float uT; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1. - abs(dot(vN, vV)), 2.6); float b = .55 + .45 * sin(uT * 2.4); gl_FragColor = vec4(vec3(.38,.89,.42) * (f * 1.6 * b + .03), 1.); }',
-  }));
-  bulle.scale.set(8.6, 3.4, 7.6);
-  bulle.position.x = 0.6;
-  marque('bouclier', bulle);
-  const choixArme = COTES.map((s) => repere(1.0, 1.0, -0.35, s * 3.6, 'x'));
-  for (const c of choixArme) { c.scale.set(1, 1, 1); c.visible = false; corps.add(c); }
+  });
+  const geoCone = new THREE.ConeGeometry(3.2, 7, 32, 1, true);
+  // Silhouette : presque noir, liseré froid sur les contours (vaisseau à obtenir).
+  const silhouetteMat = () => new THREE.ShaderMaterial({
+    vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 p = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
+    fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1. - abs(dot(vN, vV)), 2.2); float h = max(vN.y, 0.) * .07; gl_FragColor = vec4(vec3(.05,.062,.07) + h + vec3(.45,.6,.68) * f, 1.); }',
+  });
+  const matSilhouette = silhouetteMat();
 
+  function preparer(id) {
+    const v = objets.vaisseau(id);
+    v.position.y = 2.75;
+    const ud = v.userData, corps = ud.corps;
+    // Les grands vaisseaux (cargo, minier, épave) sont un peu réduits : tout tient sur le plateau.
+    v.scale.setScalar(Math.min(1, 8 / (ud.rayon || 8)));
+    const coqueMats = new Set(), tuyeres = [], lueurs = [];
+    v.traverse((o) => {
+      if (o.isSprite) { lueurs.push(o); return; }
+      if (!o.isMesh) return;
+      // Tuyères : au repos dans le hangar, elles rougeoient à peine (pleine poussée quand on
+      // désigne les moteurs).
+      if (o.material.isMeshBasicMaterial && o.material.color.r > 3.5 && o.geometry.type === 'CircleGeometry') {
+        o.material = o.material.clone();
+        tuyeres.push(o.material);
+      }
+      o.castShadow = true;
+      o.receiveShadow = true;
+      if (o.material.isMeshStandardMaterial) {
+        o.material.envMapIntensity = 0.9;
+        if (o.material.map) coqueMats.add(o.material); // plaques de la coque
+      }
+    });
+    // Emplacements d'armes : canons d'origine + un groupe pour l'arme montée à leur place.
+    const montures = (ud.montures || COTES.map((s) => {
+      const canons = corps.children.filter((c) => c.isMesh && Math.abs(c.position.z - s * 3.6) < 0.01 && Math.abs(c.position.y + 0.35) < 0.01);
+      return { canons, position: new THREE.Vector3(0, -0.35, s * 3.6) };
+    })).map((x) => {
+      const position = x.isGroup ? x.position.clone() : x.position;
+      const canons = x.isGroup ? [...x.children] : x.canons;
+      const alt = new THREE.Group();
+      if (x.isGroup) x.add(alt); else { alt.position.copy(position); corps.add(alt); }
+      const choix = repere(1.0, (x.isGroup ? 0 : position.x) + 1.0, x.isGroup ? 0 : position.y, x.isGroup ? 0 : position.z, 'x');
+      choix.visible = false;
+      (x.isGroup ? x : corps).add(choix);
+      return { canons, alt, choix, bout: new THREE.Vector3(position.x + 1.2, position.y, position.z), modeles: new Map() };
+    });
+    const originaux = [];
+    v.traverse((o) => { if (o.isMesh && o.material !== vert) originaux.push([o, o.material]); });
+    // Repères des modules.
+    const R = ud.reperes || {};
+    const groupes = {};
+    const marque = (id2, ...objs) => {
+      const g = new THREE.Group();
+      g.add(...objs);
+      g.visible = false;
+      corps.add(g);
+      groupes[id2] = g;
+    };
+    marque('moteurs', ...(R.moteurs || []).map(([x, y, z, r]) => repere(r, x, y, z, 'x')));
+    marque('radar', ...(R.radar || []).map(([x, y, z, r]) => repere(r, x, y, z)));
+    const cone = new THREE.Mesh(geoCone, vertDoux);
+    cone.rotation.z = Math.PI / 2;
+    cone.position.set((R.scanner ?? 7) + 3.3, 0, 0);
+    marque('scanner', cone, repere(0.9, R.scanner ?? 7, 0, 0, 'x'));
+    marque('soute', ...(R.soute || []).map(([x, y, z, r]) => repere(r, x, y, z)));
+    const bulle = new THREE.Mesh(geoBulle, matBulle);
+    const [bx, by, bz, bp] = R.bouclier || [8.6, 3.4, 7.6, 0.6];
+    bulle.scale.set(bx, by, bz);
+    bulle.position.x = bp;
+    marque('bouclier', bulle);
+    return { id, v, corps, coqueMats, tuyeres, lueurs, montures, originaux, groupes, tourne: ud.tourne || [], silhouette: false };
+  }
+
+  const cache = new Map();
+  let E = null;            // modèle affiché
+  let armesActuelles = [null, null];
   let pieceActive = null;
   let choisi = null;
+
+  function appliquerSilhouette(e, oui) {
+    if (e.silhouette === oui) return;
+    e.silhouette = oui;
+    for (const [o, mat] of e.originaux) o.material = oui ? matSilhouette : mat;
+    for (const s of e.lueurs) s.visible = !oui;
+    for (const t of e.tuyeres) t.visible = !oui;
+  }
+  function modele(id, { silhouette = false } = {}) {
+    let e = cache.get(id);
+    if (!e) { e = preparer(id); cache.set(id, e); }
+    appliquerSilhouette(e, silhouette);
+    if (E !== e) {
+      if (E) scene.remove(E.v);
+      scene.add(e.v);
+      E = e;
+      for (const [k, g] of Object.entries(E.groupes)) g.visible = k === pieceActive;
+    }
+    armes(armesActuelles);
+    choisir(choisi);
+    renderer.shadowMap.needsUpdate = true;
+  }
+
+  function armes(liste) {
+    armesActuelles = [...liste];
+    renderer.shadowMap.needsUpdate = true;
+    if (!E) return;
+    E.montures.forEach((m, k) => {
+      const id = E.silhouette ? 'canon' : (armesActuelles[k] ?? null);
+      for (const c of m.canons) c.visible = id === 'canon';
+      for (const enfant of [...m.alt.children]) m.alt.remove(enfant);
+      if (id === 'canon') return;
+      if (!m.modeles.has(id)) m.modeles.set(id, modeleArme(id));
+      m.alt.add(m.modeles.get(id));
+    });
+  }
+
+  // --- Surlignage des modules et des emplacements -------------------------------------------
   function allumer(p) {
     pieceActive = p;
-    for (const [id, g] of Object.entries(groupes)) g.visible = id === p;
-    for (const m of coqueMats) { m.emissive.setHex(p === 'coque' ? 0x2fae3a : 0x000000); m.emissiveIntensity = p === 'coque' ? 0.35 : 1; }
+    if (E) {
+      for (const [id, g] of Object.entries(E.groupes)) g.visible = id === p;
+      for (const m of E.coqueMats) { m.emissive.setHex(p === 'coque' ? 0x2fae3a : 0x000000); m.emissiveIntensity = p === 'coque' ? 0.35 : 1; }
+    }
     viser(p ? VUES[p] : VUES[vue]);
   }
   function choisir(i) {
     choisi = i;
-    choixArme.forEach((c, k) => { c.visible = k === i; });
+    E?.montures.forEach((m, k) => { m.choix.visible = k === i; });
+  }
+
+  // Vignettes du hangar (cartes des vaisseaux) : un exemplaire à part de chaque modèle,
+  // photographié une fois (studio3d.js), éclairé ou en silhouette.
+  const vignettes = new Map();
+  const pourPhoto = new Map();
+  const matSilhouettePhoto = silhouetteMat();
+  function vignette(id, silhouette = false, largeur = 320, hauteur = 168) {
+    const cle = `${id}|${silhouette}|${largeur}x${hauteur}`;
+    if (vignettes.has(cle)) return vignettes.get(cle);
+    let v = pourPhoto.get(id);
+    if (!v) {
+      v = objets.vaisseau(id);
+      const mats = [];
+      v.traverse((o) => { if (o.isMesh) mats.push([o, o.material]); });
+      v.userData.mats = mats;
+      pourPhoto.set(id, v);
+    }
+    for (const [o, mat] of v.userData.mats) o.material = silhouette ? matSilhouettePhoto : mat;
+    v.traverse((o) => { if (o.isSprite) o.visible = !silhouette; });
+    const photo = photographier(THREE, v, {
+      largeur, hauteur, lumieres: 'hangar', exposition: 1.05,
+      camera: { position: [17.5, 15, 19], cible: [0.2, -0.6, 0], fov: 30 },
+    });
+    const url = photo.toDataURL('image/png');
+    vignettes.set(cle, url);
+    return url;
   }
 
   // --- Caméra et gestes -------------------------------------------------------------------
@@ -524,7 +615,6 @@ function construire(THREE, RoomEnvironment) {
   let conteneur = null, badges = [], desabonner = null, observateur = null;
   let largeur = 0, hauteur = 0, temps = 0, images = 0, puissance = 0, calcul = 0;
   const proj = new THREE.Vector3();
-  const bouts = COTES.map((s) => new THREE.Vector3(1.2, -0.35, s * 3.6));
 
   function taille() {
     if (!conteneur) return;
@@ -560,7 +650,9 @@ function construire(THREE, RoomEnvironment) {
     camera.lookAt(cible);
     // Vaisseau en vol stationnaire, feux et moteurs qui respirent.
     const ma = moinsAnim.matches;
+    const vaisseau = E.v;
     vaisseau.position.y = 2.75 + (ma || vue !== 'chantier' ? 0 : Math.sin(temps * 1.1) * 0.06);
+    if (!ma) for (const p of E.tourne) p.objet.rotation[p.axe] += p.vitesse * dt; // foret, antenne
     const plein = pieceActive === 'moteurs';
     puissance += ((plein ? 1 : 0) - puissance) * (1 - Math.exp(-dt * 2.5));
     for (const f of vaisseau.userData.moteurs) {
@@ -568,29 +660,34 @@ function construire(THREE, RoomEnvironment) {
       const t = 2.2 + 1.6 * puissance;
       f.scale.set(t, t, 1);
     }
-    for (const m of tuyeres) m.color.setRGB(1.2 + 1.6 * puissance, 0.55 + 1.0 * puissance, 0.25 + 0.45 * puissance);
+    for (const m of E.tuyeres) m.color.setRGB(1.2 + 1.6 * puissance, 0.55 + 1.0 * puissance, 0.25 + 0.45 * puissance);
     for (const f of vaisseau.userData.feux) f.sprite.material.opacity = f.rythme ? (temps % 2.2 < 0.12 ? 1 : 0) : f.base * (0.7 + 0.3 * Math.sin(temps * 2));
     const pulse = 0.55 + 0.45 * Math.sin(temps * 3);
     vert.opacity = 0.45 + 0.5 * pulse;
-    bulle.material.uniforms.uT.value = temps;
+    matBulle.uniforms.uT.value = temps;
     lueurSol.intensity = pieceActive ? 18 * pulse : 0;
     renderer.render(scene, camera);
     images++;
     calcul += (performance.now() - t0 - calcul) * 0.1;
     // Badges des emplacements (préparation).
     for (let i = 0; i < badges.length; i++) {
-      proj.copy(bouts[i]);
-      corps.localToWorld(proj);
+      const m = E.montures[i];
+      const cache = !m || E.silhouette;
+      if (badges[i].hidden !== cache) badges[i].hidden = cache;
+      if (cache) continue;
+      proj.copy(m.bout);
+      E.corps.localToWorld(proj);
       proj.project(camera);
       const t = `translate(${Math.round(((proj.x + 1) / 2) * largeur)}px, ${Math.round(((1 - proj.y) / 2) * hauteur)}px) translate(-50%, -50%)`;
       if (badges[i].style.transform !== t) badges[i].style.transform = t;
     }
   }
 
+  modele('canonniere');
   armes(['canon', null]);
   return {
     canvas,
-    get etat() { return { images, calcul, cran, densite: renderer.getPixelRatio(), vue, piece: pieceActive, armes: [...armesActuelles], choisi }; },
+    get etat() { return { images, calcul, cran, densite: renderer.getPixelRatio(), vue, piece: pieceActive, armes: [...armesActuelles], choisi, modele: E.id, silhouette: E.silhouette, emplacements: E.montures.length }; },
     monter(c, opts = {}) {
       if (conteneur !== c) {
         conteneur = c;
@@ -619,5 +716,7 @@ function construire(THREE, RoomEnvironment) {
     allumer,
     armes,
     choisir,
+    modele,
+    vignette,
   };
 }
