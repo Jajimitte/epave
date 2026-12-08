@@ -14,7 +14,7 @@
 //   'approche' (le vaisseau arrive en vue du boss, une fois), 'engage', 'phase', 'expose',
 //   'repli', 'vaincu' ({ butin: texte }).
 //
-// B.charger(g, chaine) : boss de la galaxie (état sauvegardé « i:pv:phase » séparés par « ; ») ;
+// B.charger(g, chaine) : boss de la galaxie (état sauvegardé « i:pv:phase », plus « :1 » s'il était en combat, séparés par « ; ») ;
 // B.exporter() -> chaîne ; B.maj(dt, v, actifs) ; B.cible(v, portee) -> objet visé le plus
 // proche (point du bord tourné vers le vaisseau) ou null ; B.frapper(objet, n) -> dégâts
 // infligés (exposé : x bonusExpose) ; B.vivant(objet) ; B.engager(i) ; B.liste ; B.actif
@@ -59,7 +59,7 @@ export function creerBoss(hote, outils) {
     const b = {
       id: `b${p.i}`, i: p.i, p, type, D, x: p.x, y: p.y, hx: p.x, hy: p.y, vx: 0, vy: 0, angle: (deriver(g.graine, 4470, p.i) % 628) / 100,
       pv: pvMax, pvMax, phase: 0, etat: 'repos', m: 1, tAtt: 0, seq: 0, att: null, expose: 0, etourdi: 0, transition: 0, tRepli: 0,
-      reprise: false, vu: false, tFlash: 0, nRenfort: 0, voile: 0, alea: creerAlea(deriver(g.graine, 4480, p.i)), tMort: 0, sens: 1,
+      reprise: false, repriseCombat: false, vu: false, tFlash: 0, nRenfort: 0, voile: 0, alea: creerAlea(deriver(g.graine, 4480, p.i)), tMort: 0, sens: 1,
       alerte: null, // { genre, prog } : ce que le boss prépare (rendu : lentilles, hangars)
       objet: null,
     };
@@ -80,7 +80,7 @@ export function creerBoss(hote, outils) {
     }
     if (typeof chaine === 'string') {
       for (const t of chaine.split(';')) {
-        const [i, pv, phase] = t.split(':').map(Number);
+        const [i, pv, phase, enCombat] = t.split(':').map(Number);
         const b = liste.find((x) => x.i === i);
         if (!b || b.etat === 'mort' || !Number.isFinite(pv)) continue;
         b.pv = Math.max(1, Math.min(b.pvMax, pv));
@@ -88,13 +88,16 @@ export function creerBoss(hote, outils) {
         majPhase(b, false);
         b.objet.pv = b.pv;
         b.reprise = true; // rechargé en plein combat : un répit plus long avant la première attaque
+        // Sauvé en plein combat (« :1 ») : un boss mobile repart de son repaire ; le combat reprend
+        // tant que le vaisseau est à portée de repli, comme pendant le combat (correctif de la fusion E5).
+        b.repriseCombat = enCombat === 1;
         b.vu = true; // déjà vu : son panneau ne se rouvre pas par-dessus le combat
       }
     }
   }
 
   function exporter() {
-    return liste.filter((b) => b.etat !== 'mort' && (b.pv < b.pvMax || b.phase > 0)).map((b) => `${b.i}:${Math.ceil(b.pv)}:${b.phase}`).join(';');
+    return liste.filter((b) => b.etat !== 'mort' && (b.pv < b.pvMax || b.phase > 0)).map((b) => `${b.i}:${Math.ceil(b.pv)}:${b.phase}${b.etat === 'combat' ? ':1' : ''}`).join(';');
   }
 
   // --- Marques au sol (zones, couloirs, rayons, arrivées) ----------------------------------
@@ -424,7 +427,8 @@ export function creerBoss(hote, outils) {
         b.angle += dt * 0.05;
         // Le panneau ne s'ouvre qu'une fois, quand l'hôte a pu le montrer (point identifié, pas de fenêtre).
         if (actifs && dBord < BOSS.approche && !b.vu && hote.boss?.('approche', b) !== false) b.vu = true;
-        if (actifs && dBord < BOSS.engagement) { engager(b, b.reprise); b.reprise = false; }
+        if (actifs && dBord < (b.repriseCombat ? BOSS.repli : BOSS.engagement)) { engager(b, b.reprise); b.reprise = false; }
+        if (actifs) b.repriseCombat = false;
       } else {
         // Combat.
         b.tRepli = !actifs || dBord > BOSS.repli ? b.tRepli + dt : 0;
