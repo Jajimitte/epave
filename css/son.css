@@ -1,0 +1,30 @@
+/* Son (E12) : réglage du son dans les Options : interrupteur, puis une ligne par volume
+   (nom, curseur, valeur), alignées en colonnes. */
+.option-son { gap: .45rem; }
+.son-ligne { display: grid; grid-template-columns: 5.2em minmax(0, 1fr) 4.5em; align-items: center; column-gap: .8rem; }
+.son-nom { font: 500 1rem/1.2 var(--police-ui); color: var(--texte-2); letter-spacing: .03em; }
+.son-ligne .option-etat { min-width: 0; }
+
+/* Deux colonnes (écran large) : le réglage du son est haut ; pour que les colonnes restent
+   égales, les Commandes passent sous les réglages de gauche, le son et la sauvegarde à
+   droite occupent chacun deux rangées. */
+@media (min-width: 760px) {
+  .options { grid-template-rows: repeat(4, auto) auto; grid-auto-flow: row; }
+  .options > .option:nth-child(1) { grid-column: 1; grid-row: 1; }
+  .options > .option:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .options > .option:nth-child(3) { grid-column: 1; grid-row: 3; border-bottom: 1px solid var(--ligne); padding-bottom: .9rem; }
+  .options > .option:nth-child(5) { grid-column: 1; grid-row: 4; border-bottom: 0; padding-bottom: 0; }
+  .options > .option-son { grid-column: 2; grid-row: 1 / span 2; padding-top: 0; }
+  .options > .option:nth-child(6) { grid-column: 2; grid-row: 3 / span 2; padding-top: .9rem; }
+  .options-version { grid-row: 5; }
+}
+
+/* Écran étroit (téléphone, E2d : Options sans défilement) : une seule rangée, l'interrupteur
+   (son nom au-dessus, sans le mot d'état) puis les deux volumes côte à côte. */
+@media (max-width: 759px) {
+  .option-son { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); column-gap: .8rem; align-items: end; }
+  .option-son > .option-tete { flex-direction: column; align-items: flex-start; gap: .3rem; }
+  .option-son > .option-tete .option-etat { display: none; }
+  .option-son .son-ligne { grid-template-columns: minmax(0, 1fr) auto; column-gap: .3rem; row-gap: 0; }
+  .option-son .son-ligne > .curseur { grid-row: 2; grid-column: 1 / -1; }
+}

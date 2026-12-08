@@ -1,7 +1,8 @@
 // Point d'entrée : crée les écrans, branche la sauvegarde et l'horloge, affiche le titre.
 
 import './reglages.js';
-import './audio.js';
+import { audio } from './audio.js';
+import { musique } from './musique.js';
 import { ecrans } from './ecrans.js';
 import { partie } from './sauvegarde.js';
 import { horloge } from './horloge.js';
@@ -69,6 +70,7 @@ const preparation = creerPreparation({
 // E5 : abordage d'une épave ; retour au vaisseau dans la galaxie.
 const abordage = creerEcranAbordage({ retour: () => ecrans.afficher(partie.etat?.expedition ? 'expedition' : 'phare') });
 racine.append(titre.element, phare.element, expedition.element, bilan.element, chantier.element, preparation.element, atelier.element, abordage.element, baie.element);
+musique.brancher({ expedition, abordage }); // E12 : la musique suit l'expédition et l'abordage
 ecrans.enregistrer('abordage', abordage);
 ecrans.enregistrer('titre', titre);
 ecrans.enregistrer('phare', phare);
@@ -92,4 +94,4 @@ partie.surErreurEcriture(() => ecrans.message(TEXTES.general.sauvegardeImpossibl
 ecrans.afficher('titre');
 document.documentElement.classList.add('pret');
 // Accès pour les essais automatiques (tests/e1.mjs, tests/e2.mjs).
-window.EPAVE = { ecrans, partie, horloge, expedition, abordage, baie: baieEssais, partir, pret: true };
+window.EPAVE = { ecrans, partie, horloge, expedition, abordage, baie: baieEssais, partir, audio, musique, pret: true };
