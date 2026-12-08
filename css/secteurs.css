@@ -203,10 +203,18 @@
 .journal-gardien.abattu { border-color: var(--secteur); }
 .journal-secrets, .journal-mysteres { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
 .journal-secrets li { display: flex; justify-content: space-between; gap: .5rem; }
+.journal-secrets li > span { text-align: right; }
 .journal-secrets li.connu strong { color: #9fd8ff; }
 .journal-mysteres li { display: grid; gap: .1rem; padding-left: .5rem; border-left: 2px solid rgba(255, 255, 255, .12); }
 .journal-mysteres li.repondue { border-left-color: var(--secteur); }
-.journal-mysteres strong { font-family: var(--police-ui); font-weight: 600; }
+.journal-mysteres strong, .journal-mysteres summary { font-family: var(--police-ui); font-weight: 600; }
+.journal-mysteres summary { cursor: pointer; }
+.journal-mysteres details p { margin-top: .15rem; }
+.journal-tete-aide { margin-left: .8rem; font: 400 1rem/1.2 var(--police-ui); color: var(--texte-2); letter-spacing: 0; }
+/* Écrans bas (1366 x 768) : l'aide de chaque objectif passe en infobulle. */
+@media (max-height: 860px) {
+  .journal-aide { display: none; }
+}
 
 /* --- Phare : ligne du secteur, bouton Journal, faisceaux, fenêtres --------------------- */
 .phare-journal {

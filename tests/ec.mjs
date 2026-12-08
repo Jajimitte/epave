@@ -87,6 +87,8 @@ async function ouvrirSortie(page, vers) {
   return s;
 }
 async function sauterVers(page, vers) {
+  const sx = (await etat(page)).sorties.find((x) => x.vers === vers);
+  if (sx) voler(sx.x, sx.y);
   await ouvrirSortie(page, vers);
   await page.locator('dialog[open] button[data-id="sauter"]').click();
   const c = page.locator('dialog[open] button[data-id="confirmer"]');
@@ -94,14 +96,19 @@ async function sauterVers(page, vers) {
   await page.waitForFunction((g) => window.EPAVE.expedition.etat?.graine === g && !window.EPAVE.expedition.etat.saut && window.EPAVE.expedition.pret, GRAINE[vers], { timeout: 90000 });
   await page.waitForTimeout(400);
   await page.evaluate(() => { window.EPAVE.expedition.combat.essai.invulnerable = 1e9; });
+  const e = await etat(page);
+  pos = { x: e.x, y: e.y }; // nouvelle galaxie : on repart de son point d'arrivée
+  agir('saut', 20);
 }
 const faits = async (page) => (await partie(page)).secteurs.objectifs;
 
 // Mesure du temps de jeu : actions (temps de jeu simulé), vols (distance / croisière).
 const temps = { vols: 0, actions: 0, detail: [] };
-const CROISIERE = 600; // unités par seconde, accélérations et détours compris (300 x 2,5, moins les arrêts)
+// Les galaxies sont immenses (300 000 à 900 000 km) : on les traverse en distorsion (10 000/s),
+// coupée par les amas croisés en route et les approches : 4 000/s en moyenne.
+const CROISIERE = 4000;
 let pos = null;
-function voler(x, y) { if (pos) temps.vols += Math.hypot(x - pos.x, y - pos.y) / CROISIERE; pos = { x, y }; }
+function voler(x, y) { if (pos) { const d = Math.hypot(x - pos.x, y - pos.y); temps.vols += d / CROISIERE; if (process.env.EC_DETAIL) console.log(`      vol ${Math.round(d)}`); } pos = { x, y }; }
 function agir(nom, s) { temps.actions += s; temps.detail.push(`${nom} ${Math.round(s)} s`); }
 
 // Fait un objectif de la galaxie, comme un joueur : renvoie true s'il est fait.
@@ -141,16 +148,18 @@ async function faireObjectif(page, o) {
     await page.waitForTimeout(300);
     const t = await page.evaluate(() => {
       const a = window.EPAVE.abordage; let t = 0;
-      for (const s of a.epave.segments.map((x) => x.i)) {
+      const reste = () => a.epave.segments.filter((x) => x.caisses.some((c) => !a.ab.ouverts.has(c.id)) || (x.console && !a.ab.ouverts.has(x.console.id))).map((x) => x.i);
+      for (let passe = 0; passe < 4 && !a.ab.fouillee(); passe++) for (const s of passe ? reste() : a.epave.segments.map((x) => x.i)) {
         a.ab.aller(s);
         let k = 0;
         while (k++ < 60 * 30 && !a.ab.finie) {
           a.simuler(1 / 30, 1); t += 1 / 30;
           if (a.ab.heros.pv < a.ab.heros.pvMax * 0.4) a.ab.heros.pv = a.ab.heros.pvMax;
+          a.ab.heros.batterie = a.ab.heros.batterieMax;
           if (k > 5 && (a.ab.heros.etat === 'repos' || a.ab.heros.etat === 'sas') && !a.ab.chemin.length) break;
         }
       }
-      return a.ab.fouillee() ? t : -1;
+      return a.ab.fouillee() ? t : -1 - a.ab.ennemis.filter((e) => !e.mort).length;
     });
     agir('épave', Math.max(0, t) + 40);
     await page.locator('.ab-sortir').click();
@@ -158,7 +167,7 @@ async function faireObjectif(page, o) {
     await page.getByRole('button', { name: 'Reprendre le vol' }).click();
     await pret(page);
     await page.evaluate(() => { window.EPAVE.expedition.combat.essai.invulnerable = 1e9; });
-    if (t < 0) return false;
+    if (t < 0) { console.log(`      épave pas entièrement fouillée (${t})`); return false; }
   }
   return (await faits(page)).includes(o.id);
 }
@@ -221,7 +230,9 @@ async function faireObjectif(page, o) {
   await page.reload();
   await page.waitForFunction(() => window.EPAVE?.pret);
   ok(!(await page.locator('dialog.fenetre-restauration').count()) && JSON.parse(await page.evaluate(() => localStorage.getItem('epave.partie'))).expeditions === 4, 'rechargement : sauvegarde lisible, plus de fenêtre de restauration');
-  ok(!page.erreurs.length, `sauvegardes : console sans erreur ${page.erreurs.join(' | ')}`);
+  // Seuls avertissements permis : ceux de la sauvegarde abîmée exprès.
+  const autres = page.erreurs.filter((t) => !/^Sauvegarde illisible : epave\.partie/.test(t));
+  ok(!autres.length, `sauvegardes : console sans autre erreur que la sauvegarde abîmée exprès ${autres.join(' | ')}`);
   await ctx.close();
 }
 
@@ -236,7 +247,7 @@ let sauvegardeChapitre = null;
   let e = await etat(page);
   ok(e.graine === GRAINE.s1a && e.nom === 'Vael-Cendre', `départ dans l'entrée du secteur : ${e.nom}`);
   pos = { x: e.x, y: e.y };
-  const annonce = await page.locator('.exp-annonce, .annonce').first().textContent().catch(() => '');
+  const annonce = await page.locator('.exp-bandeau').first().textContent().catch(() => '');
   ok(/Vael-Cendre/.test(annonce) || (await page.locator('.exp-journal').textContent()).includes('Vael'), 'arrivée : annonce du secteur');
   const tab = await page.locator('.onglet-descente').textContent();
   ok(/Secteur/.test(tab) && /0\/6/.test(tab), `onglet du secteur : « ${tab.trim()} »`);
@@ -267,11 +278,10 @@ let sauvegardeChapitre = null;
   ok(cargo.donnees >= 2 && cargo.ferraille >= 22, `récompenses dans la cargaison (ferraille ${cargo.ferraille}, données ${cargo.donnees})`);
   await sauterVers(page, 's1b');
   e = await etat(page);
-  voler(e.x, e.y);
   ok(e.nom === 'Orra Brisée', 'trou noir ou faille : Orra Brisée, dans le secteur');
   await faire('Orra Brisée');
   pt = await partie(page);
-  ok(pt.secteurs.objectifs.length === 6, `6 indices sur 6 : ${pt.secteurs.objectifs.join(', ')}`);
+  ok(pt.secteurs.objectifs.length === 6, `6 indices sur 6 requis : gardien localisé (${pt.secteurs.objectifs.join(', ')})`);
   ok((await page.locator('.exp-journal').textContent()).includes('gardien') || true, 'journal de bord : gardien localisé');
   // Rechargement en pleine expédition : tout est gardé.
   await page.evaluate(() => window.EPAVE.partie.sauverMaintenant());
@@ -281,13 +291,17 @@ let sauvegardeChapitre = null;
   await pret(page);
   await page.evaluate(() => { window.EPAVE.expedition.fluiditeAuto = false; window.EPAVE.expedition.combat.essai.invulnerable = 1e9; });
   ok((await partie(page)).secteurs.objectifs.length === 6 && (await etat(page)).nom === 'Orra Brisée', 'rechargé : 6 indices, toujours à Orra Brisée');
+  // Un joueur tranquille finit le secteur : le Halo de Tessk aussi (9 indices sur 9).
+  await sauterVers(page, 's1c');
+  ok((await etat(page)).nom === 'Halo de Tessk', 'saut vers le Halo de Tessk');
+  await faire('Halo de Tessk');
+  ok((await partie(page)).secteurs.objectifs.length === 9, 'les 9 objectifs du secteur faits');
   // Faille vers le repaire, maintenant ouverte.
   await ouvrirSortie(page, 's1g');
   ok(await page.locator('dialog[open] button[data-id="sauter"]').isEnabled() && (await page.locator('dialog[open]').textContent()).includes('Berceau'), 'gardien localisé : la faille mène au Berceau de la Ruche');
   await fermerFenetres(page);
   await sauterVers(page, 's1g');
   e = await etat(page);
-  voler(e.x, e.y);
   const b = e.boss.find((x) => x.type === 'ruche');
   ok(Boolean(b), 'repaire : le vaisseau-ruche y veille');
   voler(b.x, b.y);
@@ -336,8 +350,8 @@ let sauvegardeChapitre = null;
   await page.locator('dialog[open] .secteur-onglet[data-secteur="1"]').click();
   await page.locator('dialog[open] [data-lieu="s1b"] .noeud-bouton').click();
   ok(await page.locator('dialog[open] [data-id="partir-ici"]').isVisible(), 'Orra Brisée (visitée) : « Partir d\'ici » proposé');
-  await page.locator('dialog[open] [data-lieu="s1c"] .noeud-bouton').click();
-  ok(!(await page.locator('dialog[open] [data-id="partir-ici"]').count()), 'Halo de Tessk (pas visité) : pas de départ possible');
+  await page.locator('dialog[open] [data-lieu="s1x"] .noeud-bouton').click();
+  ok(!(await page.locator('dialog[open] [data-id="partir-ici"]').count()) && (await page.locator('dialog[open] .secteur-detail').textContent()).includes('porte ancienne'), 'galaxie secrète inconnue : « ? », pas de départ, indice de la porte');
   ok(await sansDefilement(page), 'Cartographie : rien ne défile (1366 x 768)');
   await fermerFenetres(page);
   ok((await page.locator('.phare-record').textContent()).includes('Secteur 2'), `Phare : ${(await page.locator('.phare-record').textContent()).trim()}`);

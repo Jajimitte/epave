@@ -280,7 +280,7 @@ export function creerChapitreExpedition(hote) {
     },
 
     // Essais : objectifs de la galaxie (point, fait).
-    objectifs() { return pointsObjectifs().map((p) => ({ id: p.objectif, i: p.i, type: p.type, x: p.x, y: p.y, fait: Boolean(fait(p.objectif)) })); },
+    objectifs() { return pointsObjectifs().map((p) => ({ id: p.objectif, i: p.i, type: objectif(p.objectif)?.type, poi: p.type, x: p.x, y: p.y, fait: Boolean(fait(p.objectif)) })); },
     indices: () => (S ? indices(partie.etat, S.id) : 0),
     texteType: (p) => (p?.objectif ? TYPES_POI[p.type]?.nom : null),
   };

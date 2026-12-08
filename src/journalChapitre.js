@@ -53,7 +53,7 @@ export function ouvrirJournal({ secteurVu = null } = {}) {
 
     const tete = el('header', { class: 'journal-tete' },
       el('span', { class: 'detail-genre' }, T.chapitre.replace('{n}', S.id)),
-      el('h3', {}, S.nom),
+      el('h3', {}, S.nom, el('span', { class: 'journal-tete-aide' }, T.galaxiesAide)),
       el('p', { class: 'journal-recit' }, S.recit),
       el('p', { class: 'journal-menace' }, el('strong', {}, `${T.menace} · ${S.menace.nom}. `), S.menace.texte));
 
@@ -64,7 +64,7 @@ export function ouvrirJournal({ secteurVu = null } = {}) {
           el('h4', {}, g.nom),
           el('span', { class: 'journal-galaxie-compte' }, `${g.faits}/${g.objectifs.length}`),
           el('span', { class: 'journal-galaxie-etat' }, ici?.id === g.id ? T.ici : termine ? T.terminee : g.visitee ? T.visitee : T.nonVisitee)),
-        el('ul', { class: 'journal-objectifs' }, g.objectifs.map((o) => el('li', { class: `journal-objectif${o.fait ? ' fait' : ''}`, 'data-objectif': o.id, title: o.recit },
+        el('ul', { class: 'journal-objectifs' }, g.objectifs.map((o) => el('li', { class: `journal-objectif${o.fait ? ' fait' : ''}`, 'data-objectif': o.id, title: o.fait ? o.recit : TO[o.type].aide },
           el('span', { class: 'objectif-coche', 'aria-hidden': 'true' }, o.fait ? '✓' : icone(ICONE_OBJECTIF[o.type] || 'inconnu')),
           el('span', { class: 'objectif-textes' },
             el('strong', {}, o.titre),
@@ -77,27 +77,27 @@ export function ouvrirJournal({ secteurVu = null } = {}) {
     const gardienTxt = p.libere ? T.gardienAbattu : p.gardienRevele ? (S.repaire.source ? T.source : T.gardienRevele).replace('{nom}', S.repaire.nom) : T.gardienInconnu;
     const reponses = SECTEURS_LISTE.filter((X) => X.id <= Math.max(sid, ...partie.etat.secteurs.gardiens, 1)).map((X) => {
       const libre = gardienBattu(partie.etat, X.id);
-      return el('li', { class: libre ? 'repondue' : '', style: `--secteur:${X.couleur}` },
-        el('strong', {}, X.question.texte), el('span', { class: libre ? '' : 'texte-secondaire' }, libre ? X.question.reponse : T.pasDeReponse));
+      // Les réponses des secteurs déjà repris se replient (un clic les relit) ; celle du
+      // secteur affiché reste ouverte.
+      if (!libre) return el('li', { style: `--secteur:${X.couleur}` }, el('strong', {}, X.question.texte), el('span', { class: 'texte-secondaire' }, T.pasDeReponse));
+      return el('li', { class: 'repondue', style: `--secteur:${X.couleur}` },
+        el('details', { open: X.id === sid || undefined }, el('summary', {}, X.question.texte), el('p', {}, X.question.reponse)));
     });
     const cote = el('aside', { class: 'journal-cote', style: `--secteur:${S.couleur}` },
-      el('section', {},
-        el('h4', {}, T.indices),
-        el('span', { class: 'bilan-crans', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(p.requis), 'aria-valuenow': String(Math.min(p.indices, p.requis)), 'aria-label': T.indices }, crans),
-        el('p', { class: 'texte-secondaire' }, T.indicesTexte.replace('{n}', p.indices).replace('{requis}', p.requis).replace('{t}', p.disponibles))),
       el('section', { class: `journal-gardien${p.gardienRevele ? ' revele' : ''}${p.libere ? ' abattu' : ''}` },
         el('h4', {}, icone(S.repaire.source ? 'source' : 'gardien'), S.repaire.source ? TEXTES_SECTEURS.carto.source : T.gardien),
+        el('span', { class: 'bilan-crans', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(p.requis), 'aria-valuenow': String(Math.min(p.indices, p.requis)), 'aria-label': T.indices }, crans),
+        el('p', { class: 'texte-secondaire' }, T.indicesTexte.replace('{n}', p.indices).replace('{requis}', p.requis).replace('{t}', p.disponibles)),
         el('p', {}, gardienTxt)),
       el('section', {},
         el('h4', {}, T.secrets),
         el('ul', { class: 'journal-secrets' }, p.secrets.map((x) => el('li', { class: x.connu ? 'connu' : '' },
           el('strong', {}, x.connu ? x.nom : '?'),
-          el('span', { class: 'texte-secondaire' }, x.connu ? (x.objectifs.length ? `${x.faits}/${x.objectifs.length} · ${T.secretConnu}` : T.secretConnu) : T.secretInconnu))))),
+          el('span', { class: 'texte-secondaire' }, x.connu ? (x.objectifs.length ? `${T.secretConnu} · ${x.faits}/${x.objectifs.length}` : T.secretConnu) : T.secretInconnu))))),
       el('section', {}, el('h4', {}, T.mysteres), el('ul', { class: 'journal-mysteres' }, reponses)));
 
     corps.replaceChildren(...[onglets, tete].filter(Boolean), el('div', { class: 'journal-corps' },
       el('div', { class: 'journal-galaxies', style: `--cols:${p.galaxies.length}` },
-        el('p', { class: 'texte-secondaire journal-galaxies-aide' }, T.galaxiesAide),
         p.galaxies.map(carte)),
       cote));
   }
