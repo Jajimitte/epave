@@ -103,8 +103,11 @@ function actionsDe(code) {
   return COMMANDES.filter((c) => t[c.id]?.code === code || (code === 'ShiftRight' && t[c.id]?.code === 'ShiftLeft')).map((c) => c.id);
 }
 
+// E12 : couper le son marche aussi quand une fenêtre est ouverte.
+const MEME_EN_FENETRE = new Set(['son']);
+
 function declencher(action, e) {
-  if (fenetreOuverte()) {
+  if (fenetreOuverte() && !MEME_EN_FENETRE.has(action)) {
     const dlg = fenetreDuDessus();
     if (action === 'fermer' && e.key !== 'Escape') {
       // Échap est géré par la fenêtre elle-même ; une autre touche « Fermer » fait pareil.

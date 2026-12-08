@@ -1331,7 +1331,7 @@ html[data-peripherique="tactile"] .exp-boost { display: grid; }
    secondaires (volume, commandes) se taisent, les autres restent. */
 @media (max-width: 759px) {
   .option { padding: .6rem 0; gap: .4rem; }
-  #opt-volume-aide, .option-commandes-aide { display: none; }
+  #opt-son-aide, .option-commandes-aide { display: none; }
 }
 @media (max-width: 759px) {
   .options .rangee { flex-wrap: nowrap; }

@@ -1864,6 +1864,8 @@ export function creerExpedition({ terminer }) {
     get rendu() { return rendu; },
     get combat() { return combat; },
     get greffes() { return greffesExp; }, // E6 (essais)
+    // E12 : la musique passe au saut pendant l'animation.
+    get enSaut() { return Boolean(saut); },
     basculerTir() { basculerTir(); },
     sortir() {
       enCours = false;

@@ -1,4 +1,4 @@
-// Fenêtre Options : tir automatique sur les ennemis (E4, remplace le mode calme), taille du texte, compteur d'images par seconde, volume, commandes du clavier (écran
+// Fenêtre Options : tir automatique sur les ennemis (E4, remplace le mode calme), taille du texte, compteur d'images par seconde, son (E12 : coupure, volumes de la musique et des effets), commandes du clavier (écran
 // Commandes, commandes.js), export et import de la sauvegarde.
 // ouvrirOptions({ apresImport }) : apresImport est appelé quand un code a été chargé.
 
@@ -7,6 +7,8 @@ import { ecrans } from './ecrans.js';
 import { reglages } from './reglages.js';
 import { partie } from './sauvegarde.js';
 import { ouvrirCommandes } from './commandes.js';
+import { audio } from './audio.js';
+import { entree } from './entree.js';
 import { renduLogiciel } from './fluidite.js';
 import { TEXTES } from '../data/textes.js';
 import { TAILLES_TEXTE } from '../data/regles.js';
@@ -72,19 +74,35 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
     n.click();
   });
 
-  // Volume.
-  const valeurVolume = el('output', { class: 'option-etat', for: 'opt-volume' }, `${v.volume} %`);
-  const curseur = el('input', {
-    type: 'range', id: 'opt-volume', min: 0, max: 100, step: 5, value: v.volume, class: 'curseur',
-    'aria-describedby': 'opt-volume-aide',
-    oninput: (e) => {
-      const n = Number(e.target.value);
-      valeurVolume.textContent = `${n} %`;
-      e.target.style.setProperty('--rempli', `${n}%`);
-      reglages.changer('volume', n);
-    },
+  // Son (E12) : interrupteur (coupure rapide, aussi à la touche Couper le son), volume de la
+  // musique et volume des effets, réglés séparément.
+  const ligneVolume = (id, nom, cle) => {
+    const valeur = el('output', { class: 'option-etat', for: id }, `${v[cle]} %`);
+    const c = el('input', {
+      type: 'range', id, min: 0, max: 100, step: 5, value: v[cle], class: 'curseur',
+      'aria-describedby': 'opt-son-aide',
+      oninput: (e) => {
+        const n = Number(e.target.value);
+        valeur.textContent = `${n} %`;
+        e.target.style.setProperty('--rempli', `${n}%`);
+        reglages.changer(cle, n);
+      },
+    });
+    c.style.setProperty('--rempli', `${v[cle]}%`);
+    return el('div', { class: 'son-ligne' }, el('label', { for: id, class: 'son-nom' }, nom), c, valeur);
+  };
+  const etatSon = el('span', { class: 'option-etat' }, v.muet ? T.sonCoupe.replace('.', '') : 'Activé');
+  const interSon = el('button', {
+    class: 'interrupteur', type: 'button', role: 'switch', id: 'opt-son',
+    'aria-checked': String(!v.muet), 'aria-describedby': 'opt-son-aide',
+    onclick: () => audio.basculerSon(),
+  }, el('span', { class: 'interrupteur-piste', 'aria-hidden': 'true' }, el('span', { class: 'interrupteur-bouton' })));
+  const suivreSon = reglages.surChangement((cle) => {
+    if (!interSon.isConnected) { suivreSon(); return; }
+    if (cle !== 'muet') return;
+    interSon.setAttribute('aria-checked', String(!reglages.valeurs.muet));
+    etatSon.textContent = reglages.valeurs.muet ? T.sonCoupe.replace('.', '') : 'Activé';
   });
-  curseur.style.setProperty('--rempli', `${v.volume}%`);
 
   // Sauvegarde : export / import.
   const zoneCode = el('div', { class: 'zone-code' });
@@ -137,11 +155,13 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
         el('label', { for: 'opt-ips', class: 'option-nom' }, T.ips),
         el('div', { class: 'option-commande' }, etatIps, interIps)),
       el('p', { id: 'opt-ips-aide', class: 'option-aide' }, T.ipsAide)),
-    el('div', { class: 'option' },
+    el('div', { class: 'option option-son' },
       el('div', { class: 'option-tete' },
-        el('label', { for: 'opt-volume', class: 'option-nom' }, T.volume), valeurVolume),
-      curseur,
-      el('p', { id: 'opt-volume-aide', class: 'option-aide' }, T.volumeAide)),
+        el('label', { for: 'opt-son', class: 'option-nom' }, T.son),
+        el('div', { class: 'option-commande' }, etatSon, interSon)),
+      ligneVolume('opt-volume', T.musique, 'volume'),
+      ligneVolume('opt-effets', T.effets, 'volumeEffets'),
+      el('p', { id: 'opt-son-aide', class: 'option-aide' }, T.sonAide.replace('{t}', entree.nomTouche('son') || 'N'))),
     el('div', { class: 'option' },
       el('div', { class: 'option-tete' },
         el('div', { class: 'option-nom' }, T.commandes),
