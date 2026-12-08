@@ -24,6 +24,9 @@ import { RESSOURCES } from '../data/ressources.js';
 import { TEXTES } from '../data/textes.js';
 import { ouvrirFicheHeros } from './ficheHeros.js';
 import { TEXTES_HEROS } from '../data/heros.js';
+import { creerSuiviCrise, ouvrirCrise, ouvrirFinCrise, garderModule } from './crisesEcran.js';
+import { bloque, criseActive, candidate, verifier, definition } from './crises.js';
+import { TEXTES_CRISES } from '../data/crises.js';
 
 const T = TEXTES.phare;
 // Réserves du Phare : le carburant n'y est plus (c'est la soute du vaisseau, depuis E2b).
@@ -132,13 +135,16 @@ export function creerPhare({ partir, menu, chantier, atelier }) {
   const valHeros = el('span', { class: 'phare-heros-valeur' });
   const bHeros = el('button', { class: 'phare-heros', type: 'button', title: TEXTES_HEROS.ficheTitre,
     onclick: () => ouvrirFicheHeros({ atelier }) }, valHeros);
+  // E10 : crise en cours, sous les réserves (un clic ouvre l'écran de crise).
+  const suiviCrise = creerSuiviCrise('suivi-crise-phare');
   const element = el('section', { id: 'ecran-phare', class: 'ecran', 'aria-label': 'Le Phare' },
-    el('header', { class: 'phare-haut' }, barreRes, el('div', { class: 'phare-haut-ligne' }, record, bHeros)),
+    el('header', { class: 'phare-haut' }, barreRes, el('div', { class: 'phare-haut-ligne' }, record, bHeros), suiviCrise.element),
     el('div', { class: 'scene' }, station),
     el('nav', { class: 'phare-bas', 'aria-label': 'Actions' }, bPartir, el('div', { class: 'phare-bas-secondaire' }, bOptions, bMenu)));
 
   // --- Fenêtres ---------------------------------------------------------------------
   function ouvrirModule(m) {
+    if (garderModule(m.id)) return; // E10 : module tenu par une crise
     if (m.id === 'chantier') { chantier(); return; } // E7a : écran du Chantier
     if (m.id === 'cartographie') { ouvrirCartographie(); return; } // E3 : choix du départ
     if (m.id === 'atelier' && atelier) { atelier(); return; } // E8 : écran de l'Atelier
@@ -183,21 +189,48 @@ export function creerPhare({ partir, menu, chantier, atelier }) {
     for (const m of MODULES) {
       const b = boutons.get(m.id);
       const construit = etat.modules[m.id]?.construit;
+      const tenu = bloque(`module:${m.id}`, etat); // E10
+      b.classList.toggle('module-crise', Boolean(tenu));
       b.classList.toggle('module-construit', construit);
       b.classList.toggle('module-echafaudage', !construit);
-      b._etat.replaceChildren(construit
+      b._etat.replaceChildren(tenu ? el('span', { class: 'module-bloque' }, TEXTES_CRISES.etiquetteBloque) : construit
         ? T.enService
         : el('span', { class: 'cout' }, el('span', { class: 'cout-mot' }, `${T.echafaudage} · `), icone('noyaux'), pluriel(m.cout, 'noyau', 'noyaux')));
       b.setAttribute('aria-label', `${m.nom}, ${construit ? T.enService : `${T.echafaudage}, ${pluriel(m.cout, 'noyau', 'noyaux')}`}`);
     }
   }
   partie.surChangement(rafraichir);
+  partie.surChangement((etat) => suiviCrise.maj(etat));
+
+  // E10 : au Phare, les crises du temps de jeu et des épaves se déclenchent ; une crise pas
+  // encore montrée ouvre son écran (« Décider plus tard » ne le rouvre plus : le suivi reste).
+  let minuterieCrise = null;
+  function verifierCrise() {
+    let def = null;
+    if (candidate(partie.etat, { enExpedition: false })) partie.modifier((e) => { def = verifier(e, { enExpedition: false }); });
+    if (def) { partie.sauverMaintenant(); ecrans.message(`${TEXTES_CRISES.declenchee.replace('{nom}', def.nom)}. ${def.accroche}`, 5000); }
+    const c = criseActive(partie.etat);
+    clearTimeout(minuterieCrise);
+    if (c && !c.a.vue) {
+      minuterieCrise = setTimeout(() => {
+        if (ecrans.actuel === 'phare' && !document.querySelector('dialog[open]')) ouvrirCrise({ apres: apresChoix });
+      }, 350);
+    }
+  }
+  function apresChoix(choix, r) {
+    if (choix !== 'sacrifice') return;
+    const def = definition(partie.etat.crise.resolues.at(-1)?.id);
+    if (def) ouvrirFinCrise(def, 'sacrifice', r.pertes);
+  }
+  suiviCrise.definirOuverture(() => ouvrirCrise({ apres: apresChoix }));
 
   const lanterne = station.querySelector('.lanterne-svg');
   return {
     element,
     entrer() {
       rafraichir(partie.etat);
+      suiviCrise.maj(partie.etat);
+      verifierCrise();
       fond.mode('phare');
       fond.sourceFaisceau(() => {
         const r = lanterne.getBoundingClientRect();

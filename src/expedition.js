@@ -65,6 +65,9 @@
 // de l'écran. Nid-mère détruit : +1 noyau dans les réserves du Phare, galaxie éteinte (fond
 // gris et froid, ennemis affaiblis). Gardien abattu : sa balise est posée (elle n'est plus posée
 // à l'arrivée, règle provisoire d'E3).
+// Crises (E10, crisesExpedition.js) : déclenchées à l'arrivée et une fois par seconde ; la
+// crise peut bloquer le saut (sauter() et le panneau de sortie) et la distorsion ; la cible
+// d'une quête de remède a un repère « Quête » (majRepereSpecial) et un losange sur la minicarte.
 
 import { el, svg, nombre, duree } from './outils.js';
 import { MINICARTE, FLUIDITE } from '../data/rendu3d.js';
@@ -107,6 +110,8 @@ import { TEXTES_BOSS as TB } from '../data/textesBoss.js';
 import { ETEINTE, BOSS } from '../data/boss.js';
 import { creerHerosExpedition } from './herosExpedition.js';
 import { modificateurs } from './modificateurs.js';
+import { creerCrisesExpedition } from './crisesExpedition.js'; // E10 : crises de campagne
+import { TEXTES_CRISES } from '../data/crises.js';
 
 const T = TEXTES.expedition;
 const RES_CARGO = RESSOURCES.filter((r) => !r.soute && r.id !== 'noyaux').map((r) => r.id);
@@ -376,6 +381,7 @@ export function creerExpedition({ terminer }) {
       annoncer(T.migreeTitre, T.migreeTexte, 6000);
       partie.modifier(() => { delete ex.note; });
     } else if (zoneMorte) annoncer(T.zoneMorteTitre, T.zoneMorteTexte);
+    crisesExp.arrivee(); // E10 : crise (retour, déclenchement), cible de la quête
   }
 
   function annoncerArrivee() {
@@ -399,6 +405,7 @@ export function creerExpedition({ terminer }) {
   };
   function sauter(s) {
     if (saut || !g || !ex || partie.etat?.expedition !== ex || !g.sorties.includes(s)) return false;
+    if (crisesExp.bloque('saut')) return false; // E10 : la Nécrose bloque le saut
     let r = null;
     synchroniser(partie.etat);
     ex.combat = combat.exporter(); // coque et bouclier du moment, gardés par le saut
@@ -504,6 +511,7 @@ export function creerExpedition({ terminer }) {
     // Points repérés (identifiés) jamais visités, laissés derrière par un saut.
     nonVisites() { let n = 0; for (const e of etatsPois) if (e === 2) n++; return n; },
     sauter: (s) => sauter(s),
+    bloqueSaut: () => crisesExp.bloque('saut'), // E10
     capaciteSoute,
     // E9 : boss (panneauxBoss.js).
     etatBoss: (i) => combat.boss.etat(i),
@@ -513,6 +521,7 @@ export function creerExpedition({ terminer }) {
     marquerVisite(p) {
       if (etatsPois[p.i] === 3) return;
       etatsPois[p.i] = 3;
+      crisesExp.visite(p); // E10 : épaves visitées (Passager)
       partie.modifier(() => synchroniser(partie.etat));
       herosExp.fouille(p); // E8 : XP de fouille, consommable trouvé
     },
@@ -823,17 +832,22 @@ export function creerExpedition({ terminer }) {
   // (caché quand il est dans la vue : son nom suffit).
   let repereSpecial = null;
   function majRepereSpecial() {
-    const p = zoneMorte || saut ? null : g.pois.find((q) => SPECIAUX.includes(q.type) && etatsPois[q.i] !== 3);
+    let p = zoneMorte || saut ? null : g.pois.find((q) => SPECIAUX.includes(q.type) && etatsPois[q.i] !== 3);
+    // E10 : sinon, la cible d'une quête de crise (point ou sortie marqué), repère rouge « Quête ».
+    const q = !p && !zoneMorte && !saut ? crisesExp.cible : null;
+    if (q) p = q.genre === 'poi' ? g.pois[q.i] : g.sorties[q.i];
     if (!p) { if (repereSpecial) { repereSpecial.bouton.remove(); repereSpecial = null; } return; }
+    const nom = q ? TEXTES_CRISES.repere : TYPES_POI[p.type].nom;
     if (!repereSpecial || repereSpecial.ref !== p) {
       repereSpecial?.bouton.remove();
-      repereSpecial = creerRepere('radar', 'poi', p);
-      repereSpecial.aria = `${TYPES_POI[p.type].nom}, {d}. Toucher pour y aller.`;
+      repereSpecial = creerRepere('radar', q?.genre === 'sortie' ? 'sortie' : 'poi', p);
+      repereSpecial.aria = `${nom}, {d}. Toucher pour y aller.`;
+      repereSpecial.bouton.classList.toggle('repere-quete', Boolean(q));
     }
     const e = rendu.versEcran(p.x, p.y), z = zoneLibre;
     const dedans = e.x > z.g + 40 && e.x < z.d - 40 && e.y > z.h + 40 && e.y < z.b - 40;
     if (repereSpecial.bouton.hidden !== dedans) repereSpecial.bouton.hidden = dedans;
-    if (!dedans) placerRepere(repereSpecial, p.x, p.y, TYPES_POI[p.type].nom, Math.hypot(p.x - v.x, p.y - v.y), p.type);
+    if (!dedans) placerRepere(repereSpecial, p.x, p.y, nom, Math.hypot(p.x - v.x, p.y - v.y), q?.genre === 'sortie' ? 'sortie' : p.type);
   }
 
   // --- Zone morte -------------------------------------------------------------------
@@ -932,6 +946,8 @@ export function creerExpedition({ terminer }) {
   }
 
   function lancerDistorsion() {
+    const bloqueCrise = crisesExp.bloque('distorsion'); // E10 : la Brèche bloque la distorsion
+    if (bloqueCrise) { if (performance.now() - distorsionRefusee > 4000) { distorsionRefusee = performance.now(); ihm.journal(bloqueCrise, 'alerte'); } return; }
     if (!dist.lancer()) return;
     ihm.journal(TEXTES.console.distorsionEngagee, 'info');
     // Ce qui est déjà tout près au lancement ne coupera pas la distorsion : on s'en va.
@@ -944,6 +960,7 @@ export function creerExpedition({ terminer }) {
     signalerAmas(amasVus);
   }
 
+  let distorsionRefusee = -1e9;
   function basculerDistorsion() {
     if (fenetreOuverte() || !g || chuteEnCours) return;
     if (dist.etat === 'charge' || dist.etat === 'active') dist.couper(); else lancerDistorsion();
@@ -1217,6 +1234,7 @@ export function creerExpedition({ terminer }) {
       if (combat.boss.etat(objet.ref.i)) ouvrirPanneauBoss(objet.ref, api); // E9
       else if (SPECIAUX.includes(objet.ref.type)) ouvrirPanneauProfondeur(objet.ref, api);
       else ouvrirPanneauPoi(objet.ref, api);
+      crisesExp.ouvert(objet.ref); // E10 : cible d'une quête de remède atteinte
     } else {
       etatsSorties[objet.ref.i] = 2;
       sortiesProches.add(objet.ref.i);
@@ -1394,6 +1412,7 @@ export function creerExpedition({ terminer }) {
       ihm.journal(TC.nidDetruit, 'gain');
       aSauver = true;
       partie.programmer();
+      crisesExp.nidDetruit(p); // E10 : nid marqué d'une quête
     },
     vieNid: (i, part) => rendu?.vieObjet('poi', i, part),
     boss: (ev, b, d) => evenementBoss(ev, b, d),
@@ -1405,6 +1424,23 @@ export function creerExpedition({ terminer }) {
       }
     },
   });
+  // E10 : crises de campagne (crisesExpedition.js) ; encart de suivi sous la contamination.
+  const crisesExp = creerCrisesExpedition({
+    galaxie: () => g, expedition: () => ex, vaisseau: () => v,
+    etatPoi: (i) => etatsPois[i], nidDetruit: (i) => combat.nidDetruitId(i),
+    identifier(genre, i) {
+      const o = genre === 'poi' ? g.pois[i] : g.sorties[i];
+      if (!o) return;
+      if (genre === 'poi') { if (etatsPois[i] < 2) etatsPois[i] = 2; } else etatsSorties[i] = 2;
+      brouillard.reveler(o.x, o.y, g.rayonScanner * 0.6);
+      aSauver = true;
+    },
+    couperDistorsion: () => { if (dist.etat !== 'arret') dist.arreter(); },
+    journal: (t, genre) => ihm.journal(t, genre),
+    annoncer: (titre, texte, ms, danger) => annoncer(titre, texte, ms, danger),
+    fenetreOuverte,
+  });
+  ihm.hud.append(crisesExp.element);
   function chargerCombat() {
     rendu?.oublierCombat();
     combat.charger(g, ex.combat);
@@ -1546,7 +1582,8 @@ export function creerExpedition({ terminer }) {
     verifierCoupure();
     majProximite();
     ex.dureeMs += dt * 1000;
-    ex.contamination = Math.min(CONTAMINATION.max, ex.contamination + tauxContamination * Math.max(0, 1 + (modificateurs(partie.etat).contamination || 0) / 100) * dt); // E8 : bonus en %
+    ex.contamination = Math.min(CONTAMINATION.max, ex.contamination + tauxContamination * crisesExp.facteurContamination * dt); // E10 ; E8 : le bonus du héros passe par modificateurs()
+    crisesExp.maj(dt); // E10
     rafraichirContamination();
     tRadar += dt;
     if (tRadar >= (dist.engagee ? RADAR.intervalleDistorsion : RADAR.intervalle)) { tRadar = 0; balayer(); }
@@ -1595,7 +1632,7 @@ export function creerExpedition({ terminer }) {
       tMinicarte = 0;
       refsReperes.length = 0; for (const r of reperes) refsReperes.push(r.ref);
       refsEchos.length = 0; for (const r of echos) refsEchos.push(r.ref);
-      minicarte.dessiner({ x: v.x, y: v.y, angle: v.angle, pois: scenePois, sorties: sceneSorties, reperes: refsReperes, echos: refsEchos, empreinte: rendu.empreinte(), zoneMorte });
+      minicarte.dessiner({ x: v.x, y: v.y, angle: v.angle, pois: scenePois, sorties: sceneSorties, reperes: refsReperes, echos: refsEchos, empreinte: rendu.empreinte(), zoneMorte, quete: crisesExp.cible });
     }
     const s = sceneRendu, ma = moinsAnim.matches;
     s.saut = enSaut ? saut.anim.rendu : null;
@@ -1711,6 +1748,7 @@ export function creerExpedition({ terminer }) {
         contamination: ex.contamination, cargaison: { ...ex.cargaison }, carburant: ex.carburant, capacite: capaciteSoute(),
         proche: proche ? `${proche.genre}${proche.ref.i}` : null,
         saut: saut ? { phase: saut.anim.phase, type: saut.sortie.type, charge: saut.charge } : null,
+        quete: crisesExp.cible ? { ...crisesExp.cible } : null, // E10 : cible d'une quête de crise
         galaxies: ex.galaxies, plusProfond: ex.plusProfond,
         tir: { actif: tirActif, cible: combat.cible && !combat.cible.genre ? { id: combat.cible.id, x: combat.cible.x, y: combat.cible.y, s: combat.cible.s } : null, detruits: rochersDetruits.size, laser: combat.laser.actif },
         combat: {

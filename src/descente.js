@@ -7,6 +7,7 @@
 //   ou une balise posée), sur la carte (astres cliquables) ou par les cartes de choix ;
 //   mémorisé dans partie.etat.depart ; un bouton ouvre La descente.
 
+import { garderModule } from './crisesEcran.js';
 import { el, svg } from './outils.js';
 import { ecrans } from './ecrans.js';
 import { partie } from './sauvegarde.js';
@@ -53,6 +54,7 @@ export function ouvrirDescente({ actuelle = null } = {}) {
 }
 
 export function ouvrirCartographie() {
+  if (garderModule('cartographie')) return null; // E10 : le Passager peut bloquer la Cartographie
   const corps = el('div', { class: 'cartographie' });
   const fermer = ecrans.fenetre({ titre: C.titre, contenu: corps, classe: 'fenetre-descente fenetre-carto', actions: [{ texte: C.fermer, principal: true }] });
   function dessiner(focusSur) {

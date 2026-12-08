@@ -21,8 +21,9 @@ import { lireEtatDepuis } from './vaisseau.js';
 import { RAYONS_E2, RAYONS_E2B, ZONE_MORTE, TYPES_POI } from '../data/galaxies.js';
 import { profondeurMax } from './profondeur.js';
 import { herosDepart, validerHeros, consommablesDepart, validerConsommables } from './heros.js';
+import { criseDepart, validerCrise } from './crises.js';
 
-export const VERSION_SAUVEGARDE = 8;
+export const VERSION_SAUVEGARDE = 9;
 const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
 
@@ -52,7 +53,9 @@ const CLE_SECOURS = 'epave.partie.secours';
 // v6 (E3) -> v7 (E7a) : Chantier. Le champ vaisseau suit ses règles (statsVaisseau.js,
 //   validerVaisseau) : niveaux de 1 à NIVEAU_MAX, exactement EMPLACEMENTS emplacements,
 //   chaque arme montée possédée et montée une seule fois.
-// v7 (E7a) -> v8 (E8) : héros complet (heros.js, validerHeros : niveau et XP gardés, voies à 0,
+// v7 (E7a) -> v8 (E10) : crises de campagne. Nouveau champ crise (crises.js : aucune crise
+//   active, aucune résolue, épaves visitées comptées à partir de 0).
+// v8 (E10) -> v9 (E8) : héros complet (heros.js, validerHeros : niveau et XP gardés, voies à 0,
 //   équipement de départ) et consommables gardés au Phare ({ stimpak: 2, batterie: 1, kit: 1 }).
 // Capacité de la soute d'une ancienne sauvegarde : celle du niveau 1.
 const capaciteSoute = () => statsVaisseau(null).soute;
@@ -101,7 +104,8 @@ const MIGRATIONS = {
     return { ...d, expedition, depart: 1, descente: { record: expedition ? p : 1, balises: [] } };
   },
   6: (d) => ({ ...d, vaisseau: validerVaisseau(d.vaisseau) }),
-  7: (d) => ({ ...d, heros: validerHeros(d.heros), consommables: consommablesDepart() }),
+  7: (d) => ({ ...d, crise: criseDepart() }),
+  8: (d) => ({ ...d, heros: validerHeros(d.heros), consommables: consommablesDepart() }),
 };
 
 // Descente (E3) : record de profondeur (au moins 1) et balises posées (paliers des gardiens).
@@ -136,6 +140,7 @@ function nouvelEtat() {
     depart: 1,
     descente: { record: 1, balises: [] },
     vaisseau: vaisseauDepart(),
+    crise: criseDepart(), // E10
   };
 }
 
@@ -182,7 +187,7 @@ function validerSuite(d) {
   const expedition = validerExpedition(d.expedition, statsVaisseau({ vaisseau }).soute);
   const descente = validerDescente(d.descente, expedition);
   const dep = Math.floor(Number(d.depart) || 1);
-  return { expedition, depart: descente.balises.includes(dep) ? dep : 1, descente, vaisseau };
+  return { expedition, depart: descente.balises.includes(dep) ? dep : 1, descente, vaisseau, crise: validerCrise(d.crise) };
 }
 
 // Combat de l'expédition en cours (E4) : coque et bouclier actuels (null = pleins), ennemis

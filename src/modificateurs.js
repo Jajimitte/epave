@@ -1,5 +1,6 @@
 // Modificateurs (contrat commun de la vague 2 ; propriétaire : E6, Greffes). Version minimale
-// créée par E8 tant que celle d'E6 n'est pas dans main : à la fusion, garder celle d'E6.
+// créée en parallèle par E8 et E10 tant que celle d'E6 n'est pas dans main (même interface ;
+// à la fusion, celle-ci, qui ne recalcule rien quand rien ne change) : garder celle d'E6.
 //
 // - enregistrerSource(nom, fonction) : fonction(partie) renvoie des bonus additifs en
 //   pourcentage, par exemple { degatsArmes: 10, bouclierMax: -20, vitesse: 5, degatsHeros: 15,
