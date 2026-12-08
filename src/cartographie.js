@@ -217,10 +217,10 @@ export function ouvrirCartographie({ actuelle = null, secteurVu = null } = {}) {
       el('div', { class: 'detail-actions' },
         peutPartir
           ? el('button', { class: `bouton ${depart === L.id ? '' : 'bouton-principal'} carto-partir`, type: 'button', 'data-id': 'partir-ici', 'aria-pressed': String(depart === L.id),
+            title: etat?.expedition ? C.enExpedition : undefined, // en expédition : vaut pour le prochain départ
             onclick: () => { partie.modifier((e) => { e.secteurs.depart = L.id; }); partie.sauverMaintenant(); dessiner(); corps.querySelector('[data-id="partir-ici"]')?.focus({ preventScroll: true }); } },
           icone('partir'), depart === L.id ? C.departChoisi : C.partirIci)
-          : el('p', { class: 'texte-secondaire' }, inconnu ? '' : C.pasVisitee),
-        peutPartir && etat?.expedition ? el('p', { class: 'texte-secondaire' }, C.enExpedition) : null));
+          : el('p', { class: 'texte-secondaire' }, inconnu ? '' : C.pasVisitee)));
 
     // Bilan du secteur.
     const crans = Array.from({ length: prog.requis }, (_, k) => el('i', { class: k < prog.indices ? 'plein' : '' }));

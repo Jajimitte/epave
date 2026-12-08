@@ -3,8 +3,8 @@
 //
 // - creerFaisceaux() -> { element, entrer(lanterne), sortir(), allumer(sid) } : un canvas
 //   par-dessus le ciel (sous l'interface), où chaque secteur repris envoie depuis la lanterne
-//   un faisceau fixe à sa couleur, qui respire doucement. Dessiné à 30 images/s au plus, et
-//   seulement quand le Phare est affiché. allumer(sid) : le faisceau d'un secteur qu'on vient
+//   un faisceau fixe à sa couleur, qui respire doucement. Dessiné à 20 images/s au plus,
+//   seulement quand le Phare est affiché et qu'un faisceau est rallumé (sinon rien ne tourne). allumer(sid) : le faisceau d'un secteur qu'on vient
 //   de reprendre apparaît en fondu, une fois les fenêtres fermées.
 // - fenetresSecteurs({ faisceaux }) : à l'entrée au Phare, montre ce qui attend : le message
 //   de migration (etat.secteurs.annonce, une seule fois), puis pour chaque gardien abattu dont
@@ -42,14 +42,18 @@ export function creerFaisceaux() {
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     return [l, h];
   }
+  let vide = true; // rien de dessiné : rien à effacer
   function dessiner(t) {
+    const s = partie.etat?.secteurs;
+    // Aucun faisceau rallumé : la boucle s'arrête (allumer() la relance).
+    if (!s?.faisceaux?.length) { if (!vide) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); vide = true; } raf = 0; return; }
     raf = actif ? requestAnimationFrame(dessiner) : 0;
-    if (t - dernier < 32) return; // 30 images/s suffisent
+    if (t - dernier < 48) return; // 20 images/s suffisent à une lumière qui respire
     dernier = t;
     const [l, h] = taille();
     x.clearRect(0, 0, l, h);
-    const s = partie.etat?.secteurs;
-    if (!s || !lanterne) return;
+    vide = false;
+    if (!lanterne) return;
     const r = lanterne.getBoundingClientRect();
     if (!r.width) return;
     const ox = r.left + r.width / 2, oy = r.top + r.height * (63 / 140);
@@ -94,7 +98,7 @@ export function creerFaisceaux() {
     element: c,
     entrer(l) { lanterne = l; actif = true; if (!raf) raf = requestAnimationFrame(dessiner); },
     sortir() { actif = false; cancelAnimationFrame(raf); raf = 0; x.clearRect(0, 0, c.width, c.height); },
-    allumer(sid) { fondus.set(Number(sid), null); },
+    allumer(sid) { fondus.set(Number(sid), null); if (actif && !raf) raf = requestAnimationFrame(dessiner); },
   };
 }
 

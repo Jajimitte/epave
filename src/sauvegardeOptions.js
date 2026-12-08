@@ -46,7 +46,7 @@ function ligneCopie(c, restaurer) {
 }
 
 export function creerSauvegardeOptions({ fermer, apresImport }) {
-  const erreur = el('p', { class: 'texte-alerte', role: 'alert' });
+  const erreur = el('p', { class: 'fichier-erreur', role: 'alert' }); // pas .texte-alerte : celle du code texte reste seule
   const entreeFichier = el('input', { type: 'file', accept: '.epave,.txt,text/plain', hidden: true, 'data-id': 'fichier-import' });
   entreeFichier.addEventListener('change', async () => {
     const f = entreeFichier.files?.[0];

@@ -94,7 +94,7 @@ export const TEXTES_SECTEURS = {
     fermeAide: 'Coupé du Phare par l\'essaim.',
     fermeTexte: 'Abattez le gardien de {nom} pour rouvrir la route.',
     ici: 'Vous êtes ici',
-    depart: 'Départ',
+    depart: 'Point de départ',
     visitee: 'visitée',
     principale: 'Galaxie principale',
     secrete: 'Galaxie secrète',

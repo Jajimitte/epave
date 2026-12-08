@@ -1,7 +1,8 @@
 // Essai de l'étape E3 « comme un vrai joueur » : node tests/e3.mjs [dossier-captures]
 // Sauts (trou noir, faille, porte ancienne), coût et refus, arrivée exacte dans la galaxie
 // annoncée, profondeur et ses effets, gardien au palier 5 et balise, Source au palier 20,
-// bilan du parcours, Cartographie et départ depuis une balise, rechargement juste après un
+// bilan du parcours, Cartographie des secteurs et départ (EC : elle remplace La descente et
+// les balises de départ), rechargement juste après un
 // saut, clics frénétiques sur Sauter, migration d'une sauvegarde v4 (expédition arrêtée loin
 // dans la zone morte), images par seconde pendant l'animation, captures en 1366 x 768 et
 // 1920 x 1080 (PC seulement pour le moment). Compte les échecs, ne s'arrête pas.
@@ -336,17 +337,17 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
   await page.waitForTimeout(500);
   descente = await page.evaluate(() => window.EPAVE.partie.etat.descente);
   ok(descente.balises.includes(5) && descente.record === 5, `palier 5 : gardien abattu, balise posée (${JSON.stringify(descente)})`);
-  // La descente depuis l'expédition.
+  // EC : l'onglet du secteur ouvre la Cartographie des secteurs (elle remplace La descente).
   await page.locator('.onglet-descente').click();
-  await page.locator('dialog[open] .fil').waitFor();
+  await page.locator('dialog[open] .cartographie-secteurs').waitFor();
   const fil = await page.evaluate(() => {
     const d = document.querySelector('dialog[open]');
     const corps = d.querySelector('.fenetre-corps');
     const r = d.querySelector('.fenetre-cadre').getBoundingClientRect();
-    return { ici: d.querySelector('.fil-noeud.ici')?.getAttribute('aria-label'), balise: Boolean(d.querySelector('.fil-noeud.balise')), gardiens: d.querySelectorAll('.fil-gardien').length, source: d.querySelectorAll('.fil-source').length, noeuds: d.querySelectorAll('.fil-noeud').length, defile: corps.scrollHeight > corps.clientHeight + 1, dedans: r.top >= 0 && r.bottom <= innerHeight };
+    return { onglets: d.querySelectorAll('.secteur-onglet').length, noeuds: d.querySelectorAll('.secteur-noeud').length, defile: corps.scrollHeight > corps.clientHeight + 1, dedans: r.top >= 0 && r.bottom <= innerHeight };
   });
-  ok(fil.noeuds === 21 && fil.gardiens === 3 && fil.source === 1 && fil.balise && (fil.ici || '').includes('Profondeur 5'), `La descente : Phare + 20 paliers, 3 gardiens, la Source, balise, position (${fil.ici})`);
-  ok(!fil.defile && fil.dedans, 'La descente : rien ne défile, la fenêtre tient dans l\'écran (1920 x 1080)');
+  ok(fil.onglets === 4 && fil.noeuds === 5, `Cartographie des secteurs depuis l'expédition : 4 secteurs, 5 galaxies au secteur 1 (${fil.onglets}, ${fil.noeuds})`);
+  ok(!fil.defile && fil.dedans, 'Cartographie des secteurs : rien ne défile, la fenêtre tient dans l\'écran (1920 x 1080)');
   await page.waitForTimeout(450); // fin du fondu d'ouverture
   await page.screenshot({ path: `${dossier}/1920-descente.png` });
   await page.keyboard.press('Escape');
@@ -362,32 +363,26 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
   await page.waitForTimeout(450); // fin du fondu d'ouverture
   await page.screenshot({ path: `${dossier}/1920-bilan.png` });
   await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour au Phare' }).click();
-  // Record au Phare.
+  // EC : sous les réserves, le secteur en cours et la galaxie de départ (plus de record).
   const rec = await page.locator('.phare-record').textContent();
-  ok(rec.includes('Record : profondeur 5') && rec.includes('Départ : profondeur 1'), `Phare : « ${rec.trim()} »`);
-  // Cartographie : choisir la balise 5.
+  ok(rec.includes('Secteur 1') && rec.includes('Départ : Vael-Cendre'), `Phare : « ${rec.trim()} »`);
+  // Cartographie : le départ se choisit parmi les galaxies du secteur (l'entrée au début).
   await page.locator('.module[data-id="cartographie"]').click();
-  await page.locator('dialog[open] .carto-choix[data-profondeur="5"]').click();
-  ok(await page.evaluate(() => window.EPAVE.partie.etat.depart) === 5 && await page.locator('dialog[open] .carto-choix[data-profondeur="5"]').getAttribute('aria-pressed') === 'true', 'Cartographie : départ mémorisé (profondeur 5)');
+  await page.locator('dialog[open] [data-lieu="s1a"] .noeud-bouton').click();
+  ok(await page.locator('dialog[open] [data-id="partir-ici"]').getAttribute('aria-pressed') === 'true', 'Cartographie : l\'entrée du secteur est le départ choisi');
   const carto = await page.evaluate(() => { const c = document.querySelector('dialog[open] .fenetre-corps'); return c.scrollHeight > c.clientHeight + 1; });
   ok(!carto, 'Cartographie : rien ne défile (1920 x 1080)');
   await page.waitForTimeout(450); // fin du fondu d'ouverture
   await page.screenshot({ path: `${dossier}/1920-cartographie.png` });
-  // La descente depuis la Cartographie.
-  await page.locator('dialog[open] [data-id="voir-descente"]').click();
-  await page.waitForFunction(() => document.querySelectorAll('dialog[open]').length === 2);
-  ok((await page.locator('dialog[open] .descente-resume').last().textContent()).includes('Record : profondeur 5'), 'La descente depuis la Cartographie');
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  ok((await page.locator('.phare-record').textContent()).includes('Départ : profondeur 5'), 'Phare : départ affiché');
-  // Départ depuis la balise : profondeur 5, nouvelle graine à chaque fois.
+  // Départ : la galaxie fixe de l'entrée du secteur, la même à chaque fois.
   await page.locator('.bouton-partir').click();
   // E7a : Préparer l'expédition rappelle le point de départ choisi à la Cartographie.
-  ok((await page.locator('.prep-depart-valeur').textContent()).includes('5'), `préparation : départ « ${await page.locator('.prep-depart-valeur').textContent()} »`);
+  ok((await page.locator('.prep-depart-valeur').textContent()).includes('Vael-Cendre'), `préparation : départ « ${await page.locator('.prep-depart-valeur').textContent()} »`);
   await page.locator('.prep-partir').click();
   await pret(page);
   const d1 = await etat(page);
-  ok(d1.profondeur === 5 && d1.pois.some((p) => p.type === 'gardien'), `départ depuis la balise : profondeur ${d1.profondeur}, galaxie d'un gardien`);
+  ok(d1.profondeur === 1 && d1.nom === 'Vael-Cendre', `départ : ${d1.nom}, galaxie de l'entrée du secteur`);
   await page.getByRole('button', { name: 'Rentrer au Phare' }).click();
   await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
   await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour au Phare' }).click();
@@ -395,7 +390,7 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
   await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   await pret(page);
   const d2 = await etat(page);
-  ok(d2.profondeur === 5 && d2.graine !== d1.graine, `second départ depuis la balise : nouvelle graine (${d1.graine} puis ${d2.graine})`);
+  ok(d2.graine === d1.graine, `second départ : la même galaxie fixe (${d1.graine})`);
   ok(!page.erreurs.length, `palier 5 et Cartographie : console sans erreur ${page.erreurs.join(' | ')}`);
   await ctx.close();
 }
@@ -429,18 +424,20 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
   await page.waitForTimeout(450); // fin du fondu d'ouverture
   await page.screenshot({ path: `${dossier}/1366-source.png` });
   await page.locator('.onglet-descente').click();
-  await page.locator('dialog[open] .fil').waitFor();
+  await page.locator('dialog[open] .cartographie-secteurs').waitFor();
   const d = await page.evaluate(() => { const c = document.querySelector('dialog[open] .fenetre-corps'); const r = document.querySelector('dialog[open] .fenetre-cadre').getBoundingClientRect(); return { defile: c.scrollHeight > c.clientHeight + 1, dedans: r.top >= 0 && r.bottom <= innerHeight }; });
-  ok(!d.defile && d.dedans, 'La descente : rien ne défile (1366 x 768)');
+  ok(!d.defile && d.dedans, 'Cartographie des secteurs depuis l\'expédition : rien ne défile (1366 x 768)');
   await page.waitForTimeout(450); // fin du fondu d'ouverture
   await page.screenshot({ path: `${dossier}/1366-descente.png` });
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Rentrer au Phare' }).click();
   await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
   await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour au Phare' }).click();
-  await page.evaluate(() => window.EPAVE.partie.modifier((x) => { x.descente.balises = [5, 10, 15]; }));
+  await page.evaluate(() => window.EPAVE.partie.modifier((x) => { x.secteurs.gardiens = [1, 2]; x.secteurs.faisceaux = [1, 2]; x.secteurs.visites.push('s3a', 's3b'); }));
   await page.locator('.module[data-id="cartographie"]').click();
-  await page.locator('dialog[open] .carto-choix[data-profondeur="10"]').click();
+  await page.locator('dialog[open] .secteur-onglet[data-secteur="3"]').click();
+  await page.locator('dialog[open] [data-lieu="s3b"] .noeud-bouton').click();
+  await page.locator('dialog[open] [data-id="partir-ici"]').click();
   const c = await page.evaluate(() => { const c = document.querySelector('dialog[open] .fenetre-corps'); return c.scrollHeight > c.clientHeight + 1; });
   ok(!c, 'Cartographie : rien ne défile (1366 x 768)');
   await page.waitForTimeout(450); // fin du fondu d'ouverture
