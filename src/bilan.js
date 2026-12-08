@@ -14,6 +14,9 @@ import { TEXTES } from '../data/textes.js';
 import { TYPES_POI } from '../data/galaxies.js';
 import { TEXTES_PROFONDEUR } from '../data/textesProfondeur.js';
 import { TEXTES_COMBAT as TC } from '../data/textesCombat.js';
+import { greffe, synergies } from './greffes.js';
+import { iconeGreffe } from './greffesExpedition.js';
+import { TEXTES_GREFFES as TG } from '../data/greffes.js';
 
 const T = TEXTES.bilan;
 
@@ -70,7 +73,15 @@ export function creerBilan({ continuer }) {
         bloc(`${T.visites} (${b.nbVisites})`, visites.length
           ? el('ul', { class: 'bilan-visites' }, visites.map(([type, n]) =>
             el('li', {}, el('span', {}, n > 1 ? TYPES_POI[type].pluriel : TYPES_POI[type].nom), el('strong', {}, String(n)))))
-          : el('p', { class: 'texte-secondaire' }, T.aucun))].filter(Boolean));
+          : el('p', { class: 'texte-secondaire' }, T.aucun)),
+        // E6 : greffes de la sortie, perdues au retour comme à la chute (combos rappelés) ; au-delà
+        // de 5, les noms restent dans les infobulles (et pour les lecteurs d'écran).
+        b.greffes ? bloc(`${TG.bilanTitre} (${b.greffes.length})`, b.greffes.length
+          ? el('div', { class: `bilan-greffes${b.greffes.length > 5 ? ' nombreuses' : ''}`, title: TG.bilanNote },
+            el('ul', { class: 'bilan-greffes-icones' }, b.greffes.map(greffe).filter(Boolean).map((g) => el('li', { class: `rarete-${g.rarete}`, title: `${g.nom} : ${g.effet}` }, iconeGreffe(g)))),
+            synergies(b.greffes).map((s) => el('span', { class: 'greffes-combo' }, s.nom)),
+            el('p', { class: 'bilan-greffes-noms' }, b.greffes.map((id) => greffe(id)?.nom).filter(Boolean).join(' · ')))
+          : el('p', { class: 'texte-secondaire' }, TG.bilanAucune)) : null].filter(Boolean));
     },
   };
 }

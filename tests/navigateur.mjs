@@ -8,6 +8,8 @@
 // E2e.4 : SwiftShader est un rendu logiciel, donc le jeu montrerait au premier lancement la
 // fenêtre « sans carte graphique » ; chaque contexte la marque comme déjà vue, sauf
 // newContext({ ..., avisRendu: true }) (essai de cette fenêtre).
+// E6 : de même, le choix de greffe ne s'ouvre pas tout seul (il attend dans la console), sauf
+// newContext({ ..., greffes: true }) (essais des greffes).
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,8 +25,9 @@ export async function lancerNavigateur() {
   const local = process.env.EPAVE_THREE;
   const threeLocal = local && existsSync(join(local, 'build/three.module.js'));
   const nouveau = navigateur.newContext.bind(navigateur);
-  navigateur.newContext = async ({ avisRendu = false, ...options } = {}) => {
+  navigateur.newContext = async ({ avisRendu = false, greffes = false, ...options } = {}) => {
     const ctx = await nouveau(options);
+    if (!greffes) await ctx.addInitScript(() => { try { localStorage.setItem('epave.greffes-manuel', '1'); } catch { /* page sans stockage */ } });
     if (!avisRendu) await ctx.addInitScript(() => { try { localStorage.setItem('epave.avis-rendu', '1'); } catch { /* page sans stockage */ } });
     if (threeLocal) {
       await ctx.route(`${CDN}**`, (route) => {

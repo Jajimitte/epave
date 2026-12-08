@@ -1,6 +1,5 @@
-// Modificateurs (contrat commun de la vague 2 ; propriétaire : E6, Greffes). Version minimale
-// créée en parallèle par E8 et E10 tant que celle d'E6 n'est pas dans main (même interface ;
-// à la fusion, celle-ci, qui ne recalcule rien quand rien ne change) : garder celle d'E6.
+// Modificateurs (contrat commun de la vague 2 ; propriétaire : E6, Greffes). Créé par E8 et E10
+// en attendant E6, gardé tel quel par E6 (même interface, rien recalculé quand rien ne change).
 //
 // - enregistrerSource(nom, fonction) : fonction(partie) renvoie des bonus additifs en
 //   pourcentage, par exemple { degatsArmes: 10, bouclierMax: -20, vitesse: 5, degatsHeros: 15,
@@ -10,6 +9,12 @@
 //   Si chaque source renvoie le même objet tant que rien ne change (c'est le cas du héros), le
 //   même total est renvoyé sans rien recalculer ni créer : on peut l'appeler à chaque image.
 // Module pur (aucun DOM) : partie est l'état de la partie (partie.etat), pas l'objet sauvegarde.
+// Sources : « heros » (E8), « greffes » (E6, src/greffes.js), « crises » (E10), « vaisseaux » (EV).
+// Clés lues par le jeu : degatsArmes, degatsLaser (E6), degatsRecus (E6, négatif = moins de dégâts
+// reçus) et minerai (EV) par src/combat.js ; coqueMax, bouclierMax, bouclierRecharge (E6),
+// vitesse, soute, radarPortee, scannerPortee par src/statsVaisseau.js ; butin (combat) et
+// contamination (vitesse de montée) par src/expedition.js ; degatsHeros, pvHeros... par
+// src/heros.js.
 
 const sources = new Map();
 let liste = []; // mêmes fonctions, en tableau : parcours sans rien créer à chaque appel

@@ -65,6 +65,10 @@
 // de l'écran. Nid-mère détruit : +1 noyau dans les réserves du Phare, galaxie éteinte (fond
 // gris et froid, ennemis affaiblis). Gardien abattu : sa balise est posée (elle n'est plus posée
 // à l'arrivée, règle provisoire d'E3).
+// Greffes (E6, greffesExpedition.js, greffes.js) : un essaim vaincu, un nid détruit, une épave
+// fouillée ou un boss abattu proposent 1 greffe parmi 3 (écran de choix, jeu en pause) ; barre
+// des greffes sur la grille de commandes ; effets lus par le combat (hote.effets) et par
+// statsVaisseau (modificateurs) ; perdues avec l'expédition (retour, chute), rappelées au bilan.
 // Abordage (E5, ecranAbordage.js) : le bouton « Aborder » d'une épave passe à l'écran
 // d'abordage ; tant que ex.abordage existe, entrer ici renvoie là-bas (rechargement compris).
 // Crises (E10, crisesExpedition.js) : déclenchées à l'arrivée et une fois par seconde ; la
@@ -115,6 +119,7 @@ import { ETEINTE, BOSS } from '../data/boss.js';
 import { creerHerosExpedition } from './herosExpedition.js';
 import { modificateurs } from './modificateurs.js';
 import { creerCrisesExpedition } from './crisesExpedition.js'; // E10 : crises de campagne
+import { creerGreffesExpedition } from './greffesExpedition.js'; // E6 : greffes
 import { TEXTES_CRISES } from '../data/crises.js';
 
 const T = TEXTES.expedition;
@@ -140,6 +145,7 @@ export function nouvelleExpedition(graine, profondeur = 1) {
     cargaison, carburant: capaciteSoute(),
     contamination: 0, dureeMs: 0, commenceLe: horloge.maintenant(),
     galaxies: 1, plusProfond: profondeur, departProfondeur: profondeur, // E3 : parcours
+    greffes: [], greffesEtat: { n: 0, attente: [], epaves: [] }, // E6
   };
 }
 
@@ -325,15 +331,19 @@ export function creerExpedition({ terminer }) {
     ex.combat = combat.exporter();
   }
 
-  function charger() {
-    ex = partie.etat.expedition;
-    g = galaxiePrete && galaxiePrete.graine === ex.graine && galaxiePrete.profondeur === ex.profondeur ? galaxiePrete : genererGalaxie(ex.graine, ex.profondeur);
-    galaxiePrete = null;
-    // E7a : rayon du scanner et vitesse selon les modules achetés au Chantier.
+  // E7a : rayon du scanner et vitesse selon les modules achetés au Chantier (et, E6, les
+  // greffes : relu aussi après chaque greffe prise).
+  function majStatsVaisseau() {
     const sv = statsVaisseau(partie.etat);
     g.rayonScanner = sv.scannerPortee * g.particularite.scanner;
     vitesseBase = sv.vitesse;
     dist.croisiere = vitesseBase * VAISSEAU.croisiere.multiplicateur; // la distorsion rend la main à cette vitesse
+  }
+  function charger() {
+    ex = partie.etat.expedition;
+    g = galaxiePrete && galaxiePrete.graine === ex.graine && galaxiePrete.profondeur === ex.profondeur ? galaxiePrete : genererGalaxie(ex.graine, ex.profondeur);
+    galaxiePrete = null;
+    majStatsVaisseau();
     brouillard = new Brouillard(g.rayon);
     if (ex.brouillard) brouillard.decoder(ex.brouillard);
     etatsPois = new Uint8Array(g.pois.length);
@@ -387,6 +397,7 @@ export function creerExpedition({ terminer }) {
       partie.modifier(() => { delete ex.note; });
     } else if (zoneMorte) annoncer(T.zoneMorteTitre, T.zoneMorteTexte);
     crisesExp.arrivee(); // E10 : crise (retour, déclenchement), cible de la quête
+    greffesExp.arrivee(); // E6 : barre des greffes, épaves fouillées, choix en attente
   }
 
   function annoncerArrivee() {
@@ -1333,6 +1344,7 @@ export function creerExpedition({ terminer }) {
       nbVisites: Object.values(visites).reduce((a, b) => a + b, 0),
       galaxies: ex.galaxies || 1, plusProfond: ex.plusProfond || g.profondeur, departProfondeur: ex.departProfondeur || g.profondeur,
       carburant: ex.carburant, capacite: capaciteSoute(),
+      greffes: [...(ex.greffes || [])], // E6 : perdues au retour comme à la chute
     };
   }
 
@@ -1388,6 +1400,8 @@ export function creerExpedition({ terminer }) {
     multiplicateurButin: () => (g?.particularite.butin || 1) * (1 + (CONTAMINATION.bonusButinMax * (ex?.contamination || 0)) / CONTAMINATION.max)
       * Math.max(0, 1 + (modificateurs(partie.etat).butin || 0) / 100), // E8 : héros, greffes...
     mods: () => modificateurs(partie.etat),
+    effets: () => greffesExp.effets(), // E6 : effets spéciaux des greffes
+    groupeVaincu: () => greffesExp.groupeVaincu(), // E6 : un essaim vaincu propose une greffe
     rocherProche: (x, y, p, m) => rendu?.rocherProche(x, y, p, m) || null,
     get rochersDetruits() { return rochersDetruits; },
     tirer: (b, c, d) => rendu?.tirer(b, c, d),
@@ -1427,6 +1441,7 @@ export function creerExpedition({ terminer }) {
       aSauver = true;
       partie.programmer();
       crisesExp.nidDetruit(p); // E10 : nid marqué d'une quête
+      greffesExp.nidDetruit(); // E6
     },
     vieNid: (i, part) => rendu?.vieObjet('poi', i, part),
     boss: (ev, b, d) => evenementBoss(ev, b, d),
@@ -1455,6 +1470,15 @@ export function creerExpedition({ terminer }) {
     fenetreOuverte,
   });
   ihm.hud.append(crisesExp.element);
+  // E6 : greffes (greffesExpedition.js) ; barre posée sur la grille de commandes.
+  const greffesExp = creerGreffesExpedition({
+    expedition: () => ex, galaxie: () => g,
+    journal: (t, genre) => ihm.journal(t, genre),
+    annoncer: (titre, texte, ms) => annoncer(titre, texte, ms),
+    enPause: () => fenetreOuverte() || !g || chuteEnCours || Boolean(saut),
+    apresChoix: () => { majStatsVaisseau(); aSauver = true; },
+  });
+  E.consoleBas.querySelector('.console-cmd').append(greffesExp.element);
   function chargerCombat() {
     rendu?.oublierCombat();
     combat.charger(g, ex.combat);
@@ -1497,6 +1521,7 @@ export function creerExpedition({ terminer }) {
     else if (ev === 'vaincu') {
       boss3d?.mourir(b);
       herosExp.xp(b.type); // E8 : XP du boss (nid-mère, gardien), en plus de celle de l'explosion
+      greffesExp.bossVaincu(); // E6
       rendu?.eteindre('poi', b.i);
       if (etatsPois[b.i] < 3) etatsPois[b.i] = 3;
       secousse = 14;
@@ -1577,7 +1602,7 @@ export function creerExpedition({ terminer }) {
     chuteAffichee = true;
     hudCombat.chute(ex.cargaison, () => perdreEtRentrer());
   }
-  // Chute : la cargaison est perdue (et, plus tard, les greffes) ; rien d'autre.
+  // Chute : la cargaison et les greffes (E6) sont perdues ; rien d'autre.
   function perdreEtRentrer() {
     if (!partie.etat?.expedition || partie.etat.expedition !== ex) return;
     const bilan = faireBilan();
@@ -1598,6 +1623,7 @@ export function creerExpedition({ terminer }) {
     ex.dureeMs += dt * 1000;
     ex.contamination = Math.min(CONTAMINATION.max, ex.contamination + tauxContamination * crisesExp.facteurContamination * dt); // E10 ; E8 : le bonus du héros passe par modificateurs()
     crisesExp.maj(dt); // E10
+    greffesExp.maj(dt); // E6
     rafraichirContamination();
     tRadar += dt;
     if (tRadar >= (dist.engagee ? RADAR.intervalleDistorsion : RADAR.intervalle)) { tRadar = 0; balayer(); }
@@ -1837,6 +1863,7 @@ export function creerExpedition({ terminer }) {
     get pret() { return Boolean(stop); },
     get rendu() { return rendu; },
     get combat() { return combat; },
+    get greffes() { return greffesExp; }, // E6 (essais)
     basculerTir() { basculerTir(); },
     sortir() {
       enCours = false;

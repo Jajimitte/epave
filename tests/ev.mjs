@@ -276,7 +276,7 @@ async function ouvrirVaisseaux(page) {
   let e = await etatPartie(page);
   ok(e.vaisseau.modele === 'canonniere' && JSON.stringify(e.vaisseau.modelesPossedes) === '["canonniere"]', 'migration v11 -> v12 : canonnière pilotée et possédée');
   ok(JSON.stringify(e.vaisseau.armes) === '["laser","canon"]', 'migration : armes gardées');
-  ok(VERSION_SAUVEGARDE === 12, `version de sauvegarde : ${VERSION_SAUVEGARDE}`);
+  ok(VERSION_SAUVEGARDE >= 12, `version de sauvegarde (12 ou suivante) : ${VERSION_SAUVEGARDE}`);
   // Sauvegarde abîmée : modèle inconnu, liste vide, cargo piloté sans être possédé.
   const valide = await page.evaluate(async () => {
     const s = await import('./src/statsVaisseau.js');

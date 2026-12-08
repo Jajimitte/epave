@@ -25,8 +25,9 @@ import { validerPartieAbordage, validerExpeditionAbordage } from './sauvegardeAb
 import { criseDepart, validerCrise } from './crises.js';
 import { baieDepart, validerBaie } from './baieEtat.js';
 import { nouvelleGraine } from './alea.js';
+import { validerGreffes } from './greffes.js';
 
-export const VERSION_SAUVEGARDE = 12;
+export const VERSION_SAUVEGARDE = 13;
 const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
 
@@ -67,6 +68,8 @@ const CLE_SECOURS = 'epave.partie.secours';
 //   récupérateur, graine des candidats, signaux reçus vides) ; la Baie reste à construire.
 // v11 (E7b) -> v12 (EV) : plusieurs vaisseaux. Le champ vaisseau gagne modele ('canonniere') et
 //   modelesPossedes (['canonniere']) ; niveaux et armes sont gardés (validerVaisseau).
+// v12 (EV) -> v13 (E6) : greffes. Une expédition en cours gagne greffes (aucune) et greffesEtat
+//   (aucun choix en attente) ; src/greffes.js (validerGreffes) les vérifie.
 // Capacité de la soute d'une ancienne sauvegarde : celle du niveau 1.
 const capaciteSoute = () => statsVaisseau(null).soute;
 const MIGRATIONS = {
@@ -119,6 +122,7 @@ const MIGRATIONS = {
   9: (d) => ({ ...d, journaux: d.journaux || [], plans: d.plans || [] }),
   10: (d) => ({ ...d, baie: baieDepart(nouvelleGraine()) }),
   11: (d) => ({ ...d, vaisseau: validerVaisseau(d.vaisseau) }),
+  12: (d) => ({ ...d, expedition: d.expedition && typeof d.expedition === 'object' ? { ...d.expedition, greffes: [], greffesEtat: { n: 0, attente: [], epaves: [] } } : null }),
 };
 
 // Descente (E3) : record de profondeur (au moins 1) et balises posées (paliers des gardiens).
@@ -264,6 +268,7 @@ function validerExpedition(x, capacite = capaciteSoute()) {
     visites: Object.fromEntries(Object.keys(TYPES_POI).map((t) => [t, Math.max(0, Math.floor(n(x.visites?.[t])))]).filter(([, q]) => q > 0)),
     ...(x.note === 'migreeE2' || x.note === 'migreeE2b' || x.note === 'arrivee' ? { note: x.note } : {}),
     ...validerExpeditionAbordage(x), // E5 : abordage, epaves, pvHeros
+    ...validerGreffes(x), // E6 : greffes, greffesEtat
   };
 }
 
