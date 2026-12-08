@@ -7,6 +7,7 @@
 // - E4 : nid : résistance, bouton « Attaquer le nid » (api.attaquerNid : le Tir s'active et
 //   le vise en priorité), « Détruit » une fois éteint (api.etatNid). Nid-mère : depuis E9,
 //   c'est panneauxBoss.js qui l'ouvre (ce panneau ne sert plus que de repli).
+// - E5 : épave : panneauEpave.js (bouton « Aborder », api.aborder et api.etatEpave).
 // api (fourni par expedition.js) : galaxie, contamination, carburant, capaciteSoute(),
 // etatPoi(i), marquerVisite(p), ajouterCargaison(res) -> changements réels (le carburant va
 // dans la soute ; le surplus perdu est dans .perdu), changerContamination(n), reveler(x, y).
@@ -28,6 +29,7 @@ import { TEXTES } from '../data/textes.js';
 import { TYPES_POI, BUTIN_PLANETE, CONTAMINATION } from '../data/galaxies.js';
 import { SIGNAUX, PLANETE_EVENEMENTS, DESCRIPTIONS, A_VENIR } from '../data/evenements.js';
 import { TEXTES_COMBAT as TC } from '../data/textesCombat.js';
+import { panneauEpave } from './panneauEpave.js';
 
 const T = TEXTES.panneaux;
 let sprites = null;
@@ -250,6 +252,7 @@ function panneauNid(p, api) {
 
 export function ouvrirPanneauPoi(p, api) {
   if (p.type === 'nid' && api.attaquerNid) return panneauNid(p, api);
+  if (p.type === 'epave' && api.aborder) return panneauEpave(p, api); // E5 : abordage
   if (p.type === 'planete') return panneauPlanete(p, api);
   if (p.type === 'signal') return panneauSignal(p, api);
   return panneauDescriptif(p, api);

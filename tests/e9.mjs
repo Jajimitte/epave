@@ -180,7 +180,10 @@ const barreSaine = (page) => page.evaluate(() => {
   ok(sb.ok, `${nom} : barre entière, sans chevauchement (largeur ${sb.largeur}, haut ${sb.haut}) ${sb.raison || ''}`);
   await page.waitForTimeout(3000);
   e9Cible: {
-    const c = (await etat(page)).combat.cible;
+    // Le vaisseau-ruche tourne autour du vaisseau : regardé sur quelques instants, pas un seul
+    // (correctif de la fusion E5 : un instantané tombait parfois hors de portée).
+    let c = null;
+    for (let k = 0; k < 12 && c?.genre !== 'boss'; k++) { c = (await etat(page)).combat.cible; if (c?.genre !== 'boss') await page.waitForTimeout(250); }
     ok(c?.genre === 'boss', `${nom} : le tir automatique vise le gardien (${c?.genre})`);
   }
   // Rechargement en plein combat : vie et phase gardées, le combat reprend.

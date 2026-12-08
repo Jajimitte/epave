@@ -1,0 +1,144 @@
+/* Abordage (E5) : l'épave vue en coupe, bandeau en haut, console en métal en bas. */
+#ecran-abordage { padding: 0; overflow: hidden; background: #040507; }
+.ab-scene { position: absolute; inset: 0; outline: none; cursor: pointer; touch-action: none; }
+.ab-message {
+  position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; justify-items: center;
+  gap: 1rem; padding: 2rem; text-align: center; background: radial-gradient(ellipse at center, #0d1512, #030505 70%);
+}
+.ab-message h2 { color: var(--console); text-transform: uppercase; letter-spacing: .1em; }
+.ab-message p { max-width: 32rem; color: var(--texte-2); }
+.ab-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ab-calque { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.ab-voile-rouge {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(170, 20, 12, .7) 100%);
+  transition: opacity .4s;
+}
+
+/* Barres de vie au-dessus du héros et des ennemis. */
+.ab-barre {
+  position: absolute; left: 0; top: 0;
+  width: 46px; height: 9px; margin: -4px 0 0 -23px;
+  border: 1px solid #000; border-radius: 2px;
+  background: rgba(10, 10, 10, .85);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .12);
+}
+.ab-barre i { position: absolute; inset: 1px; transform-origin: left; background: linear-gradient(180deg, #ff7a5a, #c0281c); }
+.ab-barre-heros { width: 70px; margin-left: -35px; height: 10px; }
+.ab-barre-heros i { background: linear-gradient(180deg, #9af0a0, #3fae4a); }
+.ab-barre-heros.bas i { background: linear-gradient(180deg, #ffd27a, #d0841c); }
+
+/* Chiffres de dégâts et de soin. */
+.ab-chiffre {
+  position: absolute; left: 0; top: 0;
+  margin: -14px 0 0 -30px; width: 60px; text-align: center;
+  font: 700 1.35rem/1 var(--police-ui);
+  color: #fff4dc;
+  text-shadow: 0 2px 0 #000, 0 0 6px #000, 0 0 2px #000;
+  will-change: transform, opacity;
+}
+.ab-chiffre-ennemi { color: #ffe2a8; }
+.ab-chiffre-heros { color: #ff6a52; font-size: 1.5rem; }
+.ab-chiffre-soin { color: #8af090; }
+
+/* Bandeau du haut. */
+.ab-haut {
+  position: absolute; left: 12px; right: 12px; top: 10px; z-index: 2;
+  display: flex; align-items: stretch; gap: 10px; pointer-events: none;
+}
+.ab-plaque {
+  pointer-events: auto;
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 8px 18px 8px 16px; min-height: 56px; border-radius: 4px;
+}
+.ab-nom { font: 700 1.15rem/1.1 var(--police-ui); text-transform: uppercase; letter-spacing: .12em; color: var(--lampe); }
+.ab-info { color: var(--texte-2); font: 500 1rem/1.3 var(--police-ui); }
+.ab-plaque-salle { min-width: 15rem; }
+.ab-salle { font: 700 1.1rem/1.15 var(--police-ui); color: var(--texte); letter-spacing: .04em; }
+.ab-etat { font: 600 1rem/1.3 var(--police-ui); color: var(--console); text-transform: uppercase; letter-spacing: .08em; }
+.ab-etat[data-etat="combat"] { color: #ff7a5a; }
+.ab-etat[data-etat="fuite"] { color: var(--lampe); }
+.ab-aide {
+  margin: 0 0 0 auto; align-self: center; max-width: 26rem;
+  padding: 6px 12px; border-left: 2px solid var(--rouille);
+  color: var(--texte-2); font: 500 1rem/1.35 var(--police-texte);
+  background: rgba(4, 6, 8, .72);
+}
+
+/* Console du bas. */
+.ab-console {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
+  height: 172px; padding: 0 8px;
+  display: grid; grid-template-columns: 330px 230px minmax(15rem, 20rem) minmax(0, 1fr);
+  align-items: end; gap: 0; pointer-events: none;
+}
+.ab-bloc { pointer-events: auto; position: relative; height: 100%; padding: 14px 12px 10px; border-radius: 6px 6px 0 0; }
+.ab-bloc + .ab-bloc { border-left: none; }
+.ab-commandes, .ab-butin { height: 94%; border-radius: 4px 4px 0 0; }
+.ab-bloc-heros { display: flex; gap: 12px; align-items: center; }
+.ab-cadre-portrait {
+  flex: none; width: 104px; height: 104px; padding: 3px;
+  border: 1px solid #000; border-radius: 3px; background: #0a0c0d;
+  box-shadow: inset 0 0 0 1px rgba(255, 179, 71, .25), 0 0 12px rgba(255, 179, 71, .08);
+}
+.ab-portrait { width: 100%; height: 100%; display: block; }
+.ab-jauges { flex: 1; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ab-jauge { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 14px; gap: 3px 8px; }
+.ab-jauge-titre { display: flex; align-items: center; gap: 6px; font: 600 1rem/1.2 var(--police-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--texte-2); }
+.ab-jauge-valeur { font: 700 1rem/1.2 var(--police-ui); font-variant-numeric: tabular-nums; color: var(--texte); }
+.ab-jauge-piste {
+  grid-column: 1 / -1; position: relative; overflow: hidden;
+  border: 1px solid #000; border-radius: 2px; background: #07090a;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .8);
+}
+.ab-jauge-piste i { position: absolute; inset: 1px; transform-origin: left; }
+.ab-jauge-pv i { background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(0, 0, 0, .35) 9px 10px), linear-gradient(180deg, #9af0a0, #2f9a3a); }
+.ab-jauge-pv .ab-jauge-titre .icone { color: #ff6a52; }
+.ab-jauge-lampe i { background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(0, 0, 0, .35) 9px 10px), linear-gradient(180deg, #ffe2a8, #e09a2c); }
+.ab-jauge-lampe .ab-jauge-titre .icone { color: var(--lampe); }
+.ab-jauge.alerte .ab-jauge-valeur { color: #ff7a5a; }
+.ab-jauge-pv.alerte i { background: linear-gradient(180deg, #ffd27a, #d0841c); }
+.ab-jauge-lampe.alerte i { background: linear-gradient(180deg, #ff8a6a, #b02a1c); }
+.ab-jauge-lampe.alerte .ab-jauge-titre .icone { animation: ab-clignote 1s steps(2) infinite; }
+@keyframes ab-clignote { 50% { opacity: .25; } }
+
+.ab-commandes { display: flex; flex-direction: column; gap: 6px; justify-content: flex-start; padding-top: 12px; }
+.ab-commande { justify-content: flex-start; min-height: var(--cible); width: 100%; padding: 0 12px; gap: 8px; }
+.ab-commande .icone { width: 1.35em; height: 1.35em; }
+.ab-compte {
+  margin-left: auto; min-width: 1.8em; padding: 0 6px; border-radius: 10px;
+  background: #0b0d0e; border: 1px solid #000; color: var(--console);
+  font: 700 1rem/1.5 var(--police-ui); text-align: center;
+}
+.ab-stimpak.vide .ab-compte { color: #ff7a5a; }
+.ab-stimpak .icone { color: #8af090; }
+
+.ab-butin h3 { margin: 0 0 6px; font: 700 1rem/1.2 var(--police-ui); text-transform: uppercase; letter-spacing: .1em; color: var(--lampe); }
+.ab-butin-liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
+.ab-butin-liste li { display: flex; align-items: center; gap: 6px; font: 500 1rem/1.35 var(--police-ui); color: var(--texte); min-width: 0; }
+.ab-butin-liste li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ab-butin-liste li strong { margin-left: auto; color: #fff0c8; font-variant-numeric: tabular-nums; }
+.ab-butin-liste .ab-vide { grid-column: 1 / -1; color: var(--texte-2); }
+.ab-puce { width: .6em; height: .6em; border-radius: 50%; background: var(--rouille); flex: none; }
+.ab-butin-aide { position: absolute; left: 12px; right: 12px; bottom: 8px; margin: 0; color: var(--texte-2); font: 500 .9rem/1.2 var(--police-texte); }
+
+.ab-bloc-journal { display: flex; }
+.ab-journal {
+  flex: 1; margin: 0; padding: 8px 12px; list-style: none;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; overflow: hidden;
+}
+.ab-ligne { font: 500 1rem/1.35 var(--police-ui); color: #b8e8bc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ab-ligne:last-child { color: #e6ffe8; }
+.ab-ligne-alerte { color: #ffb08a !important; }
+.ab-ligne-gain { color: #fff0c8 !important; }
+
+/* Rapport de sortie et de chute. */
+.ab-rapport h3 { margin: .2rem 0 .5rem; font: 700 1rem/1.2 var(--police-ui); text-transform: uppercase; letter-spacing: .1em; color: var(--lampe); }
+.ab-journal-texte { margin: .8rem 0; padding: .6rem .9rem; border-left: 3px solid var(--rouille); background: rgba(200, 100, 44, .08); }
+.ab-journal-texte strong { display: block; font-family: var(--police-ui); color: var(--lampe); }
+.ab-journal-texte p { margin: .3rem 0 0; font-family: var(--police-texte); color: var(--texte); }
+
+@media (min-width: 1700px) {
+  .ab-console { height: 180px; grid-template-columns: 380px 260px minmax(18rem, 22rem) minmax(0, 1fr); }
+  .ab-cadre-portrait { width: 120px; height: 120px; }
+}

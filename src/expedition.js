@@ -65,6 +65,8 @@
 // de l'écran. Nid-mère détruit : +1 noyau dans les réserves du Phare, galaxie éteinte (fond
 // gris et froid, ennemis affaiblis). Gardien abattu : sa balise est posée (elle n'est plus posée
 // à l'arrivée, règle provisoire d'E3).
+// Abordage (E5, ecranAbordage.js) : le bouton « Aborder » d'une épave passe à l'écran
+// d'abordage ; tant que ex.abordage existe, entrer ici renvoie là-bas (rechargement compris).
 // Crises (E10, crisesExpedition.js) : déclenchées à l'arrivée et une fois par seconde ; la
 // crise peut bloquer le saut (sauter() et le panneau de sortie) et la distorsion ; la cible
 // d'une quête de remède a un repère « Quête » (majRepereSpecial) et un losange sur la minicarte.
@@ -88,6 +90,7 @@ import { statsVaisseau } from './statsVaisseau.js';
 import { creerDistorsion } from './distorsion.js';
 import { creerFluidite } from './fluidite.js';
 import { ouvrirPanneauPoi } from './panneaux.js';
+import { nouvelAbordage } from './ecranAbordage.js';
 import { ouvrirPanneauSortie, ouvrirPanneauProfondeur } from './panneauxProfondeur.js';
 import { appliquerSaut, creerAnimationSaut } from './saut.js';
 import { palier, estGardien, estSource, profondeurMax } from './profondeur.js';
@@ -511,6 +514,15 @@ export function creerExpedition({ terminer }) {
     // Points repérés (identifiés) jamais visités, laissés derrière par un saut.
     nonVisites() { let n = 0; for (const e of etatsPois) if (e === 2) n++; return n; },
     sauter: (s) => sauter(s),
+    // E5 : abordage d'une épave (ecranAbordage.js) ; état gardé dans ex.epaves (fouillée...).
+    etatEpave: (p) => ex.epaves?.[String(p.graine)] || null,
+    aborder(p) {
+      if (ex.abordage || chuteEnCours) return;
+      if (etatsPois[p.i] !== 3) { etatsPois[p.i] = 3; crisesExp.visite(p); }
+      partie.modifier(() => { synchroniser(partie.etat); ex.abordage = nouvelAbordage(p, ex); });
+      partie.sauverMaintenant();
+      ecrans.afficher('abordage');
+    },
     bloqueSaut: () => crisesExp.bloque('saut'), // E10
     capaciteSoute,
     // E9 : boss (panneauxBoss.js).
@@ -1803,6 +1815,7 @@ export function creerExpedition({ terminer }) {
 
     entrer() {
       if (!partie.etat?.expedition) { ecrans.afficher('phare'); return; }
+      if (partie.etat.expedition.abordage) { ecrans.afficher('abordage'); return; } // E5 : reprise dans l'épave
       fond.mode('expedition');
       enCours = true;
       const j = ++jeton;

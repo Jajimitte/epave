@@ -309,8 +309,8 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${dossier}/390-exp-visite.png` });
 
-  // Épave et nid : panneau descriptif ; le nid s'attaque (E4), le nid-mère aussi (E9).
-  for (const [type, attendu] of [['epave', "Abordage à l'étape E5"], ['nid', 'Attaquer le nid'], ['nidmere', 'Affronter']]) {
+  // Épave et nid : panneau descriptif ; l'épave s'aborde (E5), le nid s'attaque (E4), le nid-mère aussi (E9).
+  for (const [type, attendu] of [['epave', 'Aborder'], ['nid', 'Attaquer le nid'], ['nidmere', 'Affronter']]) {
     const p = e.pois.find((q) => q.type === type);
     if (!p) continue;
     if (await allerVers(page, true, p)) {
