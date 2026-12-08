@@ -85,7 +85,8 @@ import { Brouillard } from './brouillard.js';
 import { creerConsole } from './console.js';
 import { creerMinicarte } from './minicarte.js';
 import { ouvrirOptions } from './options.js';
-import { radar, capaciteSoute } from './vaisseau.js';
+import { radar, capaciteSoute, modeleVaisseau } from './vaisseau.js';
+import { majConsoleVaisseau } from './consoleVaisseau.js';
 import { statsVaisseau } from './statsVaisseau.js';
 import { creerDistorsion } from './distorsion.js';
 import { creerFluidite } from './fluidite.js';
@@ -368,6 +369,7 @@ export function creerExpedition({ terminer }) {
     tRadar = RADAR.intervalle; // premier balayage tout de suite
     rafraichirCargaison();
     herosExp.entrer(); // E8 : niveau, barre d'XP, kit de réparation
+    majConsoleVaisseau(ihm.el); // EV : hologramme du vaisseau piloté, portrait 3D du héros
     ihm.viderJournal();
     scanner(true);
     ihm.journal(TEXTES.console.arrivee.replace('{nom}', g.nom));
@@ -1721,7 +1723,7 @@ export function creerExpedition({ terminer }) {
           import('./rendu3d.js'),
         ]);
         rendu = creerRendu3D(THREE, { mergeGeometries }, {
-          canvas, etiquettes: calqueEtiquettes,
+          canvas, etiquettes: calqueEtiquettes, modele: () => modeleVaisseau(), // EV
         });
         combat3d = creerCombat3D(rendu, combat);
         boss3d = creerBoss3D(rendu, combat);

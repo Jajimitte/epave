@@ -59,7 +59,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   const { ctx, page } = await ouvrir();
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
   const e = await etatPartie(page);
-  ok(JSON.stringify(e.vaisseau) === JSON.stringify({ niveaux: { coque: 1, bouclier: 1, radar: 1, scanner: 1, soute: 1, moteurs: 1 }, armes: ['canon', null], armesPossedees: ['canon'] }),
+  ok(JSON.stringify(e.vaisseau) === JSON.stringify({ niveaux: { coque: 1, bouclier: 1, radar: 1, scanner: 1, soute: 1, moteurs: 1 }, armes: ['canon', null], armesPossedees: ['canon'], modele: 'canonniere', modelesPossedes: ['canonniere'] }),
     `nouvelle partie : champ vaisseau du contrat (${JSON.stringify(e.vaisseau)})`);
   const v = await vaisseauModule(page);
   ok(JSON.stringify(v.stats) === JSON.stringify({ coqueMax: 100, bouclierMax: 50, bouclierRecharge: 10, radarPortee: 40000, scannerPortee: 650, soute: 4, vitesse: 300, emplacements: 2 }),
@@ -262,7 +262,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 90000 });
   const e = await etatPartie(page);
   ok(e.version === VERSION_SAUVEGARDE, `migrée en version ${e.version}`);
-  ok(JSON.stringify(e.vaisseau) === JSON.stringify({ niveaux: { coque: 1, bouclier: 1, radar: 1, scanner: 1, soute: 1, moteurs: 1 }, armes: ['canon', null], armesPossedees: ['canon'] }),
+  ok(JSON.stringify(e.vaisseau) === JSON.stringify({ niveaux: { coque: 1, bouclier: 1, radar: 1, scanner: 1, soute: 1, moteurs: 1 }, armes: ['canon', null], armesPossedees: ['canon'], modele: 'canonniere', modelesPossedes: ['canonniere'] }),
     `ancien joueur : tout au niveau 1, canon monté (${JSON.stringify(e.vaisseau)})`);
   ok(e.ressources.minerai === 37 && e.expedition && e.expedition.carburant === 4, `réserves et expédition gardées (minerai ${e.ressources.minerai}, carburant ramené à ${e.expedition?.carburant}/4)`);
   // Sauvegarde v6 (E3/E4, avant le Chantier) : niveaux et emplacements hors des règles du Chantier.
@@ -289,7 +289,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
     const s = await import('./src/statsVaisseau.js');
     return s.validerVaisseau({ niveaux: { coque: 9, radar: -3, soute: '2' }, armes: ['laser', 'laser', 'canon'], armesPossedees: ['bazooka', 'laser'] });
   });
-  ok(JSON.stringify(v) === JSON.stringify({ niveaux: { coque: 5, bouclier: 1, radar: 1, scanner: 1, soute: 2, moteurs: 1 }, armes: ['laser', null], armesPossedees: ['canon', 'laser'] }),
+  ok(JSON.stringify(v) === JSON.stringify({ niveaux: { coque: 5, bouclier: 1, radar: 1, scanner: 1, soute: 2, moteurs: 1 }, armes: ['laser', null], armesPossedees: ['canon', 'laser'], modele: 'canonniere', modelesPossedes: ['canonniere'] }),
     `sauvegarde abîmée corrigée : ${JSON.stringify(v)}`);
   ok(page.erreurs.filter((t) => !/Sauvegarde illisible/.test(t)).length === 0, `console sans erreur (${page.erreurs.join(' | ')})`);
   await ctx.close();

@@ -26,7 +26,7 @@ import { criseDepart, validerCrise } from './crises.js';
 import { baieDepart, validerBaie } from './baieEtat.js';
 import { nouvelleGraine } from './alea.js';
 
-export const VERSION_SAUVEGARDE = 11;
+export const VERSION_SAUVEGARDE = 12;
 const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
 
@@ -65,6 +65,8 @@ const CLE_SECOURS = 'epave.partie.secours';
 //   epaves et pvHeros : sauvegardeAbordage.js). Les consommables sont ceux d'E8 (heros.js).
 // v10 (E5) -> v11 (E7b) : Baie d'expédition. Nouveau champ baie (baieEtat.js : aucun
 //   récupérateur, graine des candidats, signaux reçus vides) ; la Baie reste à construire.
+// v11 (E7b) -> v12 (EV) : plusieurs vaisseaux. Le champ vaisseau gagne modele ('canonniere') et
+//   modelesPossedes (['canonniere']) ; niveaux et armes sont gardés (validerVaisseau).
 // Capacité de la soute d'une ancienne sauvegarde : celle du niveau 1.
 const capaciteSoute = () => statsVaisseau(null).soute;
 const MIGRATIONS = {
@@ -116,6 +118,7 @@ const MIGRATIONS = {
   8: (d) => ({ ...d, heros: validerHeros(d.heros), consommables: consommablesDepart() }),
   9: (d) => ({ ...d, journaux: d.journaux || [], plans: d.plans || [] }),
   10: (d) => ({ ...d, baie: baieDepart(nouvelleGraine()) }),
+  11: (d) => ({ ...d, vaisseau: validerVaisseau(d.vaisseau) }),
 };
 
 // Descente (E3) : record de profondeur (au moins 1) et balises posées (paliers des gardiens).

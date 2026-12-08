@@ -2,6 +2,9 @@
 // E2e.4 : au premier passage, si le navigateur dessine sans la carte graphique (renduLogiciel),
 // une fenêtre explique comment activer l'accélération graphique. Montrée une seule fois
 // (clé AVIS_RENDU du localStorage, posée à l'ouverture) ; le jeu marche sans.
+// EV : le récupérateur en buste (src/heros3d.js, chargé à la demande), en bas à gauche, fondu
+// dans le noir ; il porte l'équipement de la partie enregistrée. Sans WebGL ou sur petit
+// écran : rien.
 
 import { el, duree, texteVersion } from './outils.js';
 import { ecrans } from './ecrans.js';
@@ -15,6 +18,7 @@ import { renduLogiciel } from './fluidite.js';
 
 const T = TEXTES.titre;
 const AVIS_RENDU = 'epave.avis-rendu';
+const HEROS_TITRE = 'epave.titre-heros'; // EV : photo du héros de l'écran titre
 
 function avisRendu() {
   try {
@@ -51,6 +55,36 @@ export function creerTitre({ commencer, continuer }) {
       el('p', { class: 'titre-sous' }, T.sousTitre)),
     el('nav', { class: 'titre-menu', 'aria-label': 'Menu principal' }, bContinuer, bNouvelle, bOptions),
     el('p', { class: 'titre-version', title: 'Version du jeu' }, texteVersion()));
+  // EV : le héros, photographié une fois (Three.js chargé quand le navigateur est libre),
+  // puis gardé en image (localStorage) : les lancements suivants l'affichent sans 3D.
+  const heros = el('img', { class: 'titre-heros', alt: '', 'aria-hidden': 'true', draggable: 'false' });
+  heros.addEventListener('load', () => heros.classList.add('pret'));
+  element.prepend(heros);
+  let cleHeros = '';
+  function dessinerHeros() {
+    const eq = partie.etat?.heros?.equipement || partie.apercu?.()?.heros?.equipement || {};
+    const l = heros.clientWidth, h = heros.clientHeight;
+    if (!l || !h) return; // caché (petit écran)
+    const cle = `${JSON.stringify(eq)}|${l}x${h}|${window.devicePixelRatio || 1}`;
+    if (cle === cleHeros) return;
+    cleHeros = cle;
+    try {
+      const garde = JSON.parse(localStorage.getItem(HEROS_TITRE) || 'null');
+      if (garde?.cle === cle && garde.url) { heros.src = garde.url; return; }
+    } catch { /* pas de stockage : on photographie */ }
+    const photo = () => import('./heros3d.js').then((m) => {
+      if (!heros.isConnected || cle !== cleHeros) return;
+      const c = document.createElement('canvas');
+      c.style.cssText = `position:absolute;width:${l}px;height:${h}px;visibility:hidden`;
+      document.body.append(c);
+      m.dessinerPortrait(c, eq, { fond: false });
+      c.remove();
+      const url = c.toDataURL('image/webp', 0.86);
+      heros.src = url;
+      try { localStorage.setItem(HEROS_TITRE, JSON.stringify({ cle, url })); } catch { /* plein : tant pis */ }
+    }, () => {});
+    if (window.requestIdleCallback) requestIdleCallback(photo, { timeout: 4000 }); else setTimeout(photo, 1500);
+  }
 
   function rafraichir() {
     const existe = partie.existe();
@@ -69,7 +103,7 @@ export function creerTitre({ commencer, continuer }) {
 
   return {
     element,
-    entrer() { fond.mode('titre'); rafraichir(); avisRendu(); },
+    entrer() { fond.mode('titre'); rafraichir(); avisRendu(); requestAnimationFrame(dessinerHeros); },
     rafraichir,
   };
 }

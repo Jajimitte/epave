@@ -365,7 +365,7 @@ for (const [largeur, hauteur] of [[1366, 768], [1920, 1080]]) {
   await page.getByRole('button', { name: 'Continuer' }).click();
   await pret(page);
   const v = await page.evaluate(() => window.EPAVE.partie.etat.vaisseau);
-  ok(JSON.stringify(v) === JSON.stringify({ niveaux: { coque: 1, bouclier: 1, radar: 1, scanner: 1, soute: 1, moteurs: 1 }, armes: ['canon', null], armesPossedees: ['canon'] }), `migration version 4 : vaisseau ajouté (${JSON.stringify(v)})`);
+  ok(JSON.stringify(v) === JSON.stringify({ niveaux: { coque: 1, bouclier: 1, radar: 1, scanner: 1, soute: 1, moteurs: 1 }, armes: ['canon', null], armesPossedees: ['canon'], modele: 'canonniere', modelesPossedes: ['canonniere'] }), `migration version 4 : vaisseau ajouté (${JSON.stringify(v)})`);
   const c = await cbt(page);
   ok(c.coque === 100 && c.bouclier === 50 && !c.tombe, 'migration version 4 : expédition reprise, coque et bouclier pleins');
   ok(!page.erreurs.length, `migration : console sans erreur ${page.erreurs.join(' | ')}`);
