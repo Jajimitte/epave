@@ -1,0 +1,265 @@
+/* Baie d'expédition (étape E7b). Même charte que le Chantier et l'Atelier (en-tête, panneaux
+   de métal riveté .ch-baie) : à gauche le quai et ses couchettes, à droite la préparation de
+   la sortie ou le journal horodaté. Tout tient sans défilement de 1366 x 768 à 1920 x 1080. */
+
+#ecran-baie {
+  display: grid;
+  grid-template-rows: auto minmax(0, 54rem);
+  align-content: center;
+  gap: .7rem;
+  justify-items: center;
+}
+
+.ba-corps {
+  display: grid;
+  grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+  gap: 1rem;
+  width: min(100%, 100rem);
+  min-height: 0;
+  height: 100%;
+}
+
+/* --- Quai ------------------------------------------------------------------------------ */
+
+.ba-quai { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .6rem; padding: .9rem; min-height: 0; }
+.ba-couchettes { display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: .6rem; min-height: 0; }
+
+.ba-carte {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 9rem);
+  align-items: center;
+  gap: .9rem;
+  min-height: 0;
+  padding: .55rem .8rem .55rem .55rem;
+  border: 1px solid #2c353d;
+  border-left: 4px solid #3a444c;
+  border-radius: var(--rayon);
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, .018) 0 6px, transparent 6px 14px),
+    linear-gradient(180deg, rgba(36, 43, 49, .95), rgba(16, 19, 22, .95));
+  color: var(--texte);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+.ba-carte:hover { border-color: #4b5862; }
+.ba-carte[aria-pressed="true"] {
+  border-color: #62e36c;
+  border-left-color: var(--console);
+  box-shadow: 0 0 0 1px rgba(98, 227, 108, .25), 0 0 22px rgba(98, 227, 108, .12);
+}
+.ba-carte[data-phase="sortie"], .ba-carte[data-phase="rappel"] { border-left-color: #ffb347; }
+.ba-carte[data-phase="repos"] { border-left-color: var(--rouille); }
+
+.ba-cadre-portrait {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  max-height: 9.5rem;
+  aspect-ratio: 10 / 11;
+  border: 1px solid #1c2227;
+  border-radius: 2px;
+  background: #0a0d10;
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, .8);
+  overflow: hidden;
+}
+.ba-portrait { width: 100%; height: 100%; display: block; }
+.ba-vide { color: var(--texte-2); border-style: dashed; border-color: #3a444c; }
+.ba-vide .icone { width: 2rem; height: 2rem; }
+
+.ba-carte-texte { display: grid; gap: .15rem; min-width: 0; align-content: center; }
+.ba-nom { font: 600 1.15rem/1.2 var(--police-ui); letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ba-trait { color: #e9b98d; font: 500 1rem/1.25 var(--police-ui); }
+.ba-etat { font: 600 1rem/1.25 var(--police-ui); color: #a9f0ae; }
+.ba-carte[data-phase="sortie"] .ba-etat, .ba-carte[data-phase="rappel"] .ba-etat { color: #ffd99a; }
+.ba-carte[data-phase="repos"] .ba-etat { color: #f0a27a; }
+.ba-sous { color: var(--texte-2); font: 500 1rem/1.25 var(--police-ui); font-variant-numeric: tabular-nums; }
+
+.ba-barre { display: block; height: 5px; margin-top: .3rem; background: #0b0e11; border: 1px solid #262e35; border-radius: 3px; overflow: hidden; }
+.ba-barre i { display: block; height: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, #8a4220, #ffb347); }
+.ba-carte[data-phase="quai"] .ba-barre { visibility: hidden; }
+.ba-carte[data-phase="repos"] .ba-barre i { background: linear-gradient(90deg, #5a2a17, #c8642c); }
+
+.ba-libre { border-left-color: #3a444c; border-style: dashed; }
+.ba-libre .ba-nom { color: var(--texte-2); }
+.ba-libre .ba-trait { color: #a9f0ae; }
+.ba-fermee { opacity: .45; cursor: default; }
+.ba-gratuit { color: var(--texte-2); font: 500 1rem/1.2 var(--police-ui); }
+
+.ba-navette { width: 100%; height: auto; align-self: end; margin-bottom: .2rem; opacity: .9; }
+.ba-nav-feu { opacity: 0; }
+.ba-carte[data-phase="sortie"] .ba-nav-corps, .ba-carte[data-phase="rappel"] .ba-nav-corps { display: none; }
+.ba-carte[data-phase="sortie"] .ba-nav-feu, .ba-carte[data-phase="rappel"] .ba-nav-feu { opacity: 1; animation: ba-feu 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ba-nav-feu { animation: none !important; } }
+@keyframes ba-feu { 50% { opacity: .25; } }
+.ba-carte[data-phase="repos"] .ba-nav-corps { opacity: .7; }
+.ba-libre .ba-navette, .ba-fermee .ba-navette { display: none; }
+
+/* --- Panneau de droite ---------------------------------------------------------------- */
+
+.ba-detail {
+  display: flex;
+  flex-direction: column;
+  gap: .7rem;
+  padding: .9rem 1.1rem;
+  min-height: 0;
+  overflow: hidden;
+}
+.ba-entete { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .9rem; align-items: center; }
+.ba-portrait-entete { width: 4.6rem; height: 5rem; border: 1px solid #1c2227; border-radius: 2px; }
+.ba-entete-texte { display: grid; gap: .1rem; min-width: 0; }
+.ba-titre-detail { margin: 0; font: 600 1.35rem/1.2 var(--police-ui); letter-spacing: .06em; text-transform: uppercase; }
+.ba-section { display: flex; gap: .8rem; align-items: baseline; margin: .2rem 0 0; padding-bottom: .35rem; border-bottom: 1px solid var(--ligne); }
+.ba-info-sortie { margin: 0; color: #ffd99a; text-transform: none; letter-spacing: .02em; font-weight: 500; }
+
+.ba-form { display: grid; gap: .75rem; }
+.ba-champ { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: .8rem; align-items: start; }
+.ba-libelle { color: var(--texte-2); font: 500 1rem/1.3 var(--police-ui); padding-top: .65rem; }
+.ba-prof { display: flex; align-items: center; gap: .6rem; }
+.ba-pas { font: 700 1.4rem/1 var(--police-ui); width: var(--cible); }
+.ba-pas:disabled { opacity: .35; cursor: default; }
+.ba-prof-valeur { min-width: 2.6rem; text-align: center; font: 700 1.9rem/1 var(--police-ui); color: #ffd99a; font-variant-numeric: tabular-nums; text-shadow: 0 0 14px rgba(255, 179, 71, .35); }
+.ba-prof-infos { display: grid; gap: .3rem; margin-left: .4rem; }
+.ba-prof-region { color: var(--texte-2); font: 500 1rem/1.2 var(--police-ui); }
+.ba-prof-jauge { display: flex; gap: 3px; }
+.ba-prof-jauge i { width: 12px; height: 8px; border-radius: 1px; background: #161b20; border: 1px solid #262e35; }
+.ba-prof-jauge i.atteint { background: #2b3238; border-color: #3e4a55; }
+.ba-prof-jauge i.choisi { background: linear-gradient(180deg, #ffb347, #c8642c); border-color: #ffb347; }
+.ba-prof-jauge i:nth-child(5), .ba-prof-jauge i:nth-child(10), .ba-prof-jauge i:nth-child(15) { box-shadow: 0 0 0 1px rgba(224, 69, 58, .55); }
+
+.ba-choix-ligne { display: flex; gap: .55rem; flex-wrap: wrap; }
+.ba-choix {
+  display: grid;
+  gap: .1rem;
+  min-height: var(--cible);
+  min-width: 8.2rem;
+  padding: .4rem .8rem;
+  border: 1px solid #3a444c;
+  border-radius: var(--rayon);
+  background: linear-gradient(180deg, #252c32, #15191d);
+  color: var(--texte);
+  font: 600 1rem/1.2 var(--police-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.ba-choix:hover:not(:disabled) { border-color: #64737f; }
+.ba-choix[aria-pressed="true"] { border-color: var(--console); background: linear-gradient(180deg, #1f4a25, #102614); box-shadow: inset 0 1px 0 rgba(180, 255, 185, .2); }
+.ba-choix:disabled { opacity: .45; cursor: default; }
+.ba-choix-sous { color: var(--texte-2); font-weight: 500; font-variant-numeric: tabular-nums; }
+.ba-choix[aria-pressed="true"] .ba-choix-sous { color: #bfeec3; }
+.ba-objet { min-width: 7.4rem; }
+.ba-objets { display: grid; gap: .35rem; }
+.ba-effet-objet { margin: 0; min-height: 1.45em; }
+
+.ba-estimation {
+  display: grid;
+  grid-template-columns: 1.1fr .8fr 1.6fr;
+  gap: .6rem 1rem;
+  padding: .7rem .9rem;
+  border-left: 3px solid #ffb347;
+  background: rgba(255, 179, 71, .05);
+}
+.ba-est { display: grid; gap: .2rem; align-content: start; }
+.ba-est .ba-libelle { padding-top: 0; }
+.ba-est strong { font: 600 1.1rem/1.2 var(--police-ui); }
+.ba-risque-barre { display: block; height: 6px; background: #0b0e11; border: 1px solid #262e35; border-radius: 3px; overflow: hidden; }
+.ba-risque-barre i { display: block; height: 100%; transform-origin: left; background: currentColor; }
+.ba-r-faible { color: var(--sain); }
+.ba-r-moyen { color: #ffd99a; }
+.ba-r-eleve { color: #f08a4b; }
+.ba-r-extreme { color: var(--alerte); }
+
+.ba-gains { display: inline-flex; flex-wrap: wrap; gap: .25rem .7rem; margin-left: .5rem; font: 600 1rem/1.2 var(--police-ui); font-variant-numeric: tabular-nums; color: #d9e6dc; vertical-align: baseline; }
+.ba-gains-grands { margin-left: 0; font-size: 1.05rem; }
+.ba-gain { display: inline-flex; align-items: center; gap: .2rem; white-space: nowrap; }
+.ba-gain .icone { width: 1.05em; height: 1.05em; }
+.ba-g-ferraille .icone { color: #b8ad9f; }
+.ba-g-minerai .icone { color: #a7b4bf; }
+.ba-g-echantillons .icone { color: #d98ca0; }
+.ba-g-donnees .icone { color: #9fd3ff; }
+
+.ba-pied { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: auto; padding-top: .6rem; border-top: 1px solid var(--ligne); }
+.ba-pied-texte { display: grid; gap: .35rem; flex: 1 1 auto; min-width: 0; }
+.ba-retour-prevu { color: var(--texte-2); font: 500 1rem/1.3 var(--police-ui); font-variant-numeric: tabular-nums; }
+.ba-barre-large { height: 7px; margin: 0; }
+.ba-envoyer { min-width: 14rem; min-height: 3.2rem; font-size: 1.1rem; }
+.ba-rappeler { min-width: 9rem; border-color: #c8642c; color: #f6c7a8; }
+
+/* --- Journal ------------------------------------------------------------------------- */
+
+.ba-journal {
+  list-style: none;
+  margin: 0;
+  padding: 0 .2rem 0 0;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  align-content: start;
+  gap: .45rem;
+}
+.ba-ligne { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: .7rem; padding: .3rem 0 .3rem; border-bottom: 1px dashed #222a31; }
+.ba-ligne[hidden] { display: none; }
+.ba-heure { color: #62e36c; font: 600 1rem/1.45 var(--police-ui); font-variant-numeric: tabular-nums; }
+.ba-ligne-texte { line-height: 1.45; }
+.ba-l-danger .ba-ligne-texte { color: #f0c9a8; }
+.ba-l-blessure .ba-ligne-texte { color: #ff9b8f; }
+.ba-l-blessure .ba-heure { color: var(--alerte); }
+.ba-l-signal .ba-ligne-texte { color: #b9e3ff; }
+.ba-l-signal .ba-heure { color: #9fd3ff; }
+.ba-l-rappel .ba-heure, .ba-l-depart .ba-heure { color: #ffb347; }
+.ba-l-retour .ba-ligne-texte { color: #e6ede8; font-weight: 500; }
+.ba-plus { display: flex; }
+.ba-tout-lire { min-height: 2.75rem; padding: .2rem .8rem; font-size: 1rem; color: var(--texte-2); }
+.ba-journal-complet { overflow: visible; }
+.ba-journal-dernier .ba-ligne-texte { color: var(--texte-2); }
+.ba-journal-dernier { min-height: 3.5rem; }
+
+/* --- Panneau vide, recrutement, résumé, archives ------------------------------------------ */
+
+.ba-vide-detail { display: grid; justify-items: center; align-content: center; gap: .9rem; height: 100%; text-align: center; max-width: 34rem; margin: 0 auto; }
+.ba-silhouette { color: #3e4a55; }
+.ba-grande-icone { width: 6rem; height: 6rem; }
+
+.fenetre-baie { width: min(44rem, calc(100vw - 24px)); }
+.fenetre-baie.fenetre-recrutement { width: min(62rem, calc(100vw - 24px)); }
+.ba-candidats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem; margin-top: .4rem; }
+.ba-candidat {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: .3rem;
+  padding: .8rem;
+  border: 1px solid #2c353d;
+  border-radius: var(--rayon);
+  background: linear-gradient(180deg, rgba(36, 43, 49, .95), rgba(16, 19, 22, .95));
+  text-align: center;
+}
+.ba-candidat .ba-portrait { width: 7.5rem; height: 8.25rem; border: 1px solid #1c2227; }
+.ba-candidat .bouton { margin-top: .4rem; width: 100%; }
+.ba-trait-texte { min-height: 2.9em; }
+
+.ba-resume { display: grid; gap: .7rem; }
+.ba-resume p { margin: 0; }
+.ba-resume-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.ba-resume-liste li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .8rem; align-items: center; }
+.ba-portrait-mini { width: 3.4rem; height: 3.75rem; border: 1px solid #1c2227; }
+.ba-resume-liste .ba-gains { margin-left: 0; margin-top: .2rem; }
+
+.ba-archives { display: grid; gap: .4rem; }
+.ba-signaux { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.ba-signaux li { padding-left: .7rem; border-left: 2px solid #9fd3ff; }
+.ba-signaux strong { color: #b9e3ff; font-family: var(--police-ui); }
+
+@media (max-width: 1600px) {
+  #ecran-baie .ch-res-nom { display: none; }
+}
+
+@media (max-height: 820px) {
+  .ba-champ { grid-template-columns: 7.5rem minmax(0, 1fr); }
+  .ba-form { gap: .55rem; }
+  .ba-detail { gap: .5rem; padding: .7rem 1rem; }
+  .ba-portrait-entete { width: 3.9rem; height: 4.3rem; }
+}

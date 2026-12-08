@@ -92,7 +92,7 @@ const auditTailles = (page) => page.evaluate(() => {
     await page.locator(`.module[data-id="${id}"]`).tap();
     const titre = await page.locator('dialog[open] h2').textContent();
     const texte = await page.locator('dialog[open] .fenetre-corps').textContent();
-    ok(id === 'cartographie' ? texte.includes('Point de départ') : texte.includes('Arrive bientôt'), `module ${id} : fenêtre « ${titre} » avec « Arrive bientôt »`);
+    ok(id === 'cartographie' ? texte.includes('Point de départ') : id === 'baie' ? texte.includes('Une fois construite') : texte.includes('Arrive bientôt'), `module ${id} : fenêtre « ${titre} » avec « Arrive bientôt » (Baie, E7b : « Une fois construite »)`);
     if (id === 'baie') { ok(texte.includes('1 noyau'), 'Baie : coût 1 noyau affiché'); await page.waitForTimeout(300); await page.screenshot({ path: `${dossier}/390-baie.png` }); }
     if (id === 'marche') ok(texte.includes('2 noyaux'), 'Marché : coût 2 noyaux affiché');
     await page.getByRole('button', { name: 'Fermer' }).last().tap();

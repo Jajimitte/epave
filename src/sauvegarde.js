@@ -23,8 +23,10 @@ import { profondeurMax } from './profondeur.js';
 import { herosDepart, validerHeros, consommablesDepart, validerConsommables } from './heros.js';
 import { validerPartieAbordage, validerExpeditionAbordage } from './sauvegardeAbordage.js';
 import { criseDepart, validerCrise } from './crises.js';
+import { baieDepart, validerBaie } from './baieEtat.js';
+import { nouvelleGraine } from './alea.js';
 
-export const VERSION_SAUVEGARDE = 10;
+export const VERSION_SAUVEGARDE = 11;
 const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
 
@@ -61,6 +63,8 @@ const CLE_SECOURS = 'epave.partie.secours';
 // v9 (E8) -> v10 (E5) : abordage. Nouveaux champs de la partie : journaux et plans trouvés
 //   (vides) ; une expédition en cours est gardée, sans épave abordée (ses champs abordage,
 //   epaves et pvHeros : sauvegardeAbordage.js). Les consommables sont ceux d'E8 (heros.js).
+// v10 (E5) -> v11 (E7b) : Baie d'expédition. Nouveau champ baie (baieEtat.js : aucun
+//   récupérateur, graine des candidats, signaux reçus vides) ; la Baie reste à construire.
 // Capacité de la soute d'une ancienne sauvegarde : celle du niveau 1.
 const capaciteSoute = () => statsVaisseau(null).soute;
 const MIGRATIONS = {
@@ -111,6 +115,7 @@ const MIGRATIONS = {
   7: (d) => ({ ...d, crise: criseDepart() }),
   8: (d) => ({ ...d, heros: validerHeros(d.heros), consommables: consommablesDepart() }),
   9: (d) => ({ ...d, journaux: d.journaux || [], plans: d.plans || [] }),
+  10: (d) => ({ ...d, baie: baieDepart(nouvelleGraine()) }),
 };
 
 // Descente (E3) : record de profondeur (au moins 1) et balises posées (paliers des gardiens).
@@ -147,6 +152,7 @@ function nouvelEtat() {
     vaisseau: vaisseauDepart(),
     ...validerPartieAbordage({}), // E5
     crise: criseDepart(), // E10
+    baie: baieDepart(nouvelleGraine()), // E7b
   };
 }
 
@@ -184,6 +190,7 @@ function valider(d) {
     expeditions: entier(d.expeditions, 0),
     ...validerSuite(d),
     ...validerPartieAbordage(d), // E5 : journaux, plans
+    baie: validerBaie(d.baie), // E7b : récupérateurs, sorties, signaux
   };
 }
 

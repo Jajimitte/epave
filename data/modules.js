@@ -2,6 +2,7 @@
 // role : sous-titre affiché quand la place le permet.
 // cout : noyaux nécessaires pour construire (0 = construit dès le début).
 // bientot : ce que la fenêtre provisoire annonce (null : le module a déjà son écran).
+// constructible : la fenêtre d'échafaudage propose « Construire » (E7b : la Baie).
 
 export const MODULES = [
   {
@@ -42,6 +43,6 @@ export const MODULES = [
   {
     id: 'baie', role: 'Sorties des récupérateurs', nom: "Baie d'expédition", colonne: 'droite', rang: 3, cout: 1,
     description: 'Un quai de départ pour les récupérateurs que vous enverrez seuls dans les profondeurs.',
-    bientot: 'Le recrutement et les sorties des récupérateurs',
+    bientot: 'Le recrutement et les sorties des récupérateurs', constructible: true, // E7b : construite ici, puis écran src/baie.js
   },
 ];
