@@ -1,7 +1,8 @@
 // Point d'entrée : crée les écrans, branche la sauvegarde et l'horloge, affiche le titre.
 
 import './reglages.js';
-import './audio.js';
+import { audio } from './audio.js';
+import { musique } from './musique.js';
 import { ecrans } from './ecrans.js';
 import { partie } from './sauvegarde.js';
 import { horloge } from './horloge.js';
@@ -50,6 +51,7 @@ const phare = creerPhare({
   menu: () => { partie.sauverMaintenant(); ecrans.afficher('titre'); },
 });
 const expedition = creerExpedition({ terminer: (bilan) => ecrans.afficher('bilan', bilan) });
+musique.brancher({ expedition }); // E12 : la musique suit l'expédition (saut, combat)
 const bilan = creerBilan({ continuer: () => ecrans.afficher('phare') });
 const chantier = creerChantier({ retour: () => ecrans.afficher('phare') });
 const preparation = creerPreparation({
@@ -79,4 +81,4 @@ partie.surErreurEcriture(() => ecrans.message(TEXTES.general.sauvegardeImpossibl
 ecrans.afficher('titre');
 document.documentElement.classList.add('pret');
 // Accès pour les essais automatiques (tests/e1.mjs, tests/e2.mjs).
-window.EPAVE = { ecrans, partie, horloge, expedition, partir, pret: true };
+window.EPAVE = { ecrans, partie, horloge, expedition, partir, audio, musique, pret: true };

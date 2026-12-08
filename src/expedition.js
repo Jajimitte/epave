@@ -1672,6 +1672,8 @@ export function creerExpedition({ terminer }) {
     get pret() { return Boolean(stop); },
     get rendu() { return rendu; },
     get combat() { return combat; },
+    // E12 : la musique passe au saut pendant l'animation.
+    get enSaut() { return Boolean(saut); },
     basculerTir() { basculerTir(); },
     sortir() {
       enCours = false;

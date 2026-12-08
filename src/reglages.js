@@ -1,5 +1,6 @@
 // Options du joueur, gardées à part de la partie (elles restent même sans partie).
-// reglages.valeurs : { tirAuto, tailleTexte, volume, champ, ips, touches } ;
+// reglages.valeurs : { tirAuto, tailleTexte, volume, volumeEffets, muet, champ, ips, touches } ;
+// E12 : volume (musique), volumeEffets et muet (son coupé), sans changement de version ;
 // E4 : le mode calme disparaît (combat en temps réel) ; l'ancien réglage est ignoré à la lecture.
 // tirAuto : tir automatique sur les ennemis agressifs (activé par défaut).
 // reglages.changer(cle, valeur) enregistre, applique et prévient les abonnés de
@@ -65,6 +66,8 @@ function lire() {
     if (typeof d.tirAuto === 'boolean') v.tirAuto = d.tirAuto;
     if (TAILLES_TEXTE.some((t) => t.id === d.tailleTexte)) v.tailleTexte = d.tailleTexte;
     if (Number.isFinite(d.volume)) v.volume = Math.min(100, Math.max(0, Math.round(d.volume)));
+    if (Number.isFinite(d.volumeEffets)) v.volumeEffets = Math.min(100, Math.max(0, Math.round(d.volumeEffets)));
+    if (typeof d.muet === 'boolean') v.muet = d.muet;
     if (Number.isFinite(d.champ)) v.champ = Math.min(CAMERA.champMax, Math.max(CAMERA.champMin, d.champ));
     if (typeof d.ips === 'boolean') v.ips = d.ips;
     // Touches : migrées depuis la version enregistrée (1 si absente : E2d ou avant).
