@@ -1,7 +1,7 @@
 // Le héros pendant l'expédition (étape E8) : expérience gagnée (combat, minage, fouille),
 // niveau affiché dans la console (sous le nom, avec une fine barre d'XP), portrait qui ouvre la
 // fiche du héros, consommables trouvés en fouillant, et kit de réparation utilisable en vol
-// (bouton sous la soute). expedition.js le crée et l'appelle à quelques endroits :
+// (petit bouton rond dans le coin du panneau du héros, avec le nombre de kits). expedition.js le crée et l'appelle à quelques endroits :
 //
 // const h = creerHerosExpedition({ ihm, profondeur: () => n, reparer: (part) -> coque rendue,
 //   coqueIntacte: () => bool, enPause: () => bool });
@@ -39,11 +39,11 @@ export function creerHerosExpedition({ ihm, profondeur, reparer, coqueIntacte, e
     portrait.addEventListener('click', ouvrir);
     portrait.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrir(); } });
   }
-  // Kit de réparation (en vol), sous la soute.
+  // Kit de réparation (en vol), dans le coin du panneau du héros (rien ne grandit en haut à droite).
   const nKit = el('span', { class: 'hr-kit-n' }, '0');
   const bKit = el('button', { class: 'hr-kit', type: 'button', 'aria-label': T.kitBouton, title: T.kitBouton, onclick: () => utiliserKit() },
-    svg(KIT, 'viewBox="0 0 24 24" class="icone"'), el('span', { class: 'hr-kit-nom' }, consommable('kit').nom), nKit);
-  E.cote.append(bKit);
+    svg(KIT, 'viewBox="0 0 24 24" class="icone"'), nKit);
+  (E.metierHeros.closest('.console-info') || E.cote).append(bKit);
 
   function majNiveau() {
     const h = partie.etat?.heros;

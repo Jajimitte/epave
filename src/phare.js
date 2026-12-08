@@ -130,7 +130,7 @@ export function creerPhare({ partir, menu, chantier, atelier }) {
     icone('balise'), valRecord, el('span', { class: 'phare-record-sep', 'aria-hidden': 'true' }, '·'), valDepart);
   // E8 : le héros (fiche), sous les réserves, à côté du record.
   const valHeros = el('span', { class: 'phare-heros-valeur' });
-  const bHeros = el('button', { class: 'phare-record phare-heros', type: 'button', title: TEXTES_HEROS.ficheTitre,
+  const bHeros = el('button', { class: 'phare-heros', type: 'button', title: TEXTES_HEROS.ficheTitre,
     onclick: () => ouvrirFicheHeros({ atelier }) }, valHeros);
   const element = el('section', { id: 'ecran-phare', class: 'ecran', 'aria-label': 'Le Phare' },
     el('header', { class: 'phare-haut' }, barreRes, el('div', { class: 'phare-haut-ligne' }, record, bHeros)),

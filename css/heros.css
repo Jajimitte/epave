@@ -188,6 +188,14 @@
 
 /* --- Phare : bouton du héros ----------------------------------------------------------- */
 .phare-haut-ligne { display: flex; flex-wrap: wrap; gap: .4rem .6rem; justify-content: center; }
+.phare-heros {
+  display: inline-flex; align-items: center; gap: .45rem;
+  min-height: var(--cible); padding: .3rem .8rem;
+  border: 1px solid var(--ligne); border-radius: var(--rayon);
+  background: linear-gradient(180deg, rgba(52, 59, 65, .94), rgba(23, 26, 30, .94));
+  color: var(--texte); font: 600 1rem/1.2 var(--police-ui); cursor: pointer; white-space: nowrap;
+}
+.phare-heros:hover { border-color: var(--ligne-claire); }
 .phare-heros strong { color: var(--lampe); letter-spacing: .06em; }
 .phare-heros-points { color: var(--console); }
 
@@ -195,18 +203,30 @@
 .hr-xp-console { height: 5px; margin: .15rem 0 .1rem; max-width: 12rem; }
 .console-portrait[role="button"] { cursor: pointer; }
 .console-portrait[role="button"]:hover { filter: brightness(1.15); }
-.exp-cote { flex-wrap: wrap; }
 .hr-kit {
-  flex: 1 0 100%;
-  display: flex; align-items: center; gap: .45rem;
-  min-height: var(--cible); padding: .25rem .7rem;
-  border: 1px solid #3e4a55; border-radius: var(--rayon);
-  background: linear-gradient(180deg, rgba(40, 46, 51, .92), rgba(16, 19, 22, .92));
-  color: var(--texte); font: 600 1rem/1.1 var(--police-ui); cursor: pointer; pointer-events: auto;
+  /* Rangé dans le panneau du héros (DOM), mais posé sur le bas du portrait sur PC. */
+  position: absolute; bottom: 12px; right: -96px; z-index: 2;
+  display: grid; place-items: center;
+  width: var(--cible); height: var(--cible); padding: 0;
+  border: 1px solid #3e4a55; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, rgba(46, 53, 58, .95), rgba(14, 17, 20, .95));
+  color: var(--texte); cursor: pointer; pointer-events: auto;
 }
-.hr-kit .icone { width: 1.3rem; height: 1.3rem; color: var(--lampe); }
-.hr-kit:hover { border-color: var(--lampe); }
-.hr-kit-n { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--lampe); }
+.hr-kit .icone { width: 1.35rem; height: 1.35rem; color: var(--lampe); }
+.hr-kit:hover, .hr-kit:focus-visible { border-color: var(--lampe); }
+.hr-kit-n {
+  position: absolute; right: -6px; bottom: -6px; min-width: 1.3rem; padding: 0 .2rem;
+  border-radius: .6rem; background: #14181b; border: 1px solid var(--lampe);
+  font: 700 1rem/1.2rem var(--police-ui); text-align: center; font-variant-numeric: tabular-nums; color: var(--lampe);
+}
+@media (max-width: 1180px) { .hr-kit { right: -80px; } }
+/* Sans portrait (petits écrans) : coin haut droit du panneau, le texte s'écarte. */
+@media (max-width: 900px), (orientation: landscape) and (max-height: 540px) {
+  .hr-kit { top: 6px; right: 6px; bottom: auto; }
+  .console-info:has(.hr-kit) .info-textes { padding-right: calc(var(--cible) + 2px); }
+}
+/* Comme le métier, la barre d'XP s'efface quand la console est compacte. */
+@media (max-width: 640px), (orientation: landscape) and (max-height: 540px) { .hr-xp-console { display: none; } }
 .hr-kit-vide { opacity: .55; }
 .hr-kit-vide .hr-kit-n { color: var(--texte-2); }
 

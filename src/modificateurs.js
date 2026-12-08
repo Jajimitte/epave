@@ -11,18 +11,20 @@
 // Module pur (aucun DOM) : partie est l'état de la partie (partie.etat), pas l'objet sauvegarde.
 
 const sources = new Map();
+let liste = []; // mêmes fonctions, en tableau : parcours sans rien créer à chaque appel
 let dernierePartie = null, derniersBonus = [], dernierTotal = Object.freeze({});
 
 export function enregistrerSource(nom, fonction) {
   sources.set(nom, fonction);
+  liste = [...sources.values()];
   dernierePartie = null;
 }
 
 export function modificateurs(partie) {
-  let k = 0, pareil = partie === dernierePartie && derniersBonus.length === sources.size;
-  for (const fn of sources.values()) {
+  let k = 0, pareil = partie === dernierePartie && derniersBonus.length === liste.length;
+  for (let i = 0; i < liste.length; i++) {
     let bonus = null;
-    try { bonus = fn(partie) || null; } catch (e) { console.warn('Source de modificateurs en erreur :', e.message); }
+    try { bonus = liste[i](partie) || null; } catch (e) { console.warn('Source de modificateurs en erreur :', e.message); }
     if (derniersBonus[k] !== bonus) { pareil = false; derniersBonus[k] = bonus; }
     k++;
   }
