@@ -1,6 +1,12 @@
 /* Abordage (E5) : l'épave vue en coupe, bandeau en haut, console en métal en bas. */
 #ecran-abordage { padding: 0; overflow: hidden; background: #040507; }
 .ab-scene { position: absolute; inset: 0; outline: none; cursor: pointer; touch-action: none; }
+.ab-message {
+  position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; justify-items: center;
+  gap: 1rem; padding: 2rem; text-align: center; background: radial-gradient(ellipse at center, #0d1512, #030505 70%);
+}
+.ab-message h2 { color: var(--console); text-transform: uppercase; letter-spacing: .1em; }
+.ab-message p { max-width: 32rem; color: var(--texte-2); }
 .ab-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .ab-calque { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
 .ab-voile-rouge {

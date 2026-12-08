@@ -85,7 +85,7 @@ const PICTO = {
 export function creerEcranAbordage({ retour }) {
   const canvas = el('canvas', { class: 'ab-canvas' });
   const calque = el('div', { class: 'ab-calque', 'aria-hidden': 'true' });
-  const message = el('div', { class: 'exp-message', hidden: true });
+  const message = el('div', { class: 'ab-message', hidden: true });
   const scene = el('div', { class: 'ab-scene', tabindex: '0', 'data-focus-initial': '', role: 'application', 'aria-label': TA.aide }, canvas, calque, message);
 
   // Bandeau du haut : épave, salle actuelle, état.
