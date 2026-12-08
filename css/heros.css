@@ -198,6 +198,11 @@
 .phare-heros:hover { border-color: var(--ligne-claire); }
 .phare-heros strong { color: var(--lampe); letter-spacing: .06em; }
 .phare-heros-points { color: var(--console); }
+/* Téléphone : comme le record (à gauche), le héros se pose sur le ciel, à droite. */
+@media (max-width: 600px) {
+  .phare-haut-ligne { display: contents; }
+  .phare-heros { position: absolute; top: calc(100% + .4rem); right: 0; z-index: 1; }
+}
 
 /* --- Console de l'expédition ---------------------------------------------------------- */
 .hr-xp-console { height: 5px; margin: .15rem 0 .1rem; max-width: 12rem; }
@@ -224,6 +229,11 @@
 @media (max-width: 900px), (orientation: landscape) and (max-height: 540px) {
   .hr-kit { top: 6px; right: 6px; bottom: auto; }
   .console-info:has(.hr-kit) .info-textes { padding-right: calc(var(--cible) + 2px); }
+}
+/* Téléphone couché : panneau étroit ; le kit se pose juste à sa droite (vide avant la grille). */
+@media (orientation: landscape) and (max-height: 540px) {
+  .hr-kit { top: 50%; right: auto; left: calc(100% + 8px); transform: translateY(-50%); }
+  .console-info:has(.hr-kit) .info-textes { padding-right: 0; }
 }
 /* Comme le métier, la barre d'XP s'efface quand la console est compacte. */
 @media (max-width: 640px), (orientation: landscape) and (max-height: 540px) { .hr-xp-console { display: none; } }
