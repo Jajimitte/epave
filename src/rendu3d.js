@@ -1,6 +1,7 @@
 // Rendu 3D d'une galaxie (étape E2d), vue plongeante façon RTS, avec Three.js 0.160.
 //
-// const r = creerRendu3D(THREE, extras, { canvas, etiquettes }) ;
+// const r = creerRendu3D(THREE, extras, { canvas, etiquettes, modele }) ; modele() (EV) donne
+//   l'identifiant du vaisseau piloté (data/vaisseaux.js), suivi à chaque image ;
 //   extras = { mergeGeometries } (chargé par expedition.js) ; etiquettes : calque DOM des noms
 //   et barres de vie.
 // r.galaxie(g, brouillard) au chargement d'une galaxie ; r.dimensionner() suit la taille du
@@ -94,7 +95,7 @@ const ETOILES_MAX = 3000, POUSSIERE_MAX = 1800, ETINCELLES_MAX = 160;
 const BOITE_ETOILES = 14000, BOITE_POUSSIERE = 5000;
 const LUMIERES = 3;
 
-export function creerRendu3D(THREE, extras, { canvas, etiquettes }) {
+export function creerRendu3D(THREE, extras, { canvas, etiquettes, modele = null }) {
   const Q = RENDU;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1); // le canvas est dimensionné à la main (densité de l'allègement)
@@ -625,7 +626,20 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   }
 
   // --- Vaisseau, anneaux, marqueurs ----------------------------------------------------
-  const vaisseau = o.vaisseau();
+  // EV : un support fixe (combat3d et saut3d le gardent) dont l'enfant est le modèle du
+  // vaisseau piloté ; modele() (option) donne son identifiant, vérifié à chaque image.
+  const vaisseau = new THREE.Group();
+  const modeles = new Map();
+  let modeleActuel = null;
+  function changerModele(id) {
+    let m = modeles.get(id);
+    if (!m) { m = o.vaisseau(id); modeles.set(id, m); }
+    if (modeleActuel) vaisseau.remove(modeles.get(modeleActuel));
+    vaisseau.add(m);
+    vaisseau.userData = m.userData;
+    modeleActuel = id;
+  }
+  changerModele(modele?.() || 'canonniere');
   scene.add(vaisseau);
   const effetsSaut = creerEffetsSaut(THREE, scene, { glow: o.glow, inclinaison: -THREE.MathUtils.degToRad(CAMERA_3D.elevation) });
   const vertAnneau = new THREE.Color(0.25, 0.9, 0.3);
@@ -1031,6 +1045,8 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     rochers.instanceMatrix.needsUpdate = true;
 
     // Vaisseau : position, cap, roulis en virage, flottement, moteurs, feux.
+    const idModele = modele?.() || 'canonniere';
+    if (idModele !== modeleActuel) changerModele(idModele);
     placer(vaisseau, v.x, v.y, 8 + Math.sin(t * 1.4) * 1.2);
     vaisseau.scale.setScalar(OBJETS.vaisseau * echelle);
     let dA = v.angle - angleAvant;
@@ -1051,6 +1067,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     for (const f of ud.feux) {
       f.sprite.material.opacity = f.rythme ? (t % 1.4 < 0.08 ? 1 : 0) : f.base * (0.75 + 0.25 * Math.sin(t * 2));
     }
+    for (const r of ud.tourne) r.objet.rotation[r.axe] += r.vitesse * dt; // foret, antenne (EV)
     tCourant = t;
     // Saut (E3, saut3d.js) : vaisseau étiré ou caché, effets propres à la sortie.
     if (sc.saut) effetsSaut.maj(sc.saut, { placer, vaisseau, ech: OBJETS.vaisseau * echelle, zoom: zoomCourant, echelle, t, groupe: objets.get(`sortie${sc.saut.i}`)?.groupe || null });

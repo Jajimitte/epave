@@ -11,7 +11,8 @@
 //   genre), impact(x, y, genre), touche({ degats, surBouclier, surCoque, source }),
 //   chiffre(x, y, n, genre), minerai(n, rocher), butin(res, objet) -> texte, nidDetruit(p),
 //   vieNid(i, part), chute(), message(cle).
-//   E8 : mods() facultatif (modificateurs de la partie) : degatsArmes (%) règle les armes.
+//   E8 : mods() facultatif (modificateurs de la partie) : degatsArmes (%) règle les armes ;
+//   EV : minerai (%) règle le minerai des astéroïdes détruits.
 // c.charger(etatCombat) / c.exporter() : état gardé dans ex.combat (sauvegarde.js).
 // c.maj(dt, { peutTirer, ennemisActifs, tirActif, tirAuto, t }) : une image.
 // c.cible (objet visé : ennemi, nid ou rocher, avec x, y, h, s), c.laser ({ actif, cible }),
@@ -418,7 +419,8 @@ export function creerCombat(hote) {
       if (pv > 0) { pvRochers.set(o.id, pv); return; }
       pvRochers.delete(o.id);
       hote.rochersDetruits.add(o.id);
-      const k = Math.max(1, Math.round(o.s * TIR.mineraiParTaille));
+      // EV : bonus « minerai » des modificateurs (navire minier).
+      const k = Math.max(1, Math.round(o.s * TIR.mineraiParTaille * Math.max(0.1, 1 + ((hote.mods?.().minerai) || 0) / 100)));
       hote.minerai(k, o);
       if (cible === o) cible = null;
       return;

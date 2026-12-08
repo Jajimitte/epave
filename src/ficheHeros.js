@@ -3,9 +3,10 @@
 // depuis la console de l'expédition (portrait du héros). Les morceaux servent aussi à l'Atelier.
 //
 // - ouvrirFicheHeros({ atelier }) : fenêtre ; atelier() (facultatif) ouvre l'Atelier (bouton).
-// - dessinerPortraitHeros(canvas, equipement) : portrait. Tant que src/heros3d.js (EV) n'est
-//   pas dans main, une silhouette provisoire dessinée en canvas : casque, visière, épaules
-//   selon l'armure, halo selon la lampe, arme à l'épaule.
+// - dessinerPortraitHeros(canvas, equipement) : portrait. EV : le vrai héros en 3D
+//   (src/heros3d.js, chargé à la demande avec Three.js) ; en attendant le chargement, ou sans
+//   WebGL, la silhouette provisoire dessinée en canvas (casque, visière, épaules selon
+//   l'armure, halo selon la lampe, arme à l'épaule).
 // - blocNiveau(etat), blocStats(etat, apercu), blocVoies(etat, { depenser }) : éléments DOM.
 //   apercu : statsHeros d'un équipement envisagé (flèches « 12 → 18 »).
 // - investir(voie) : dépense un point (partie.modifier), annonce la compétence acquise.
@@ -33,7 +34,15 @@ const ARMURES = {
   plaques: { epaule: 0.07, teinte: ['#8a4f2c', '#3a2416'], plaques: 4 },
   exo: { epaule: 0.12, teinte: ['#7d878f', '#20262b'], plaques: 6 },
 };
+// EV : portrait 3D chargé une fois ; chaque appel en attente est redessiné à l'arrivée.
+let portrait3d = null, chargement3d = null;
 export function dessinerPortraitHeros(canvas, equipement = {}) {
+  if (portrait3d) {
+    try { portrait3d(canvas, equipement); return; } catch { /* dessin 2D ci-dessous */ }
+  } else if (chargement3d !== false) {
+    chargement3d ||= import('./heros3d.js').then((m) => { portrait3d = m.dessinerPortrait; }, () => { chargement3d = false; });
+    chargement3d.then?.(() => { if (portrait3d && canvas.isConnected) dessinerPortraitHeros(canvas, equipement); });
+  }
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = canvas.clientWidth || Number(canvas.getAttribute('width')) || 160;
   const h = canvas.clientHeight || Number(canvas.getAttribute('height')) || 200;

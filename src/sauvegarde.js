@@ -24,7 +24,7 @@ import { herosDepart, validerHeros, consommablesDepart, validerConsommables } fr
 import { validerPartieAbordage, validerExpeditionAbordage } from './sauvegardeAbordage.js';
 import { criseDepart, validerCrise } from './crises.js';
 
-export const VERSION_SAUVEGARDE = 10;
+export const VERSION_SAUVEGARDE = 11;
 const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
 
@@ -61,6 +61,8 @@ const CLE_SECOURS = 'epave.partie.secours';
 // v9 (E8) -> v10 (E5) : abordage. Nouveaux champs de la partie : journaux et plans trouvés
 //   (vides) ; une expédition en cours est gardée, sans épave abordée (ses champs abordage,
 //   epaves et pvHeros : sauvegardeAbordage.js). Les consommables sont ceux d'E8 (heros.js).
+// v10 (E5) -> v11 (EV) : plusieurs vaisseaux. Le champ vaisseau gagne modele ('canonniere') et
+//   modelesPossedes (['canonniere']) ; niveaux et armes sont gardés (validerVaisseau).
 // Capacité de la soute d'une ancienne sauvegarde : celle du niveau 1.
 const capaciteSoute = () => statsVaisseau(null).soute;
 const MIGRATIONS = {
@@ -111,6 +113,7 @@ const MIGRATIONS = {
   7: (d) => ({ ...d, crise: criseDepart() }),
   8: (d) => ({ ...d, heros: validerHeros(d.heros), consommables: consommablesDepart() }),
   9: (d) => ({ ...d, journaux: d.journaux || [], plans: d.plans || [] }),
+  10: (d) => ({ ...d, vaisseau: validerVaisseau(d.vaisseau) }),
 };
 
 // Descente (E3) : record de profondeur (au moins 1) et balises posées (paliers des gardiens).

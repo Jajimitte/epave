@@ -235,7 +235,7 @@ async function sauter(page, nom, type) {
   ok(!memes.length && Math.abs(e.x - v4.expedition.x) < 1 && Math.abs(e.y - v4.expedition.y) < 1 && e.dureeMs >= 754321 && e.contamination >= 37.5 && e.contamination < 39,
     `E2f.3 : expédition en cours intacte (graine, position, brouillard, points, rochers, carburant, contamination, durée)${memes.length ? ` ; différents : ${memes.join(', ')}` : ''}`);
   ok(JSON.stringify(e.cargaison) === JSON.stringify(v4.expedition.cargaison) && JSON.stringify(p.ressources) === JSON.stringify(v4.ressources), `E2f.3 : cargaison et réserves intactes (${JSON.stringify(p.ressources)})`);
-  ok(JSON.stringify(p.vaisseau) === JSON.stringify({ niveaux: { coque: 1, bouclier: 1, radar: 1, scanner: 1, soute: 1, moteurs: 1 }, armes: ['canon', null], armesPossedees: ['canon'] })
+  ok(JSON.stringify(p.vaisseau) === JSON.stringify({ niveaux: { coque: 1, bouclier: 1, radar: 1, scanner: 1, soute: 1, moteurs: 1 }, armes: ['canon', null], armesPossedees: ['canon'], modele: 'canonniere', modelesPossedes: ['canonniere'] })
     && p.depart === 1 && p.descente.record === 1 && e.galaxies === 1 && e.departProfondeur === 1, `E2f.3 : champs ajoutés depuis (vaisseau, départ, descente, parcours) ${JSON.stringify(p.vaisseau.armes)}`);
   const c = await cbt(page);
   ok(c.coque === 100 && c.bouclier === 50 && !erreurs.length, `E2f.3 : l'expédition reprend, coque et bouclier pleins (${erreurs.join(' | ')})`);
