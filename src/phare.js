@@ -30,6 +30,7 @@ import { creerSuiviCrise, ouvrirCrise, ouvrirFinCrise, garderModule } from './cr
 import { bloque, criseActive, candidate, verifier, definition } from './crises.js';
 import { TEXTES_CRISES } from '../data/crises.js';
 import { notesArchives } from './baie.js';
+import { infirmerieConstruite } from './baieEtat.js';
 import { TEXTES_BAIE } from '../data/baie.js';
 
 const T = TEXTES.phare;
@@ -161,7 +162,9 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
         el('span', { class: `etiquette ${construit ? 'etiquette-ok' : 'etiquette-verrou'}` }, construit ? T.enService : T.echafaudage)),
       el('p', {}, m.description),
       construit
-        ? el('div', { class: 'encart' }, el('p', {}, el('strong', {}, `${T.arriveBientot} : `), m.bientot.toLowerCase() + '.'))
+        ? el('div', { class: 'encart' }, m.effet
+          ? el('p', {}, el('strong', {}, `${T.enService} : `), m.effet)
+          : el('p', {}, el('strong', {}, `${T.arriveBientot} : `), m.bientot.toLowerCase() + '.'))
         : el('div', { class: 'encart' },
           el('p', {}, el('strong', {}, `${T.construction} : `), pluriel(m.cout, 'noyau', 'noyaux'),
             ` (vous en avez ${nombre(noyaux)}).`),
@@ -181,10 +184,14 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
     if (!e || e.modules[m.id]?.construit) { fermer(); return; }
     const manque = m.cout - (e.ressources.noyaux || 0);
     if (manque > 0) { ecrans.message(TEXTES_BAIE.manqueNoyaux.replace('{n}', manque)); return; }
-    partie.modifier((x) => { x.ressources.noyaux -= m.cout; x.modules[m.id].construit = true; });
+    partie.modifier((x) => {
+      x.ressources.noyaux -= m.cout;
+      x.modules[m.id].construit = true;
+      if (m.id === 'infirmerie') infirmerieConstruite(x, Date.now()); // E7b : les blessés au repos en profitent
+    });
     partie.sauverMaintenant();
     fermer();
-    ecrans.message(TEXTES_BAIE.construite.replace('{nom}', m.nom));
+    ecrans.message(TEXTES_BAIE.construite.replace('{nom}', m.nom)); // Baie et Infirmerie : féminin
     if (m.id === 'baie' && baie) baie();
   }
 

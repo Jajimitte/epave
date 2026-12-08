@@ -17,7 +17,10 @@
 // - envoyer(etat, id, { profondeur, duree, objet }, t, graine) -> { ok, raison }
 // - rappeler(etat, id, t) -> { ok, finLe } : retour en la moitié du temps déjà passé dehors.
 // - journal(recrue, sortie, t) -> lignes visibles [{ le, type, texte, gains }] (horodatées)
-// - resultat(recrue, sortie) -> { butin, blessure, signal, finLe, reposJusqua, objetRendu }
+// - resultat(recrue, sortie, { infirmerie }) -> { butin, blessure, signal, finLe, reposJusqua, objetRendu }
+//   infirmerie : l'Infirmerie est construite (repos d'un blessé x BAIE.repos.infirmerie).
+// - infirmerieConstruite(etat, t) : les blessés déjà au repos profitent aussitôt de l'Infirmerie
+//   (le repos qui leur reste est raccourci d'autant).
 // - regler(etat, t) -> retours [{ recrue, butin, blessure, signal, reposJusqua, sortie }] :
 //   verse le butin des sorties terminées, pose le repos, note les signaux. À appeler dans
 //   partie.modifier ; une sortie n'est réglée qu'une fois (elle passe dans derniere).
@@ -228,7 +231,7 @@ function plan(recrue, s) {
 // Lignes du plan qui ont eu lieu (avant le rappel s'il y en a un).
 const coupe = (s) => (s.rappelLe !== null && s.rappelLe !== undefined ? s.rappelLe - s.departLe : Infinity);
 
-export function resultat(recrue, s) {
+export function resultat(recrue, s, { infirmerie = false } = {}) {
   const p = plan(recrue, s);
   const lim = coupe(s);
   const butin = {};
@@ -243,7 +246,7 @@ export function resultat(recrue, s) {
   const d = dureeDe(s.duree), tr = traitDe(recrue.trait), ob = objetDe(s.objet);
   const dehors = finLe - s.departLe;
   const repos = blessure
-    ? (BAIE.repos.blesseMs + BAIE.repos.blesseParProfondeurMs * s.profondeur) * d.reposBlesse * mult(tr, 'repos') * mult(ob, 'reposBlesse')
+    ? (BAIE.repos.blesseMs + BAIE.repos.blesseParProfondeurMs * s.profondeur) * d.reposBlesse * mult(tr, 'repos') * mult(ob, 'reposBlesse') * (infirmerie ? BAIE.repos.infirmerie : 1)
     : Math.max(BAIE.repos.minMs, dehors * BAIE.repos.fraction) * mult(tr, 'repos');
   return { butin, blessure, signal, finLe, reposJusqua: finLe + Math.round(repos), objetRendu: Boolean(ob?.rendu && !blessure) };
 }
@@ -295,7 +298,7 @@ export function regler(etat, t) {
   for (const r of etat?.baie?.recrues || []) {
     if (!r.sortie || finSortie(r.sortie) > t) continue;
     const s = r.sortie;
-    const res = resultat(r, s);
+    const res = resultat(r, s, { infirmerie: Boolean(etat.modules?.infirmerie?.construit) });
     for (const [id, q] of Object.entries(res.butin)) etat.ressources[id] = (etat.ressources[id] || 0) + q;
     if (res.objetRendu && etat.consommables) ajouterConsommable(etat, s.objet, 1);
     if (res.signal) {
@@ -310,6 +313,13 @@ export function regler(etat, t) {
     retours.push({ recrue: r, sortie: r.derniere, ...res });
   }
   return retours;
+}
+
+export function infirmerieConstruite(etat, t) {
+  for (const r of etat?.baie?.recrues || []) {
+    if (r.sortie || !r.blesse || r.reposJusqua <= t) continue;
+    r.reposJusqua = t + Math.round((r.reposJusqua - t) * BAIE.repos.infirmerie);
+  }
 }
 
 export function prochaineFin(etat) {

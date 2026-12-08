@@ -2,7 +2,8 @@
 // role : sous-titre affiché quand la place le permet.
 // cout : noyaux nécessaires pour construire (0 = construit dès le début).
 // bientot : ce que la fenêtre provisoire annonce (null : le module a déjà son écran).
-// constructible : la fenêtre d'échafaudage propose « Construire » (E7b : la Baie).
+// constructible : la fenêtre d'échafaudage propose « Construire » (E7b : la Baie, l'Infirmerie).
+// effet : ce que fait le module une fois construit (à la place de « Arrive bientôt »).
 
 export const MODULES = [
   {
@@ -38,7 +39,8 @@ export const MODULES = [
   {
     id: 'infirmerie', role: 'Soins et repos', nom: 'Infirmerie', colonne: 'droite', rang: 2, cout: 1,
     description: 'Des couchettes et une lumière douce, pour ceux qui rentrent blessés.',
-    bientot: 'Le repos des récupérateurs',
+    bientot: 'Un repos deux fois plus court pour les récupérateurs blessés', constructible: true,
+    effet: "Les récupérateurs blessés de la Baie s'y reposent deux fois moins longtemps.", // E7b
   },
   {
     id: 'baie', role: 'Sorties des récupérateurs', nom: "Baie d'expédition", colonne: 'droite', rang: 3, cout: 1,
