@@ -145,6 +145,7 @@ window.addEventListener('keydown', (e) => {
   // Actions ponctuelles.
   const ponctuelles = new Set(liees.filter((a) => !DIRECTIONS.has(a) && !MAINTENUES.has(a)));
   if (FIXES[e.key]) ponctuelles.add(FIXES[e.key]);
+  if ((e.key === 'm' || e.key === 'M') && !liees.length) ponctuelles.add('son'); // ES : M coupe aussi le son (lettre M, quel que soit le clavier)
   for (const a of ponctuelles) {
     if (e.repeat && !REPETABLES.has(a)) continue;
     // Entrée et Espace gardent leur rôle normal dans une fenêtre (bouton qui a le focus).

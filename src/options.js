@@ -159,8 +159,11 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
       el('div', { class: 'option-tete' },
         el('label', { for: 'opt-son', class: 'option-nom' }, T.son),
         el('div', { class: 'option-commande' }, etatSon, interSon)),
+      ligneVolume('opt-general', T.general, 'volumeGeneral'), // ES
       ligneVolume('opt-volume', T.musique, 'volume'),
       ligneVolume('opt-effets', T.effets, 'volumeEffets'),
+      ligneVolume('opt-ambiance', T.ambiance, 'volumeAmbiance'), // ES
+      ligneVolume('opt-interface', T.interface, 'volumeInterface'), // ES
       el('p', { id: 'opt-son-aide', class: 'option-aide' }, T.sonAide.replace('{t}', entree.nomTouche('son') || 'N'))),
     el('div', { class: 'option' },
       el('div', { class: 'option-tete' },

@@ -34,8 +34,11 @@ export const SOUTE = {
 export const OPTIONS_DEFAUT = {
   tirAuto: true,  // E4 : tir automatique sur les ennemis agressifs (remplace le mode calme, retiré)
   tailleTexte: 'normal',
+  volumeGeneral: 100, // ES : volume général, 0 à 100
   volume: 70,     // volume de la musique (E12 : composée en code), 0 à 100
   volumeEffets: 80, // volume des effets sonores (E12), 0 à 100
+  volumeAmbiance: 70, // ES : ambiance (station, épave, réacteur au repos), 0 à 100
+  volumeInterface: 60, // ES : sons de la console, 0 à 100
   muet: false,   // son coupé (E12 : Options, touche Couper le son)
   champ: 1800,
   ips: false,    // compteur d'images par seconde (E2e), dans un coin de la minicarte

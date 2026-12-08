@@ -165,10 +165,13 @@ export const TEXTES = {
     titre: 'Options',
     tailleTexte: 'Taille du texte',
     son: 'Son',
-    sonAide: 'Musique composée en direct par le jeu, jamais deux fois la même. Touche {t} : couper ou rétablir le son.',
+    sonAide: 'Musique et bruitages composés en direct par le jeu. Touches {t} et M : couper ou rétablir le son.',
     couperSon: 'Couper le son',
+    general: 'Général', // ES
     musique: 'Musique',
     effets: 'Effets',
+    ambiance: 'Ambiance', // ES
+    interface: 'Interface', // ES
     sonCoupe: 'Son coupé.',
     sonRetabli: 'Son rétabli.',
     sauvegarde: 'Sauvegarde',
