@@ -12,7 +12,7 @@
 //
 // - creerPreparation({ partir, retour, chantier }) -> écran { element, entrer }
 //   partir() lance l'expédition ; retour() ramène au Phare ; chantier() ouvre le Chantier.
-//   Le bouton Cartographie ouvre sa fenêtre (descente.js) par-dessus la préparation : le
+//   Le bouton Cartographie ouvre sa fenêtre (cartographie.js) par-dessus la préparation : le
 //   départ choisi s'y affiche dès qu'on la ferme.
 // - monterArme(i, id) : monte l'arme id (ou null : vide) sur l'emplacement i ; enregistré.
 
@@ -24,8 +24,8 @@ import { creerPlan, ICONES_ARMES } from './planVaisseau.js';
 import { hangarSurPlan } from './hangar3d.js';
 import { statsVaisseau } from './statsVaisseau.js';
 import { modeleDe } from './flotte.js';
-import { profondeurDepart } from './profondeur.js';
-import { ouvrirCartographie } from './descente.js';
+import { lieuDepart } from './secteurs.js';
+import { ouvrirCartographie } from './cartographie.js';
 import { ARMES_CHANTIER, TEXTES_CHANTIER as T } from '../data/chantier.js';
 
 const remplir = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
@@ -117,7 +117,7 @@ export function creerPreparation({ partir, retour, chantier }) {
     const v = etat.vaisseau;
     if (choisi >= v.armes.length) choisi = 0; // EV : vaisseau changé, moins d'emplacements
     const s = statsVaisseau(etat);
-    valDepart.textContent = recapDepart.textContent = remplir(T.profondeur, { n: profondeurDepart(etat) });
+    valDepart.textContent = recapDepart.textContent = lieuDepart(etat).nom // EC : galaxie de départ du secteur;
     rappel.replaceChildren(
       el('div', {}, el('dt', {}, T.coque), el('dd', {}, `${nombre(s.coqueMax)} pts`)),
       el('div', {}, el('dt', {}, T.bouclier), el('dd', {}, `${nombre(s.bouclierMax)} pts`)),

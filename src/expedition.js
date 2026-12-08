@@ -48,8 +48,8 @@
 // l'éclat final. Pendant l'animation, tout est bloqué (comme avec une fenêtre ouverte), la
 // distorsion et le tir sont coupés, et les ennemis lâchent prise (aucun coup ne porte) ; ceux de
 // l'ancienne galaxie disparaissent au chargement de la nouvelle. Profondeur (data/profondeur.js) : la contamination monte un peu plus
-// vite plus profond ; l'onglet « Descente » montre la profondeur et ouvre La descente
-// (descente.js). Gardien (paliers 5, 10, 15) et Source (palier 20) : identifiés dès
+// vite plus profond ; l'onglet « Secteur » (EC) montre le secteur et ses indices et ouvre la
+// Cartographie des secteurs (cartographie.js), l'onglet « Journal » le journal du chapitre. Gardien (paliers 5, 10, 15) et Source (palier 20) : identifiés dès
 // l'arrivée, avec un repère au bord de l'écran tant qu'ils ne sont pas visités.
 // Combat (E4, combat.js, combat3d.js, combatHud.js) : le tir devient celui des armes montées
 // (partie.etat.vaisseau.armes). Le tir automatique (option, activé par défaut) vise et tire
@@ -74,6 +74,11 @@
 // Crises (E10, crisesExpedition.js) : déclenchées à l'arrivée et une fois par seconde ; la
 // crise peut bloquer le saut (sauter() et le panneau de sortie) et la distorsion ; la cible
 // d'une quête de remède a un repère « Quête » (majRepereSpecial) et un losange sur la minicarte.
+// Secteurs (EC, chapitreExpedition.js, secteurs.js) : les galaxies des secteurs ont leurs
+// objectifs (indices vers le gardien) : panneau d'objectif, repère « Indice » ; les sorties
+// mènent dans le secteur, certaines verrouillées (gardien pas encore localisé, secret
+// inconnu) ; le gardien du repaire abattu libère le secteur. L'onglet « Secteur » ouvre la
+// Cartographie des secteurs, l'onglet « Journal » (touche J) le journal du chapitre.
 
 import { el, svg, nombre, duree } from './outils.js';
 import { MINICARTE, FLUIDITE } from '../data/rendu3d.js';
@@ -99,7 +104,9 @@ import { nouvelAbordage } from './ecranAbordage.js';
 import { ouvrirPanneauSortie, ouvrirPanneauProfondeur } from './panneauxProfondeur.js';
 import { appliquerSaut, creerAnimationSaut } from './saut.js';
 import { palier, estGardien, estSource, profondeurMax } from './profondeur.js';
-import { ouvrirDescente } from './descente.js';
+import { ouvrirCartographie } from './cartographie.js'; // EC : la carte des secteurs remplace La descente
+import { ouvrirJournal } from './journalChapitre.js'; // EC : journal du chapitre (touche J)
+import { creerChapitreExpedition } from './chapitreExpedition.js'; // EC : objectifs, indices, gardien
 import { TEXTES_PROFONDEUR } from '../data/textesProfondeur.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TEXTES } from '../data/textes.js';
@@ -243,12 +250,16 @@ export function creerExpedition({ terminer }) {
   const element = el('section', { id: 'ecran-expedition', class: 'ecran', 'aria-label': T.titre }, carte, calqueReperes, bandeau, hud);
   // E3 : onglet « Descente » (profondeur toujours affichée ; ouvre La descente) et voile de
   // l'éclat du saut (couleur propre au type de sortie).
+  // EC : l'onglet montre le secteur (« Secteur 1 · 3/6 » : indices) et ouvre la Cartographie
+  // des secteurs ; l'onglet Journal (touche J) ouvre le journal du chapitre.
   const valProfondeur = el('strong', { class: 'descente-valeur' }, '1');
+  const valIndices = el('span', { class: 'descente-max', 'aria-hidden': 'true' }, '');
   const bDescente = el('button', { class: 'onglet onglet-court onglet-descente', type: 'button', title: TP.descente.boutonAide,
-    onclick: () => { if (!fenetreOuverte() && g) ouvrirDescente({ actuelle: g.profondeur }); } },
-  svg(ICONES.balise, 'viewBox="0 0 24 24" class="icone"'), el('span', { class: 'descente-mot' }, TP.descente.bouton), valProfondeur,
-  el('span', { class: 'descente-max', 'aria-hidden': 'true' }, `/${profondeurMax()}`));
-  E.onglets.append(bDescente);
+    onclick: () => { if (!fenetreOuverte() && g) ouvrirCartographie({ actuelle: ex?.graine }); } },
+  svg(ICONES.balise, 'viewBox="0 0 24 24" class="icone"'), el('span', { class: 'descente-mot' }, TP.descente.bouton), valProfondeur, valIndices);
+  const bJournal = el('button', { class: 'onglet onglet-court onglet-journal', type: 'button', title: TP.descente.journalAide,
+    onclick: () => { if (!fenetreOuverte() && g) ouvrirJournal(); } }, TP.descente.journal);
+  E.onglets.append(bDescente, bJournal);
   const aidePasser = el('p', { class: 'saut-passer', hidden: true }, TP.saut.passer);
   const voileSaut = el('div', { class: 'saut-voile', hidden: true, 'aria-hidden': 'true' });
   carte.append(voileSaut, aidePasser);
@@ -371,7 +382,8 @@ export function creerExpedition({ terminer }) {
     rendu?.galaxie(g, brouillard);
     minicarte.galaxie(g, brouillard, rendu?.peinture);
     nomGalaxie.textContent = g.nom;
-    metaGalaxie.textContent = `${T.profondeur} ${g.profondeur} · ${g.taille.nom} · ${g.particularite.nom}`;
+    chapitreExp.arrivee(); // EC : galaxie du secteur visitée, objectifs marqués
+    metaGalaxie.textContent = chapitreExp.meta() || `${T.profondeur} ${g.profondeur} · ${g.taille.nom} · ${g.particularite.nom}`;
     bGalaxie.setAttribute('aria-label', `${g.nom}, ${metaGalaxie.textContent}. ${T.infosGalaxie}`);
     afficheContamination = -1;
     zoneMorte = Math.hypot(v.x, v.y) > g.rayon;
@@ -385,8 +397,7 @@ export function creerExpedition({ terminer }) {
     ihm.journal(TEXTES.console.arrivee.replace('{nom}', g.nom));
     // E3 : gardien et Source identifiés dès l'arrivée (bien visibles), profondeur affichée.
     for (const p of g.pois) if (SPECIAUX.includes(p.type) && etatsPois[p.i] < 2) { etatsPois[p.i] = 2; brouillard.reveler(p.x, p.y, g.rayonScanner * 0.8); }
-    valProfondeur.textContent = String(g.profondeur);
-    bDescente.setAttribute('aria-label', `${TP.descente.titre} : ${TP.descente.profondeur.replace('{n}', g.profondeur)} / ${profondeurMax()}`);
+    majOngletSecteur();
     tauxContamination = (CONTAMINATION.parMinute / 60) * palier(g.profondeur).contamination;
     if (repriseCombat) ihm.journal(TC.reprise, 'info');
     if (ex.note === 'arrivee') {
@@ -400,7 +411,16 @@ export function creerExpedition({ terminer }) {
     greffesExp.arrivee(); // E6 : barre des greffes, épaves fouillées, choix en attente
   }
 
+  // EC : onglet « Secteur n · indices/requis » (ou la profondeur, galaxie d'avant EC).
+  function majOngletSecteur() {
+    const Sct = chapitreExp.secteur;
+    valProfondeur.textContent = Sct ? String(Sct.id) : String(g.profondeur);
+    valIndices.textContent = Sct ? ` · ${chapitreExp.indices()}/${Sct.indicesRequis}` : `/${profondeurMax()}`;
+    bDescente.setAttribute('aria-label', Sct ? `${TP.descente.secteurAria.replace('{nom}', Sct.nom).replace('{n}', chapitreExp.indices()).replace('{requis}', Sct.indicesRequis)}`
+      : `${TP.descente.titre} : ${TP.descente.profondeur.replace('{n}', g.profondeur)} / ${profondeurMax()}`);
+  }
   function annoncerArrivee() {
+    if (chapitreExp.annoncerArrivee()) return; // EC : arrivée dans une galaxie du secteur
     const S = TP.saut;
     const n = g.profondeur;
     if (estSource(n)) annoncer(S.sourceTitre.replace('{n}', n), S.sourceTexte, 7000);
@@ -422,6 +442,7 @@ export function creerExpedition({ terminer }) {
   function sauter(s) {
     if (saut || !g || !ex || partie.etat?.expedition !== ex || !g.sorties.includes(s)) return false;
     if (crisesExp.bloque('saut')) return false; // E10 : la Nécrose bloque le saut
+    if (chapitreExp.verrou(s)) return false; // EC : gardien pas localisé, secret inconnu
     let r = null;
     synchroniser(partie.etat);
     ex.combat = combat.exporter(); // coque et bouclier du moment, gardés par le saut
@@ -536,7 +557,8 @@ export function creerExpedition({ terminer }) {
       partie.sauverMaintenant();
       ecrans.afficher('abordage');
     },
-    bloqueSaut: () => crisesExp.bloque('saut'), // E10
+    bloqueSaut: (s) => crisesExp.bloque('saut') || chapitreExp.verrou(s), // E10 ; EC : sortie verrouillée
+    nomDestination: (s) => chapitreExp.nomDestination(s), // EC : « Galaxie inconnue »
     capaciteSoute,
     // E9 : boss (panneauxBoss.js).
     etatBoss: (i) => combat.boss.etat(i),
@@ -861,13 +883,17 @@ export function creerExpedition({ terminer }) {
     // E10 : sinon, la cible d'une quête de crise (point ou sortie marqué), repère rouge « Quête ».
     const q = !p && !zoneMorte && !saut ? crisesExp.cible : null;
     if (q) p = q.genre === 'poi' ? g.pois[q.i] : g.sorties[q.i];
+    // EC : sinon, l'objectif du chapitre le plus proche, repère ambre « Indice ».
+    const ind = !p && !zoneMorte && !saut ? chapitreExp.cible : null;
+    if (ind) p = ind;
     if (!p) { if (repereSpecial) { repereSpecial.bouton.remove(); repereSpecial = null; } return; }
-    const nom = q ? TEXTES_CRISES.repere : TYPES_POI[p.type].nom;
+    const nom = q ? TEXTES_CRISES.repere : ind ? TP.descente.repereIndice : TYPES_POI[p.type].nom;
     if (!repereSpecial || repereSpecial.ref !== p) {
       repereSpecial?.bouton.remove();
       repereSpecial = creerRepere('radar', q?.genre === 'sortie' ? 'sortie' : 'poi', p);
       repereSpecial.aria = `${nom}, {d}. Toucher pour y aller.`;
       repereSpecial.bouton.classList.toggle('repere-quete', Boolean(q));
+      repereSpecial.bouton.classList.toggle('repere-indice', Boolean(ind));
     }
     const e = rendu.versEcran(p.x, p.y), z = zoneLibre;
     const dedans = e.x > z.g + 40 && e.x < z.d - 40 && e.y > z.h + 40 && e.y < z.b - 40;
@@ -1258,7 +1284,7 @@ export function creerExpedition({ terminer }) {
       if (etatsPois[objet.ref.i] < 2) { etatsPois[objet.ref.i] = 2; aSauver = true; }
       if (combat.boss.etat(objet.ref.i)) ouvrirPanneauBoss(objet.ref, api); // E9
       else if (SPECIAUX.includes(objet.ref.type)) ouvrirPanneauProfondeur(objet.ref, api);
-      else ouvrirPanneauPoi(objet.ref, api);
+      else if (!chapitreExp.ouvrir(objet.ref)) ouvrirPanneauPoi(objet.ref, api); // EC : objectif du chapitre
       crisesExp.ouvert(objet.ref); // E10 : cible d'une quête de remède atteinte
     } else {
       etatsSorties[objet.ref.i] = 2;
@@ -1442,6 +1468,7 @@ export function creerExpedition({ terminer }) {
       partie.programmer();
       crisesExp.nidDetruit(p); // E10 : nid marqué d'une quête
       greffesExp.nidDetruit(); // E6
+      chapitreExp.nidDetruit(p); majOngletSecteur(); // EC : nid d'un objectif
     },
     vieNid: (i, part) => rendu?.vieObjet('poi', i, part),
     boss: (ev, b, d) => evenementBoss(ev, b, d),
@@ -1470,6 +1497,22 @@ export function creerExpedition({ terminer }) {
     fenetreOuverte,
   });
   ihm.hud.append(crisesExp.element);
+  // EC : le chapitre du secteur (chapitreExpedition.js).
+  const chapitreExp = creerChapitreExpedition({
+    galaxie: () => g, expedition: () => ex, vaisseau: () => v, api,
+    etatPoi: (i) => etatsPois[i],
+    identifier(genre, i) {
+      const o = genre === 'poi' ? g.pois[i] : g.sorties[i];
+      if (!o) return;
+      if (genre === 'poi') { if (etatsPois[i] < 2) etatsPois[i] = 2; } else etatsSorties[i] = 2;
+      brouillard.reveler(o.x, o.y, g.rayonScanner * 0.6);
+      aSauver = true;
+    },
+    journal: (t, genre) => { ihm.journal(t, genre); if (g) majOngletSecteur(); },
+    annoncer: (titre, texte, ms, danger) => { if (ex && partie.etat?.expedition === ex) annoncer(titre, texte, ms, danger); },
+    fenetreOuverte,
+    nomTouche: (a) => entree.nomTouche(a),
+  });
   // E6 : greffes (greffesExpedition.js) ; barre posée sur la grille de commandes.
   const greffesExp = creerGreffesExpedition({
     expedition: () => ex, galaxie: () => g,
@@ -1530,6 +1573,7 @@ export function creerExpedition({ terminer }) {
         partie.modifier((e) => { e.ressources.noyaux = (e.ressources.noyaux || 0) + (b.D.noyaux || 1); });
         teinteVoulue = 1;
         hudBoss.victoire({ titre: TB.eteinteTitre, texte: TB.eteinteTexte.replace('{galaxie}', g.nom), gain: [TB.eteinteNoyau, d?.butin].filter(Boolean).join(' '), genre: 'eteinte' });
+        chapitreExp.bossVaincu(b); // EC : nid-mère d'un objectif (indice compté après la victoire)
         ihm.journal(TB.journalEteinte, 'gain');
       } else {
         let deja = false;
@@ -1539,7 +1583,8 @@ export function creerExpedition({ terminer }) {
           if (!deja) ds.balises = [...ds.balises, n].sort((x, y) => x - y);
           ds.record = Math.max(ds.record || 1, n);
         });
-        hudBoss.victoire({ titre: TB.gardienTitre.replace('{nom}', nom), texte: (deja ? TB.gardienTexteDeja : TB.gardienTexte).replace('{n}', n), gain: d?.butin || '', genre: 'gardien' });
+        const ch = chapitreExp.bossVaincu(b); // EC : le gardien du secteur libère le secteur
+        hudBoss.victoire({ titre: (ch?.titre || TB.gardienTitre).replace('{nom}', nom), texte: ch ? ch.texte : (deja ? TB.gardienTexteDeja : TB.gardienTexte).replace('{n}', n), gain: d?.butin || '', genre: 'gardien' });
         ihm.journal(TB.journalGardien.replace('{n}', n), 'gain');
       }
       aSauver = true;
@@ -1782,8 +1827,8 @@ export function creerExpedition({ terminer }) {
         boost: v.boost, rayonScanner: g.rayonScanner, zoom: rendu.zoom, densite: rendu.densite, cranAllegement: rendu.cranAllegement, bloom: rendu.bloom, distanceCamera: rendu.distance, mesures: rendu.mesures, champ, champVise, decorEnCache: rendu.decorEnCache,
         cam: { ...cam }, zoneMorte, lointain: { ...lointain },
         reperes: reperes.map((r) => `${r.genre}${r.ref.i}`), echos: echos.map((r) => `sortie${r.ref.i}`), repereGalaxie: Boolean(repereGalaxie),
-        pois: g.pois.map((p) => ({ i: p.i, type: p.type, x: p.x, y: p.y, etat: etatsPois[p.i] })),
-        sorties: g.sorties.map((s) => ({ i: s.i, type: s.type, x: s.x, y: s.y, etat: etatsSorties[s.i], destination: s.destination })),
+        pois: g.pois.map((p) => ({ i: p.i, type: p.type, x: p.x, y: p.y, etat: etatsPois[p.i], objectif: p.objectif })),
+        sorties: g.sorties.map((s) => ({ i: s.i, type: s.type, x: s.x, y: s.y, etat: etatsSorties[s.i], destination: s.destination, vers: s.vers })),
         casesVues: brouillard.vues,
         contamination: ex.contamination, cargaison: { ...ex.cargaison }, carburant: ex.carburant, capacite: capaciteSoute(),
         proche: proche ? `${proche.genre}${proche.ref.i}` : null,
@@ -1864,6 +1909,7 @@ export function creerExpedition({ terminer }) {
     get rendu() { return rendu; },
     get combat() { return combat; },
     get greffes() { return greffesExp; }, // E6 (essais)
+    get chapitre() { return chapitreExp; }, // EC (essais)
     // E12 : la musique passe au saut pendant l'animation.
     get enSaut() { return Boolean(saut); },
     basculerTir() { basculerTir(); },

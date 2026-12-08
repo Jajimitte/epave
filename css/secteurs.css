@@ -1,0 +1,230 @@
+/* Étape EC : sauvegardes blindées, Cartographie des secteurs, journal de chapitre,
+   panneaux d'indice, faisceaux du Phare. Même charte que le reste (métal, vert console,
+   ambre des lampes) ; chaque secteur a sa couleur (--secteur), donnée par data/secteurs.js. */
+
+/* --- Sauvegardes : fichier et copies de secours ---------------------------------------- */
+.sauvegarde-blindee { margin-top: .75rem; display: grid; gap: .4rem; }
+.copies-titre { margin-top: .5rem; }
+.copies-secours { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.copie-secours {
+  display: flex; align-items: center; gap: .75rem; justify-content: space-between;
+  padding: .45rem .6rem; background: rgba(255, 255, 255, .03);
+  border: 1px solid var(--ligne); border-left: 3px solid var(--lampe); border-radius: var(--rayon);
+}
+.copie-secours.illisible { border-left-color: var(--alerte); opacity: .7; }
+.copie-textes { display: grid; gap: .1rem; min-width: 0; }
+.copie-textes strong { font-family: var(--police-ui); font-weight: 600; }
+.fenetre-restauration .copie-secours:first-child { border-left-color: var(--console); }
+.sauvegarde-blindee .texte-alerte:empty { display: none; }
+.fenetre-copies { width: min(36rem, calc(100vw - 24px)); }
+.fenetre-copies .copies-secours { margin-top: .6rem; }
+
+/* --- Panneaux d'objectif et indices (expédition) --------------------------------------- */
+.effet-indice { color: var(--lampe); font-family: var(--police-ui); font-weight: 600; }
+.encart-indice { border-left-color: var(--lampe); }
+.repere-indice { border-color: var(--lampe) !important; color: #fff0d6 !important; box-shadow: 0 0 12px rgba(255, 217, 154, .35); }
+
+/* --- Onglets des secteurs (Cartographie et journal) ------------------------------------ */
+.secteurs-onglets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; }
+.secteur-onglet {
+  display: flex; align-items: center; gap: .55rem; min-width: 0; min-height: 3rem;
+  padding: .35rem .6rem; text-align: left; cursor: pointer;
+  font: inherit; color: var(--texte); background: rgba(255, 255, 255, .03);
+  border: 1px solid var(--ligne); border-bottom: 3px solid color-mix(in srgb, var(--secteur) 45%, transparent);
+  border-radius: var(--rayon);
+}
+.secteur-onglet:hover { background: rgba(255, 255, 255, .06); }
+.secteur-onglet.actif { background: color-mix(in srgb, var(--secteur) 14%, #0b0d12); border-color: color-mix(in srgb, var(--secteur) 60%, transparent); border-bottom-color: var(--secteur); }
+.secteur-onglet.ferme { opacity: .6; }
+.secteur-num {
+  display: grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%;
+  font: 700 1rem/1 var(--police-ui); color: #0b0d12; background: var(--secteur);
+}
+.secteur-onglet.ferme .secteur-num { background: #3a3f48; color: var(--texte-2); }
+.secteur-textes { display: grid; min-width: 0; }
+.secteur-textes strong, .secteur-textes span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.secteur-textes strong { font-family: var(--police-ui); font-weight: 600; }
+.secteur-textes span { color: var(--texte-2); }
+.secteur-faisceau {
+  flex: none; margin-left: auto; width: 1.6rem; height: .5rem; border-radius: 1rem;
+  background: linear-gradient(90deg, var(--secteur), transparent); box-shadow: 0 0 10px var(--secteur);
+}
+.secteur-cadenas { margin-left: auto; color: var(--texte-2); }
+
+/* --- Cartographie des secteurs ----------------------------------------------------------- */
+.fenetre-secteurs { width: min(84rem, calc(100vw - 24px)); }
+.cartographie-secteurs { display: grid; gap: .6rem; }
+.cartographie-secteurs p { margin: 0; }
+.secteur-corps { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: .7rem; }
+.carte-secteur { height: clamp(260px, calc(100dvh - 375px), 500px); margin: 0; }
+.carte-secteur .carte-coin { border-color: color-mix(in srgb, var(--secteur) 75%, transparent); }
+.carte-secteur .carte-hud { border-left-color: var(--secteur); background: linear-gradient(90deg, rgba(10, 10, 16, .9), rgba(10, 10, 16, .45)); top: 1.6rem; }
+.carte-secteur .carte-hud-region { color: color-mix(in srgb, var(--secteur) 70%, #fff); }
+.carte-secteur.fermee .secteur-noeuds { filter: grayscale(1) brightness(.6); }
+.carte-fermee-texte {
+  position: absolute; left: 50%; top: 50%; z-index: 4; transform: translate(-50%, -50%);
+  padding: .6rem 1rem; font: 600 1.1rem/1.3 var(--police-ui); text-align: center;
+  background: rgba(6, 7, 10, .88); border: 1px solid var(--ligne-claire); border-radius: var(--rayon);
+}
+.secteur-routes { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.secteur-route { fill: none; stroke: color-mix(in srgb, var(--secteur) 55%, transparent); stroke-width: 1.5; stroke-dasharray: 2 6; }
+.secteur-route.parcourue { stroke: color-mix(in srgb, var(--secteur) 85%, #fff); stroke-dasharray: none; stroke-width: 2; filter: drop-shadow(0 0 3px var(--secteur)); }
+.secteur-route.inconnue { stroke: rgba(160, 170, 180, .28); stroke-dasharray: 1 8; }
+.secteur-route.vers-repaire:not(.inconnue) { stroke: rgba(255, 90, 60, .7); }
+
+.secteur-noeuds { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; z-index: 2; }
+.secteur-noeud { position: absolute; width: 0; height: 0; }
+.noeud-bouton {
+  position: absolute; left: 0; top: 0; transform: translate(-50%, -50%);
+  width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: none; color: var(--texte);
+}
+.noeud-bouton:focus-visible { outline: 2px solid var(--lampe); outline-offset: 4px; }
+.noeud-corps { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
+.noeud-coeur {
+  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  font: 700 1rem/1 var(--police-ui); color: #0b0d12;
+  background: radial-gradient(circle at 40% 35%, #fff, color-mix(in srgb, var(--secteur) 85%, #fff) 35%, var(--secteur) 70%);
+  box-shadow: 0 0 14px var(--secteur), 0 0 32px color-mix(in srgb, var(--secteur) 45%, transparent);
+  transition: transform .15s;
+}
+.noeud-coeur .icone { width: 18px; height: 18px; }
+.noeud-bouton:hover .noeud-coeur { transform: scale(1.15); }
+.galaxie-anneau { position: absolute; inset: 0; width: 100%; height: 100%; }
+.galaxie-anneau path { fill: none; stroke: rgba(255, 255, 255, .22); stroke-width: 2.6; stroke-linecap: round; }
+.galaxie-anneau path.fait { stroke: var(--lampe); filter: drop-shadow(0 0 2px rgba(255, 217, 154, .9)); }
+.secteur-noeud:not(.visitee) .noeud-coeur { filter: saturate(.5) brightness(.75); }
+.secteur-noeud.inconnu .noeud-coeur { background: rgba(20, 22, 28, .9); color: var(--texte-2); box-shadow: 0 0 0 1px rgba(160, 170, 180, .5), 0 0 12px rgba(0, 0, 0, .6); filter: none; }
+.noeud-repaire:not(.inconnu) .noeud-coeur { width: 34px; height: 34px; color: #ffe8e0; background: radial-gradient(circle, #ff7a52, #8a1d10 70%); box-shadow: 0 0 18px rgba(255, 70, 40, .9), 0 0 40px rgba(255, 70, 40, .4); }
+.noeud-repaire.noeud-source:not(.inconnu) .noeud-coeur { background: radial-gradient(circle, #e7c8ff, #5a1d8a 70%); box-shadow: 0 0 18px rgba(190, 110, 255, .9), 0 0 40px rgba(190, 110, 255, .4); }
+.noeud-repaire.abattu .noeud-coeur { filter: grayscale(.8) brightness(.8); box-shadow: 0 0 0 2px var(--secteur), 0 0 16px var(--secteur); }
+.noeud-secret:not(.inconnu) .noeud-coeur { color: #0b0d12; background: radial-gradient(circle, #f4fdff, #7fc8ff 70%); box-shadow: 0 0 14px rgba(127, 200, 255, .9); }
+.secteur-noeud.choisi .noeud-bouton::after {
+  content: ''; position: absolute; inset: -7px; border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--secteur) 70%, #fff); animation: carte-respire 2.4s ease-in-out infinite;
+}
+.secteur-noeud.depart .noeud-bouton::before {
+  content: ''; position: absolute; inset: -12px; border-radius: 50%;
+  border: 1px dashed var(--lampe); animation: carte-tourne 18s linear infinite;
+}
+.noeud-etiquette {
+  position: absolute; left: 0; top: 30px; transform: translateX(-50%);
+  display: grid; justify-items: center; gap: 0; white-space: nowrap; pointer-events: none;
+  font-family: var(--police-ui); text-shadow: 0 1px 3px #000, 0 0 8px #000;
+}
+.noeud-etiquette strong { font-size: 1rem; font-weight: 600; color: #fff; }
+.noeud-etiquette span { color: color-mix(in srgb, var(--secteur) 55%, #fff); }
+.secteur-noeud.inconnu .noeud-etiquette span { color: var(--texte-2); }
+.noeud-repaire:not(.inconnu) .noeud-etiquette strong { color: #ffb08a; }
+.secteur-noeud.inconnu .noeud-etiquette strong { color: var(--texte-2); }
+.noeud-tags { position: absolute; left: 0; bottom: 34px; transform: translateX(-50%); display: flex; gap: .3rem; white-space: nowrap; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .secteur-noeud .noeud-bouton::after, .secteur-noeud .noeud-bouton::before { animation: none; } }
+
+.secteur-detail {
+  display: flex; flex-direction: column; gap: .45rem; min-height: 0; overflow: hidden;
+  max-height: clamp(260px, calc(100dvh - 375px), 500px);
+  padding: .7rem .85rem; background: rgba(255, 255, 255, .03);
+  border: 1px solid var(--ligne); border-top: 3px solid var(--secteur); border-radius: var(--rayon);
+}
+.detail-genre { font: 600 1rem/1.2 var(--police-ui); letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--secteur) 70%, #fff); }
+.detail-nom { font-size: 1.35rem; }
+.detail-meta { color: var(--texte-2); }
+.detail-recit { color: #d6ddd8; }
+.detail-defile { display: grid; align-content: start; gap: .45rem; flex: 1 1 auto; min-height: 0; overflow: auto; }
+.detail-actions { flex: none; display: grid; gap: .3rem; padding-top: .3rem; }
+.carto-partir[aria-pressed="true"] { border-color: var(--lampe); color: var(--lampe); }
+.objectifs-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
+.objectif-ligne { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: .1rem .4rem; align-items: start; }
+.objectif-ligne .objectif-etat { color: var(--lampe); }
+.objectif-ligne.fait .objectif-etat { color: var(--console); }
+.objectif-coche {
+  display: grid; place-items: center; width: 1.3rem; height: 1.3rem; margin-top: .1rem;
+  border: 1px solid var(--ligne-claire); border-radius: var(--rayon); color: var(--console); font-weight: 700;
+}
+.objectif-coche .icone { width: 1rem; height: 1rem; color: var(--texte-2); }
+.fait > .objectif-coche { border-color: var(--console); background: rgba(98, 227, 108, .12); }
+.objectif-textes { display: grid; min-width: 0; }
+.objectif-textes strong { font-family: var(--police-ui); font-weight: 600; }
+.fait .objectif-textes strong { color: var(--texte-2); }
+
+.secteur-bilan {
+  display: grid; grid-template-columns: minmax(14rem, 1.3fr) repeat(3, minmax(0, .75fr)) minmax(0, 1.6fr); gap: .5rem;
+}
+.secteur-bilan > div {
+  display: grid; align-content: start; gap: .2rem; min-width: 0; padding: .45rem .6rem;
+  background: rgba(255, 255, 255, .03); border: 1px solid var(--ligne); border-radius: var(--rayon);
+}
+.bilan-titre { font: 600 1rem/1.1 var(--police-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--texte-2); }
+.secteur-bilan strong { font-family: var(--police-ui); font-weight: 600; overflow-wrap: anywhere; }
+.bilan-crans { display: flex; gap: 3px; }
+.bilan-crans i { flex: 1; height: .55rem; min-width: .5rem; border-radius: 2px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .12); }
+.bilan-crans i.plein { background: var(--lampe); border-color: var(--lampe); box-shadow: 0 0 6px rgba(255, 217, 154, .6); }
+.bilan-question { border-left: 3px solid var(--secteur) !important; }
+
+/* --- Journal du chapitre ----------------------------------------------------------------- */
+.fenetre-journal { width: min(80rem, calc(100vw - 24px)); }
+.journal-chapitre { display: grid; gap: .6rem; }
+.journal-chapitre p, .journal-chapitre h4 { margin: 0; }
+.journal-onglets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.journal-tete { display: grid; gap: .2rem; padding-left: .7rem; border-left: 3px solid var(--secteur, var(--lampe)); }
+.journal-tete h3 { font-size: 1.4rem; }
+.journal-recit { color: #d6ddd8; max-width: 70rem; }
+.journal-menace { color: var(--texte-2); }
+.journal-menace strong { color: #ffb08a; font-family: var(--police-ui); font-weight: 600; }
+.journal-corps { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: .7rem; align-items: start; }
+.journal-galaxies { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: .5rem; }
+.journal-galaxies-aide { grid-column: 1 / -1; }
+.journal-galaxie {
+  display: grid; align-content: start; gap: .35rem; padding: .5rem .65rem; min-width: 0;
+  background: rgba(255, 255, 255, .03); border: 1px solid var(--ligne); border-radius: var(--rayon);
+}
+.journal-galaxie.terminee { border-color: rgba(98, 227, 108, .45); }
+.journal-galaxie.ici { box-shadow: inset 0 0 0 1px var(--console); }
+.journal-galaxie header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 .5rem; align-items: baseline; }
+.journal-galaxie-etat { grid-column: 1 / -1; }
+.journal-galaxie h4 { font-size: 1.1rem; }
+.journal-galaxie-etat { color: var(--texte-2); }
+.journal-galaxie.ici .journal-galaxie-etat { color: var(--console); }
+.journal-galaxie-compte { font: 600 1rem/1 var(--police-ui); color: var(--lampe); font-variant-numeric: tabular-nums; }
+.journal-objectifs { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.journal-objectif { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: .45rem; align-items: start; }
+.journal-objectif .objectif-etat { color: var(--lampe); font-variant-numeric: tabular-nums; }
+.journal-objectif.fait .objectif-etat { color: var(--console); }
+.journal-type { color: var(--texte-2); }
+.journal-aide { line-height: 1.3; }
+.journal-cote { display: grid; gap: .5rem; }
+.journal-cote section {
+  display: grid; gap: .3rem; padding: .5rem .65rem;
+  background: rgba(255, 255, 255, .03); border: 1px solid var(--ligne); border-radius: var(--rayon);
+}
+.journal-cote h4 { display: flex; align-items: center; gap: .4rem; font-size: 1.05rem; }
+.journal-gardien.revele { border-color: rgba(255, 90, 60, .6); }
+.journal-gardien.revele h4 { color: #ffb08a; }
+.journal-gardien.abattu { border-color: var(--secteur); }
+.journal-secrets, .journal-mysteres { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.journal-secrets li { display: flex; justify-content: space-between; gap: .5rem; }
+.journal-secrets li.connu strong { color: #9fd8ff; }
+.journal-mysteres li { display: grid; gap: .1rem; padding-left: .5rem; border-left: 2px solid rgba(255, 255, 255, .12); }
+.journal-mysteres li.repondue { border-left-color: var(--secteur); }
+.journal-mysteres strong { font-family: var(--police-ui); font-weight: 600; }
+
+/* --- Phare : ligne du secteur, bouton Journal, faisceaux, fenêtres --------------------- */
+.phare-journal {
+  display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .6rem; cursor: pointer;
+  font: 600 1rem/1.2 var(--police-ui); color: var(--texte);
+  background: rgba(8, 10, 12, .7); border: 1px solid var(--ligne); border-radius: var(--rayon);
+}
+.phare-journal:hover { border-color: var(--lampe); }
+.phare-journal kbd { padding: 0 .3rem; border: 1px solid var(--ligne-claire); border-radius: 2px; font: inherit; color: var(--texte-2); }
+.phare-faisceaux { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.fenetre-faisceau { width: min(40rem, calc(100vw - 24px)); }
+.secteurs-faisceau, .secteurs-annonce { display: grid; gap: .7rem; }
+.secteurs-faisceau p, .secteurs-annonce p { margin: 0; }
+.faisceau-texte { font: 600 1.1rem/1.35 var(--police-ui); }
+.faisceau-question {
+  display: grid; gap: .25rem; padding: .6rem .8rem; border-left: 3px solid var(--secteur);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--secteur) 14%, transparent), transparent);
+}
+.faisceau-question strong { font-family: var(--police-ui); font-weight: 600; font-size: 1.1rem; }
+.faisceau-suivant { color: var(--lampe); }
+.fenetre-annonce-secteurs { width: min(38rem, calc(100vw - 24px)); }

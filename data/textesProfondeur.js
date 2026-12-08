@@ -8,6 +8,7 @@ export const TEXTES_PROFONDEUR = {
     lectureScanner: 'Le scanner lit au-delà :',
     destination: 'Galaxie',
     profondeur: 'Profondeur',
+    secteur: 'Secteur', // EC
     taille: 'Taille',
     particularite: 'Particularité',
     sautDouble: 'deux profondeurs d\'un coup',
@@ -56,8 +57,13 @@ export const TEXTES_PROFONDEUR = {
   },
   descente: {
     titre: 'La descente',
-    bouton: 'Descente',
-    boutonAide: 'La descente : profondeur, record et balises.',
+    // EC : l'onglet de l'expédition montre le secteur et ouvre la Cartographie des secteurs.
+    bouton: 'Secteur',
+    boutonAide: 'Cartographie des secteurs : galaxies, indices, gardien, secrets.',
+    secteurAria: 'Secteur {nom} : {n} indices sur {requis}. Ouvrir la Cartographie.',
+    journal: 'Journal',
+    journalAide: 'Journal du chapitre (touche J) : objectifs et indices du secteur.',
+    repereIndice: 'Indice',
     phare: 'Phare',
     profondeur: 'Profondeur {n}',
     gardien: 'Gardien',
