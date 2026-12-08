@@ -4,7 +4,7 @@
 // appliquées (statsVaisseau, modificateurs, fiche, préparation), fabrication avec un plan
 // donné par la sauvegarde, vaisseau de l'histoire verrouillé puis débloqué (trois
 // emplacements), vaisseau piloté en exploration (hologramme, rendu), portrait 3D du héros
-// (console, fiche, titre), migration v10 -> v11, clics frénétiques, aucune fenêtre qui
+// (console, fiche, titre), migration v11 -> v12, clics frénétiques, aucune fenêtre qui
 // défile, fluidité du hangar, zéro erreur console. PC seulement (1366 x 768 et 1920 x 1080).
 // Compte les échecs, ne s'arrête pas.
 import { mkdirSync } from 'node:fs';
@@ -252,7 +252,7 @@ async function ouvrirVaisseaux(page) {
   await ctx.close();
 }
 
-// --- 5. Migration v10 -> v11 et sauvegarde abîmée ----------------------------------------
+// --- 5. Migration v11 -> v12 et sauvegarde abîmée ----------------------------------------
 {
   const { ctx, page } = await ouvrir();
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
@@ -261,7 +261,7 @@ async function ouvrirVaisseaux(page) {
     P.modifier((e) => { e.vaisseau.armesPossedees.push('laser'); e.vaisseau.armes = ['laser', 'canon']; });
     P.sauverMaintenant();
     const d = JSON.parse(localStorage.getItem('epave.partie'));
-    d.version = 10;
+    d.version = 11;
     delete d.vaisseau.modele;
     delete d.vaisseau.modelesPossedes;
     localStorage.setItem('epave.partie', JSON.stringify(d));
@@ -271,12 +271,12 @@ async function ouvrirVaisseaux(page) {
   });
   await page.reload();
   await page.waitForFunction(() => window.EPAVE?.pret);
-  ok((await page.evaluate(() => JSON.parse(localStorage.getItem('epave.partie')).version)) === 10, 'sauvegarde v10 en place');
+  ok((await page.evaluate(() => JSON.parse(localStorage.getItem('epave.partie')).version)) === 11, 'sauvegarde v11 (E7b) en place');
   await page.getByRole('button', { name: /Continuer/ }).click();
   let e = await etatPartie(page);
-  ok(e.vaisseau.modele === 'canonniere' && JSON.stringify(e.vaisseau.modelesPossedes) === '["canonniere"]', 'migration v10 -> v11 : canonnière pilotée et possédée');
+  ok(e.vaisseau.modele === 'canonniere' && JSON.stringify(e.vaisseau.modelesPossedes) === '["canonniere"]', 'migration v11 -> v12 : canonnière pilotée et possédée');
   ok(JSON.stringify(e.vaisseau.armes) === '["laser","canon"]', 'migration : armes gardées');
-  ok(VERSION_SAUVEGARDE === 11, `version de sauvegarde : ${VERSION_SAUVEGARDE}`);
+  ok(VERSION_SAUVEGARDE === 12, `version de sauvegarde : ${VERSION_SAUVEGARDE}`);
   // Sauvegarde abîmée : modèle inconnu, liste vide, cargo piloté sans être possédé.
   const valide = await page.evaluate(async () => {
     const s = await import('./src/statsVaisseau.js');

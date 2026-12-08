@@ -7,6 +7,8 @@
 // un vrai bouton (souris, toucher, Tab, Entrée) ; les flèches passent d'un module à l'autre.
 // Toucher un module : le Chantier ouvre son écran, la Cartographie sa fenêtre (descente.js),
 // les autres une fenêtre provisoire (description, ce qui arrive bientôt).
+// E7b : la Baie se construit depuis sa fenêtre d'échafaudage (noyaux), puis ouvre son écran
+// (baie()) ; les Archives listent les signaux captés par la Baie.
 // E8 : l'Atelier ouvre son écran (atelier()) ; le bouton du héros, sous les réserves, ouvre la
 // fiche du héros (niveau, points à dépenser signalés).
 
@@ -27,6 +29,9 @@ import { TEXTES_HEROS } from '../data/heros.js';
 import { creerSuiviCrise, ouvrirCrise, ouvrirFinCrise, garderModule } from './crisesEcran.js';
 import { bloque, criseActive, candidate, verifier, definition } from './crises.js';
 import { TEXTES_CRISES } from '../data/crises.js';
+import { notesArchives } from './baie.js';
+import { infirmerieConstruite } from './baieEtat.js';
+import { TEXTES_BAIE } from '../data/baie.js';
 
 const T = TEXTES.phare;
 // Réserves du Phare : le carburant n'y est plus (c'est la soute du vaisseau, depuis E2b).
@@ -60,7 +65,7 @@ function icone(id) {
   return svg(ICONES[id] || ICONES.archives, 'viewBox="0 0 24 24" class="icone"');
 }
 
-export function creerPhare({ partir, menu, chantier, atelier }) {
+export function creerPhare({ partir, menu, chantier, atelier, baie }) {
   // --- Barre des ressources ---------------------------------------------------------
   const valeurs = {};
   const barreRes = el('button', { class: 'barre-ressources', type: 'button', 'aria-label': T.stockTitre, onclick: ouvrirStock },
@@ -149,6 +154,7 @@ export function creerPhare({ partir, menu, chantier, atelier }) {
     if (m.id === 'cartographie') { ouvrirCartographie(); return; } // E3 : choix du départ
     if (m.id === 'atelier' && atelier) { atelier(); return; } // E8 : écran de l'Atelier
     const construit = partie.etat?.modules[m.id]?.construit;
+    if (m.id === 'baie' && construit && baie) { baie(); return; } // E7b : écran de la Baie
     const noyaux = partie.etat?.ressources.noyaux ?? 0;
     const contenu = el('div', { class: 'fiche-module' },
       el('div', { class: 'fiche-tete' },
@@ -156,12 +162,37 @@ export function creerPhare({ partir, menu, chantier, atelier }) {
         el('span', { class: `etiquette ${construit ? 'etiquette-ok' : 'etiquette-verrou'}` }, construit ? T.enService : T.echafaudage)),
       el('p', {}, m.description),
       construit
-        ? el('div', { class: 'encart' }, el('p', {}, el('strong', {}, `${T.arriveBientot} : `), m.bientot.toLowerCase() + '.'))
+        ? el('div', { class: 'encart' }, m.effet
+          ? el('p', {}, el('strong', {}, `${T.enService} : `), m.effet)
+          : el('p', {}, el('strong', {}, `${T.arriveBientot} : `), m.bientot.toLowerCase() + '.'))
         : el('div', { class: 'encart' },
           el('p', {}, el('strong', {}, `${T.construction} : `), pluriel(m.cout, 'noyau', 'noyaux'),
             ` (vous en avez ${nombre(noyaux)}).`),
-          el('p', { class: 'texte-secondaire' }, `${T.arriveBientot} : la construction, puis ${m.bientot.toLowerCase()}.`)));
-    ecrans.fenetre({ titre: m.nom, contenu, actions: [{ texte: T.fermer, principal: true }] });
+          el('p', { class: 'texte-secondaire' }, m.constructible
+            ? `${TEXTES_BAIE.apresConstruction} : ${m.bientot.toLowerCase()}.`
+            : `${T.arriveBientot} : la construction, puis ${m.bientot.toLowerCase()}.`)),
+      m.id === 'archives' ? notesArchives(partie.etat) : null); // E7b : signaux captés par la Baie
+    // E7b : un module constructible se construit ici, avec des noyaux.
+    const actions = !construit && m.constructible
+      ? [{ texte: T.fermer }, { texte: TEXTES_BAIE.construire.replace('{cout}', pluriel(m.cout, 'noyau', 'noyaux')), principal: true, action: (fermer) => construire(m, fermer) }]
+      : [{ texte: T.fermer, principal: true }];
+    ecrans.fenetre({ titre: m.nom, contenu, actions });
+  }
+
+  function construire(m, fermer) {
+    const e = partie.etat;
+    if (!e || e.modules[m.id]?.construit) { fermer(); return; }
+    const manque = m.cout - (e.ressources.noyaux || 0);
+    if (manque > 0) { ecrans.message(TEXTES_BAIE.manqueNoyaux.replace('{n}', manque)); return; }
+    partie.modifier((x) => {
+      x.ressources.noyaux -= m.cout;
+      x.modules[m.id].construit = true;
+      if (m.id === 'infirmerie') infirmerieConstruite(x, Date.now()); // E7b : les blessés au repos en profitent
+    });
+    partie.sauverMaintenant();
+    fermer();
+    ecrans.message(TEXTES_BAIE.construite.replace('{nom}', m.nom)); // Baie et Infirmerie : féminin
+    if (m.id === 'baie' && baie) baie();
   }
 
   function ouvrirStock() {
