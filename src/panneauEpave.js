@@ -22,6 +22,7 @@ export function panneauEpave(p, api) {
   sprites ??= creerSprites(Math.min(window.devicePixelRatio || 1, 2));
   const vig = vignette((x) => { const s = sprites.epave; const t = s.taille * 1.3; x.drawImage(s, 32 - t / 2, 32 - t / 2, t, t); });
   const etat = api.etatEpave(p);
+  api.marquerVisite(p); // visitée à l'approche, comme avant E5 (compte des épaves des crises E10)
   const fouillee = Boolean(etat?.f);
   const entamee = Boolean(etat) && !fouillee;
   const taille = tailleEpave(p.graine, api.galaxie.profondeur);

@@ -7,7 +7,8 @@
 // const m = creerMinicarte(canvas, { designer(x, y) }) ;
 // m.galaxie(g, brouillard, peinture) ; m.dessiner(etat) avec etat = { x, y, angle,
 //   pois: [{ p, etat, visite }], sorties: [{ s, etat }], reperes: [ref], echos: [ref],
-//   empreinte: [{ x, y } x 4], zoneMorte } ; m.basculer() change d'échelle ; m.vue.
+//   empreinte: [{ x, y } x 4], zoneMorte, quete: { x, y } | null (E10 : cible d'une quête
+//   de crise) } ; m.basculer() change d'échelle ; m.vue.
 
 import { MINICARTE } from '../data/rendu3d.js';
 
@@ -124,6 +125,18 @@ export function creerMinicarte(canvas, { designer }) {
         ctx.strokeStyle = '#b9bdf0';
         ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(px, py, 4, a + Math.PI / 2, a - Math.PI / 2, true); ctx.stroke();
+      }
+      // E10 : cible d'une quête de crise (losange rouge cerclé ; au bord si elle est hors champ).
+      if (e.quete) {
+        let [px, py] = versCarte(e.quete.x, e.quete.y);
+        const dehors = px < 6 || py < 6 || px > L - 6 || py > H - 6;
+        px = Math.min(L - 7, Math.max(7, px)); py = Math.min(H - 7, Math.max(7, py));
+        ctx.strokeStyle = '#ff5a4a';
+        ctx.fillStyle = 'rgba(224,69,58,.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(px, py - 6); ctx.lineTo(px + 6, py); ctx.lineTo(px, py + 6); ctx.lineTo(px - 6, py); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        if (!dehors) { ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px, py, 10, 0, Math.PI * 2); ctx.stroke(); }
       }
       // Cadre de la vue (trapèze au sol) et vaisseau.
       if (e.empreinte) {

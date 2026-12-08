@@ -7,7 +7,8 @@
 //   derrière) ; la confirmation appelle api.sauter(s), qui ferme le panneau et lance le saut.
 // - ouvrirPanneauProfondeur(p, api) : Source (étape E11). Le gardien s'ouvre depuis E9 par
 //   panneauxBoss.js (sa branche ici ne sert plus que de repli).
-// api (expedition.js) : galaxie, carburant, donnees, nonVisites(), sauter(s), marquerVisite(p).
+// api (expedition.js) : galaxie, carburant, donnees, nonVisites(), sauter(s), marquerVisite(p),
+// bloqueSaut() (E10 : texte de la crise qui bloque le saut, ou null ; « Sauter » est alors grisé).
 
 import { el, svg } from './outils.js';
 import { vignette, entete, panneau, boutons } from './panneaux.js';
@@ -56,26 +57,29 @@ export function ouvrirPanneauSortie(s, api) {
 
   function accueil() {
     const manque = manqueSaut(s.type, { carburant: api.carburant, donnees: api.donnees });
+    const crise = api.bloqueSaut?.() || null; // E10 : une crise (Nécrose) bloque le saut
+    const bloque = manque.length > 0 || Boolean(crise);
     const idManque = `manque-${s.i}`;
     montrer([
       entete(vig(), T.versProfondeur.replace('{n}', dest.profondeur), T.sortie, null),
       el('p', {}, SORTIES_TEXTES[s.type]),
-      el('div', { class: `encart saut-cout${manque.length ? ' saut-cout-manque' : ''}` },
+      el('div', { class: `encart saut-cout${bloque ? ' saut-cout-manque' : ''}` },
         el('p', {}, el('strong', {}, `${T.cout} : `), texteCout(cout), '.'),
         el('p', { class: 'texte-secondaire' }, T.vousAvez.replace('{carburant}', api.carburant).replace('{donnees}', api.donnees)),
-        manque.length ? el('p', { id: idManque, class: 'saut-manque' }, T.manque.replace('{liste}', manque.map((m) => quantite(m.id, m.manque)).join(' et '))) : null),
+        manque.length ? el('p', { id: crise ? undefined : idManque, class: 'saut-manque' }, T.manque.replace('{liste}', manque.map((m) => quantite(m.id, m.manque)).join(' et '))) : null,
+        crise ? el('p', { id: idManque, class: 'saut-manque saut-crise' }, crise) : null),
     ], [
       ...lecture(),
       boutons([
-        { texte: T.fermer, principal: Boolean(manque.length), action: fermer },
-        { texte: T.sauter, id: 'sauter', principal: !manque.length, touche: manque.length ? undefined : 'interagir', desactive: manque.length > 0, decrit: manque.length ? idManque : undefined, action: confirmer },
+        { texte: T.fermer, principal: bloque, action: fermer },
+        { texte: T.sauter, id: 'sauter', principal: !bloque, touche: bloque ? undefined : 'interagir', desactive: bloque, decrit: bloque ? idManque : undefined, action: confirmer },
       ], 'saut-boutons'),
     ]);
   }
 
   function confirmer() {
     if (envoye) return;
-    if (manqueSaut(s.type, { carburant: api.carburant, donnees: api.donnees }).length) { accueil(); return; }
+    if (manqueSaut(s.type, { carburant: api.carburant, donnees: api.donnees }).length || api.bloqueSaut?.()) { accueil(); return; }
     const laisses = api.nonVisites();
     montrer([
       entete(vig(), T.confirmerTitre, T.versProfondeur.replace('{n}', dest.profondeur), null),
