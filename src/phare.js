@@ -7,6 +7,8 @@
 // un vrai bouton (souris, toucher, Tab, Entrée) ; les flèches passent d'un module à l'autre.
 // Toucher un module : le Chantier ouvre son écran, la Cartographie sa fenêtre (descente.js),
 // les autres une fenêtre provisoire (description, ce qui arrive bientôt).
+// E8 : l'Atelier ouvre son écran (atelier()) ; le bouton du héros, sous les réserves, ouvre la
+// fiche du héros (niveau, points à dépenser signalés).
 
 import { el, svg, nombre, pluriel } from './outils.js';
 import { ecrans } from './ecrans.js';
@@ -20,6 +22,8 @@ import { TEXTES_PROFONDEUR } from '../data/textesProfondeur.js';
 import { MODULES } from '../data/modules.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TEXTES } from '../data/textes.js';
+import { ouvrirFicheHeros } from './ficheHeros.js';
+import { TEXTES_HEROS } from '../data/heros.js';
 import { creerSuiviCrise, ouvrirCrise, ouvrirFinCrise, garderModule } from './crisesEcran.js';
 import { bloque, criseActive, candidate, verifier, definition } from './crises.js';
 import { TEXTES_CRISES } from '../data/crises.js';
@@ -56,7 +60,7 @@ function icone(id) {
   return svg(ICONES[id] || ICONES.archives, 'viewBox="0 0 24 24" class="icone"');
 }
 
-export function creerPhare({ partir, menu, chantier }) {
+export function creerPhare({ partir, menu, chantier, atelier }) {
   // --- Barre des ressources ---------------------------------------------------------
   const valeurs = {};
   const barreRes = el('button', { class: 'barre-ressources', type: 'button', 'aria-label': T.stockTitre, onclick: ouvrirStock },
@@ -127,10 +131,14 @@ export function creerPhare({ partir, menu, chantier }) {
   const valDepart = el('span', { class: 'phare-depart-valeur' });
   const record = el('button', { class: 'phare-record', type: 'button', onclick: () => ouvrirCartographie() },
     icone('balise'), valRecord, el('span', { class: 'phare-record-sep', 'aria-hidden': 'true' }, '·'), valDepart);
+  // E8 : le héros (fiche), sous les réserves, à côté du record.
+  const valHeros = el('span', { class: 'phare-heros-valeur' });
+  const bHeros = el('button', { class: 'phare-heros', type: 'button', title: TEXTES_HEROS.ficheTitre,
+    onclick: () => ouvrirFicheHeros({ atelier }) }, valHeros);
   // E10 : crise en cours, sous les réserves (un clic ouvre l'écran de crise).
   const suiviCrise = creerSuiviCrise('suivi-crise-phare');
   const element = el('section', { id: 'ecran-phare', class: 'ecran', 'aria-label': 'Le Phare' },
-    el('header', { class: 'phare-haut' }, barreRes, record, suiviCrise.element),
+    el('header', { class: 'phare-haut' }, barreRes, el('div', { class: 'phare-haut-ligne' }, record, bHeros), suiviCrise.element),
     el('div', { class: 'scene' }, station),
     el('nav', { class: 'phare-bas', 'aria-label': 'Actions' }, bPartir, el('div', { class: 'phare-bas-secondaire' }, bOptions, bMenu)));
 
@@ -139,6 +147,7 @@ export function creerPhare({ partir, menu, chantier }) {
     if (garderModule(m.id)) return; // E10 : module tenu par une crise
     if (m.id === 'chantier') { chantier(); return; } // E7a : écran du Chantier
     if (m.id === 'cartographie') { ouvrirCartographie(); return; } // E3 : choix du départ
+    if (m.id === 'atelier' && atelier) { atelier(); return; } // E8 : écran de l'Atelier
     const construit = partie.etat?.modules[m.id]?.construit;
     const noyaux = partie.etat?.ressources.noyaux ?? 0;
     const contenu = el('div', { class: 'fiche-module' },
@@ -173,6 +182,10 @@ export function creerPhare({ partir, menu, chantier }) {
       el('span', { class: 'phare-record-court', 'aria-hidden': 'true' }, TEXTES_PROFONDEUR.phare.recordCourt.replace('{n}', r)));
     valDepart.textContent = TEXTES_PROFONDEUR.phare.depart.replace('{n}', profondeurDepart(etat));
     for (const r of RESSOURCES_PHARE) valeurs[r.id].textContent = nombre(etat.ressources[r.id]);
+    const pts = etat.heros?.points || 0;
+    valHeros.replaceChildren(el('strong', {}, TEXTES_HEROS.nom), ` · Niv. ${etat.heros?.niveau || 1}`,
+      ...(pts ? [el('span', { class: 'phare-heros-points' }, ` · ${pts} pt${pts > 1 ? 's' : ''}`)] : []));
+    bHeros.setAttribute('aria-label', `${TEXTES_HEROS.ficheTitre} : ${TEXTES_HEROS.nom}, niveau ${etat.heros?.niveau || 1}${pts ? `, ${pts} point${pts > 1 ? 's' : ''} à dépenser` : ''}`);
     for (const m of MODULES) {
       const b = boutons.get(m.id);
       const construit = etat.modules[m.id]?.construit;

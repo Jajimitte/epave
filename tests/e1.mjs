@@ -84,7 +84,11 @@ const auditTailles = (page) => page.evaluate(() => {
   await page.locator('.module[data-id="chantier"]').tap();
   ok(await page.locator('#ecran-chantier').isVisible(), 'module chantier : écran du Chantier');
   await page.locator('#ecran-chantier .ch-retour').tap();
-  for (const id of ['atelier', 'labo', 'marche', 'cartographie', 'archives', 'infirmerie', 'baie']) {
+  // E8 : l'Atelier ouvre son écran aussi.
+  await page.locator('.module[data-id="atelier"]').tap();
+  ok(await page.locator('#ecran-atelier').isVisible(), 'module atelier : écran de l\'Atelier');
+  await page.locator('#ecran-atelier .ch-retour').tap();
+  for (const id of ['labo', 'marche', 'cartographie', 'archives', 'infirmerie', 'baie']) {
     await page.locator(`.module[data-id="${id}"]`).tap();
     const titre = await page.locator('dialog[open] h2').textContent();
     const texte = await page.locator('dialog[open] .fenetre-corps').textContent();

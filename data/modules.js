@@ -12,7 +12,7 @@ export const MODULES = [
   {
     id: 'atelier', role: 'Équipement du héros', nom: 'Atelier', colonne: 'gauche', rang: 1, cout: 0,
     description: "L'établi du récupérateur. Arme, armure, outil et lampe s'y préparent avant chaque départ.",
-    bientot: "L'équipement du héros",
+    bientot: null, // écran de l'Atelier (src/atelier.js, E8)
   },
   {
     id: 'labo', role: 'Remèdes et greffes', nom: 'Labo', colonne: 'gauche', rang: 2, cout: 0,

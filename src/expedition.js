@@ -108,6 +108,8 @@ import { creerBossHud, nomBoss } from './bossHud.js';
 import { ouvrirPanneauBoss } from './panneauxBoss.js';
 import { TEXTES_BOSS as TB } from '../data/textesBoss.js';
 import { ETEINTE, BOSS } from '../data/boss.js';
+import { creerHerosExpedition } from './herosExpedition.js';
+import { modificateurs } from './modificateurs.js';
 import { creerCrisesExpedition } from './crisesExpedition.js'; // E10 : crises de campagne
 import { TEXTES_CRISES } from '../data/crises.js';
 
@@ -162,6 +164,7 @@ const FLECHE_ECHO = '<path d="M10 12h9M15 7l5 5-5 5" fill="none" stroke="current
 const bornerChamp = (c) => Math.min(CAMERA.champMax, Math.max(CAMERA.champMin, c));
 
 export function creerExpedition({ terminer }) {
+  let herosExp = null; // E8 : le héros en expédition (herosExpedition.js), créé après la console
   // --- Interface --------------------------------------------------------------------
   const canvas = el('canvas', { class: 'exp-canvas' });
   const calqueEtiquettes = el('div', { class: 'exp-etiquettes', 'aria-hidden': 'true' });
@@ -188,6 +191,11 @@ export function creerExpedition({ terminer }) {
     echelleCarte: () => { minicarte.basculer(); },
   });
   const E = ihm.el;
+  herosExp = creerHerosExpedition({
+    ihm, profondeur: () => g?.profondeur || 1, enPause: () => fenetreOuverte() || !g || chuteEnCours,
+    reparer: (part) => { const n = combat.reparer(part); aSauver = true; return n; },
+    coqueIntacte: () => combat.coque >= combat.max().coque - 0.5,
+  });
   // Temps de l'expédition : « mm:ss » (journal) ou « h:mm:ss » au-delà d'une heure.
   const deux = (n) => String(n).padStart(2, '0');
   const horodate = () => {
@@ -356,7 +364,7 @@ export function creerExpedition({ terminer }) {
     viderReperes();
     tRadar = RADAR.intervalle; // premier balayage tout de suite
     rafraichirCargaison();
-    E.metierHeros.textContent = TEXTES.console.metier.replace('{n}', partie.etat.heros?.niveau || 1);
+    herosExp.entrer(); // E8 : niveau, barre d'XP, kit de réparation
     ihm.viderJournal();
     scanner(true);
     ihm.journal(TEXTES.console.arrivee.replace('{nom}', g.nom));
@@ -515,6 +523,7 @@ export function creerExpedition({ terminer }) {
       etatsPois[p.i] = 3;
       crisesExp.visite(p); // E10 : épaves visitées (Passager)
       partie.modifier(() => synchroniser(partie.etat));
+      herosExp.fouille(p); // E8 : XP de fouille, consommable trouvé
     },
     // Ajoute (ou retire, si négatif) des ressources ; renvoie ce qui a vraiment changé.
     // Le carburant va dans la soute, jamais au-delà de sa capacité : le surplus est perdu
@@ -1362,11 +1371,13 @@ export function creerExpedition({ terminer }) {
     stats: () => statsVaisseau(partie.etat),
     armes: armesMontees,
     contamination: () => ex?.contamination || 0,
-    multiplicateurButin: () => (g?.particularite.butin || 1) * (1 + (CONTAMINATION.bonusButinMax * (ex?.contamination || 0)) / CONTAMINATION.max),
+    multiplicateurButin: () => (g?.particularite.butin || 1) * (1 + (CONTAMINATION.bonusButinMax * (ex?.contamination || 0)) / CONTAMINATION.max)
+      * Math.max(0, 1 + (modificateurs(partie.etat).butin || 0) / 100), // E8 : héros, greffes...
+    mods: () => modificateurs(partie.etat),
     rocherProche: (x, y, p, m) => rendu?.rocherProche(x, y, p, m) || null,
     get rochersDetruits() { return rochersDetruits; },
     tirer: (b, c, d) => rendu?.tirer(b, c, d),
-    exploser: (o, texte, genre) => { rendu?.exploser(o, texte); combat3d?.eclater(o, genre); },
+    exploser: (o, texte, genre) => { rendu?.exploser(o, texte); combat3d?.eclater(o, genre); herosExp.xp(genre); }, // E8 : XP du combat
     impact: (x, y, genre) => combat3d?.impact(x, y, genre),
     chiffre: (x, y, n, genre) => combat3d?.chiffre(x, y, n, genre),
     touche: ({ surBouclier, surCoque }) => {
@@ -1389,6 +1400,7 @@ export function creerExpedition({ terminer }) {
       rafraichirCargaison();
       aSauver = true;
       rendu.exploser(r, T.gainMinerai.replace('{n}', n));
+      herosExp.xp('minerai', n); // E8
     },
     butin: (res) => {
       const fait = api.ajouterCargaison(res);
@@ -1470,6 +1482,7 @@ export function creerExpedition({ terminer }) {
     else if (ev === 'repli') ihm.journal(TB.journalRepli.replace('{nom}', nom), 'info');
     else if (ev === 'vaincu') {
       boss3d?.mourir(b);
+      herosExp.xp(b.type); // E8 : XP du boss (nid-mère, gardien), en plus de celle de l'explosion
       rendu?.eteindre('poi', b.i);
       if (etatsPois[b.i] < 3) etatsPois[b.i] = 3;
       secousse = 14;
@@ -1569,7 +1582,7 @@ export function creerExpedition({ terminer }) {
     verifierCoupure();
     majProximite();
     ex.dureeMs += dt * 1000;
-    ex.contamination = Math.min(CONTAMINATION.max, ex.contamination + tauxContamination * crisesExp.facteurContamination * dt);
+    ex.contamination = Math.min(CONTAMINATION.max, ex.contamination + tauxContamination * crisesExp.facteurContamination * dt); // E10 ; E8 : le bonus du héros passe par modificateurs()
     crisesExp.maj(dt); // E10
     rafraichirContamination();
     tRadar += dt;
