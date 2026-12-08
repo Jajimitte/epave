@@ -296,6 +296,9 @@ export function creerCombat3D(rendu, combat) {
     impact(x, y, genre) {
       if (genre === 'ennemi' || genre === 'nid') { gerbe(x, y, 8, 4, 130, 0.35, 2.6, 0.35, 0.25); eclair(x, y, 9, 26, 0.12, 2.2, 0.6, 0.35); } else if (genre === 'rocher') eclair(x, y, 4, 18, 0.1, 2, 1.1, 0.5);
       else if (genre === 'projectile') { gerbe(x, y, 9, 12, 200, 0.45, 3, 0.9, 0.3); eclair(x, y, 10, 90, 0.25, 3, 0.9, 0.3); }
+      // E6 : explosion d'une charge volatile (rouille vive), onde du bouclier (bleu pâle, large).
+      else if (genre === 'explosion') { gerbe(x, y, 10, 16, 260, 0.5, 3, 1.3, 0.35); eclair(x, y, 12, 150, 0.3, 3, 1.2, 0.35); }
+      else if (genre === 'onde') { gerbe(x, y, 8, 20, 420, 0.45, 0.9, 1.6, 3); eclair(x, y, 10, 230, 0.35, 1, 1.8, 3); }
     },
     // Éclatement d'un ennemi ou d'un nid (en plus de l'explosion ambre du rendu).
     eclater(obj, genre) {

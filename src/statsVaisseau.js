@@ -11,6 +11,7 @@
 //   coqueMax, bouclierMax et vitesse (arrondis) ; même résultat gelé tant qu'ils ne changent pas.
 //   EV : aussi à soute, radarPortee et scannerPortee (bonus du vaisseau piloté, source
 //   « vaisseaux » de src/flotte.js) ; emplacements = ceux du modèle piloté (data/vaisseaux.js).
+//   E6 : aussi à bouclierRecharge (greffes).
 // - niveauxVaisseau(etat) -> { coque, bouclier, radar, scanner, soute, moteurs } (1 à 5).
 // - vaisseauDepart() -> champ vaisseau d'une nouvelle partie :
 //   { niveaux: { tout à 1 }, armes: ['canon', null], armesPossedees: ['canon'],
@@ -50,11 +51,11 @@ export function statsVaisseau(etat) {
   if (!etat) return base;
   const m = modificateurs(etat);
   const empl = emplacementsModele(modeleDe(etat)); // EV
-  if (!m.coqueMax && !m.bouclierMax && !m.vitesse && !m.soute && !m.radarPortee && !m.scannerPortee && empl === base.emplacements) return base;
+  if (!m.coqueMax && !m.bouclierMax && !m.bouclierRecharge && !m.vitesse && !m.soute && !m.radarPortee && !m.scannerPortee && empl === base.emplacements) return base;
   if (cacheMods && baseMods === base && modsMods === m && emplMods === empl) return cacheMods;
   const k = (c) => Math.max(0.1, 1 + (m[c] || 0) / 100);
   baseMods = base; modsMods = m; emplMods = empl;
-  cacheMods = Object.freeze({ ...base, coqueMax: Math.round(base.coqueMax * k('coqueMax')), bouclierMax: Math.round(base.bouclierMax * k('bouclierMax')), vitesse: Math.round(base.vitesse * k('vitesse')),
+  cacheMods = Object.freeze({ ...base, coqueMax: Math.round(base.coqueMax * k('coqueMax')), bouclierMax: Math.round(base.bouclierMax * k('bouclierMax')), bouclierRecharge: base.bouclierRecharge * k('bouclierRecharge'), vitesse: Math.round(base.vitesse * k('vitesse')),
     soute: Math.max(1, Math.round(base.soute * k('soute'))), radarPortee: Math.round(base.radarPortee * k('radarPortee')), scannerPortee: Math.round(base.scannerPortee * k('scannerPortee')), emplacements: empl });
   return cacheMods;
 }

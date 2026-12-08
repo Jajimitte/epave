@@ -13,12 +13,18 @@
 //   vieNid(i, part), chute(), message(cle).
 //   E8 : mods() facultatif (modificateurs de la partie) : degatsArmes (%) règle les armes ;
 //   EV : minerai (%) règle le minerai des astéroïdes détruits.
+//   E6 : degatsLaser (%) en plus pour le laser, degatsRecus (%) sur les coups reçus ;
+//   effets() facultatif (effets spéciaux des greffes, effetsGreffes de src/greffes.js) :
+//   critique, premierCoup, elan, souffle, explosion à la mort, onde du bouclier, épines,
+//   vol de bouclier, recharge après minage, coque qui se répare (voir data/greffes.js) ;
+//   groupeVaincu(e) facultatif : le dernier Rejeton d'un essaim (ids « r… ») vient de tomber.
 // c.charger(etatCombat) / c.exporter() : état gardé dans ex.combat (sauvegarde.js).
 // c.maj(dt, { peutTirer, ennemisActifs, tirActif, tirAuto, t }) : une image.
 // c.cible (objet visé : ennemi, nid ou rocher, avec x, y, h, s), c.laser ({ actif, cible }),
 // c.ennemis (ennemis présents), c.projectiles (pool fixe), c.coque, c.bouclier, c.max().
 // c.essai (essais automatiques seulement) : ajouter(type, x, y, n, agressif) -> ids,
-// blesser(n, idSource), reparer(), vider(), invulnerable (secondes, lecture et écriture).
+// blesser(n, idSource), reparer(), vider(), invulnerable (secondes, lecture et écriture),
+// frapper(id, n) et tMinage (E6).
 //
 // Profondeur : danger(profondeur) (src/profondeur.js) règle la force (points de vie, dégâts) et
 // le nombre (taille des essaims et des vagues des nids), voir menace() et tailleEssaim().
@@ -49,8 +55,10 @@ import { TIR } from '../data/galaxies.js';
 import { creerAlea, deriver } from './alea.js';
 import { creerBoss } from './boss.js';
 import { ETEINTE } from '../data/boss.js';
+import { ELAN, SOUFFLE, REGEN } from '../data/greffes.js';
 
-const PROJECTILES_MAX = 64, VOL_MAX = 72;
+const PROJECTILES_MAX = 64, VOL_MAX = 72, EXPLOSIONS_MAX = 24;
+const SANS_EFFETS = Object.freeze({});
 const entre = (a, [min, max]) => min + Math.floor(a() * (max - min + 1));
 
 // Menace : multiplicateur des points de vie et des dégâts ennemis (1 au palier 1 sans
@@ -83,6 +91,43 @@ export function creerCombat(hote) {
   let cible = null, nidForce = null, tRecherche = 0, sansLaserSignale = false, tombe = false;
   const laser = { actif: false, cible: null, puissance: 0 };
   const canon = { t: 0, restant: 0, bouche: 0 };
+  // E6 : effets des greffes. Explosions et épines attendent la fin de l'image (pool fixe).
+  const fx = () => hote.effets?.() || SANS_EFFETS;
+  const explosions = Array.from({ length: EXPLOSIONS_MAX }, () => ({ actif: false, x: 0, y: 0, r: 0, d: 0, cible: null, genre: '' }));
+  let tMinage = 0, coqueMaxVue = 0;
+  function differer(x, y, r, d, cible, genre) {
+    const e = explosions.find((o) => !o.actif);
+    if (!e) return;
+    e.actif = true; e.x = x; e.y = y; e.r = r; e.d = d; e.cible = cible; e.genre = genre;
+  }
+  function majExplosions() {
+    for (let passe = 0; passe < 4; passe++) {
+      let fait = false;
+      for (const e of explosions) {
+        if (!e.actif) continue;
+        e.actif = false; fait = true;
+        if (e.cible) { frapper(e.cible, e.d, false); continue; } // épines
+        hote.impact(e.x, e.y, e.genre);
+        for (let i = ennemis.length - 1; i >= 0; i--) {
+          const o = ennemis[i];
+          if (o && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 < e.r * e.r) frapper(o, e.d, false);
+        }
+      }
+      if (!fait) return;
+    }
+  }
+  // Multiplicateur des dégâts infligés à o (greffes : ennemi intact, élan, dernier souffle).
+  function kGreffes(o) {
+    const f = fx();
+    let k = 1;
+    if (f.premierCoup && o.pvMax && o.pv >= o.pvMax - 0.01) k += f.premierCoup / 100;
+    if (f.elan || f.souffleDegats) {
+      const s = hote.stats();
+      if (f.elan && Math.hypot(hote.vaisseau.vx, hote.vaisseau.vy) > s.vitesse * ELAN.seuil) k += f.elan / 100;
+      if (f.souffleDegats && coque < s.coqueMax * SOUFFLE.seuil) k += f.souffleDegats / 100;
+    }
+    return k;
+  }
 
   const max = () => { const s = hote.stats(); return { coque: s.coqueMax, bouclier: s.bouclierMax, recharge: s.bouclierRecharge }; };
   const vivant = (o) => o && (o.genre === 'ennemi' ? o.pv > 0 && parId.get(o.id) === o : o.genre === 'nid' ? o.pv > 0 : o.genre === 'boss' ? boss.vivant(o) : !hote.rochersDetruits.has(o.id));
@@ -184,11 +229,15 @@ export function creerCombat(hote) {
     if (source) source.tAttaque = temps; // il attaque, même si le coup ne porte pas (reprise)
     if (invulnerable > 0) return;
     tDepuisDegat = 0;
+    n *= Math.max(0.1, 1 + ((hote.mods?.().degatsRecus) || 0) / 100); // E6
+    const f = fx(), avant = bouclier;
+    if (f.epines && source?.type === 'rejeton') differer(0, 0, 0, f.epines * (1 + ((hote.mods?.().degatsArmes) || 0) / 100), source, '');
     const surBouclier = Math.min(bouclier, n);
     bouclier -= surBouclier;
     const surCoque = Math.min(coque, n - surBouclier);
     coque -= surCoque;
     hote.touche({ degats: n, surBouclier, surCoque, source });
+    if (f.ondeDegats && avant > 0 && bouclier <= 0.001) differer(hote.vaisseau.x, hote.vaisseau.y, f.ondeRayon, f.ondeDegats, null, 'onde'); // E6
     if (coque <= 0.001) { coque = 0; tombe = true; hote.chute(); }
   }
 
@@ -399,14 +448,16 @@ export function creerCombat(hote) {
         const duree = dist / C.vitesse;
         hote.tirer(canon.bouche, cible, duree);
         canon.bouche = 1 - canon.bouche;
-        t.actif = true; t.cible = cible; t.reste = duree; t.degats = C.degats * kArmes;
+        const crit = fx().critique && Math.random() * 100 < fx().critique ? 2 : 1; // E6 : percuteur
+        t.actif = true; t.cible = cible; t.reste = duree; t.degats = C.degats * kArmes * kGreffes(cible) * crit;
         if (--canon.restant > 0) canon.t += 1 / C.cadence; else { canon.restant = C.rafale; canon.t += C.pause + 1 / C.cadence; }
       }
     } else canon.t = Math.max(0, canon.t - dt);
     // Laser : rayon continu depuis la tourelle (fort contre les rochers, faible contre l'essaim).
     if (armes.l && dist <= armes.l.portee) {
       laser.actif = true; laser.cible = cible;
-      frapper(cible, (armes.l.dps[genre] ?? armes.l.dps.ennemi) * kArmes * dt, false);
+      const kLaser = kArmes + ((hote.mods?.().degatsLaser) || 0) / 100; // E6 : lentille
+      frapper(cible, (armes.l.dps[genre] ?? armes.l.dps.ennemi) * kLaser * kGreffes(cible) * dt, false);
     } else laser.cible = null;
   }
 
@@ -422,6 +473,8 @@ export function creerCombat(hote) {
       // EV : bonus « minerai » des modificateurs (navire minier).
       const k = Math.max(1, Math.round(o.s * TIR.mineraiParTaille * Math.max(0.1, 1 + ((hote.mods?.().minerai) || 0) / 100)));
       hote.minerai(k, o);
+      const f = fx(); // E6 : recycleur
+      if (f.minageDuree) { tMinage = f.minageDuree; bouclier = Math.min(max().bouclier, bouclier + f.minageBouclier); }
       if (cible === o) cible = null;
       return;
     }
@@ -464,6 +517,10 @@ export function creerCombat(hote) {
       if (Object.keys(res).length) texte = hote.butin(res, e);
     }
     hote.exploser(e, texte, e.type);
+    const f = fx(); // E6 : charge volatile, sangsue
+    if (f.explosionDegats) differer(e.x, e.y, f.explosionRayon, f.explosionDegats * (1 + ((hote.mods?.().degatsArmes) || 0) / 100), null, 'explosion');
+    if (f.volBouclier && !tombe) bouclier = Math.min(max().bouclier, bouclier + f.volBouclier);
+    if (dernier && !sansButin && e.id[0] === 'r') hote.groupeVaincu?.(e);
   }
 
   function detruireNid(n) {
@@ -516,6 +573,8 @@ export function creerCombat(hote) {
     tirBascule() { sansLaserSignale = false; tRecherche = 0; if (cible?.genre !== 'ennemi') cible = null; },
     charger(galaxie, c) {
       g = galaxie;
+      for (const e of explosions) e.actif = false;
+      tMinage = 0; coqueMaxVue = 0;
       ennemis.length = 0; parId.clear(); morts.clear(); nids.clear(); amasPeuples.clear();
       for (const p of projectiles) p.actif = false;
       for (const t of enVol) t.actif = false;
@@ -578,12 +637,26 @@ export function creerCombat(hote) {
       boss.maj(dt, v, ennemisActifs);
       if (tombe) return;
       majArmes(dt, v, { peutTirer, tirActif, tirAuto });
+      majExplosions();
       majChiffres(dt);
       if (tombe) return;
-      // Bouclier : il se recharge après quelques secondes sans dégâts ; la coque, jamais en vol.
+      // Bouclier : il se recharge après quelques secondes sans dégâts ; la coque, jamais en vol
+      // (sauf greffe : ossature vivante). E6 : recharge rapide après un minage, dernier souffle.
       tDepuisDegat += dt;
-      const M = max();
-      if (tDepuisDegat > DEFENSE.delaiRecharge && bouclier < M.bouclier) bouclier = Math.min(M.bouclier, bouclier + M.recharge * dt);
+      tMinage = Math.max(0, tMinage - dt);
+      const M = max(), f = fx();
+      // E6 : coque maximale changée en vol (greffe) : le gain s'ajoute, une perte rabote.
+      if (coqueMaxVue && M.coque > coqueMaxVue) coque += M.coque - coqueMaxVue;
+      coqueMaxVue = M.coque;
+      if (coque > M.coque) coque = M.coque;
+      if (bouclier > M.bouclier) bouclier = M.bouclier;
+      if ((tDepuisDegat > DEFENSE.delaiRecharge || tMinage > 0) && bouclier < M.bouclier) {
+        let k = 1;
+        if (tMinage > 0) k += (f.minageFacteur || 0) / 100;
+        if (f.souffleRecharge && coque < M.coque * SOUFFLE.seuil) k += f.souffleRecharge / 100;
+        bouclier = Math.min(M.bouclier, bouclier + M.recharge * k * dt);
+      }
+      if (f.regenCoque && tDepuisDegat > REGEN.delai && coque < M.coque) coque = Math.min(M.coque, coque + f.regenCoque * dt);
     },
     // Essais automatiques : faire apparaître des ennemis, abîmer le vaisseau.
     essai: {
@@ -598,6 +671,8 @@ export function creerCombat(hote) {
         return liste;
       },
       blesser(n, id = null) { blesser(n, id ? parId.get(id) || null : null); },
+      frapper(id, n) { const e = parId.get(id); if (e) frapper(e, n, false); }, // E6 : coup direct (greffes)
+      get tMinage() { return tMinage; },
       reparer() { const M = max(); coque = M.coque; bouclier = M.bouclier; tombe = false; },
       vider() { for (let i = ennemis.length - 1; i >= 0; i--) retirer(i); for (const p of projectiles) p.actif = false; },
       get invulnerable() { return invulnerable; },

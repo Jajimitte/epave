@@ -1,0 +1,222 @@
+/* Greffes (E6) : barre de la console, infobulle, écran de choix, bilan. */
+.rarete-commune { --rar: #8fa196; --rar-fond: rgba(143, 161, 150, .08); }
+.rarete-rare { --rar: #ffb347; --rar-fond: rgba(255, 179, 71, .10); }
+.rarete-etrange { --rar: #c27ae6; --rar-fond: rgba(194, 122, 230, .12); }
+
+/* --- Barre de la console : posée sur la grille de commandes ------------------------------ */
+.greffes-barre {
+  position: absolute !important;
+  left: 10px;
+  bottom: calc(100% + 6px);
+  height: auto !important;
+  max-width: calc(100% - 20px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 8px;
+  border-radius: 4px;
+  pointer-events: auto;
+}
+.greffes-barre[hidden] { display: none; }
+.greffes-titre {
+  align-self: stretch;
+  display: flex; align-items: center;
+  padding: 0 10px 0 4px;
+  color: var(--console);
+  font: 700 1rem/1 var(--police-ui);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  border-right: 1px solid rgba(98, 227, 108, .25);
+}
+.greffes-liste { display: flex; flex-wrap: wrap; gap: 5px; }
+.greffes-case {
+  position: relative;
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  padding: 0;
+  border: 1px solid var(--rar);
+  border-radius: 4px;
+  background: radial-gradient(circle at 50% 40%, var(--rar-fond), transparent 70%), #080b0d;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, .9), 0 1px 0 rgba(255, 255, 255, .06);
+  cursor: help;
+}
+.greffes-case:hover, .greffes-case:focus-visible { border-color: #fff; outline: none; }
+.greffe-icone { width: 26px; height: 26px; filter: drop-shadow(0 0 3px currentColor); }
+/* Combo : les greffes liées brillent ambre et portent un maillon. */
+.greffes-case.combo { box-shadow: inset 0 0 10px rgba(0, 0, 0, .9), 0 0 0 1px #ffb347, 0 0 12px rgba(255, 179, 71, .55); }
+.greffes-case.combo::after {
+  content: '';
+  position: absolute; right: -4px; top: -4px;
+  width: 10px; height: 10px;
+  border: 2px solid #ffb347; border-radius: 50%;
+  background: #1a1208;
+  box-shadow: 0 0 6px #ffb347;
+}
+.greffes-case.nouvelle { animation: greffe-nouvelle 1.2s ease-out; }
+@keyframes greffe-nouvelle { 0% { transform: scale(1.5); box-shadow: 0 0 30px var(--rar); } 100% { transform: none; } }
+.greffes-combos { display: flex; flex-wrap: wrap; gap: 4px; }
+.greffes-combo {
+  padding: 3px 8px;
+  border: 1px solid #b9792b;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #3a2610, #1b1208);
+  color: #ffd99a;
+  font: 600 1rem/1.2 var(--police-ui);
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+.greffes-attente {
+  display: flex; align-items: center; gap: 6px;
+  min-height: 40px;
+  padding: 0 10px 0 6px;
+  border: 1px solid #ffb347;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #4a3112, #21160a);
+  color: #ffe2b0;
+  font: 600 1rem/1 var(--police-ui);
+  cursor: pointer;
+  position: relative;
+}
+/* Pulsation : opacité d'un calque (pas d'ombre repeinte à chaque image). */
+.greffes-attente::before {
+  content: '';
+  position: absolute; inset: -1px;
+  border-radius: inherit;
+  box-shadow: 0 0 14px rgba(255, 179, 71, .55);
+  opacity: 0;
+  pointer-events: none;
+  animation: greffe-attente 1.6s ease-in-out infinite;
+}
+.greffes-attente[hidden] { display: none; }
+.greffes-attente-plus {
+  display: grid; place-items: center;
+  width: 26px; height: 26px;
+  border: 1px dashed #ffb347; border-radius: 3px;
+  font: 700 1.2rem/1 var(--police-ui);
+}
+@keyframes greffe-attente { 50% { opacity: 1; } }
+
+/* Infobulle (au-dessus de la barre) */
+.greffes-bulle {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  width: 20rem;
+  display: grid; gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid #3e4a55;
+  border-top: 2px solid var(--rar, #62e36c);
+  border-radius: 4px;
+  background: rgba(10, 13, 16, .97);
+  box-shadow: var(--ombre);
+  color: var(--texte);
+  font: 500 1rem/1.3 var(--police-ui);
+  pointer-events: none;
+  z-index: 5;
+}
+.greffes-bulle[hidden] { display: none; }
+.greffes-bulle-nom { color: var(--rar); font-size: 1.1rem; }
+.greffes-bulle-meta { color: var(--texte-2); text-transform: uppercase; letter-spacing: .08em; font-size: 1rem; }
+.greffes-bulle-combo { color: #ffd99a; }
+.greffes-bulle-piste { color: var(--texte-2); }
+.greffes-bulle em { color: #b7a99a; font-family: var(--police-texte); font-size: 1rem; }
+
+/* --- Écran de choix : trois cartes ------------------------------------------------------- */
+.fenetre-greffes { width: min(64rem, calc(100vw - 24px)); }
+.fenetre-greffes::backdrop { background: radial-gradient(ellipse at center, rgba(14, 6, 18, .6), rgba(2, 2, 4, .88)); }
+.fenetre-greffes .fenetre-cadre {
+  background:
+    linear-gradient(180deg, rgba(194, 122, 230, .06), transparent 30%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .014) 0 1px, transparent 1px 3px),
+    #0d1013;
+  border-top: 2px solid #8a4fb0;
+}
+.fenetre-greffes .fenetre-entete h2 { letter-spacing: .2em; }
+.greffes-choix { display: grid; gap: .8rem; }
+.greffes-choix-titre { margin: 0; color: var(--texte-2); font: 600 1rem/1.2 var(--police-ui); letter-spacing: .14em; text-transform: uppercase; }
+.greffes-choix-aide { margin: 0; }
+.greffes-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.greffe-carte {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: .55rem;
+  min-height: 18rem;
+  padding: 1rem 1rem 1.1rem;
+  border: 1px solid var(--rar);
+  border-top: 4px solid var(--cat);
+  border-radius: 5px;
+  background:
+    radial-gradient(ellipse at 50% 22%, var(--rar-fond), transparent 60%),
+    linear-gradient(180deg, #161b20, #0a0d10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 6px 18px rgba(0, 0, 0, .6);
+  color: var(--texte);
+  font: 500 1rem/1.35 var(--police-ui);
+  text-align: center;
+  cursor: pointer;
+  transition: transform .14s ease-out, box-shadow .14s ease-out;
+}
+.greffe-carte:hover, .greffe-carte:focus-visible {
+  transform: translateY(-4px);
+  outline: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 10px 26px rgba(0, 0, 0, .7), 0 0 0 1px var(--rar), 0 0 22px color-mix(in srgb, var(--rar) 40%, transparent);
+}
+.rarete-etrange.greffe-carte { background: radial-gradient(ellipse at 50% 22%, rgba(194, 122, 230, .18), transparent 62%), repeating-linear-gradient(115deg, rgba(120, 30, 60, .06) 0 2px, transparent 2px 9px), linear-gradient(180deg, #19121d, #0a080d); }
+.greffe-carte-tete { display: flex; justify-content: space-between; width: 100%; font: 600 1rem/1 var(--police-ui); letter-spacing: .1em; text-transform: uppercase; }
+.greffe-carte-cat { color: var(--cat); }
+.greffe-carte-rarete { color: var(--rar); }
+.greffe-carte-sceau {
+  display: grid; place-items: center;
+  width: 86px; height: 86px;
+  margin-top: .3rem;
+  border: 1px solid color-mix(in srgb, var(--cat) 55%, #000);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--cat) 18%, transparent), #050607 72%);
+  box-shadow: inset 0 0 18px #000, 0 0 0 4px rgba(0, 0, 0, .35);
+}
+.greffe-carte-icone { width: 54px; height: 54px; filter: drop-shadow(0 0 6px currentColor); }
+.greffe-carte-nom { color: #fff; font: 700 1.25rem/1.2 var(--police-ui); }
+.greffe-carte-effet { color: #e6ede8; }
+.greffe-carte-chiffres { list-style: none; margin: 0; padding: .35rem .6rem; width: 100%; display: grid; gap: 2px; font: 600 1rem/1.3 var(--police-ui); }
+.greffe-carte-chiffres li { display: flex; justify-content: space-between; gap: .6rem; color: #bfe8c3; }
+.greffe-carte-chiffres li strong { color: var(--console); font-variant-numeric: tabular-nums; }
+.greffe-carte-chiffres li.moins strong { color: #ff8a7d; }
+.greffe-carte-combo {
+  display: grid; gap: 2px;
+  width: 100%;
+  padding: .45rem .6rem;
+  border: 1px solid #b9792b;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(90, 55, 15, .55), rgba(30, 18, 8, .55));
+  color: #ffe2b0;
+  font-size: 1rem;
+}
+.greffe-carte-combo-titre { color: #ffb347; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 1rem; }
+.greffe-carte.avec-combo { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 6px 18px rgba(0, 0, 0, .6), 0 0 18px rgba(255, 179, 71, .25); }
+.greffe-carte-recit { margin-top: auto; padding-inline: 1.4rem; color: #a99c8e; font: italic 400 1rem/1.35 var(--police-texte); }
+.greffe-carte-touche {
+  position: absolute; right: 8px; bottom: 8px;
+  min-width: 1.5em; padding: 0 .35em;
+  border: 1px solid rgba(255, 255, 255, .3); border-bottom-width: 2px; border-radius: 3px;
+  color: var(--texte-2);
+  font: 700 1rem/1.3 var(--police-ui);
+}
+
+/* --- Bilan : rangée d'icônes barrées, combos, puis les noms sur une ligne ----------------- */
+.bilan-greffes { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.bilan-greffes-icones { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem; }
+.bilan-greffes-icones li {
+  position: relative;
+  display: grid; place-items: center;
+  width: 32px; height: 32px;
+  border: 1px solid var(--rar);
+  border-radius: 4px;
+  background: #0a0d10;
+  opacity: .85;
+}
+.bilan-greffes-icones li::after { content: ''; position: absolute; left: 3px; right: 3px; top: 50%; height: 2px; background: rgba(224, 69, 58, .8); transform: rotate(-35deg); }
+.bilan-greffes-icones .greffe-icone { width: 20px; height: 20px; }
+.bilan-greffes .greffes-combo { opacity: .8; font-size: 1rem; padding: 2px 8px; }
+.bilan-greffes-noms { flex-basis: 100%; margin: 0; color: var(--texte-2); font: 500 1rem/1.3 var(--police-ui); }
+.bilan-greffes { position: relative; }
+.bilan-greffes.nombreuses .bilan-greffes-noms { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) { .greffes-attente::before, .greffes-case.nouvelle { animation: none; } .greffe-carte { transition: none; } }
