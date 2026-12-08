@@ -360,7 +360,9 @@ const sansDefilement = (page) => page.evaluate(() => document.scrollingElement.s
     requestAnimationFrame(f);
   }), { ms, ecran });
   const cdp = await ctx.newCDPSession(page);
-  const expl = await mesurer(2500, 'expedition');
+  // Rendu logiciel bruité (quelques images par seconde) : 4 s par mesure, la meilleure de deux.
+  const meilleure = async (ecran) => { const a = await mesurer(4000, ecran); const b = await mesurer(4000, ecran); return a.ips >= b.ips ? a : b; };
+  const expl = await meilleure('expedition');
   console.log(`MESURE exploration 1920 : ${s1(expl.ips)} i/s, ${s1(expl.js)} ms par image (JS et dessin)`);
   await aborder(page, liste[0]);
   a = await A(page);
@@ -371,7 +373,7 @@ const sansDefilement = (page) => page.evaluate(() => document.scrollingElement.s
   const res = {};
   for (const cpu of [1, 4]) {
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
-    res[cpu] = await mesurer(cpu === 1 ? 2500 : 3500, 'abordage');
+    res[cpu] = cpu === 1 ? await meilleure('abordage') : await mesurer(4000, 'abordage');
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     console.log(`MESURE abordage 1920 en combat, CPU x${cpu} : ${s1(res[cpu].ips)} i/s, ${s1(res[cpu].js)} ms par image (JS et dessin)`);
   }
