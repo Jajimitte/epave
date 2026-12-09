@@ -1,9 +1,10 @@
 // Sauvegardes blindées (étape EC), dans la fenêtre Options et sur l'écran titre.
 //
-// - creerSauvegardeOptions({ fermer, apresImport }) -> élément : boutons « Exporter un
-//   fichier » et « Importer un fichier » (le fichier contient le code d'export, vérifié par sa
-//   somme de contrôle), puis la liste des copies de secours (les trois dernières, une à chaque
-//   retour au Phare) avec « Restaurer » (confirmation).
+// - creerSauvegardeOptions({ fermer, apresImport }) -> bouton « Fichier et copies · n » (dans
+//   la rangée des codes des Options) qui ouvre sa fenêtre : « Exporter un fichier » et
+//   « Importer un fichier » (le fichier contient le code d'export, vérifié par sa somme de
+//   contrôle), puis les copies de secours (les trois dernières, une à chaque retour au Phare)
+//   avec « Restaurer » (confirmation).
 // - proposerRestauration({ apresRestauration, options }) : écran titre, sauvegarde illisible :
 //   fenêtre qui propose la copie la plus récente en un clic (et les autres).
 // - dateCopie(ms) : « 8 déc., 14:32 ».
@@ -46,6 +47,7 @@ function ligneCopie(c, restaurer) {
 }
 
 export function creerSauvegardeOptions({ fermer, apresImport }) {
+  let fermerFenetre = null; // la fenêtre « Fichier et copies »
   const erreur = el('p', { class: 'fichier-erreur', role: 'alert' }); // pas .texte-alerte : celle du code texte reste seule
   const entreeFichier = el('input', { type: 'file', accept: '.epave,.txt,text/plain', hidden: true, 'data-id': 'fichier-import' });
   entreeFichier.addEventListener('change', async () => {
@@ -56,6 +58,7 @@ export function creerSauvegardeOptions({ fermer, apresImport }) {
     try { texte = await f.text(); } catch { erreur.textContent = T.fichierIllisible; return; }
     const r = partie.importerCode(texte);
     if (!r.ok) { erreur.textContent = /^EPAVE/.test(texte.trim()) ? r.erreur : T.fichierIllisible; return; }
+    fermerFenetre?.();
     fermer();
     ecrans.message(T.fichierCharge);
     apresImport();
@@ -89,24 +92,27 @@ export function creerSauvegardeOptions({ fermer, apresImport }) {
       ],
     });
   }
+  // Une seule fenêtre « Fichier et copies » : fichier (export, import) et copies de secours.
+  // Dans les Options, un seul bouton, dans la rangée des codes : la fenêtre garde sa hauteur.
   function ouvrirCopies() {
     const copies = partie.copies();
     const liste = el('ul', { class: 'copies-secours' });
     const f = ecrans.fenetre({
-      titre: T.copies, classe: 'fenetre-copies',
-      contenu: el('div', {}, el('p', { class: 'texte-secondaire' }, T.copiesAide), liste),
+      titre: T.fichierEtCopies, classe: 'fenetre-copies',
+      contenu: el('div', { class: 'sauvegarde-blindee' },
+        el('p', { class: 'texte-secondaire' }, T.fichierAide),
+        el('div', { class: 'rangee' }, bExporter, bImporter, entreeFichier),
+        erreur,
+        el('h3', { class: 'copies-titre' }, T.copies),
+        el('p', { class: 'texte-secondaire' }, T.copiesAide), liste),
       actions: [{ texte: T.fermer, principal: true }],
     });
+    fermerFenetre = f;
     liste.replaceChildren(...(copies.length ? copies.map((c) => ligneCopie(c, (x) => restaurer(x, f))) : [el('li', { class: 'texte-secondaire' }, T.copiesAucune)]));
   }
   const n = partie.copies().length;
-  const bCopies = el('button', { class: 'bouton', type: 'button', 'data-id': 'copies-secours', title: T.copiesAide, onclick: ouvrirCopies },
-    `${T.copies} · ${n}`);
-
-  return el('div', { class: 'sauvegarde-blindee' },
-    el('div', { class: 'rangee' }, bExporter, bImporter, entreeFichier),
-    el('div', { class: 'rangee' }, bCopies),
-    erreur);
+  return el('button', { class: 'bouton', type: 'button', 'data-id': 'copies-secours', title: T.copiesAide, onclick: ouvrirCopies },
+    T.fichierEtCopiesBouton.replace('{n}', n));
 }
 
 // Écran titre : la sauvegarde principale (et celle d'avant) ne se lit plus.

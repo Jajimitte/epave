@@ -187,21 +187,21 @@ async function faireObjectif(page, o) {
   const copies = await page.evaluate(() => window.EPAVE.partie.copies());
   ok(copies.length === 3 && copies.every((c) => c.lisible) && copies[0].le >= copies[1].le, `4 retours au Phare : 3 copies de secours, la plus récente d'abord (${copies.length})`);
   ok((await partie(page)).expeditions === 4, 'partie : 4 expéditions');
-  // Export depuis les Options.
+  // Options : « Fichier et copies » ouvre sa fenêtre (export, import, copies de secours).
   await page.locator('.phare-bas-secondaire .bouton-icone').first().click();
   await page.waitForTimeout(250);
+  ok(await sansDefilement(page), 'Options : rien ne défile (1366 x 768)');
+  ok((await page.locator('[data-id="copies-secours"]').textContent()).includes('3'), 'Options : bouton « Fichier et copies · 3 »');
+  await page.locator('[data-id="copies-secours"]').click();
+  await page.waitForTimeout(200);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('[data-id="fichier-export"]').click()]);
   const chemin = `${dossier}/ec-partie.epave`;
   await dl.saveAs(chemin);
   ok(/^epave-\d{4}-\d{2}-\d{2}-\d{2}h\d{2}\.epave$/.test(dl.suggestedFilename()) && readFileSync(chemin, 'utf8').trim().length > 100, `export : fichier ${dl.suggestedFilename()}`);
-  // Fenêtre des copies : 3 lignes, restaurables.
-  await page.locator('[data-id="copies-secours"]').click();
-  await page.waitForTimeout(200);
-  ok((await page.locator('dialog[open] .copie-secours').count()) === 3, 'Options : fenêtre des 3 copies de secours');
-  ok(await sansDefilement(page), 'Options et copies : rien ne défile (1366 x 768)');
+  // Les 3 copies, restaurables.
+  ok((await page.locator('dialog[open] .copie-secours').count()) === 3, 'fenêtre « Fichier et copies » : les 3 copies de secours');
+  ok(await sansDefilement(page), 'fenêtre « Fichier et copies » : rien ne défile (1366 x 768)');
   await page.screenshot({ path: `${dossier}/ec-copies-1366.png` });
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(150);
   // On change la partie, puis on importe le fichier : la partie exportée revient.
   const ferrailleAvant = (await partie(page)).ressources.ferraille;
   await page.evaluate(() => { window.EPAVE.partie.modifier((e) => { e.ressources.ferraille = 1; }); });

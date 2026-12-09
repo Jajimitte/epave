@@ -226,6 +226,7 @@
 .phare-journal:hover { border-color: var(--lampe); }
 /* Écrans étroits (pas encore visés) : la touche J suffit, la ligne du secteur reste seule. */
 @media (max-width: 760px) { .phare-journal { display: none; } }
+@media (max-width: 1000px) { .onglet-journal { display: none; } } /* en expédition : le nom de la galaxie d'abord */
 .phare-journal kbd { padding: 0 .3rem; border: 1px solid var(--ligne-claire); border-radius: 2px; font: inherit; color: var(--texte-2); }
 .phare-faisceaux { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 .fenetre-faisceau { width: min(40rem, calc(100vw - 24px)); }

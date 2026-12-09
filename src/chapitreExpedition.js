@@ -9,7 +9,7 @@
 //   attaquerNid, etatNid, capaciteSoute), nomTouche(action).
 // - c.lieu : le lieu du secteur (src/secteurs.js) de la galaxie, ou null (galaxie d'avant EC).
 // - c.arrivee() : après le chargement d'une galaxie (départ, saut, reprise, retour d'une
-//   épave) : galaxie visitée, points des objectifs identifiés, épaves clés fouillées comptées.
+//   épave) : galaxie visitée, épaves clés fouillées comptées, repère « Indice ».
 // - c.annoncerArrivee() -> true si l'annonce d'arrivée est celle du secteur.
 // - c.ouvrir(p) -> true si le panneau du point est celui d'un objectif (signal, survivant,
 //   débris, épave clé, nid marqué) ; le nid-mère garde le panneau du boss.
@@ -205,12 +205,8 @@ export function creerChapitreExpedition(hote) {
       cible = null;
       if (!L) return;
       if (!partie.etat.secteurs?.visites?.includes(L.id)) { partie.modifier((e) => { visiter(e, L.id); }); partie.sauverMaintenant(); }
-      // Objectifs bien visibles dès l'arrivée, sauf survivants et débris (à retrouver : le
-      // repère « Indice » en donne la direction).
-      for (const p of pointsObjectifs()) {
-        const o = objectif(p.objectif);
-        if (o && !['survivant', 'debris'].includes(o.type) && hote.etatPoi(p.i) < 2) hote.identifier('poi', p.i);
-      }
+      // Les objectifs se découvrent comme le reste (brouillard, scanner) : le repère
+      // « Indice » donne la direction du plus proche.
       verifierEpaves();
       majCible(true);
     },

@@ -171,9 +171,8 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
     el('div', { class: 'option' },
       el('div', { class: 'option-nom' }, T.sauvegarde),
       el('p', { class: 'option-aide' }, T.sauvegardeAide),
-      el('div', { class: 'rangee' }, bExport, bImport),
-      zoneCode,
-      creerSauvegardeOptions({ fermer: () => fermer(), apresImport: () => apresImport() })),
+      el('div', { class: 'rangee' }, bExport, bImport, creerSauvegardeOptions({ fermer: () => fermer(), apresImport: () => apresImport() })), // EC : fichier, copies
+      zoneCode),
     texteVersion() ? el('p', { class: 'options-version' }, T.version.replace('{v}', texteVersion()) + texteRendu()) : null);
 
   const fermer = ecrans.fenetre({ titre: T.titre, contenu, classe: 'fenetre-options' });
