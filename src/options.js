@@ -169,9 +169,11 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
         el('button', { class: 'bouton', type: 'button', onclick: () => ouvrirCommandes() }, T.commandesBouton)),
       el('p', { class: 'option-aide option-commandes-aide' }, T.commandesAide)),
     el('div', { class: 'option' },
-      el('div', { class: 'option-nom' }, T.sauvegarde),
+      el('div', { class: 'option-tete' },
+        el('div', { class: 'option-nom' }, T.sauvegarde),
+        creerSauvegardeOptions({ fermer: () => fermer(), apresImport: () => apresImport() })), // EC : fichier, copies de secours
       el('p', { class: 'option-aide' }, T.sauvegardeAide),
-      el('div', { class: 'rangee' }, bExport, bImport, creerSauvegardeOptions({ fermer: () => fermer(), apresImport: () => apresImport() })), // EC : fichier, copies
+      el('div', { class: 'rangee' }, bExport, bImport),
       zoneCode),
     texteVersion() ? el('p', { class: 'options-version' }, T.version.replace('{v}', texteVersion()) + texteRendu()) : null);
 

@@ -12,7 +12,7 @@ export const TEXTES_SECTEURS = {
     fichierIllisible: 'Ce fichier ne contient pas de sauvegarde d\'Épave.',
     copies: 'Copies de secours',
     fichierEtCopies: 'Fichier et copies de secours',
-    fichierEtCopiesBouton: 'Fichier et copies · {n}',
+    fichierEtCopiesBouton: 'Fichier et copies',
     copiesAide: 'Une copie est prise à chaque retour au Phare ; les trois dernières sont gardées sur cet appareil.',
     copiesAucune: 'Aucune copie pour l\'instant : la première sera prise au prochain retour au Phare.',
     copie: 'Copie du {date}',

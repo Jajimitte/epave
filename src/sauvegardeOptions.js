@@ -1,7 +1,7 @@
 // Sauvegardes blindées (étape EC), dans la fenêtre Options et sur l'écran titre.
 //
-// - creerSauvegardeOptions({ fermer, apresImport }) -> bouton « Fichier et copies · n » (dans
-//   la rangée des codes des Options) qui ouvre sa fenêtre : « Exporter un fichier » et
+// - creerSauvegardeOptions({ fermer, apresImport }) -> bouton « Fichier et copies · n » (sur
+//   la ligne du titre « Sauvegarde » des Options) qui ouvre sa fenêtre : « Exporter un fichier » et
 //   « Importer un fichier » (le fichier contient le code d'export, vérifié par sa somme de
 //   contrôle), puis les copies de secours (les trois dernières, une à chaque retour au Phare)
 //   avec « Restaurer » (confirmation).
@@ -9,7 +9,8 @@
 //   fenêtre qui propose la copie la plus récente en un clic (et les autres).
 // - dateCopie(ms) : « 8 déc., 14:32 ».
 
-import { el } from './outils.js';
+import { el, svg } from './outils.js';
+import { ICONES } from './icones.js';
 import { ecrans } from './ecrans.js';
 import { partie } from './sauvegarde.js';
 import { TEXTES_SECTEURS } from '../data/textesSecteurs.js';
@@ -111,8 +112,9 @@ export function creerSauvegardeOptions({ fermer, apresImport }) {
     liste.replaceChildren(...(copies.length ? copies.map((c) => ligneCopie(c, (x) => restaurer(x, f))) : [el('li', { class: 'texte-secondaire' }, T.copiesAucune)]));
   }
   const n = partie.copies().length;
-  return el('button', { class: 'bouton', type: 'button', 'data-id': 'copies-secours', title: T.copiesAide, onclick: ouvrirCopies },
-    T.fichierEtCopiesBouton.replace('{n}', n));
+  // Sur la ligne du titre « Sauvegarde » (comme « Régler les touches ») : aucune hauteur en plus.
+  return el('button', { class: 'bouton bouton-fichier', type: 'button', 'data-id': 'copies-secours', title: T.copiesAide, onclick: ouvrirCopies },
+    svg(ICONES.archives, 'viewBox="0 0 24 24" class="icone"'), T.fichierEtCopiesBouton, el('span', { class: 'bouton-fichier-n' }, ` · ${n}`));
 }
 
 // Écran titre : la sauvegarde principale (et celle d'avant) ne se lit plus.

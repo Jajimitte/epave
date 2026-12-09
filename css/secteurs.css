@@ -17,6 +17,8 @@
 .fenetre-restauration .copie-secours:first-child { border-left-color: var(--console); }
 .fichier-erreur { color: var(--alerte); }
 .fichier-erreur:empty { display: none; }
+.bouton-fichier { white-space: nowrap; }
+@media (max-width: 759px) { .option:has(.bouton-fichier) { gap: .2rem; } .bouton-fichier { min-height: 44px; padding-block: 0; } .bouton-fichier .icone, .bouton-fichier-n { display: none; } } /* téléphone : le libellé seul */
 .fenetre-copies { width: min(36rem, calc(100vw - 24px)); }
 .fenetre-copies .copies-secours { margin-top: .6rem; }
 
