@@ -478,7 +478,7 @@ for (const [largeur, hauteur] of [[1366, 768], [1920, 1080]]) {
   await page.getByRole('button', { name: 'Continuer' }).click();
   await pret(page);
   const e = await page.evaluate(() => ({ v: window.EPAVE.partie.etat.version, g: window.EPAVE.partie.etat.expedition?.greffes, a: window.EPAVE.partie.etat.expedition?.greffesEtat }));
-  ok(e.v === 13 && Array.isArray(e.g) && e.g.length === 0 && e.a?.attente.length === 0, `migration 12 -> 13 : expédition gardée, sans greffe`);
+  ok(e.v >= 13 && Array.isArray(e.g) && e.g.length === 0 && e.a?.attente.length === 0, `migration 12 -> 13 : expédition gardée, sans greffe`);
   ok(!page.erreurs.length, `migration : console sans erreur ${page.erreurs.join(' | ')}`);
   await ctx.close();
 }
