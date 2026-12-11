@@ -84,6 +84,10 @@ export function creerMoteurMusique(ctx, destination, { graine } = {}) {
       this.couches = {};
       for (const [cle, c] of Object.entries(this.def.couches)) {
         const entree = gain(c.niveau), f = filtre('lowpass', c.coupure, 0.5), gs = gain(c.sec), gh = gain(c.hum);
+        // ES : montée progressive (combat, boss) : la couche part de `depart` et atteint son
+        // niveau en `duree` secondes, au lieu d'arriver d'un coup.
+        const mo = this.def.montee?.[cle];
+        if (mo) { entree.gain.setValueAtTime(c.niveau * mo[0], t); entree.gain.linearRampToValueAtTime(c.niveau, t + mo[1]); }
         entree.connect(f); f.connect(gs).connect(this.sortieSec); f.connect(gh).connect(this.sortieHum);
         this.couches[cle] = entree;
         this.noeuds.push(entree, f, gs, gh);
@@ -169,9 +173,11 @@ export function creerMoteurMusique(ctx, destination, { graine } = {}) {
 
     // Nappe : deux oscillateurs désaccordés par note (onde travaillée), filtre qui s'ouvre
     // puis se referme, attaque et relâche lentes, notes étalées dans l'espace stéréo.
-    nappe(couche, t, notes, duree, { onde, attaque, relache, desaccord, vel, coupure, pan = 0 }) {
+    nappe(couche, t, notes, duree, { onde, attaque, relache, desaccord, vel, coupure, pan = 0, respire = 0 }) {
       const amp = vel / Math.sqrt(notes.length);
       const tenue = Math.max(duree, attaque + 0.1);
+      // ES : la nappe respire (léger creux au milieu de sa tenue), chaque note à son rythme.
+      const creux = respire > 0 && tenue - attaque > 2;
       notes.forEach((midi, i) => {
         if (!this.peutJouer()) return;
         const f = mtof(midi), fin = t + tenue + relache;
@@ -181,7 +187,11 @@ export function creerMoteurMusique(ctx, destination, { graine } = {}) {
         lp.frequency.linearRampToValueAtTime(coupure[0] * 0.8, fin);
         g.gain.setValueAtTime(0, t);
         g.gain.linearRampToValueAtTime(amp, t + attaque);
-        g.gain.setValueAtTime(amp, t + tenue);
+        if (creux) {
+          const m = t + attaque + (tenue - attaque) * alea.entre(0.35, 0.6);
+          g.gain.linearRampToValueAtTime(amp * (1 - respire * alea.entre(0.6, 1)), m);
+          g.gain.linearRampToValueAtTime(amp, t + tenue);
+        } else g.gain.setValueAtTime(amp, t + tenue);
         g.gain.linearRampToValueAtTime(0, fin);
         p.pan.value = Math.max(-1, Math.min(1, pan + (notes.length > 1 ? (i / (notes.length - 1) - 0.5) * 0.7 : 0)));
         const sources = [-1, 1].map((s) => {
@@ -556,10 +566,18 @@ export function creerMoteurMusique(ctx, destination, { graine } = {}) {
     }
   }
 
+  // ES : prochaine fin de phrase (accord, mesure) du morceau en cours, si elle arrive avant
+  // t + attente ; sinon t. Un changement de situation s'y cale au lieu de couper la phrase.
+  function frontiere(t, attente) {
+    const p = courant && !courant.sortant && courant.pistes?.[0]?.prochain;
+    return Number.isFinite(p) && p > t && p - t <= attente ? p : t;
+  }
+
   return {
     pret,
     changer,
     planifier,
+    frontiere,
     get situation() { return courant?.nom ?? null; },
     etat() {
       const t = ctx.currentTime;

@@ -86,7 +86,13 @@ function boucle() {
     detectee = s;
     if (s !== moteur.situation) {
       if (s !== candidate) { candidate = s; candidateDepuis = t; }
-      if (s === 'saut' || !moteur.situation || t - candidateDepuis >= DETECTION.stabilite) { moteur.changer(s, ctx.currentTime + 0.02); candidate = null; }
+      if (s === 'saut' || !moteur.situation || t - candidateDepuis >= DETECTION.stabilite) {
+        // ES : le changement attend la fin de la phrase en cours (sauf le saut), au plus
+        // DETECTION.attentePhrase secondes.
+        const t0 = ctx.currentTime + 0.02;
+        moteur.changer(s, s === 'saut' ? t0 : moteur.frontiere(t0, DETECTION.attentePhrase[s] ?? DETECTION.attentePhrase.defaut));
+        candidate = null;
+      }
     } else candidate = null;
   }
   if (ctx.state === 'running') moteur.planifier(ctx.currentTime + MIXAGE.avance);
