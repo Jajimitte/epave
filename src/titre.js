@@ -15,6 +15,7 @@ import { ouvrirOptions } from './options.js';
 import { TEXTES } from '../data/textes.js';
 import { metaGalaxie } from './galaxie.js';
 import { renduLogiciel } from './fluidite.js';
+import { proposerRestauration } from './sauvegardeOptions.js'; // EC : sauvegarde illisible
 
 const T = TEXTES.titre;
 const AVIS_RENDU = 'epave.avis-rendu';
@@ -103,7 +104,14 @@ export function creerTitre({ commencer, continuer }) {
 
   return {
     element,
-    entrer() { fond.mode('titre'); rafraichir(); avisRendu(); requestAnimationFrame(dessinerHeros); },
+    entrer() {
+      fond.mode('titre'); rafraichir(); avisRendu(); requestAnimationFrame(dessinerHeros);
+      // EC : la sauvegarde (et celle d'avant) ne se lit plus : une copie de secours en un clic.
+      const s = partie.etatStockage();
+      if (s.principale === 'illisible' && s.secours !== 'ok' && !document.querySelector('dialog[open]')) {
+        proposerRestauration({ apresRestauration: () => rafraichir(), options: () => ouvrirOptions({ apresImport: () => rafraichir() }) });
+      }
+    },
     rafraichir,
   };
 }

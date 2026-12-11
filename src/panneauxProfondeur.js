@@ -15,6 +15,7 @@ import { vignette, entete, panneau, boutons } from './panneaux.js';
 import { creerSprites, dessinerSortie } from './dessins.js';
 import { ICONES } from './icones.js';
 import { coutSaut, manqueSaut, estGardien, estSource, profondeurMax } from './profondeur.js';
+import { lieu, secteur } from './secteurs.js'; // EC
 import { SORTIES } from '../data/galaxies.js';
 import { SORTIES_TEXTES } from '../data/evenements.js';
 import { TEXTES_PROFONDEUR } from '../data/textesProfondeur.js';
@@ -42,14 +43,18 @@ export function ouvrirPanneauSortie(s, api) {
   function lecture() {
     const ecart = dest.profondeur - api.galaxie.profondeur;
     const note = ecart > 1 ? ` (${T.sautDouble})` : type.saut > ecart ? ` (${T.sautLimite})` : '';
+    // EC : une galaxie d'un secteur montre son secteur (la profondeur ne s'affiche plus) ;
+    // inconnue (secret, gardien pas localisé), le scanner n'en lit rien.
+    const L = dest.lieu ? lieu(dest.lieu) : null;
+    const inconnue = api.nomDestination?.(s) || null;
     return [
       el('p', { class: 'panneau-lecture' }, T.lectureScanner),
       el('ul', { class: 'liste-faits' },
-        ligne(T.destination, dest.nom),
-        ligne(T.profondeur, `${dest.profondeur}${note}`),
-        ligne(T.taille, dest.taille.nom),
-        ligne(T.particularite, dest.particularite.nom)),
-      el('p', { class: 'texte-secondaire' }, dest.particularite.resume),
+        ligne(T.destination, inconnue || dest.nom),
+        L ? ligne(T.secteur, secteur(L.secteur).nom) : ligne(T.profondeur, `${dest.profondeur}${note}`),
+        ligne(T.taille, inconnue ? '?' : dest.taille.nom),
+        ligne(T.particularite, inconnue ? '?' : dest.particularite.nom)),
+      inconnue ? null : el('p', { class: 'texte-secondaire' }, dest.particularite.resume),
       estGardien(dest.profondeur) ? el('p', { class: 'saut-alerte' }, svg(ICONES.gardien, 'viewBox="0 0 24 24" class="icone"'), T.gardien) : null,
       dest.profondeur >= profondeurMax() ? el('p', { class: 'saut-alerte' }, svg(ICONES.source, 'viewBox="0 0 24 24" class="icone"'), T.source) : null,
     ];
@@ -57,7 +62,7 @@ export function ouvrirPanneauSortie(s, api) {
 
   function accueil() {
     const manque = manqueSaut(s.type, { carburant: api.carburant, donnees: api.donnees });
-    const crise = api.bloqueSaut?.() || null; // E10 : une crise (Nécrose) bloque le saut
+    const crise = api.bloqueSaut?.(s) || null; // E10 : une crise (Nécrose) bloque le saut ; EC : sortie verrouillée
     const bloque = manque.length > 0 || Boolean(crise);
     const idManque = `manque-${s.i}`;
     montrer([
@@ -79,7 +84,7 @@ export function ouvrirPanneauSortie(s, api) {
 
   function confirmer() {
     if (envoye) return;
-    if (manqueSaut(s.type, { carburant: api.carburant, donnees: api.donnees }).length || api.bloqueSaut?.()) { accueil(); return; }
+    if (manqueSaut(s.type, { carburant: api.carburant, donnees: api.donnees }).length || api.bloqueSaut?.(s)) { accueil(); return; }
     const laisses = api.nonVisites();
     montrer([
       entete(vig(), T.confirmerTitre, T.versProfondeur.replace('{n}', dest.profondeur), null),
@@ -87,7 +92,7 @@ export function ouvrirPanneauSortie(s, api) {
     ], [
       el('ul', { class: 'liste-faits' },
         ligne(T.ligneCout, texteCout(cout)),
-        ligne(T.ligneDestination, `${dest.nom} · ${T.profondeur.toLowerCase()} ${dest.profondeur}`),
+        ligne(T.ligneDestination, dest.lieu ? dest.nom : `${dest.nom} · ${T.profondeur.toLowerCase()} ${dest.profondeur}`),
         ligne(T.ligneLaisses, laisses ? String(laisses) : T.laissesAucun)),
       boutons([
         { texte: T.annuler, action: accueil },

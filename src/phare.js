@@ -5,7 +5,7 @@
 // Les modules viennent de data/modules.js (colonne, rang, coût). Construit : panneau éclairé.
 // Pas encore construit : échafaudage verrouillé avec son coût en noyaux. Chaque module est
 // un vrai bouton (souris, toucher, Tab, Entrée) ; les flèches passent d'un module à l'autre.
-// Toucher un module : le Chantier ouvre son écran, la Cartographie sa fenêtre (descente.js),
+// Toucher un module : le Chantier ouvre son écran, la Cartographie sa fenêtre (cartographie.js),
 // les autres une fenêtre provisoire (description, ce qui arrive bientôt).
 // E7b : la Baie se construit depuis sa fenêtre d'échafaudage (noyaux), puis ouvre son écran
 // (baie()) ; les Archives listent les signaux captés par la Baie.
@@ -18,9 +18,10 @@ import { partie } from './sauvegarde.js';
 import { fond } from './fond.js';
 import { ouvrirOptions } from './options.js';
 import { ICONES, VAISSEAU_AMARRE } from './icones.js';
-import { ouvrirCartographie } from './descente.js';
-import { descente, profondeurDepart } from './profondeur.js';
+import { ouvrirCartographie } from './cartographie.js';
+import { ouvrirJournal } from './journalChapitre.js';
 import { TEXTES_PROFONDEUR } from '../data/textesProfondeur.js';
+import { creerFaisceaux, fenetresSecteurs, texteSecteurPhare } from './faisceaux.js';
 import { MODULES } from '../data/modules.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TEXTES } from '../data/textes.js';
@@ -131,11 +132,14 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
     if (e.key === 'ArrowUp') { e.preventDefault(); boutons.get('marche').focus(); }
   });
 
-  // E3 : record de profondeur et départ choisi (Cartographie), sous la barre des ressources.
+  // EC : secteur en cours, indices et départ (Cartographie), et le journal du chapitre (J).
   const valRecord = el('span', { class: 'phare-record-valeur' });
   const valDepart = el('span', { class: 'phare-depart-valeur' });
   const record = el('button', { class: 'phare-record', type: 'button', onclick: () => ouvrirCartographie() },
-    icone('balise'), valRecord, el('span', { class: 'phare-record-sep', 'aria-hidden': 'true' }, '·'), valDepart);
+    icone('cartographie'), valRecord, el('span', { class: 'phare-record-sep', 'aria-hidden': 'true' }, '·'), valDepart);
+  const bJournal = el('button', { class: 'phare-journal', type: 'button', 'data-id': 'journal', title: TEXTES_PROFONDEUR.descente.journalAide, onclick: () => ouvrirJournal() },
+    icone('archives'), el('span', {}, 'Journal'), el('kbd', { 'aria-hidden': 'true' }, 'J'));
+  const faisceaux = creerFaisceaux();
   // E8 : le héros (fiche), sous les réserves, à côté du record.
   const valHeros = el('span', { class: 'phare-heros-valeur' });
   const bHeros = el('button', { class: 'phare-heros', type: 'button', title: TEXTES_HEROS.ficheTitre,
@@ -143,8 +147,8 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
   // E10 : crise en cours, sous les réserves (un clic ouvre l'écran de crise).
   const suiviCrise = creerSuiviCrise('suivi-crise-phare');
   const element = el('section', { id: 'ecran-phare', class: 'ecran', 'aria-label': 'Le Phare' },
-    el('header', { class: 'phare-haut' }, barreRes, el('div', { class: 'phare-haut-ligne' }, record, bHeros), suiviCrise.element),
-    el('div', { class: 'scene' }, station),
+    el('header', { class: 'phare-haut' }, barreRes, el('div', { class: 'phare-haut-ligne' }, record, bJournal, bHeros), suiviCrise.element),
+    el('div', { class: 'scene' }, station, faisceaux.element),
     el('nav', { class: 'phare-bas', 'aria-label': 'Actions' }, bPartir, el('div', { class: 'phare-bas-secondaire' }, bOptions, bMenu)));
 
   // --- Fenêtres ---------------------------------------------------------------------
@@ -208,10 +212,9 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
   // --- Mise à jour depuis l'état ----------------------------------------------------
   function rafraichir(etat) {
     if (!etat) return;
-    const r = descente(etat).record; // texte long sur PC, court au téléphone (CSS)
-    valRecord.replaceChildren(el('span', { class: 'phare-record-long' }, TEXTES_PROFONDEUR.phare.record.replace('{n}', r)),
-      el('span', { class: 'phare-record-court', 'aria-hidden': 'true' }, TEXTES_PROFONDEUR.phare.recordCourt.replace('{n}', r)));
-    valDepart.textContent = TEXTES_PROFONDEUR.phare.depart.replace('{n}', profondeurDepart(etat));
+    const sp = texteSecteurPhare(etat); // EC : « Secteur n · nom · indices x/y » et le départ
+    valRecord.replaceChildren(el('span', { class: 'phare-record-long' }, sp.long), el('span', { class: 'phare-record-court', 'aria-hidden': 'true' }, sp.court));
+    valDepart.textContent = sp.depart;
     for (const r of RESSOURCES_PHARE) valeurs[r.id].textContent = nombre(etat.ressources[r.id]);
     const pts = etat.heros?.points || 0;
     valHeros.replaceChildren(el('strong', {}, TEXTES_HEROS.nom), ` · Niv. ${etat.heros?.niveau || 1}`,
@@ -261,13 +264,15 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
     entrer() {
       rafraichir(partie.etat);
       suiviCrise.maj(partie.etat);
-      verifierCrise();
+      if (!fenetresSecteurs({ faisceaux, apres: verifierCrise })) verifierCrise(); // EC : migration, faisceau rallumé
       fond.mode('phare');
       fond.sourceFaisceau(() => {
         const r = lanterne.getBoundingClientRect();
         if (!r.width) return null;
         return { x: r.left + r.width / 2, y: r.top + r.height * (63 / 140) };
       });
+      faisceaux.entrer(lanterne);
     },
+    sortir() { faisceaux.sortir(); },
   };
 }

@@ -327,6 +327,8 @@ await ctx.close();
   });
   const { page: p3 } = await ouvrir({ ctx: ctx3 });
   await p3.getByRole('button', { name: 'Continuer' }).click();
+  // Sauvegarde d'avant les secteurs (EC) : une fenêtre l'annonce une fois, on la ferme.
+  await p3.locator('dialog[open].fenetre-annonce-secteurs').waitFor({ timeout: 3000 }).then(() => p3.keyboard.press('Escape')).catch(() => {});
   const e3 = await etat(p3);
   ok(e3.version === VERSION_SAUVEGARDE && e3.baie.recrues.length === 0 && e3.ressources.ferraille === 80, 'sauvegarde v10 migrée : Baie vide, ressources gardées');
   await p3.locator('.module[data-id="baie"]').click();

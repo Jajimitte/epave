@@ -453,6 +453,8 @@ for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   await page.reload();
   await page.waitForFunction(() => window.EPAVE?.pret);
   await page.getByRole('button', { name: /Continuer/ }).click();
+  // Sauvegarde d'avant les secteurs (EC) : une fenêtre l'annonce une fois, on la ferme.
+  await page.locator('dialog[open].fenetre-annonce-secteurs').waitFor({ timeout: 3000 }).then(() => page.keyboard.press('Escape')).catch(() => {});
   await page.waitForFunction(() => document.body.dataset.ecran === 'phare');
   const d = await page.evaluate(() => window.EPAVE.partie.etat);
   ok(d.version === VERSION_SAUVEGARDE && VERSION_SAUVEGARDE >= 8 && !d.crise.active && d.crise.epaves === 0 && d.ressources.ferraille === 31 && d.vaisseau.niveaux.coque === 2, `migration v7 -> v${VERSION_SAUVEGARDE} : champ crise neuf, le reste gardé`);
