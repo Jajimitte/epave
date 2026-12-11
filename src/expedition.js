@@ -114,6 +114,7 @@ import { SAUVEGARDE } from '../data/regles.js';
 import { VAISSEAU, SCANNER, CAMERA, CONTAMINATION, TYPES_POI, SORTIES, RADAR, ZONE_MORTE, DISTANCES, DISTORSION, TIR } from '../data/galaxies.js';
 import { ARMES } from '../data/armes.js';
 import { creerCombat } from './combat.js';
+import { sonsCombat } from './sonsJeu.js'; // ES : bruitages du combat
 import { creerCombat3D } from './combat3d.js';
 import { creerCombatHud } from './combatHud.js';
 import { TEXTES_COMBAT as TC } from '../data/textesCombat.js';
@@ -1418,7 +1419,7 @@ export function creerExpedition({ terminer }) {
   const groupesSignales = new Set();
   const armesMontees = () => partie.etat?.vaisseau?.armes || ['canon', null];
   const aLaser = () => armesMontees().includes('laser');
-  const combat = creerCombat({
+  const combat = creerCombat(sonsCombat({ // ES : chaque événement joue aussi son bruitage
     get vaisseau() { return v; },
     stats: () => statsVaisseau(partie.etat),
     armes: armesMontees,
@@ -1479,7 +1480,7 @@ export function creerExpedition({ terminer }) {
         if (!sansLaserAnnonce) { sansLaserAnnonce = true; annoncer(TC.sansLaserTitre, TC.sansLaser, 6000); } else ihm.journal(TC.sansLaserCourt, 'info');
       }
     },
-  });
+  }, { ecran: (x, y) => rendu?.versEcran(x, y), vaisseau: () => v, combat: () => combat }));
   // E10 : crises de campagne (crisesExpedition.js) ; encart de suivi sous la contamination.
   const crisesExp = creerCrisesExpedition({
     galaxie: () => g, expedition: () => ex, vaisseau: () => v,
@@ -1913,6 +1914,14 @@ export function creerExpedition({ terminer }) {
     get chapitre() { return chapitreExp; }, // EC (essais)
     // E12 : la musique passe au saut pendant l'animation.
     get enSaut() { return Boolean(saut); },
+    // ES : ce que les bruitages suivent (src/sonsJeu.js), lu dix fois par seconde.
+    get sonore() {
+      if (!stop || !ex) return null;
+      const lc = combat.laser.actif && combat.laser.cible ? combat.laser.cible : null, el = lc && rendu?.versEcran(lc.x, lc.y);
+      let n = 0, tirPan = 0;
+      for (const p of combat.projectiles) if (p.actif) { n++; if (p.age < 0.15) tirPan = ((rendu?.versEcran(p.x, p.y).x ?? innerWidth / 2) / innerWidth - 0.5) * 1.5; }
+      return { v, dist, boost: boostVoulu, chute: chuteEnCours, saut: saut && !saut.charge ? saut.sortie.type : null, laser: lc ? { x: el?.x, rocher: !lc.genre } : null, projectiles: n, tirPan };
+    },
     basculerTir() { basculerTir(); },
     sortir() {
       enCours = false;

@@ -20,6 +20,7 @@
 import { el, svg } from './outils.js';
 import { ecrans } from './ecrans.js';
 import { entree } from './entree.js';
+import { sonsAbordage } from './sonsJeu.js'; // ES
 import { horloge } from './horloge.js';
 import { partie } from './sauvegarde.js';
 import { fond } from './fond.js';
@@ -181,7 +182,7 @@ export function creerEcranAbordage({ retour }) {
     ab = creerAbordage({
       epave, etat: a, persistant, stats: statsAPied(),
       menace: menace(ex.profondeur, persistant.c || 0), multButin,
-      hote: {
+      hote: sonsAbordage({ // ES : tirs, coups, portes, caisses, consoles, stimpak
         journal: (t, g) => ligneJournal(t, g),
         chiffre: (x, y, n, genre, o) => rendu.chiffre(genre === 'ennemi' ? x : x - 0.6, y, n, genre, genre === 'ennemi' && o ? (o.type === 'rejeton' ? 1.2 : o.type === 'carcasse' ? 2.1 : 2) : 2.5),
         tir: (de, vers, genre) => rendu.tir(de, vers, genre),
@@ -191,7 +192,7 @@ export function creerEcranAbordage({ retour }) {
         chute: () => chute(),
         sas: () => sortieSas(),
         changement: () => { aSauver = true; },
-      },
+      }, { heros: () => ab?.heros }),
     });
     const taille = epave.taille;
     nomEpave.textContent = TA.titre;

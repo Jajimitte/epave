@@ -1,0 +1,95 @@
+// Bruitages (ES) : réglages de chaque son. Aucune logique ici ; les sons eux-mêmes sont
+// fabriqués en code (src/sons.js), aucun fichier audio. On retouche ces chiffres pour
+// équilibrer le mixage sans toucher au code.
+//
+// Sons ponctuels (SONS), joués par jouerSon(nom, options) :
+// - bus : 'effets', 'ambiance' ou 'interface' (chacun a son volume dans les Options) ;
+// - gain : niveau en dB (0 = crête du son à 0,8) ;
+// - variantes : nombre de versions calculées (tirées au hasard, jamais deux fois la même de
+//   suite) ; duree : secondes calculées par variante ;
+// - voix : sons de ce nom joués en même temps au plus (au-delà, le plus ancien s'efface en
+//   30 ms) ; ecart : secondes au moins entre deux départs (sinon le son est sauté) ;
+// - hauteur : variation au hasard, en demi-tons (plus ou moins) ; volumeAlea : en dB ;
+// - espace : part envoyée à la réverbération d'espace commune (0 à 1) ;
+// - esquive : la musique baisse de ce nombre de dB sous ce son (gros bruitages) ;
+// - rafale : { fenetre, baisse, plancher } : un son rejoué moins de `fenetre` s après le
+//   précédent est plus doux de `baisse` dB à chaque fois, jusqu'à `plancher` dB (tir
+//   automatique : pas de mitraillette agressive).
+export const SONS = {
+  // Vaisseau et armes.
+  canon: { bus: 'effets', gain: -15, variantes: 4, duree: 0.45, voix: 3, ecart: 0.06, hauteur: 0.7, volumeAlea: 1.5, espace: 0.12, rafale: { fenetre: 0.5, baisse: 2.5, plancher: -8 } },
+  'tir-sentinelle': { bus: 'effets', gain: -16, variantes: 3, duree: 0.7, voix: 3, ecart: 0.1, hauteur: 1, espace: 0.25 },
+  boost: { bus: 'effets', gain: -20, variantes: 2, duree: 1.1, voix: 1, ecart: 0.6, hauteur: 0.5, espace: 0.2 },
+  'distorsion-charge': { bus: 'effets', gain: -15, variantes: 1, duree: 1.8, voix: 1, ecart: 0.5, espace: 0.3 },
+  'distorsion-depart': { bus: 'effets', gain: -12, variantes: 1, duree: 2.2, voix: 1, ecart: 0.5, espace: 0.45, esquive: -3 },
+  'distorsion-fin': { bus: 'effets', gain: -16, variantes: 1, duree: 2, voix: 1, ecart: 0.5, espace: 0.4 },
+  'roche-eclate': { bus: 'effets', gain: -13, variantes: 3, duree: 1.4, voix: 3, ecart: 0.08, hauteur: 1.5, espace: 0.3 },
+
+  // Impacts et explosions.
+  'impact-ennemi': { bus: 'effets', gain: -21, variantes: 4, duree: 0.3, voix: 3, ecart: 0.05, hauteur: 1.5, volumeAlea: 2, espace: 0.15 },
+  'impact-rocher': { bus: 'effets', gain: -22, variantes: 3, duree: 0.3, voix: 2, ecart: 0.06, hauteur: 2, espace: 0.15 },
+  'impact-coque': { bus: 'effets', gain: -12, variantes: 3, duree: 1.2, voix: 2, ecart: 0.12, hauteur: 1, espace: 0.3 },
+  'impact-bouclier': { bus: 'effets', gain: -15, variantes: 3, duree: 0.8, voix: 2, ecart: 0.1, hauteur: 1, espace: 0.3 },
+  'bouclier-tombe': { bus: 'effets', gain: -12, variantes: 1, duree: 1.6, voix: 1, ecart: 1, espace: 0.35, esquive: -3 },
+  morsure: { bus: 'effets', gain: -17, variantes: 3, duree: 0.4, voix: 2, ecart: 0.1, hauteur: 1.5, espace: 0.15 },
+  explosion: { bus: 'effets', gain: -11, variantes: 3, duree: 2.4, voix: 3, ecart: 0.08, hauteur: 1.5, volumeAlea: 1.5, espace: 0.4, esquive: -2 },
+  'explosion-grosse': { bus: 'effets', gain: -8, variantes: 2, duree: 4.2, voix: 2, ecart: 0.2, hauteur: 1, espace: 0.5, esquive: -5 },
+  'explosion-vaisseau': { bus: 'effets', gain: -6, variantes: 1, duree: 6, voix: 1, ecart: 1, espace: 0.55, esquive: -8 },
+  'nid-vague': { bus: 'effets', gain: -15, variantes: 2, duree: 2.4, voix: 1, ecart: 1.5, hauteur: 1, espace: 0.45 },
+  'boss-engage': { bus: 'effets', gain: -10, variantes: 1, duree: 3.6, voix: 1, ecart: 2, espace: 0.5, esquive: -5 },
+  'boss-phase': { bus: 'effets', gain: -9, variantes: 1, duree: 4, voix: 1, ecart: 2, espace: 0.5, esquive: -6 },
+  'boss-expose': { bus: 'effets', gain: -15, variantes: 1, duree: 1.6, voix: 1, ecart: 1, espace: 0.4 },
+  'boss-mort': { bus: 'effets', gain: -5, variantes: 1, duree: 7, voix: 1, ecart: 2, espace: 0.6, esquive: -9 },
+
+  // Saut, selon la sortie.
+  'saut-trounoir': { bus: 'effets', gain: -9, variantes: 1, duree: 4, voix: 1, ecart: 2, espace: 0.5, esquive: -4 },
+  'saut-faille': { bus: 'effets', gain: -10, variantes: 1, duree: 4, voix: 1, ecart: 2, espace: 0.5, esquive: -4 },
+  'saut-porte': { bus: 'effets', gain: -10, variantes: 1, duree: 4, voix: 1, ecart: 2, espace: 0.55, esquive: -4 },
+
+  // Abordage.
+  pas: { bus: 'effets', gain: -21, variantes: 5, duree: 0.3, voix: 2, ecart: 0.12, hauteur: 1, volumeAlea: 2, espace: 0.3 },
+  'pas-echelle': { bus: 'effets', gain: -21, variantes: 3, duree: 0.4, voix: 2, ecart: 0.15, hauteur: 1, espace: 0.3 },
+  porte: { bus: 'effets', gain: -16, variantes: 3, duree: 1.3, voix: 1, ecart: 0.4, hauteur: 0.7, espace: 0.35 },
+  caisse: { bus: 'effets', gain: -15, variantes: 3, duree: 1.1, voix: 1, ecart: 0.3, hauteur: 0.7, espace: 0.3 },
+  console: { bus: 'effets', gain: -20, variantes: 2, duree: 0.9, voix: 1, ecart: 0.3, espace: 0.25 },
+  grincement: { bus: 'ambiance', gain: -20, variantes: 4, duree: 2, voix: 1, ecart: 2, hauteur: 2, espace: 0.6 },
+  goutte: { bus: 'ambiance', gain: -26, variantes: 3, duree: 0.8, voix: 2, ecart: 0.5, hauteur: 3, espace: 0.7 },
+  'tir-pied': { bus: 'effets', gain: -17, variantes: 3, duree: 0.45, voix: 2, ecart: 0.08, hauteur: 0.8, volumeAlea: 1.5, espace: 0.3, rafale: { fenetre: 0.6, baisse: 1.5, plancher: -5 } },
+  'coup-heros': { bus: 'effets', gain: -15, variantes: 3, duree: 0.45, voix: 2, ecart: 0.12, hauteur: 1, espace: 0.2 },
+  'mort-creature': { bus: 'effets', gain: -14, variantes: 3, duree: 1.2, voix: 2, ecart: 0.15, hauteur: 1.5, espace: 0.35 },
+  stimpak: { bus: 'effets', gain: -14, variantes: 1, duree: 1.1, voix: 1, ecart: 0.5, espace: 0.2 },
+
+  // Ambiance de la station (Phare) : petits bruits lointains posés sur le fond continu.
+  'station-tic': { bus: 'ambiance', gain: -24, variantes: 4, duree: 1.6, voix: 1, ecart: 2, hauteur: 2, espace: 0.8 },
+
+  // Interface façon console militaire : sobre, métallique, discret.
+  survol: { bus: 'interface', gain: -26, variantes: 2, duree: 0.08, voix: 1, ecart: 0.05, hauteur: 0.3 },
+  clic: { bus: 'interface', gain: -17, variantes: 2, duree: 0.18, voix: 2, ecart: 0.04, hauteur: 0.3 },
+  fenetre: { bus: 'interface', gain: -20, variantes: 1, duree: 0.4, voix: 1, ecart: 0.15 },
+  achat: { bus: 'interface', gain: -14, variantes: 1, duree: 0.8, voix: 1, ecart: 0.2 },
+  refus: { bus: 'interface', gain: -16, variantes: 1, duree: 0.5, voix: 1, ecart: 0.25 },
+  'greffe-offre': { bus: 'interface', gain: -14, variantes: 1, duree: 1.8, voix: 1, ecart: 1, esquive: -3 },
+  greffe: { bus: 'interface', gain: -13, variantes: 1, duree: 1.2, voix: 1, ecart: 0.3 },
+  crise: { bus: 'interface', gain: -12, variantes: 1, duree: 2.2, voix: 1, ecart: 2, esquive: -5 },
+};
+
+// Sons continus (sonContinu(nom)) : construits en direct, réglés à chaque instant par le jeu
+// (niveau 0 à 1, plus des paramètres propres). gain : dB au niveau 1 ; lissage : secondes
+// (constante de temps des changements : rien ne saute) ; repos : secondes au niveau 0 avant
+// que le son soit débranché (il ne coûte alors plus rien).
+export const CONTINUS = {
+  reacteur: { bus: 'effets', gain: -23, lissage: 0.25, repos: 1.5, grondement: 40, souffle: [140, 900], boost: 1700 },
+  distorsion: { bus: 'effets', gain: -19, lissage: 0.35, repos: 1.5, grave: 52, air: [700, 2600] },
+  laser: { bus: 'effets', gain: -21, lissage: 0.06, repos: 0.6, note: 196, filtre: 1500, grain: 1400 },
+  station: { bus: 'ambiance', gain: -25, lissage: 1.2, repos: 3, bourdon: 50, vent: 650, souffle: 0.07 },
+  epave: { bus: 'ambiance', gain: -24, lissage: 1.2, repos: 3, bourdon: 37, vent: 380, souffle: 0.05 },
+};
+
+// Réverbération d'espace commune aux bruitages (réponse calculée en code) et rythme des
+// petits bruits d'ambiance (secondes entre deux, au hasard dans l'intervalle).
+export const ESPACE = { duree: 2.6, rt60: 2.1, preDelai: 0.02, aigusDebut: 7000, aigusFin: 900, retour: 0.55 };
+export const AMBIANCE = {
+  station: { tic: [6, 15] },
+  epave: { grincement: [7, 16], goutte: [4, 11] },
+  pas: { cadence: 0.42, echelle: 0.5 }, // secondes entre deux pas du héros (marche, échelle)
+};

@@ -13,12 +13,19 @@
 export const MIXAGE = {
   musiqueMaxDb: 0,   // musique au curseur à 100 % (le curseur suit une courbe au carré)
   effetsMaxDb: 0,
+  ambianceMaxDb: -2, // ES : ambiance (station du Phare, air de l'épave, réacteur au repos)
+  interfaceMaxDb: -6, // ES : sons de la console (survol, clic, achat, refus...)
+  passeHaut: { effets: 32, ambiance: 45, interface: 220 }, // ES : Hz, rien de grave inutile
+  // ES : la musique baisse un peu sous les gros bruitages (explosions, boss, saut), puis remonte.
+  esquive: { db: -5, attaque: 0.08, tenue: 0.6, relache: 1.6 },
+  // ES : compresseur doux de sortie (avant le limiteur) : il rapproche les situations.
+  sortie: { seuil: -18, ratio: 2, genou: 12, attaque: 0.02, relache: 0.4 },
   reverb: { duree: 4, rt60: 3.4, preDelai: 0.035, aigusDebut: 8500, aigusFin: 700, eclosion: 0.07, retour: 0.85 },
   echo: { gauche: 0.47, droite: 0.71, retour: 0.3, filtre: 2400, niveau: 0.18 },
-  egaliseur: { passeHautHz: 38, gravesHz: 140, gravesDb: -1.5, aigusHz: 5200, aigusDb: -5 },
+  egaliseur: { passeHautHz: 42, gravesHz: 130, gravesDb: -3.5, aigusHz: 4800, aigusDb: -6.5 }, // ES : moins de boue dans le grave, aigus plus doux
   compresseur: { seuil: -20, ratio: 2.2, genou: 14, attaque: 0.04, relache: 0.6 },
-  limiteur: { seuil: -2, ratio: 20, genou: 2, attaque: 0.003, relache: 0.25 },
-  coupure: 0.08,        // secondes : coupure et retour du son (touche N)
+  limiteur: { seuil: -3, ratio: 20, genou: 2, attaque: 0.002, relache: 0.25 },
+  coupure: 0.15,        // secondes : coupure et retour du son (touches N et M), en fondu
   voixMax: 48,          // voix simultanées au plus par morceau (au-delà, une note est sautée)
   avance: 1.5,          // secondes de musique planifiées d'avance
   pas: 0.1,             // secondes entre deux passages du planificateur
@@ -31,25 +38,29 @@ export const DETECTION = {
   combatMaintien: 7,    // secondes de musique de combat après le dernier ennemi agressif
   typesBoss: ['gardien', 'source', 'nidmere', 'boss'], // types d'ennemis (ou ENNEMIS[type].boss)
   criseEnExpedition: false, // une crise en cours change aussi la musique d'exploration
+  // ES : un changement de situation attend la fin de la phrase en cours, au plus ce temps (s).
+  attentePhrase: { defaut: 2, combat: 1, boss: 1 },
 };
 
 // Fondus enchaînés, en secondes : entree (le morceau qui arrive), sortie (celui qui part).
 // Vers le saut, le morceau qui part s'efface en sautCoupe secondes.
+// ES : 2 à 4 secondes entre situations ; le combat et le boss arrivent en 2,5 s, puis leurs
+// percussions montent encore (montee dans SITUATIONS).
 export const FONDUS = {
-  phare: { entree: 5, sortie: 4 },
-  exploration: { entree: 6, sortie: 4 },
-  abordage: { entree: 4, sortie: 4 },
-  combat: { entree: 1.8, sortie: 5 },
-  boss: { entree: 1.4, sortie: 5 },
-  crise: { entree: 4, sortie: 4 },
+  phare: { entree: 3.5, sortie: 3.5 },
+  exploration: { entree: 4, sortie: 3.5 },
+  abordage: { entree: 3, sortie: 3 },
+  combat: { entree: 2.5, sortie: 4 },
+  boss: { entree: 2.5, sortie: 4 },
+  crise: { entree: 3, sortie: 3 },
   saut: { entree: 0.05, sortie: 2.5 },
-  sautCoupe: 0.9,
+  sautCoupe: 1.5,
 };
 
 // Timbres préparés une fois (src/musiqueTimbres.js).
 export const TIMBRES = {
   // Piano feutré : une note enregistrée tous les `pas` demi-tons, transposée entre deux.
-  piano: { de: 36, a: 96, pas: 4, duree: 5.5, inharmonie: 0.0003, desaccord: 0.0004, feutre: 0.11, marteau: 0.05 },
+  piano: { de: 36, a: 96, pas: 4, duree: 5.5, inharmonie: 0.0003, desaccord: 0.0004, feutre: 0.11, marteau: 0.03 }, // ES : marteau plus feutré
   // Cloche lointaine : partiels inharmoniques [rapport, amplitude, tenue relative].
   cloche: {
     hauteurs: [48, 60, 72, 84], duree: 8, tenue: 6.5,
@@ -92,14 +103,14 @@ export const SITUATIONS = {
     },
     progressions: [['IV', 'V', 'iii', 'vi'], ['I', 'vi', 'IV', 'V'], ['vi', 'IV', 'I', 'V'], ['IV', 'iii', 'ii', 'V'], ['I', 'iii', 'IV', 'IV']],
     changeProgression: 0.35, changeMotif: 0.4,
-    melodie: { registre: [67, 86], phrase: 0.72, vel: [0.3, 0.5], rythmes: RYTHMES_LENTS, pas: PAS_MELODIE, notes: [3, 6], echo: 0.25, rubato: 0.02 },
-    arpege: { proba: 0.45, registre: [50, 66], vel: [0.12, 0.2] },
+    melodie: { registre: [67, 86], phrase: 0.62, vel: [0.24, 0.4], rythmes: RYTHMES_LENTS, pas: PAS_MELODIE, notes: [3, 6], echo: 0.25, rubato: 0.025 },
+    arpege: { proba: 0.3, registre: [50, 66], vel: [0.1, 0.17] },
     couches: {
-      piano: { niveau: 1.2, sec: 0.42, hum: 0.85, coupure: 3400 },
-      basse: { niveau: 0.76, sec: 0.55, hum: 0.6, coupure: 1500 },
-      nappe: { niveau: 0.065, sec: 0.6, hum: 0.55, coupure: 1100 },
+      piano: { niveau: 0.95, sec: 0.34, hum: 1, coupure: 3000 },
+      basse: { niveau: 0.62, sec: 0.5, hum: 0.65, coupure: 1300 },
+      nappe: { niveau: 0.1, sec: 0.6, hum: 0.6, coupure: 1200 },
     },
-    nappe: { onde: 'chaude', octave: 0, attaque: 3, relache: 4.5, desaccord: 6, vel: 0.5, coupure: [650, 1250] },
+    nappe: { onde: 'chaude', octave: 0, attaque: 4, relache: 5.5, desaccord: 6, vel: 0.5, coupure: [650, 1300], respire: 0.3 },
   },
 
   // Exploration : nappes froides, cloches lointaines, une note grave qui revient. Mi éolien.
@@ -113,18 +124,18 @@ export const SITUATIONS = {
       { basse: -5, notes: [2, 7, 10, 14] },
     ],
     accordDuree: [13, 19],
-    cloches: { intervalle: [4.5, 11], registre: [74, 93], vel: [0.12, 0.26], figure: 0.3 },
+    cloches: { intervalle: [5.5, 12], registre: [72, 88], vel: [0.1, 0.2], figure: 0.3 },
     grave: { intervalle: [17, 27], notes: [40, 47], voisine: -2, proba: 0.35, tenue: 5 },
     souffle: { frequence: [900, 2800], q: 0.8, vel: 0.06 },
     pianoLointain: { intervalle: [35, 70], proba: 0.5, registre: [69, 84], vel: [0.14, 0.22] },
     couches: {
-      nappe: { niveau: 0.127, sec: 0.5, hum: 0.8, coupure: 2600 },
-      cloches: { niveau: 0.98, sec: 0.18, hum: 1, coupure: 5000 },
+      nappe: { niveau: 0.2, sec: 0.5, hum: 0.8, coupure: 2400 },
+      cloches: { niveau: 0.8, sec: 0.15, hum: 1, coupure: 4200 },
       grave: { niveau: 0.08, sec: 0.7, hum: 0.5, coupure: 420 },
       souffle: { niveau: 1.58, sec: 0.5, hum: 0.6, coupure: 6000 },
       piano: { niveau: 0.5, sec: 0.2, hum: 1, coupure: 2600 },
     },
-    nappe: { onde: 'froide', octave: 0, attaque: 5, relache: 6.5, desaccord: 9, vel: 0.5, coupure: [1100, 2400] },
+    nappe: { onde: 'froide', octave: 0, attaque: 5, relache: 6.5, desaccord: 9, vel: 0.5, coupure: [1100, 2400], respire: 0.35 },
   },
 
   // Abordage : drones sombres, grincements métalliques, silence tendu. Do dièse.
@@ -137,7 +148,7 @@ export const SITUATIONS = {
     glas: { intervalle: [40, 75], note: 43, vel: 0.22 },
     souffle: { frequence: [100, 180], q: 1.4, vel: 0.22 },
     couches: {
-      bourdon: { niveau: 0.112, sec: 0.8, hum: 0.35, coupure: 600 },
+      bourdon: { niveau: 0.09, sec: 0.8, hum: 0.35, coupure: 520 },
       grincements: { niveau: 1.12, sec: 0.3, hum: 0.9, coupure: 4200 },
       aigu: { niveau: 0.06, sec: 0.3, hum: 1, coupure: 6000 },
       glas: { niveau: 0.67, sec: 0.3, hum: 1, coupure: 2500 },
@@ -159,20 +170,22 @@ export const SITUATIONS = {
     },
     progressions: [['i', 'VI', 'III', 'VII'], ['i', 'iv', 'VI', 'VII'], ['VI', 'VII', 'i', 'i'], ['i', 'VII', 'VI', 'VII']],
     changeProgression: 0.4, changeMotif: 0.45,
-    melodie: { registre: [69, 86], phrase: 0.6, vel: [0.28, 0.42], rythmes: [[2, 2, 4], [3, 1, 4], [2, 1, 1, 4], [4, 2, 2]], pas: PAS_MELODIE, notes: [3, 4], echo: 0.15, rubato: 0.01 },
+    melodie: { registre: [69, 84], phrase: 0.55, vel: [0.22, 0.36], rythmes: [[2, 2, 4], [3, 1, 4], [2, 1, 1, 4], [4, 2, 2]], pas: PAS_MELODIE, notes: [3, 4], echo: 0.15, rubato: 0.012 },
     pouls: { motif: [1, 0.42, 0.68, 0.42, 0.9, 0.42, 0.68, 0.55], trou: 0.08, souffle: 8 },
     tambours: {
       motifs: [[[0, 'sourd', 1], [2.5, 'sourd', 0.6]], [[0, 'sourd', 1], [1.5, 'tom', 0.4], [2, 'sourd', 0.75]], [[0, 'sourd', 1], [2, 'sourd', 0.7], [3.5, 'tom', 0.45]]],
       relance: [[0, 'sourd', 0.9], [2, 'tom', 0.5], [2.5, 'tom', 0.55], [3, 'tom', 0.6], [3.5, 'sourd', 0.8]],
     },
     couches: {
-      nappe: { niveau: 0.067, sec: 0.6, hum: 0.5, coupure: 1300 },
-      pouls: { niveau: 0.29, sec: 0.9, hum: 0.15, coupure: 380 },
-      tambours: { niveau: 0.3, sec: 0.75, hum: 0.35, coupure: 1100 },
-      melodie: { niveau: 0.67, sec: 0.35, hum: 0.85, coupure: 3200 },
-      cloches: { niveau: 0.44, sec: 0.2, hum: 1, coupure: 4500 },
+      nappe: { niveau: 0.095, sec: 0.6, hum: 0.55, coupure: 1300 },
+      pouls: { niveau: 0.21, sec: 0.9, hum: 0.15, coupure: 300 },
+      tambours: { niveau: 0.24, sec: 0.75, hum: 0.4, coupure: 950 },
+      melodie: { niveau: 0.5, sec: 0.3, hum: 0.95, coupure: 2800 },
+      cloches: { niveau: 0.34, sec: 0.2, hum: 1, coupure: 4000 },
     },
-    nappe: { onde: 'sombre', octave: 0, attaque: 1.5, relache: 3, desaccord: 7, vel: 0.5, coupure: [700, 1300] },
+    // ES : montée progressive : [part du niveau au départ, secondes pour l'atteindre].
+    montee: { tambours: [0.15, 12], pouls: [0.35, 8], melodie: [0.4, 10], cloches: [0.3, 10] },
+    nappe: { onde: 'sombre', octave: 0, attaque: 2, relache: 3.5, desaccord: 7, vel: 0.5, coupure: [700, 1300], respire: 0.2 },
   },
 
   // Boss : plus lourd, dissonant. Ré phrygien, grappes, tambours lents, frappes de métal.
@@ -189,15 +202,16 @@ export const SITUATIONS = {
     tambours: [[0, 'grave', 1], [2, 'sourd', 0.7], [3.5, 'sourd', 0.5]],
     glas: { toutesLes: 4, notes: [74, 80], vel: 0.24 },
     couches: {
-      bourdon: { niveau: 0.094, sec: 0.8, hum: 0.3, coupure: 500 },
-      nappe: { niveau: 0.052, sec: 0.6, hum: 0.5, coupure: 1000 },
-      pouls: { niveau: 0.32, sec: 0.9, hum: 0.15, coupure: 340 },
-      tambours: { niveau: 0.36, sec: 0.75, hum: 0.4, coupure: 900 },
-      frappe: { niveau: 0.42, sec: 0.4, hum: 0.8, coupure: 2400 },
-      glas: { niveau: 0.5, sec: 0.2, hum: 1, coupure: 3000 },
-      grincements: { niveau: 0.6, sec: 0.3, hum: 0.9, coupure: 4000 },
+      bourdon: { niveau: 0.075, sec: 0.8, hum: 0.3, coupure: 450 },
+      nappe: { niveau: 0.075, sec: 0.6, hum: 0.55, coupure: 1000 },
+      pouls: { niveau: 0.23, sec: 0.9, hum: 0.15, coupure: 290 },
+      tambours: { niveau: 0.27, sec: 0.75, hum: 0.45, coupure: 850 },
+      frappe: { niveau: 0.3, sec: 0.35, hum: 0.9, coupure: 2000 },
+      glas: { niveau: 0.42, sec: 0.2, hum: 1, coupure: 2800 },
+      grincements: { niveau: 0.45, sec: 0.3, hum: 0.9, coupure: 3500 },
     },
-    nappe: { onde: 'sombre', octave: 0, attaque: 1.2, relache: 3, desaccord: 12, vel: 0.5, coupure: [500, 1000] },
+    montee: { tambours: [0.2, 10], pouls: [0.4, 6], frappe: [0.2, 10] },
+    nappe: { onde: 'sombre', octave: 0, attaque: 1.8, relache: 3.5, desaccord: 12, vel: 0.5, coupure: [500, 1000], respire: 0.2 },
   },
 
   // Crise : lourd et inquiet, une alarme lointaine en triton. Do mineur à septième majeure.
@@ -213,22 +227,22 @@ export const SITUATIONS = {
     coeur: { decalage: 0.42, vel: [0.85, 0.55] },
     bourdon: { notes: [-12], vel: [0.4], coupure: [130, 240] },
     couches: {
-      nappe: { niveau: 0.057, sec: 0.6, hum: 0.6, coupure: 1100 },
-      alarme: { niveau: 0.7, sec: 0.15, hum: 1, coupure: 4200 },
-      pouls: { niveau: 0.3, sec: 0.9, hum: 0.2, coupure: 320 },
-      bourdon: { niveau: 0.12, sec: 0.8, hum: 0.3, coupure: 500 },
-      grincements: { niveau: 0.68, sec: 0.3, hum: 0.9, coupure: 4000 },
+      nappe: { niveau: 0.08, sec: 0.6, hum: 0.6, coupure: 1100 },
+      alarme: { niveau: 0.42, sec: 0.12, hum: 1, coupure: 3200 },
+      pouls: { niveau: 0.22, sec: 0.9, hum: 0.2, coupure: 290 },
+      bourdon: { niveau: 0.1, sec: 0.8, hum: 0.3, coupure: 450 },
+      grincements: { niveau: 0.5, sec: 0.3, hum: 0.9, coupure: 3500 },
     },
-    nappe: { onde: 'sombre', octave: 0, attaque: 2.5, relache: 4, desaccord: 10, vel: 0.5, coupure: [550, 1050] },
+    nappe: { onde: 'sombre', octave: 0, attaque: 3, relache: 4.5, desaccord: 10, vel: 0.5, coupure: [550, 1050], respire: 0.25 },
   },
 
   // Saut : montée courte (souffle qui s'ouvre, grappe qui monte d'une octave, éclat de cloches).
   saut: {
     duree: 2.3, tonique: 45, grappe: [0, 7, 14], montee: 12, cloches: [81, 88, 93],
     couches: {
-      souffle: { niveau: 0.5, sec: 0.6, hum: 0.8, coupure: 9000 },
+      souffle: { niveau: 0.38, sec: 0.6, hum: 0.8, coupure: 7000 },
       grappe: { niveau: 0.2, sec: 0.6, hum: 0.8, coupure: 3500 },
-      cloches: { niveau: 0.5, sec: 0.3, hum: 1, coupure: 6000 },
+      cloches: { niveau: 0.32, sec: 0.25, hum: 1, coupure: 4500 }, // ES : éclat moins pointu (le bruitage du saut porte l'arrivée)
     },
   },
 };
