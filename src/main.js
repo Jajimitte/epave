@@ -18,8 +18,8 @@ import { creerEcranAbordage } from './ecranAbordage.js';
 import { creerAtelier } from './atelier.js';
 import { creerBaie, baieEssais } from './baie.js';
 import { garderModule } from './crisesEcran.js';
-import { nouvelleGraine } from './alea.js';
 import { profondeurDepart } from './profondeur.js';
+import { lieuDepart } from './secteurs.js'; // EC
 import { TEXTES } from '../data/textes.js';
 import { HORLOGE } from '../data/regles.js';
 
@@ -37,13 +37,15 @@ const titre = creerTitre({
     ecrans.afficher(partie.etat.expedition ? 'expedition' : 'phare');
   },
 });
-// Départ avec une nouvelle graine à chaque sortie, depuis la profondeur choisie à la
-// Cartographie (E3 : 1 ou une balise posée). profondeur : pour les essais seulement.
-function partir(graine = nouvelleGraine(), profondeur = null) {
+// EC : départ depuis la galaxie du secteur choisie à la Cartographie (sa graine est fixe).
+// graine et profondeur : pour les essais seulement (une galaxie tirée au hasard, comme avant EC).
+function partir(graine = null, profondeur = null) {
   if (!partie.etat) return;
   if (!partie.etat.expedition) {
-    const p = profondeur ?? profondeurDepart(partie.etat);
-    partie.modifier((e) => { e.expeditions += 1; e.expedition = nouvelleExpedition(graine, p); });
+    const l = lieuDepart(partie.etat);
+    const gr = graine ?? l.graine;
+    const p = graine === null ? l.profondeur : profondeur ?? profondeurDepart(partie.etat);
+    partie.modifier((e) => { e.expeditions += 1; e.expedition = nouvelleExpedition(gr, p); });
     partie.sauverMaintenant();
   }
   ecrans.afficher('expedition');
@@ -56,7 +58,8 @@ const phare = creerPhare({
   baie: () => ecrans.afficher('baie'), // E7b
   menu: () => { partie.sauverMaintenant(); ecrans.afficher('titre'); },
 });
-const expedition = creerExpedition({ terminer: (bilan) => ecrans.afficher('bilan', bilan) });
+// EC : une copie de secours à chaque retour au Phare (les trois dernières sont gardées).
+const expedition = creerExpedition({ terminer: (bilan) => { partie.copieDeSecours(); ecrans.afficher('bilan', bilan); } });
 const bilan = creerBilan({ continuer: () => ecrans.afficher('phare') });
 const chantier = creerChantier({ retour: () => ecrans.afficher('phare') });
 const atelier = creerAtelier({ retour: () => ecrans.afficher('phare') });

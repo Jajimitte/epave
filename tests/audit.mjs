@@ -2,8 +2,8 @@
 // Pour chaque graine : nouvelle partie, Phare, Chantier, achat du laser, « Préparer
 // l'expédition », départ, minage au laser, combat contre un essaim, une Sentinelle et un nid
 // (ennemis tirés de la galaxie, pas ajoutés à la main), sauts par les trois types de sortie
-// jusqu'au palier 5 (balise), retour et bilan, amélioration d'un module, départ depuis la balise
-// par la Cartographie, puis une chute volontaire. Les longs trajets sont raccourcis
+// jusqu'au repaire du gardien du secteur 1 (palier 5, gardien abattu), retour, bilan et faisceau,
+// amélioration d'un module, départ du secteur 2 choisi à la Cartographie, puis une chute volontaire. Les longs trajets sont raccourcis
 // (téléportation à quelques milliers de km), mais les derniers mètres, les panneaux, les tirs
 // et les sauts passent par les vrais boutons. Compte les échecs, note les remarques, ne s'arrête pas.
 import { mkdirSync } from 'node:fs';
@@ -155,9 +155,9 @@ async function attaquerNid(page, nom) {
 
 // Saut par une sortie du type voulu (ou n'importe laquelle) : le joueur y va, le panneau
 // s'ouvre, « Sauter », « Confirmer ».
-async function sauter(page, nom, type) {
+async function sauter(page, nom, type, filtre = () => true) {
   const e0 = await ex(page);
-  const s = e0.sorties.filter((x) => !type || x.type === type).sort((a, b) => Math.hypot(a.x - e0.x, a.y - e0.y) - Math.hypot(b.x - e0.x, b.y - e0.y))[0];
+  const s = e0.sorties.filter((x) => (!type || x.type === type) && filtre(x)).sort((a, b) => Math.hypot(a.x - e0.x, a.y - e0.y) - Math.hypot(b.x - e0.x, b.y - e0.y))[0];
   if (!s) return null;
   await teleporter(page, s.x + 900, s.y);
   await page.evaluate(() => window.EPAVE.expedition.identifierPres(1200));
@@ -267,14 +267,25 @@ for (const graine of graines) {
   await combattre(page, nom, 'sentinelle');
   await attaquerNid(page, nom);
 
-  // Sauts jusqu'au palier 5 : un de chaque type quand c'est possible.
+  // Sauts jusqu'au repaire du gardien du secteur 1 (palier 5) : un de chaque type quand c'est
+  // possible. EC : chaque galaxie du chapitre a ses sorties nommées ; on prend celles qui
+  // avancent (palier plus bas, sans dépasser le 5).
   const faits = [];
   const voulus = ['troudenoir', 'faille', 'porte'];
+  const avance = (e) => (s) => s.destination.profondeur > e.profondeur && s.destination.profondeur <= 5;
   for (let k = 0; k < 8 && (await ex(page)).profondeur < 5; k++) {
     const e = await ex(page);
-    // Seulement les sorties qui ne dépassent pas le palier 5 (une porte du palier 4 sauterait
-    // le gardien, donc la balise).
-    const types = e.sorties.filter((s) => s.destination.profondeur <= 5).map((s) => s.type);
+    // EC : le repaire reste fermé tant que les indices ne révèlent pas le gardien ; les objectifs
+    // sont joués dans ec.mjs, ici on les marque faits d'un coup.
+    if (e.sorties.some((s) => s.vers === 's1g')) {
+      note(`${nom} : repaire du gardien en vue, objectifs du secteur 1 marqués faits (joués dans ec.mjs)`);
+      await page.evaluate(async () => {
+        const { SECTEURS } = await import('./data/secteurs.js');
+        const ids = SECTEURS[0].galaxies.flatMap((g) => g.objectifs.map((o) => o.id));
+        window.EPAVE.partie.modifier((p) => { p.secteurs.objectifs = [...new Set([...p.secteurs.objectifs, ...ids])]; });
+      });
+    }
+    const types = e.sorties.filter(avance(e)).map((s) => s.type);
     const type = voulus.find((t) => types.includes(t) && !faits.some((f) => f.type === t)) || types[0] || null;
     if (!type) { note(`${nom} : au palier ${e.profondeur}, aucune sortie ne mène au palier 5 sans le dépasser`); break; }
     if (type === 'porte' && (e.cargaison.donnees || 0) < 2) {
@@ -282,7 +293,7 @@ for (const graine of graines) {
       await page.evaluate(() => window.EPAVE.expedition.ajouter({ donnees: 2 }));
     }
     if (e.carburant < 1) { note(`${nom} : soute vide au palier ${e.profondeur}, on ajoute 1 carburant`); await page.evaluate(() => window.EPAVE.expedition.ajouter({ carburant: 1 })); }
-    const r = await sauter(page, nom, type);
+    const r = await sauter(page, nom, type, avance(e));
     if (r && !r.refuse) faits.push(r);
     await page.waitForTimeout(600);
   }
@@ -294,12 +305,12 @@ for (const graine of graines) {
   await page.evaluate(() => { const B = window.EPAVE.expedition.combat.boss; for (const b of B.liste) if (b.type !== 'nidmere') B.essai.abattre(b.i); });
   await page.waitForTimeout(400);
   const pe = await partieEtat(page);
-  ok(pe.descente.balises.includes(5), `${nom} : gardien abattu, balise posée (${JSON.stringify(pe.descente.balises)})`);
+  ok(pe.secteurs.gardiens.includes(1), `${nom} : gardien du secteur 1 abattu (${JSON.stringify(pe.secteurs.gardiens)})`);
   await page.screenshot({ path: `${dossier}/${nom}-palier5.png` });
   // Combat au palier 5.
   await combattre(page, `${nom}-p5`, 'rejeton');
 
-  // La descente.
+  // L'onglet du secteur ouvre la Cartographie des secteurs.
   await page.locator('.onglet-descente').click();
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${dossier}/${nom}-descente.png` });
@@ -314,6 +325,11 @@ for (const graine of graines) {
   ok(/Galaxies traversées/i.test(texteBilan), `${nom} : bilan : ${texteBilan.slice(0, 260)}`);
   await page.screenshot({ path: `${dossier}/${nom}-bilan.png` });
   await page.locator('#ecran-bilan .bouton-principal').click();
+  // EC : le gardien abattu rallume un faisceau du Phare, annoncé par une fenêtre.
+  const faisceau = await page.locator('dialog[open].fenetre-faisceau').waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  ok(faisceau, `${nom} : au Phare, la fenêtre « faisceau rallumé »`);
+  if (faisceau) await page.locator('dialog[open].fenetre-faisceau').getByRole('button', { name: 'Continuer' }).click();
+  await page.waitForTimeout(300);
   const r = (await partieEtat(page)).ressources;
   note(`${nom} : cargaison rapportée ${JSON.stringify(cargo)} ; réserves ${JSON.stringify(r)}`);
 
@@ -330,23 +346,26 @@ for (const graine of graines) {
   }
   await page.locator('#ecran-chantier .ch-retour').click();
 
-  // Départ depuis la balise par la Cartographie (depuis la préparation).
+  // Départ depuis le secteur 2, rouvert par le gardien, choisi à la Cartographie (depuis la préparation).
   await page.locator('.bouton-partir').click();
   await page.locator('#ecran-preparation .prep-depart button').click();
   await page.waitForTimeout(300);
   ok(await ouvert(page), `${nom} : la Cartographie s'ouvre depuis la préparation (écran ${await ecran(page)})`);
-  await page.locator('dialog[open] .carto-choix[data-profondeur="5"]').click();
+  await page.locator('dialog[open] .secteur-onglet[data-secteur="2"]').click();
+  await page.locator('dialog[open] [data-lieu="s2a"] .noeud-bouton').click();
+  await page.locator('dialog[open] [data-id="partir-ici"]').click();
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${dossier}/${nom}-cartographie.png` });
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
   if (await ecran(page) !== 'preparation') { note(`${nom} : après la Cartographie, on est sur ${await ecran(page)}, pas sur la préparation`); await page.locator('.bouton-partir').click(); }
   const dep = await page.locator('.prep-depart-valeur').textContent();
-  ok(/5/.test(dep), `${nom} : la préparation montre le départ choisi (${dep})`);
+  const s2a = await page.evaluate(async () => (await import('./data/secteurs.js')).SECTEURS[1].galaxies[0]);
+  ok(dep === s2a.nom, `${nom} : la préparation montre le départ choisi (${dep})`);
   await page.locator('.prep-partir').click();
   await pret(page);
   e = await ex(page);
-  ok(e.profondeur === 5, `${nom} : départ depuis la balise, profondeur ${e.profondeur}`);
+  ok(e.graine === s2a.graine, `${nom} : départ depuis ${s2a.nom}, secteur 2 (profondeur ${e.profondeur})`);
 
   // Chute volontaire : tir automatique coupé, on se jette dans un essaim.
   await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('epave.options')); });

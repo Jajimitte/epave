@@ -140,7 +140,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   ok(await ecran(page) === 'phare', 'Échap : retour au Phare');
   await page.locator('.bouton-partir').click();
   ok(await ecran(page) === 'preparation', 'Partir en expédition : écran de préparation');
-  ok((await page.locator('.prep-depart-valeur').textContent()) === 'Profondeur 1', 'point de départ : « Profondeur 1 » (pas de champ depart)');
+  ok((await page.locator('.prep-depart-valeur').textContent()) === 'Vael-Cendre', 'point de départ : « Vael-Cendre », première galaxie du secteur 1');
   const rappel = (await page.locator('#prep-vaisseau-titre + .prep-rappel').textContent()).replace(/\s+/g, ' ');
   ok(rappel.includes('100 pts') && rappel.includes('50 pts') && rappel.includes('5 carburant'), `rappel coque, bouclier, soute : « ${rappel.trim()} »`);
   ok(await page.evaluate(() => document.activeElement?.classList.contains('prep-partir')), 'le focus est sur Partir');
@@ -318,7 +318,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   await page.screenshot({ path: `${dossier}/e7a-1920-preparation.png` });
   // Cartographie (E3) : sa fenêtre s'ouvre par-dessus la préparation, qu'on retrouve en la fermant.
   await page.getByRole('button', { name: 'Cartographie' }).click();
-  const carto = await page.locator('dialog[open] .cartographie').count();
+  const carto = await page.locator('dialog[open] .cartographie-secteurs').count();
   await page.keyboard.press('Escape');
   ok(carto === 1 && await ecran(page) === 'preparation', `lien Cartographie : fenêtre ouverte sur la préparation (${await ecran(page)})`);
   ok(page.erreurs.length === 0, `console sans erreur (${page.erreurs.join(' | ')})`);

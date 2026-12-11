@@ -22,7 +22,7 @@
       src: ['alea', 'audio', 'bilan', 'brouillard', 'commandes', 'console', 'dessins', 'distorsion', 'ecrans', 'entree', 'expedition',
         'fluidite', 'fond', 'galaxie', 'horloge', 'icones', 'main', 'minicarte', 'objets3d', 'options', 'outils', 'panneaux', 'peinture',
         'phare', 'reglages', 'rendu3d', 'sauvegarde', 'titre', 'vaisseau',
-        'profondeur', 'saut', 'saut3d', 'effets3d', 'panneauxProfondeur', 'descente', 'carteStellaire',
+        'profondeur', 'saut', 'saut3d', 'effets3d', 'panneauxProfondeur',
         'combat', 'combat3d', 'combatHud', 'statsVaisseau',
         'chantier', 'planVaisseau', 'preparation', 'hangar3d',
         'boss', 'boss3d', 'bossHud', 'panneauxBoss',
@@ -31,7 +31,8 @@
         'baie', 'baieEtat',
         'flotte', 'vaisseaux3d', 'silhouettes', 'studio3d', 'heros3d', 'hangarVaisseaux', 'consoleVaisseau',
         'musique', 'musiqueMoteur', 'musiqueTimbres',
-        'greffes', 'greffesExpedition'],
+        'greffes', 'greffesExpedition',
+        'sauvegardeOptions', 'secteurs', 'chapitreExpedition', 'cartographie', 'journalChapitre', 'faisceaux'],
       data: ['evenements', 'galaxies', 'modules', 'regles', 'rendu3d', 'ressources', 'textes',
         'profondeur', 'textesProfondeur',
         'armes', 'ennemis', 'textesCombat',
@@ -42,9 +43,10 @@
         'baie', 'journalBaie',
         'vaisseaux',
         'musique',
-        'greffes'],
+        'greffes',
+        'secteurs', 'textesSecteurs'],
     };
-    var STYLES = ['css/base.css', 'css/ecrans.css', 'css/profondeur.css', 'css/combat.css', 'css/chantier.css', 'css/boss.css', 'css/crises.css', 'css/heros.css', 'css/abordage.css', 'css/baie.css', 'css/vaisseaux.css', 'css/son.css', 'css/greffes.css', 'css/finition.css'];
+    var STYLES = ['css/base.css', 'css/ecrans.css', 'css/profondeur.css', 'css/combat.css', 'css/chantier.css', 'css/boss.css', 'css/crises.css', 'css/heros.css', 'css/abordage.css', 'css/baie.css', 'css/vaisseaux.css', 'css/son.css', 'css/greffes.css', 'css/secteurs.css', 'css/finition.css'];
     var THREE = 'https://cdn.jsdelivr.net/npm/three@0.160.0/';
     function demarrer(v) {
       window.EPAVE_VERSION = v;
