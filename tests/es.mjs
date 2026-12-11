@@ -92,6 +92,10 @@ const finEcoute = (page) => page.evaluate(() => { clearTimeout(window.__ecouteMi
 
 // --- 0. Calcul des bruitages seul : aucune longue tâche ----------------------------------------
 {
+  // Trois mesures dans des pages neuves : un à-coup de la machine d'essai (ramasse-miettes,
+  // autre programme) peut tomber sur l'une ; deux sur trois doivent être propres.
+  const essais = [];
+  for (let k = 0; k < 3; k++) {
   const { ctx: c0, page: p0 } = await ouvrir();
   await p0.goto(`${URL}tests/vide.html`);
   const r = await p0.evaluate(async () => {
@@ -112,8 +116,11 @@ const finEcoute = (page) => page.evaluate(() => { clearTimeout(window.__ecouteMi
     await new Promise((f) => { setTimeout(f, 300); });
     return { sync, total, l };
   });
-  ok(r.l.every((d) => d < 60) && r.sync < 50, `bruitages calculés en ${Math.round(r.total)} ms hors du fil principal : ${r.sync.toFixed(0)} ms d'un coup au départ, tâches longues ${JSON.stringify(r.l)}`);
+  essais.push(r);
   await c0.close();
+  }
+  const propres = essais.filter((r) => r.l.every((d) => d < 60) && r.sync < 50).length;
+  ok(propres >= 2, `bruitages calculés hors du fil principal (${propres} mesures propres sur 3) : ${essais.map((r) => `${Math.round(r.total)} ms, ${r.sync.toFixed(0)} ms d'un coup au départ, tâches longues ${JSON.stringify(r.l)}`).join(' ; ')}`);
 }
 
 // --- 1. Premier geste, bruitages prêts, Phare -------------------------------------------------

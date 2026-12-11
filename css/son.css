@@ -27,4 +27,7 @@
   .option-son > .option-tete .option-etat { display: none; }
   .option-son .son-ligne { grid-template-columns: minmax(0, 1fr) auto; column-gap: .3rem; row-gap: 0; }
   .option-son .son-ligne > .curseur { grid-row: 2; grid-column: 1 / -1; }
+  /* ES : le téléphone garde sa mise en page (musique et effets) ; général, ambiance et
+     interface se règlent sur PC. */
+  .option-son .son-ligne:has(#opt-general, #opt-ambiance, #opt-interface) { display: none; }
 }
