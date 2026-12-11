@@ -32,16 +32,20 @@ export function creerCombat3D(rendu, combat) {
     g2.setAttribute('color', new THREE.BufferAttribute(c, 3));
     return g2;
   }
-  const fondre = (pieces) => { const g2 = I.fusion(pieces, false); g2.computeVertexNormals(); return g2; };
+  const fondre = (pieces, lisse = false) => { const g2 = I.fusion(pieces, false); if (!lisse) g2.computeVertexNormals(); return g2; };
   // Rejeton (nez vers +x, environ 3,4 unités de long).
   const geoRejeton = (() => {
-    const corps = new THREE.IcosahedronGeometry(1, 1);
-    const p = corps.attributes.position, v = new THREE.Vector3();
+    // EG : corps plus fin et lisse (chair), normales de l'ellipsoïde gardées à la fusion.
+    const corps = new THREE.IcosahedronGeometry(1, 2);
+    const p = corps.attributes.position, nr = corps.attributes.normal, v = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i);
       const h = Math.sin(v.x * 3.1 + v.y * 5.3 + v.z * 2.7) * 0.12;
       p.setXYZ(i, v.x * (1.5 + h), v.y * (0.55 + h * 0.5), v.z * (0.85 + h));
+      v.set(v.x / 1.5, v.y / 0.55, v.z / 0.85).normalize();
+      nr.setXYZ(i, v.x, v.y, v.z);
     }
+    corps.userData.lisse = true;
     const pieces = [piece(corps, [0.2, 0.06, 0.06])];
     pieces.push(piece(new THREE.OctahedronGeometry(1, 0), [0.3, 0.14, 0.11], (g2) => { g2.scale(1.05, 0.32, 0.46); g2.translate(-0.1, 0.36, 0); }));
     for (const [z, l] of [[0.32, 1.9], [-0.32, 1.9], [0.62, 1.4], [-0.62, 1.4]]) {
@@ -50,7 +54,7 @@ export function creerCombat3D(rendu, combat) {
     for (const z of [0.3, -0.3]) {
       pieces.push(piece(new THREE.ConeGeometry(0.11, 0.8, 4), [0.62, 0.55, 0.46], (g2) => { g2.rotateZ(-Math.PI / 2); g2.rotateY(-z * 0.9); g2.translate(1.65, -0.08, z); }));
     }
-    return fondre(pieces);
+    return fondre(pieces, true);
   })();
   // Sentinelle (environ 3,6 unités de large).
   const geoSentinelle = (() => {
@@ -66,7 +70,7 @@ export function creerCombat3D(rendu, combat) {
     return fondre(pieces);
   })();
 
-  const matRejeton = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.15, emissive: 0x3c070a, emissiveIntensity: 1, flatShading: true });
+  const matRejeton = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.1, emissive: 0x52090c, emissiveIntensity: 1 });
   const matSentinelle = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.75, flatShading: true });
   const instancie = (geo, mat, n) => {
     const m = new THREE.InstancedMesh(geo, mat, n);
@@ -94,9 +98,15 @@ export function creerCombat3D(rendu, combat) {
   // Bouclier : bulle aplatie, bord plus lumineux que le centre (couleur froide).
   const bulle = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 14), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uA: { value: 0 }, uC: { value: new THREE.Color(0.35, 1.15, 1.5) }, uT: { value: 0 } },
+    // EG : maille hexagonale et onde qui part du point touché (uDir, uOnde de 0 à 1).
+    uniforms: { uA: { value: 0 }, uC: { value: new THREE.Color(0.35, 1.15, 1.5) }, uT: { value: 0 }, uDir: { value: new THREE.Vector3(1, 0, 0) }, uOnde: { value: 1 } },
     vertexShader: 'varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){vec4 w=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-w.xyz);vP=position;gl_Position=projectionMatrix*w;}',
-    fragmentShader: 'uniform float uA;uniform vec3 uC;uniform float uT;varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){float f=1.-abs(dot(vN,vV));f=pow(f,2.2);float h=.75+.25*sin(vP.x*9.+vP.z*7.+uT*6.);gl_FragColor=vec4(uC*(f*1.2+.035)*h*uA,1.);}',
+    fragmentShader: 'uniform float uA;uniform vec3 uC;uniform float uT;uniform vec3 uDir;uniform float uOnde;varying vec3 vN;varying vec3 vV;varying vec3 vP;'
+      + 'vec2 hx(vec2 p){vec2 r=vec2(1.,1.732),h=r*.5;vec2 a=mod(p,r)-h,b=mod(p-h,r)-h;return dot(a,a)<dot(b,b)?a:b;}'
+      + 'void main(){float f=1.-abs(dot(vN,vV));f=pow(f,2.2);float h=.75+.25*sin(vP.x*9.+vP.z*7.+uT*6.);'
+      + 'vec2 g=abs(hx(vP.xz*7.+vP.y*2.));float maille=smoothstep(.4,.48,max(g.x*.866+g.y*.5,g.y));'
+      + 'float d=distance(normalize(vP),uDir);float o=1.-uOnde;float onde=exp(-pow((d-uOnde*1.7)*5.,2.))*o;float tache=exp(-d*d*7.)*o*o;'
+      + 'gl_FragColor=vec4(uC*((f*1.2+.035)*h+maille*(.18+f*.4+onde*2.2+tache*1.6)+onde*.5+tache*.9)*uA,1.);}',
   }));
   bulle.visible = false; bulle.renderOrder = 38; bulle.frustumCulled = false;
   scene.add(bulle);
@@ -150,7 +160,15 @@ export function creerCombat3D(rendu, combat) {
   }
 
   // --- Une image -----------------------------------------------------------------------------
-  let tBouclier = 0, tCoque = 0, vaisseauDetruit = false;
+  let tBouclier = 0, tCoque = 0, vaisseauDetruit = false, vx = 0, vy = 0;
+  // EG : direction du coup sur le bouclier : projectile ou ennemi le plus proche du vaisseau.
+  function directionCoup() {
+    let best = Infinity, dx = 1, dy = 0;
+    for (const p of combat.projectiles) if (p.actif) { const d = (p.x - vx) ** 2 + (p.y - vy) ** 2; if (d < best) { best = d; dx = p.x - vx; dy = p.y - vy; } }
+    if (best > 300 * 300) for (const en of combat.ennemis) { const d = (en.x - vx) ** 2 + (en.y - vy) ** 2; if (d < best) { best = d; dx = en.x - vx; dy = en.y - vy; } }
+    bulle.material.uniforms.uDir.value.set(dx, 0.25 * Math.hypot(dx, dy), dy).normalize();
+    bulle.material.uniforms.uOnde.value = 0;
+  }
   const bouche = new THREE.Vector3();
   const cible3 = new THREE.Vector3(), dir = new THREE.Vector3(), axeX = new THREE.Vector3(1, 0, 0);
   function dessiner(sc, dt, t) {
@@ -240,8 +258,10 @@ export function creerCombat3D(rendu, combat) {
     // Bouclier : s'allume quand il encaisse, puis s'efface.
     tBouclier = Math.max(0, tBouclier - dt * 2.2);
     tCoque = Math.max(0, tCoque - dt * 3);
+    vx = v.x; vy = v.y;
     bulle.visible = tBouclier > 0.01 && !vaisseauDetruit;
     if (bulle.visible) {
+      bulle.material.uniforms.uOnde.value = Math.min(1, bulle.material.uniforms.uOnde.value + dt * 2.4);
       bulle.position.set(v.x - camMonde.x, 8, v.y - camMonde.y);
       const r = 9.5 * 7.2 * e;
       bulle.scale.set(r, r * 0.42, r);
@@ -291,7 +311,7 @@ export function creerCombat3D(rendu, combat) {
   rendu.ajouterCouche(dessiner);
 
   return {
-    toucheBouclier() { tBouclier = 1; },
+    toucheBouclier() { tBouclier = 1; directionCoup(); },
     toucheCoque(x, y) { tCoque = 1; gerbe(x, y, 8, 10, 220, 0.5, 3.2, 1.2, 0.4); eclair(x, y, 10, 70, 0.22, 2.5, 0.7, 0.3); },
     impact(x, y, genre) {
       if (genre === 'ennemi' || genre === 'nid') { gerbe(x, y, 8, 4, 130, 0.35, 2.6, 0.35, 0.25); eclair(x, y, 9, 26, 0.12, 2.2, 0.6, 0.35); } else if (genre === 'rocher') eclair(x, y, 4, 18, 0.1, 2, 1.1, 0.5);
@@ -306,6 +326,9 @@ export function creerCombat3D(rendu, combat) {
       const n = genre === 'nid' ? 60 : genre === 'sentinelle' ? 26 : 18;
       gerbe(obj.x, obj.y, obj.h ?? 8, n, genre === 'nid' ? 320 : 220, 0.8, ...(chair ? [2.4, 0.25, 0.2] : [3, 1.6, 0.6]));
       eclair(obj.x, obj.y, (obj.h ?? 8) + 6, genre === 'nid' ? 240 : genre === 'sentinelle' ? 120 : 55, 0.3, ...(chair ? [1.9, 0.32, 0.16] : [2.4, 1.4, 0.55]));
+      // EG : explosion en couches (effets3d.js) ; un nid détruit est un moment fort.
+      I.effets?.explosion(obj.x, obj.y, obj.h ?? 8, genre === 'nid' ? 220 : genre === 'sentinelle' ? 120 : 100, genre === 'nid' ? 'nid' : chair ? 'chair' : 'feu');
+      if (genre === 'nid') I.effets?.momentFort('nid');
     },
     chiffre(x, y, nombre, genre) {
       const c = chiffres[prochainChiffre]; prochainChiffre = (prochainChiffre + 1) % MAX_CHIFFRES;
@@ -322,6 +345,8 @@ export function creerCombat3D(rendu, combat) {
       gerbe(x, y, 8, 90, 360, 1.4, 3.2, 1.4, 0.5);
       eclair(x, y, 12, 200, 0.6, 2.2, 1.1, 0.45);
       eclair(x, y, 12, 130, 1.1, 1.8, 0.45, 0.15);
+      I.effets?.explosion(x, y, 10, 170, 'vaisseau');
+      I.effets?.momentFort('vaisseau');
       vaisseauDetruit = true;
     },
     remettre() { vaisseauDetruit = false; vaisseau.visible = true; tBouclier = 0; for (const c of chiffres) { c.age = 1; c.e.hidden = true; } },

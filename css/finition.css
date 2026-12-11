@@ -1,0 +1,194 @@
+/* EG (8 déc.) : finition « console militaire », dans l'esprit d'un STR de science-fiction, sans
+   perdre « rouille et lampes ». Chargée en dernier : elle reprend les matières de base (métal,
+   écrans verts, boutons, fenêtres, modules du Phare) pour leur donner un vrai fini : métal brossé
+   au grain fin, biseaux (arête claire en haut, sombre en bas), rivets aux quatre coins, écrans
+   encastrés et lumineux, reflets de verre, ouverture et survol animés. Rien de neuf dans le DOM. */
+
+:root {
+  /* Grain de métal brossé (bruit étiré à l'horizontale), très léger. */
+  --grain-brosse: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='80'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .8' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .12 0 0 0 -.03'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  /* Éraflures et crasse, plus grosses, pour les grands panneaux. */
+  --grain-use: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.03 .012' numOctaves='3' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0 0 -.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --rivet: radial-gradient(circle at 40% 35%, #b4bdc4 0 .8px, #6a737a 1.5px, #1a1e21 2.3px, rgba(0, 0, 0, .5) 2.8px, transparent 3.3px);
+  --biseau: inset 0 1px 0 rgba(255, 255, 255, .17), inset 1px 0 0 rgba(255, 255, 255, .05), inset -1px 0 0 rgba(0, 0, 0, .5), inset 0 -2px 0 rgba(0, 0, 0, .65), inset 0 0 0 4px rgba(0, 0, 0, .12), inset 0 0 0 5px rgba(255, 255, 255, .025);
+  --encastre: inset 0 0 22px rgba(0, 0, 0, .95), inset 0 0 0 1px rgba(98, 227, 108, .2), inset 0 0 36px rgba(98, 227, 108, .06), 0 0 0 2px #06080a, 0 0 0 3px #48525a, 0 1px 0 3px rgba(255, 255, 255, .07);
+}
+
+/* --- Métal de la console ------------------------------------------------------------------ */
+.metal {
+  border-color: #59636b #2c3237 #15191c;
+  background:
+    var(--rivet) 3px 3px / 12px 12px no-repeat,
+    var(--rivet) calc(100% - 3px) 3px / 12px 12px no-repeat,
+    linear-gradient(180deg, rgba(255, 255, 255, .07), transparent 22%),
+    var(--grain-use),
+    var(--grain-brosse),
+    linear-gradient(180deg, #3d454c 0%, #272d32 36%, #181b1f 100%);
+  box-shadow: var(--biseau), 0 -3px 16px rgba(0, 0, 0, .7);
+}
+/* Arête lumineuse en haut de chaque bloc (filet de lampe ambre, très fin). */
+.exp-console > .metal::before {
+  content: '';
+  position: absolute;
+  left: 14px; right: 14px; top: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 217, 154, .55) 18%, rgba(255, 217, 154, .55) 82%, transparent);
+  pointer-events: none;
+}
+
+/* --- Écrans encastrés ----------------------------------------------------------------------- */
+.ecran-vert {
+  background:
+    linear-gradient(162deg, rgba(255, 255, 255, .05) 0 26%, transparent 26.5%),
+    repeating-linear-gradient(0deg, rgba(98, 227, 108, .05) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 50% 40%, #0d2015, #020604 82%);
+  box-shadow: var(--encastre);
+}
+
+/* --- Console : disposition d'un poste de commandement (PC large) ------------------------------
+   La minicarte à gauche, le grand écran du vaisseau au centre (hologramme en grand, comme la
+   fiche d'unité d'un STR), le portrait, puis la grille de commandes à droite : plus de grande
+   plaque vide entre le portrait et les commandes. */
+@media (min-width: 1181px) {
+  .exp-console { grid-template-columns: 216px minmax(24rem, 36rem) 116px minmax(0, 1fr); }
+  .console-info { height: 86%; padding: 12px 12px 10px; }
+  .console-cmd { padding: 16px 18px 10px; align-items: flex-end; }
+  .info-ecran { grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr); gap: 1rem; padding: .3rem 1rem; }
+  .hologramme { max-width: 170px; }
+  .info-nom { font-size: 1.25rem; }
+  /* À gauche des commandes : grilles d'aération encastrées et voyants, la tôle d'un vrai poste
+     (rien de cliquable ; disparaît quand la place manque). */
+  .console-cmd::after {
+    content: '';
+    position: absolute;
+    left: 22px; right: 372px; top: 34px; bottom: 16px;
+    border-radius: 3px;
+    background:
+      radial-gradient(circle at 10px 10px, #ffcf7a 0 2px, rgba(255, 170, 60, .5) 3px, transparent 7px),
+      radial-gradient(circle at 26px 10px, #3a2a14 0 2px, transparent 3px),
+      radial-gradient(circle at 42px 10px, #62e36c 0 2px, rgba(98, 227, 108, .45) 3px, transparent 7px),
+      repeating-linear-gradient(90deg, transparent 0 6px, rgba(0, 0, 0, .6) 6px 14px, rgba(255, 255, 255, .06) 14px 15px, transparent 15px 20px) 0 24px / 100% calc(100% - 30px) no-repeat,
+      linear-gradient(180deg, #121518, #1d2226);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, .85), 0 0 0 1px #0a0c0e, 0 1px 0 1px rgba(255, 255, 255, .06);
+    pointer-events: none;
+  }
+}
+.info-nom { text-shadow: 0 0 8px rgba(98, 227, 108, .35); }
+.portrait-svg { box-shadow: var(--encastre); }
+
+/* Boutons de commande : anneau de métal biseauté, éclat au survol, enfoncés au clic. */
+.cmd-bouton .o { box-shadow: inset 0 1px 0 rgba(160, 255, 170, .35), inset 0 -3px 6px rgba(0, 0, 0, .6), 0 0 0 2px #14181c, 0 0 0 3px #5a646c, 0 0 0 4px #1a1e22, 0 3px 7px rgba(0, 0, 0, .75); }
+.cmd-bouton:hover .o { filter: brightness(1.3); box-shadow: inset 0 1px 0 rgba(160, 255, 170, .45), inset 0 -3px 6px rgba(0, 0, 0, .5), 0 0 0 2px #14181c, 0 0 0 3px #7f8a92, 0 0 0 4px #1a1e22, 0 0 12px rgba(98, 227, 108, .35); }
+.cmd-bouton:active .o { transform: translateY(1px) scale(.95); filter: brightness(1.5); }
+
+/* --- Boutons ---------------------------------------------------------------------------------- */
+.bouton {
+  border-color: #56616a #333b42 #1a1f23;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), transparent 45%), var(--grain-brosse), linear-gradient(180deg, #2f373e, #171c21);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -1px 0 rgba(0, 0, 0, .5), 0 2px 0 #030405, 0 4px 10px rgba(0, 0, 0, .45);
+}
+.bouton:hover { border-color: #7e8b95 #4a545c #23292e; background: linear-gradient(180deg, rgba(255, 255, 255, .09), transparent 45%), var(--grain-brosse), linear-gradient(180deg, #38424a, #1c2227); }
+.bouton-principal {
+  border-color: #8af090 #3a9a42 #164a1c;
+  background: linear-gradient(180deg, rgba(220, 255, 220, .18), transparent 46%), var(--grain-brosse), linear-gradient(180deg, #2f7d37, #154419);
+  box-shadow: inset 0 1px 0 rgba(180, 255, 185, .45), inset 0 -2px 0 rgba(0, 0, 0, .35), 0 2px 0 #06200a, 0 0 0 1px rgba(0, 0, 0, .5), 0 6px 20px rgba(98, 227, 108, .25);
+}
+.bouton-principal:hover { background: linear-gradient(180deg, rgba(220, 255, 220, .24), transparent 46%), var(--grain-brosse), linear-gradient(180deg, #389643, #1c5a23); box-shadow: inset 0 1px 0 rgba(180, 255, 185, .5), 0 2px 0 #06200a, 0 0 22px rgba(98, 227, 108, .45); }
+
+/* --- Fenêtres : panneau de métal, coins vissés, ouverture qui se déplie ------------------------ */
+.fenetre-cadre {
+  border-color: #4f5a62 #2a3136 #15191c;
+  border-top: 2px solid var(--console);
+  background:
+    var(--rivet) 4px 6px / 12px 12px no-repeat,
+    var(--rivet) calc(100% - 4px) 6px / 12px 12px no-repeat,
+    linear-gradient(180deg, rgba(98, 227, 108, .07), transparent 26%),
+    var(--grain-use),
+    var(--grain-brosse),
+    linear-gradient(180deg, #1a2126, #0d1114);
+  box-shadow: var(--biseau), 0 0 0 1px #050607, 0 18px 50px rgba(0, 0, 0, .75), 0 0 40px rgba(98, 227, 108, .06);
+}
+.fenetre-entete { background: linear-gradient(180deg, rgba(255, 255, 255, .045), transparent); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .6); }
+.fenetre-entete h2 { letter-spacing: .14em; text-shadow: 0 0 10px rgba(98, 227, 108, .2); }
+.fenetre[open] { animation: fenetre-deplie .24s cubic-bezier(.2, .8, .25, 1); }
+@keyframes fenetre-deplie {
+  0% { opacity: 0; transform: scaleY(.04) scaleX(.9); filter: brightness(2.2); }
+  45% { opacity: 1; transform: scaleY(1.01) scaleX(.995); filter: brightness(1.3); }
+  100% { transform: none; filter: none; }
+}
+
+/* --- Phare : modules en plaques de blindage --------------------------------------------------- */
+.module-construit {
+  border-color: #5f6a72 #333b41 #171b1e;
+  background:
+    var(--rivet) 2px 2px / 12px 12px no-repeat,
+    var(--rivet) calc(100% - 2px) 2px / 12px 12px no-repeat,
+    var(--rivet) 2px calc(100% - 2px) / 12px 12px no-repeat,
+    var(--rivet) calc(100% - 2px) calc(100% - 2px) / 12px 12px no-repeat,
+    linear-gradient(180deg, rgba(255, 255, 255, .06), transparent 30%),
+    linear-gradient(0deg, rgba(255, 217, 154, .07), transparent 35%),
+    var(--grain-use),
+    var(--grain-brosse),
+    linear-gradient(180deg, #2a3136, #14181b);
+  box-shadow: var(--biseau), 0 10px 22px rgba(0, 0, 0, .6);
+}
+.module { transition: border-color .15s, box-shadow .2s, transform .15s, filter .15s; }
+.module-construit:hover, .module-construit:focus-visible {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow: var(--biseau), 0 0 0 1px rgba(98, 227, 108, .55), 0 14px 26px rgba(0, 0, 0, .65), 0 0 22px rgba(98, 227, 108, .18);
+}
+.module-construit:active { transform: translateY(1px); filter: brightness(1.2); }
+/* Médaillon de l'icône : un hublot encastré, lampe derrière la vitre. */
+.module-visuel {
+  background: radial-gradient(circle at 50% 45%, rgba(255, 217, 154, .22), rgba(40, 30, 18, .9) 62%, #0b0d0f 72%);
+  box-shadow: 0 0 0 2px #0b0d0f, 0 0 0 3px #5a646c, inset 0 2px 6px rgba(0, 0, 0, .8), inset 0 -1px 0 rgba(255, 255, 255, .08);
+}
+.module-echafaudage .module-visuel { box-shadow: 0 0 0 1px #3a342e; }
+.module-nom { letter-spacing: .12em; text-shadow: 0 1px 0 #000, 0 0 10px rgba(255, 217, 154, .15); }
+
+/* Entrée des écrans : les panneaux glissent en place, l'un après l'autre (une fois). */
+.ecran .module { animation: plaque-entree .35s cubic-bezier(.2, .8, .25, 1) both; }
+.ecran .module:nth-child(2) { animation-delay: .04s; }
+.ecran .module:nth-child(3) { animation-delay: .08s; }
+.ecran .module:nth-child(4) { animation-delay: .12s; }
+.ecran .module:nth-child(5) { animation-delay: .16s; }
+@keyframes plaque-entree { from { opacity: 0; transform: translateY(10px); filter: brightness(1.8); } }
+
+/* Moins d'animations si le système le demande (en plus de la règle générale de base.css). */
+@media (prefers-reduced-motion: reduce) {
+  .module-construit:hover, .module-construit:focus-visible { transform: none; }
+}
+
+/* --- Chantier, préparation, Atelier, Baie : grands cadres vissés, cartes en plaques ------------ */
+.ch-baie, .ch-atelier, .prep-bloc, .ba-detail {
+  border-color: #59646c #30383e #171b1e;
+  background:
+    var(--rivet) 4px 4px / 12px 12px no-repeat,
+    var(--rivet) calc(100% - 4px) 4px / 12px 12px no-repeat,
+    var(--rivet) 4px calc(100% - 4px) / 12px 12px no-repeat,
+    var(--rivet) calc(100% - 4px) calc(100% - 4px) / 12px 12px no-repeat,
+    linear-gradient(180deg, rgba(255, 255, 255, .05), transparent 22%),
+    var(--grain-use),
+    var(--grain-brosse),
+    linear-gradient(180deg, rgba(31, 37, 42, .97), rgba(13, 16, 19, .97));
+  box-shadow: var(--biseau), 0 14px 32px rgba(0, 0, 0, .6);
+}
+.ch-module, .at-emplacement, .at-conso, .ch-arme, .ba-carte, .ba-choix {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .055), transparent 34%),
+    linear-gradient(0deg, rgba(255, 217, 154, .05), transparent 30%),
+    var(--grain-brosse),
+    linear-gradient(180deg, #252c31, #121619);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 -2px 0 rgba(0, 0, 0, .55), 0 6px 14px rgba(0, 0, 0, .5);
+  transition: border-color .15s, box-shadow .2s, transform .15s, filter .15s;
+}
+.ch-module:hover, .at-emplacement:hover, .at-conso:hover, .ch-arme:hover, .ba-carte:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -2px 0 rgba(0, 0, 0, .55), 0 10px 20px rgba(0, 0, 0, .6), 0 0 0 1px rgba(98, 227, 108, .3);
+}
+.ba-choix[aria-pressed="true"] { background: linear-gradient(180deg, rgba(200, 255, 200, .12), transparent 40%), var(--grain-brosse), linear-gradient(180deg, #1f4a25, #102614); }
+@media (prefers-reduced-motion: reduce) {
+  .ch-module:hover, .at-emplacement:hover, .at-conso:hover, .ch-arme:hover, .ba-carte:hover { transform: none; }
+}

@@ -128,32 +128,134 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
   const inclinaison = -THREE.MathUtils.degToRad(elevation); // plan tourné vers la caméra
 
   // --- Textures procédurales ------------------------------------------------------------
-  function texCoque(graine, rouille, base = 140) {
-    const s = 512, cv = document.createElement('canvas');
-    cv.width = cv.height = s;
-    const g = cv.getContext('2d');
-    const a = creerAlea(graine);
-    g.fillStyle = `rgb(${base},${base + 8},${base + 14})`;
-    g.fillRect(0, 0, s, s);
-    for (let i = 0; i < 70; i++) {
-      const w = 20 + a() * 140, h = 12 + a() * 80, x = a() * s, y = a() * s, v = (base - 20 + a() * 60) | 0;
-      g.fillStyle = `rgb(${v},${v + 6},${v + 12})`; g.fillRect(x, y, w, h);
-      g.strokeStyle = 'rgba(20,24,28,.85)'; g.lineWidth = 2; g.strokeRect(x, y, w, h);
+  // EG : vraie matière de métal usé, en trois cartes tirées des mêmes motifs (couleur, relief,
+  // rugosité) : plaques de teintes voisines aux joints creusés, rangées de rivets en relief,
+  // éraflures claires et lisses, coulures de rouille qui descendent des joints (rugueuses),
+  // brûlures et crasse. Le relief (bumpMap) et la rugosité font accrocher la lumière de l'étoile
+  // et les reflets du ciel : plus aucune couleur plate. Côté 512, motifs qui se raccordent.
+  function matiereMetal(graine, { rouille = 20, base = 140, brule = 0, plaque = 64, teinte = [0, 8, 14] } = {}) {
+    const s = 512, a = creerAlea(graine);
+    const cv = [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = c.height = s; return c; });
+    const [gc, gb, gr] = cv.map((c) => c.getContext('2d'));
+    const rgb = (v, k = 1) => `rgb(${v + teinte[0] * k | 0},${v + teinte[1] * k | 0},${v + teinte[2] * k | 0})`;
+    gc.fillStyle = rgb(base); gc.fillRect(0, 0, s, s);
+    gb.fillStyle = '#808080'; gb.fillRect(0, 0, s, s);
+    gr.fillStyle = '#8a8a8a'; gr.fillRect(0, 0, s, s);
+    // Répète un dessin aux bords pour que la tuile se raccorde (seulement s'il en déborde :
+    // motif en x, y de rayon r, ou de taille inconnue sans r).
+    const partout = (f, x = NaN, y = NaN, r = s) => {
+      for (const dx of [-s, 0, s]) for (const dy of [-s, 0, s]) {
+        if (Number.isFinite(x) && (x + dx + r < 0 || x + dx - r > s || y + dy + r < 0 || y + dy - r > s)) continue;
+        f(dx, dy);
+      }
+    };
+    // Plaques : grille régulière, parfois fendue en deux, teintes et rugosités voisines.
+    for (let y = 0; y < s; y += plaque) {
+      for (let x = 0; x < s; x += plaque * 2) {
+        const dec = (y / plaque) % 2 ? plaque : 0;
+        const coupe = a() < 0.35;
+        for (const [px, pw] of coupe ? [[0, plaque], [plaque, plaque]] : [[0, plaque * 2]]) {
+          const v = (base - 18 + a() * 36) | 0, r = (110 + a() * 70) | 0;
+          const X = (x + dec + px) % s;
+          partout((dx, dy) => {
+            gc.fillStyle = rgb(v); gc.fillRect(X + dx + 1, y + dy + 1, pw - 2, plaque - 2);
+            gr.fillStyle = `rgb(${r},${r},${r})`; gr.fillRect(X + dx + 1, y + dy + 1, pw - 2, plaque - 2);
+            // Bord légèrement bombé (relief), joint creusé.
+            gb.fillStyle = '#8c8c8c'; gb.fillRect(X + dx + 3, y + dy + 3, pw - 6, plaque - 6);
+            gb.fillStyle = '#909090'; gb.fillRect(X + dx + 6, y + dy + 6, pw - 12, plaque - 12);
+          }, X + pw / 2, y + plaque / 2, plaque * 1.2);
+        }
+      }
     }
-    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(0,0,0,${a() * 0.12})`; g.fillRect(a() * s, a() * s, 2 + a() * 10, 1 + a() * 3); }
+    // Joints sombres et creux, rivets en relief le long des joints.
+    gc.strokeStyle = 'rgba(14,16,18,.9)'; gb.strokeStyle = '#2a2a2a'; gc.lineWidth = gb.lineWidth = 2;
+    for (let y = 0; y <= s; y += plaque) { for (const g of [gc, gb]) { g.beginPath(); g.moveTo(0, y); g.lineTo(s, y); g.stroke(); } }
+    for (let y = 0; y < s; y += plaque) {
+      const dec = (y / plaque) % 2 ? plaque : 0;
+      for (let x = dec; x < s + plaque * 2; x += plaque) { for (const g of [gc, gb]) { g.beginPath(); g.moveTo(x % s, y); g.lineTo(x % s, y + plaque); g.stroke(); } }
+      for (let x = 4; x < s; x += 11) {
+        for (const yy of [y + 5, y + plaque - 5]) {
+          gc.fillStyle = 'rgba(20,22,24,.8)'; gc.beginPath(); gc.arc(x + 0.6, yy + 0.6, 1.9, 0, 7); gc.fill();
+          gc.fillStyle = rgb(Math.min(230, base + 40), 0.5); gc.beginPath(); gc.arc(x - 0.4, yy - 0.4, 1.1, 0, 7); gc.fill();
+          gb.fillStyle = '#e0e0e0'; gb.beginPath(); gb.arc(x, yy, 1.8, 0, 7); gb.fill();
+        }
+      }
+    }
+    // Éraflures : traits fins, clairs, lisses et un peu creusés.
+    for (let i = 0; i < 160; i++) {
+      const x = a() * s, y = a() * s, l = 6 + a() * 40, an = (a() - 0.5) * 0.9 + (a() < 0.5 ? 0 : Math.PI / 2);
+      const x1 = x + Math.cos(an) * l, y1 = y + Math.sin(an) * l;
+      partout((dx, dy) => {
+        gc.strokeStyle = `rgba(220,225,230,${0.08 + a() * 0.18})`; gc.lineWidth = 0.6 + a() * 0.8;
+        gc.beginPath(); gc.moveTo(x + dx, y + dy); gc.lineTo(x1 + dx, y1 + dy); gc.stroke();
+        gr.strokeStyle = 'rgba(40,40,40,.6)'; gr.lineWidth = 1.2; gr.beginPath(); gr.moveTo(x + dx, y + dy); gr.lineTo(x1 + dx, y1 + dy); gr.stroke();
+        gb.strokeStyle = 'rgba(70,70,70,.5)'; gb.lineWidth = 1; gb.beginPath(); gb.moveTo(x + dx, y + dy); gb.lineTo(x1 + dx, y1 + dy); gb.stroke();
+      }, x, y, l + 2);
+    }
+    // Crasse : petites traînées sombres.
+    for (let i = 0; i < 700; i++) { gc.fillStyle = `rgba(0,0,0,${a() * 0.1})`; gc.fillRect(a() * s, a() * s, 2 + a() * 12, 1 + a() * 3); }
+    // Rouille : taches irrégulières, coulures qui descendent depuis un joint ; rugueuses, en relief.
     for (let i = 0; i < rouille; i++) {
-      const x = a() * s, y = a() * s, rr = 8 + a() * 50;
-      const gr = g.createRadialGradient(x, y, 0, x, y, rr);
-      gr.addColorStop(0, 'rgba(110,50,20,.75)'); gr.addColorStop(1, 'rgba(110,50,20,0)');
-      g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+      const x = a() * s, y = Math.floor(a() * (s / plaque)) * plaque + 2, rr = 6 + a() * 26, l = 20 + a() * 90;
+      const ton = a();
+      const c0 = ton < 0.5 ? '120,52,20' : '150,74,30', c1 = '70,30,12';
+      partout((dx, dy) => {
+        const X = x + dx, Y = y + dy;
+        for (let k = 0; k < 5; k++) {
+          const ox = (a() - 0.5) * rr * 1.4, oy = (a() - 0.5) * rr * 0.8, r2 = rr * (0.4 + a() * 0.7);
+          const gg = gc.createRadialGradient(X + ox, Y + oy, 0, X + ox, Y + oy, r2);
+          gg.addColorStop(0, `rgba(${c0},.8)`); gg.addColorStop(0.6, `rgba(${c1},.45)`); gg.addColorStop(1, `rgba(${c1},0)`);
+          gc.fillStyle = gg; gc.fillRect(X + ox - r2, Y + oy - r2, r2 * 2, r2 * 2);
+          gr.fillStyle = `rgba(235,235,235,${0.4})`; gr.beginPath(); gr.arc(X + ox, Y + oy, r2 * 0.6, 0, 7); gr.fill();
+          gb.fillStyle = `rgba(${a() < 0.5 ? '170,170,170' : '110,110,110'},.35)`; gb.beginPath(); gb.arc(X + ox, Y + oy, r2 * 0.5, 0, 7); gb.fill();
+        }
+        // Coulures verticales.
+        for (let k = 0; k < 3; k++) {
+          const cx = X + (a() - 0.5) * rr, w = 1.5 + a() * 3.5, L = l * (0.4 + a() * 0.8);
+          const gg = gc.createLinearGradient(0, Y, 0, Y + L);
+          gg.addColorStop(0, `rgba(${c0},.65)`); gg.addColorStop(1, `rgba(${c1},0)`);
+          gc.fillStyle = gg; gc.fillRect(cx, Y, w, L);
+          gr.fillStyle = 'rgba(220,220,220,.35)'; gr.fillRect(cx, Y, w, L * 0.7);
+        }
+      }, x, y, rr * 2 + l * 1.3);
     }
-    for (let i = 0; i < 140; i++) { g.fillStyle = 'rgba(30,34,38,.9)'; g.beginPath(); g.arc(a() * s, a() * s, 1.4, 0, 7); g.fill(); }
-    const t = new THREE.CanvasTexture(cv);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
-    return t;
+    // Brûlures : taches noires mates, liseré brun.
+    for (let i = 0; i < brule; i++) {
+      const x = a() * s, y = a() * s, rr = 20 + a() * 60;
+      partout((dx, dy) => {
+        const gg = gc.createRadialGradient(x + dx, y + dy, rr * 0.1, x + dx, y + dy, rr);
+        gg.addColorStop(0, 'rgba(6,5,5,.92)'); gg.addColorStop(0.55, 'rgba(26,14,8,.6)'); gg.addColorStop(1, 'rgba(40,20,10,0)');
+        gc.fillStyle = gg; gc.fillRect(x + dx - rr, y + dy - rr, rr * 2, rr * 2);
+        gr.fillStyle = 'rgba(250,250,250,.5)'; gr.beginPath(); gr.arc(x + dx, y + dy, rr * 0.7, 0, 7); gr.fill();
+      }, x, y, rr);
+    }
+    const tex = (c, srgb) => {
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      return t;
+    };
+    return { map: tex(cv[0], true), bumpMap: tex(cv[1], false), roughnessMap: tex(cv[2], false) };
   }
+  // Coordonnées de texture à l'échelle du modèle (EG) : projetées sur le plan le plus face à
+  // chaque sommet (x-y, x-z ou z-y), une tuile pour « cote » unités. Avant, les pièces extrudées
+  // gardaient leurs coordonnées brutes : la texture s'y répétait des dizaines de fois et
+  // devenait un bruit sombre.
+  function uvModele(geo, cote = 16) {
+    const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
+    if (!p || !n || !uv) return geo;
+    for (let i = 0; i < p.count; i++) {
+      const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      if (ay >= ax && ay >= az) uv.setXY(i, x / cote, z / cote);
+      else if (ax >= az) uv.setXY(i, z / cote, y / cote);
+      else uv.setXY(i, x / cote, y / cote);
+    }
+    uv.needsUpdate = true;
+    return geo;
+  }
+  const texCoque = (graine, rouille, base) => matiereMetal(graine, { rouille, base });
   function texGlow() {
     const c = document.createElement('canvas');
     c.width = c.height = 128;
@@ -196,16 +298,20 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
   }
 
   const GLOW = texGlow();
-  const texA = texCoque(7, 10, 150), texB = texCoque(91, 45, 130), texC = texCoque(301, 20, 110);
+  // EG : coque (acier clair), épave (acier vieilli, très rouillé, brûlé), station (acier
+  // bleuté) et carcasse sombre (poutres, nacelles), chacune avec couleur, relief et rugosité.
+  const texA = matiereMetal(7, { rouille: 10, base: 150 }), texB = matiereMetal(91, { rouille: 28, base: 130, brule: 6, plaque: 48, teinte: [6, 4, 2] });
+  const texC = matiereMetal(301, { rouille: 12, base: 130, teinte: [-4, 6, 12] }), texD = matiereMetal(613, { rouille: 18, base: 62, plaque: 32, teinte: [2, 4, 6] });
+  const metal = (t, o) => new THREE.MeshStandardMaterial({ ...t, bumpScale: 1.4, ...o });
 
   // --- Matériaux partagés ---------------------------------------------------------------
   const m = {
-    coque: new THREE.MeshStandardMaterial({ map: texA, metalness: 0.75, roughness: 0.48 }),
-    sombre: new THREE.MeshStandardMaterial({ color: 0x2a3036, metalness: 0.8, roughness: 0.55 }),
-    noir: new THREE.MeshStandardMaterial({ color: 0x101316, metalness: 0.6, roughness: 0.7 }),
-    epave: new THREE.MeshStandardMaterial({ map: texB, metalness: 0.7, roughness: 0.72, color: 0x9a9a9a }),
-    brule: new THREE.MeshStandardMaterial({ color: 0x07080a, metalness: 0.3, roughness: 1, emissive: 0x2a0a00, emissiveIntensity: 0.6 }),
-    station: new THREE.MeshStandardMaterial({ map: texC, metalness: 0.7, roughness: 0.5, color: 0xa8b4b0 }),
+    coque: metal(texA, { metalness: 0.7, roughness: 0.75 }),
+    sombre: metal(texD, { metalness: 0.75, roughness: 0.85, color: 0x8a9098 }),
+    noir: new THREE.MeshStandardMaterial({ color: 0x15181b, metalness: 0.6, roughness: 0.6, bumpMap: texD.bumpMap, bumpScale: 1 }),
+    epave: metal(texB, { metalness: 0.45, roughness: 0.95, color: 0xc8bcb0, envMapIntensity: 0.6 }),
+    brule: new THREE.MeshStandardMaterial({ color: 0x0b0a0a, metalness: 0.35, roughness: 0.95, emissive: 0x4a1400, emissiveIntensity: 0.55, bumpMap: texB.bumpMap, bumpScale: 2, emissiveMap: texB.roughnessMap }),
+    station: metal(texC, { metalness: 0.7, roughness: 0.7, color: 0xc0ccc8 }),
     lampe: new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 2.2, 0.6) }),
     cabine: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 0.8, 0.25) }),
     vert: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 2.6, 0.7) }),
@@ -214,7 +320,42 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     tuyere: new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 2.4, 1.2) }),
   };
   // Chair de l'essaim : sombre, veinée, pulse en rouge (emissive animé par o.maj).
-  const chair = new THREE.MeshStandardMaterial({ color: 0x1a0a0c, roughness: 0.85, metalness: 0.05, emissive: 0x7a0a10, emissiveIntensity: 0.5, flatShading: true });
+  // EG : vraie chair : membrane luisante brun-violacé, pustules, plis, et un réseau de veines
+  // qui se ramifient ; seules les veines s'allument quand la chair pulse (carte d'émission).
+  const texChair = (() => {
+    const s = 512, a = creerAlea(6661);
+    const cv = [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = c.height = s; return c; });
+    const [gc, ge, gb] = cv.map((c) => c.getContext('2d'));
+    gc.fillStyle = '#2a1014'; gc.fillRect(0, 0, s, s);
+    ge.fillStyle = '#000'; ge.fillRect(0, 0, s, s);
+    gb.fillStyle = '#808080'; gb.fillRect(0, 0, s, s);
+    // Marbrures et pustules.
+    for (let i = 0; i < 260; i++) {
+      const x = a() * s, y = a() * s, r = 4 + a() * 30, v = a();
+      const gg = gc.createRadialGradient(x, y, 0, x, y, r);
+      gg.addColorStop(0, v < 0.5 ? 'rgba(70,22,30,.55)' : 'rgba(18,6,10,.6)'); gg.addColorStop(1, 'rgba(0,0,0,0)');
+      gc.fillStyle = gg; gc.fillRect(x - r, y - r, r * 2, r * 2);
+      const gh = gb.createRadialGradient(x, y, 0, x, y, r);
+      gh.addColorStop(0, v < 0.5 ? 'rgba(200,200,200,.5)' : 'rgba(40,40,40,.5)'); gh.addColorStop(1, 'rgba(128,128,128,0)');
+      gb.fillStyle = gh; gb.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    // Veines : branches qui se divisent et s'affinent.
+    const veine = (x, y, an, w, n) => {
+      for (let k = 0; k < n && w > 0.4; k++) {
+        const l = 10 + a() * 22, x1 = x + Math.cos(an) * l, y1 = y + Math.sin(an) * l;
+        for (const [g, c, lw] of [[gc, 'rgba(110,14,22,.9)', w + 1.5], [gc, 'rgba(190,40,40,.9)', w * 0.6], [ge, `rgba(255,${60 + w * 20 | 0},40,1)`, w * 0.9], [gb, 'rgba(230,230,230,.8)', w + 1]]) {
+          g.strokeStyle = c; g.lineWidth = lw; g.lineCap = 'round';
+          for (const dx of [-s, 0, s]) for (const dy of [-s, 0, s]) { g.beginPath(); g.moveTo(x + dx, y + dy); g.lineTo(x1 + dx, y1 + dy); g.stroke(); }
+        }
+        x = ((x1 % s) + s) % s; y = ((y1 % s) + s) % s; an += (a() - 0.5) * 0.9; w *= 0.93;
+        if (a() < 0.22) veine(x, y, an + (a() < 0.5 ? 0.9 : -0.9), w * 0.7, n - k);
+      }
+    };
+    for (let i = 0; i < 9; i++) veine(a() * s, a() * s, a() * 7, 3.6, 22);
+    const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+    return { map: tex(cv[0], true), emissiveMap: tex(cv[1], true), bumpMap: tex(cv[2], false) };
+  })();
+  const chair = new THREE.MeshStandardMaterial({ ...texChair, color: 0xd8b8bc, roughness: 0.38, metalness: 0.08, emissive: 0xff3020, emissiveIntensity: 0.5, bumpScale: 2.2 });
 
   const glow = (col, taille, op = 1) => {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: col, blending: THREE.AdditiveBlending, transparent: true, opacity: op, depthWrite: false }));
@@ -222,7 +363,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     return s;
   };
   const boite = (w, h, d, mat, x, y, z, ry = 0) => {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    const b = new THREE.Mesh(uvModele(new THREE.BoxGeometry(w, h, d)), mat);
     b.position.set(x, y, z); b.rotation.y = ry;
     return b;
   };
@@ -230,7 +371,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     const sh = new THREE.Shape(pts.map((p) => new THREE.Vector2(p[0], p[1])));
     const g = new THREE.ExtrudeGeometry(sh, { depth: prof, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 2 });
     g.center(); g.rotateX(-Math.PI / 2);
-    return new THREE.Mesh(g, mat);
+    return new THREE.Mesh(uvModele(g), mat);
   };
   const cylindreX = (r1, r2, l, mat, x, y, z, n = 14) => {
     const c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, l, n), mat);
@@ -249,15 +390,18 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     cv.width = cv.height = t;
     const g = cv.getContext('2d');
     const a = creerAlea(4471);
-    g.fillStyle = 'rgb(176,182,188)'; g.fillRect(0, 0, t, t);
-    // Grandes plaques régulières, teintes à peine différentes, joints sombres.
-    for (let y = 0; y < t; y += 64) for (let x = 0; x < t; x += 64) {
-      const v = (168 + a() * 22) | 0;
-      g.fillStyle = `rgb(${v},${v + 5},${v + 10})`; g.fillRect(x + 1, y + 1, 62, 62);
-      if (a() < 0.5) { g.fillStyle = `rgba(20,24,28,.18)`; g.fillRect(x + 8, y + 8, 20 + a() * 20, 4); }
+    // EG : acier canon de fusil (plus sombre, moins « jouet »), plaques décalées d'une rangée à
+    // l'autre, joints fins.
+    g.fillStyle = 'rgb(118,122,128)'; g.fillRect(0, 0, t, t);
+    for (let y = 0; y < t; y += 32) {
+      const dec = (y / 32) % 2 ? 24 : 0;
+      for (let x = -48; x < t; x += 48) {
+        const v = (110 + a() * 26) | 0;
+        g.fillStyle = `rgb(${v},${v + 3},${v + 7})`; g.fillRect(x + dec + 1, y + 1, 46, 30);
+        if (a() < 0.35) { g.fillStyle = 'rgba(20,24,28,.22)'; g.fillRect(x + dec + 6, y + 6, 10 + a() * 20, 3); }
+        g.strokeStyle = 'rgba(22,26,30,.6)'; g.lineWidth = 1.2; g.strokeRect(x + dec + 0.5, y + 0.5, 48, 32);
+      }
     }
-    g.strokeStyle = 'rgba(28,32,36,.9)'; g.lineWidth = 2;
-    for (let k = 0; k <= t; k += 64) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, t); g.moveTo(0, k); g.lineTo(t, k); g.stroke(); }
     // Usure légère : traînées sombres, rivets.
     for (let k = 0; k < 160; k++) { g.fillStyle = `rgba(0,0,0,${a() * 0.08})`; g.fillRect(a() * t, a() * t, 4 + a() * 16, 1 + a() * 2); }
     g.fillStyle = 'rgba(40,44,48,.8)';
@@ -269,9 +413,11 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     tex.anisotropy = 4;
     return tex;
   })();
+  // EG : relief et rugosité du métal neuf (rivets, joints, éraflures) sur la coque du vaisseau.
+  const relief = (t, k) => { const c = t.clone(); c.repeat.set(k, k); c.needsUpdate = true; return c; };
   const mv = {
-    coque: new THREE.MeshStandardMaterial({ map: texV, metalness: 0.55, roughness: 0.42 }),
-    pont: new THREE.MeshStandardMaterial({ color: 0x4c555e, metalness: 0.7, roughness: 0.5 }),
+    coque: new THREE.MeshStandardMaterial({ map: texV, metalness: 0.55, roughness: 0.5, bumpMap: relief(texA.bumpMap, 0.12), bumpScale: 0.45, roughnessMap: relief(texA.roughnessMap, 0.12), envMapIntensity: 0.7 }),
+    pont: new THREE.MeshStandardMaterial({ color: 0x5a636c, metalness: 0.75, roughness: 0.65, bumpMap: relief(texD.bumpMap, 0.2), bumpScale: 0.8, roughnessMap: relief(texD.roughnessMap, 0.2) }),
     verre: new THREE.MeshStandardMaterial({ color: 0x140c04, metalness: 0.9, roughness: 0.2, emissive: 0xff9a30, emissiveIntensity: 0.45 }),
     livree: new THREE.MeshStandardMaterial({ color: 0xc8642c, metalness: 0.35, roughness: 0.45, emissive: 0x2a0c00, emissiveIntensity: 0.5 }),
     bague: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.5, 0.45) }),
@@ -355,8 +501,27 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     const a = creerAlea(graine);
     const g = new THREE.Group();
     const L = 0.85 + a() * 0.35;
-    const coque = extrude([[-26, -5], [-14, -7.5], [10, -6.5], [18, -9], [30, -6], [36, 0], [30, 6], [18, 9], [10, 6.5], [-14, 7.5], [-26, 5]].map((p) => [p[0] * L, p[1]]), 6, m.epave, 1);
+    const forme = [[-26, -5], [-14, -7.5], [10, -6.5], [18, -9], [30, -6], [36, 0], [30, 6], [18, 9], [10, 6.5], [-14, 7.5], [-26, 5]].map((p) => [p[0] * L, p[1]]);
+    const coque = extrude(forme, 6, m.epave, 1);
     g.add(coque);
+    // EG : coque en étages (pont supérieur, quille sombre, flancs blindés) et superstructures
+    // alignées (tourelles, évents, mât) : une silhouette de croiseur, plus un tas de cubes.
+    const pontSup = extrude(forme.map((p) => [p[0] * 0.84, p[1] * 0.6]), 2.2, m.epave, 0.5);
+    pontSup.position.set(1.5 * L, 4.3, 0); g.add(pontSup);
+    const quille = extrude(forme.map((p) => [p[0] * 0.78, p[1] * 0.48]), 2.4, m.sombre, 0.4);
+    quille.position.set(0, -4.3, 0); g.add(quille);
+    for (const s of [-1, 1]) {
+      g.add(boite(30 * L, 2.4, 1.3, m.sombre, -2 * L, 0.4, s * 7.4, s * 0.02));
+      for (let k = 0; k < 7; k++) g.add(boite(1.1, 0.5, 0.6, m.sombre, (-20 + k * 5) * L, 5.6, s * 3.1));
+    }
+    for (const x of [-15, -5, 13, 23]) {
+      const tour = new THREE.Mesh(uvModele(new THREE.CylinderGeometry(1.3, 1.6, 1.1, 12)), m.sombre);
+      tour.position.set(x * L, 6.1, 0); g.add(tour);
+      const sens = x > 0 ? 1 : -1;
+      for (const z of [-0.45, 0.45]) g.add(boite(4.2, 0.38, 0.38, m.sombre, x * L + sens * 2.4, 6.4, z));
+    }
+    g.add(boite(0.28, 6, 0.28, m.sombre, 4 * L, 13.5, 0));
+    g.add(boite(0.2, 0.2, 3.4, m.sombre, 4 * L, 15.2, 0));
     // Cassure : la poupe est détachée, décalée et tordue.
     const poupe = extrude([[-12, -5], [0, -6], [3, 0], [0, 6], [-12, 5]], 5, m.epave, 0.8);
     poupe.position.set(-34 * L - 6, -1.5, (a() - 0.5) * 6); poupe.rotation.y = (a() - 0.5) * 0.7; poupe.rotation.z = (a() - 0.5) * 0.3;
@@ -370,8 +535,8 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     g.add(boite(5, 3, 4, m.brule, -18 * L, 3.2, -2, 0.2));
     // Côtes de coque à nu au bord de la cassure.
     for (let k = 0; k < 6; k++) { const c = boite(0.6, 6 + a() * 3, 0.6, m.sombre, -27 * L, 1, -6 + k * 2.4); c.rotation.z = (a() - 0.5) * 0.6; g.add(c); }
-    for (let i = 0; i < 40; i++) {
-      g.add(boite(0.6 + a() * 3, 0.5 + a() * 1.5, 0.6 + a() * 2.5, a() < 0.6 ? m.sombre : m.epave, (-24 + a() * 54) * L, 3.4 + a() * 0.6, (a() - 0.5) * 12, a()));
+    for (let i = 0; i < 16; i++) {
+      g.add(boite(0.6 + a() * 3, 0.5 + a() * 1.5, 0.6 + a() * 2.5, a() < 0.6 ? m.sombre : m.epave, (-24 + a() * 54) * L, 3.4 + a() * 0.6, (a() - 0.5) * 12, a() < 0.5 ? 0 : Math.PI / 2));
     }
     const lampes = [];
     for (const p of [[-8, 4, 6], [20, 4, -6.5], [8, 11.5, 0], [30, 3.5, 2], [-18, 5, -2], [-2, 3.6, -5]]) {
@@ -471,20 +636,30 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
   // --- Nid et nid-mère : masse organique sombre qui pulse en rouge -----------------------
   function masse(graine, rayon, detail) {
     const geo = new THREE.IcosahedronGeometry(rayon, detail);
-    const p = geo.attributes.position, v = new THREE.Vector3();
+    const p = geo.attributes.position, nr = geo.attributes.normal, v = new THREE.Vector3(), u = new THREE.Vector3();
+    // EG : forme organique lisse (bosses et lobes en ondes superposées, plus quelques grumeaux)
+    // au lieu d'un hérissement au hasard ; normales lissées (la chair luit au lieu de facettes).
+    const forme = (x, y, z) => {
+      const k = 1 / rayon;
+      const h = Math.sin(x * 4.1 * k + y * 5.3 * k + z * 3.7 * k + graine * 7) * 43758.5;
+      return 0.86 + 0.13 * Math.sin(x * 2.1 * k + graine) * Math.cos(z * 1.7 * k - graine) + 0.09 * Math.sin(x * 5.3 * k + z * 4.1 * k + y * 3 * k + graine * 3)
+        + 0.06 * Math.sin(y * 7.7 * k + x * 6.1 * k) + 0.035 * (h - Math.floor(h));
+    };
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i);
-      const h = Math.sin(v.x * 1.9 + v.y * 2.7 + v.z * 3.1 + graine) * 43758.5;
-      const n = 0.78 + 0.32 * (h - Math.floor(h)) + 0.15 * Math.sin(v.x * 0.9 + v.z * 1.3 + graine);
-      v.multiplyScalar(n); v.y *= 0.6;
+      v.multiplyScalar(forme(v.x, v.y, v.z)); v.y *= 0.6;
       p.setXYZ(i, v.x, v.y, v.z);
+      u.set(v.x, v.y / 0.36, v.z).normalize();
+      nr.setXYZ(i, u.x, u.y, u.z);
     }
-    geo.computeVertexNormals();
+    nr.needsUpdate = true;
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * 1.5);
     return geo;
   }
-  const geoNid = masse(1.3, 9, 2);
-  const geoNidMere = masse(7.7, 15, 3);
-  const geoBulbe = masse(3.1, 2.2, 1);
+  const geoNid = masse(1.3, 9, 3);
+  const geoNidMere = masse(7.7, 15, 4);
+  const geoBulbe = masse(3.1, 2.2, 2);
   function nid(mere) {
     const g = new THREE.Group();
     const mat = chair.clone();
@@ -690,6 +865,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     bruit,
     glow,
     materiaux: m,
+    chair, // EG : chair de l'essaim (lambeaux des explosions organiques)
     texGlow: GLOW,
     vaisseau,
     poi(type, graine) {
