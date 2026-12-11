@@ -176,20 +176,21 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   const e0 = await etat(page);
   const sauve = await page.evaluate(() => JSON.parse(localStorage.getItem('epave.partie')));
   ok(sauve.version === VERSION && sauve.expedition?.graine === e0.graine && sauve.expedition.profondeur === 1, 'expédition sauvegardée tout de suite (version courante, graine, profondeur 1)');
-  ok((await page.locator('.exp-nom').textContent()) === e0.nom && (await page.locator('.exp-meta').textContent()).includes('Profondeur 1'), `nom, profondeur, taille et particularité affichés (${await page.locator('.exp-meta').textContent()})`);
+  // EC : on part de l'entrée du secteur ; la ligne dit le secteur au lieu de la profondeur.
+  ok((await page.locator('.exp-nom').textContent()) === e0.nom && (await page.locator('.exp-meta').textContent()).includes('Cendres'), `nom, secteur, taille et particularité affichés (${await page.locator('.exp-meta').textContent()})`);
   ok(e0.pois.every((p) => p.etat === 0 || Math.hypot(p.x - e0.x, p.y - e0.y) <= e0.rayonScanner + 1), 'au départ, seul ce qui est dans le scanner est visible');
   await page.waitForTimeout(400);
   ok(await vaisseauDegage(page), 'le vaisseau n\'est pas caché par l\'interface (390)');
   await verifierTailles(page, 'expédition 390');
   await page.screenshot({ path: `${dossier}/390-exp-depart.png` });
-  // Rentrer tout de suite : nouvelle graine à la sortie suivante.
+  // Rentrer tout de suite : la sortie suivante repart de la même galaxie (EC : départ choisi).
   await page.getByRole('button', { name: 'Rentrer au Phare' }).tap();
   await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).tap();
   ok(await page.locator('#ecran-bilan').isVisible(), 'Rentrer au Phare (confirmé) : écran de retour');
   await page.getByRole('button', { name: 'Retour au Phare' }).tap();
   await page.getByRole('button', { name: /Partir en expédition/ }).tap();
   await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
-  ok((await etat(page)).graine !== e0.graine, 'nouvelle graine à chaque sortie');
+  ok((await etat(page)).graine === e0.graine, 'EC : chaque sortie repart de la galaxie de départ choisie (galaxie fixe du secteur)');
   await page.getByRole('button', { name: 'Rentrer au Phare' }).tap();
   await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).tap();
   await page.getByRole('button', { name: 'Retour au Phare' }).tap();

@@ -13,6 +13,7 @@ import { renduLogiciel } from './fluidite.js';
 import { TEXTES } from '../data/textes.js';
 import { TAILLES_TEXTE } from '../data/regles.js';
 import { TEXTES_COMBAT } from '../data/textesCombat.js';
+import { creerSauvegardeOptions } from './sauvegardeOptions.js'; // EC : fichier, copies de secours
 
 const T = TEXTES.options;
 let apresImportParDefaut = () => {};
@@ -171,7 +172,9 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
         el('button', { class: 'bouton', type: 'button', onclick: () => ouvrirCommandes() }, T.commandesBouton)),
       el('p', { class: 'option-aide option-commandes-aide' }, T.commandesAide)),
     el('div', { class: 'option' },
-      el('div', { class: 'option-nom' }, T.sauvegarde),
+      el('div', { class: 'option-tete' },
+        el('div', { class: 'option-nom' }, T.sauvegarde),
+        creerSauvegardeOptions({ fermer: () => fermer(), apresImport: () => apresImport() })), // EC : fichier, copies de secours
       el('p', { class: 'option-aide' }, T.sauvegardeAide),
       el('div', { class: 'rangee' }, bExport, bImport),
       zoneCode),

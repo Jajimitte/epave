@@ -65,6 +65,7 @@ export const COMMANDES = [
   { id: 'tir', nom: 'Tir (activer ou couper)', defaut: 'KeyG' }, // pas V : touche de distorsion gardée par certains joueurs d'E2d
   { id: 'fermer', nom: 'Fermer', defaut: 'Escape' },
   { id: 'son', nom: 'Couper le son', defaut: 'KeyN' }, // E12 : N, à la même place en AZERTY et en QWERTY
+  { id: 'journal', nom: 'Journal du chapitre', defaut: 'KeyJ' }, // EC : J, à la même place en AZERTY et en QWERTY
 ];
 
 // Tailles du texte proposées (pixels pour 1rem). Le minimum reste 16 px.

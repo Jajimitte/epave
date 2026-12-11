@@ -22,12 +22,19 @@
 // commence la zone morte (rien n'y est placé).
 // E2c : galaxies immenses ; les points d'intérêt sont groupés en amas répartis sur tout le
 // disque (tirage du « meilleur candidat » sur les centres d'amas, puis dans chaque amas).
+// EC : les galaxies des secteurs ont une graine fixe (data/secteurs.js, src/secteurs.js) :
+// nom, taille et particularité imposés, poids des points d'intérêt multipliés par la menace
+// du secteur, sorties vers les autres galaxies du secteur (sortie.vers : id du lieu) et
+// points des objectifs marqués (p.objectif : id de l'objectif).
 
 import { creerAlea, deriver } from './alea.js';
 import { palier, profondeurMax, estGardien, estSource } from './profondeur.js';
+import { lieuParGraine, lieu, sortiesLieu, poidsMenace, marquerObjectifs } from './secteurs.js';
 import { TAILLES, PARTICULARITES, TYPES_POI, GENERATION, SORTIES, NOMS, SCANNER, FIN_GALAXIE } from '../data/galaxies.js';
 
 export function metaGalaxie(graine, profondeur = 1) {
+  const L = lieuParGraine(graine); // EC : galaxie d'un secteur
+  if (L) return { nom: L.nom, taille: TAILLES.find((t) => t.id === L.taille) || TAILLES[0], particularite: PARTICULARITES.find((x) => x.id === L.particularite) || PARTICULARITES[0], lieu: L.id };
   const a = creerAlea(deriver(graine, 1));
   const nom = `${a.choisir(NOMS.debuts)}${a.choisir(NOMS.fins)}-${a.entier(NOMS.numero[0], NOMS.numero[1])}`;
   const mt = palier(profondeur).tailles;
@@ -70,6 +77,8 @@ export function densiteEtoiles(g, x, y) {
 }
 
 export function genererGalaxie(graine, profondeur = 1) {
+  const L = lieuParGraine(graine); // EC : galaxie d'un secteur (sa profondeur est fixe)
+  if (L) profondeur = L.profondeur;
   const meta = metaGalaxie(graine, profondeur);
   const { taille, particularite } = meta;
   const R = taille.rayon;
@@ -186,35 +195,41 @@ export function genererGalaxie(graine, profondeur = 1) {
   const nbSorties = a.pondere(SORTIES.nombre).n;
   const typesSortie = Object.entries(SORTIES.types).map(([id, t]) => ({ id, ...t }));
   const sorties = [];
-  for (let k = 0; k < nbSorties; k++) {
+  const plan = L ? sortiesLieu(L.id) : null; // EC : les sorties d'un secteur sont fixées
+  for (let k = 0; k < (plan ? plan.length : nbSorties); k++) {
     let ka = -1;
     for (const f of [SORTIES.distanceDepartMin, 0.45, 0]) { ka = amasLoin(f, R * SORTIES.rayonMin); if (ka >= 0) break; }
-    if (ka < 0) continue;
-    pris.add(ka);
-    const p = placerDans(ka);
+    let p = null;
+    if (ka >= 0) { pris.add(ka); p = placerDans(ka); }
+    if (!p && plan) { // jamais de sortie du secteur oubliée : à défaut d'amas libre, sur le disque
+      const ang = (k / plan.length) * Math.PI * 2 + 0.7;
+      p = { x: Math.cos(ang) * R * 0.6, y: Math.sin(ang) * R * 0.6 }; ka = -1;
+    }
     if (!p) continue;
-    const t = a.pondere(typesSortie);
-    sorties.push({ type: t.id, saut: t.saut, ...p, amas: ka });
+    const t = plan ? { id: plan[k].type, saut: SORTIES.types[plan[k].type].saut } : a.pondere(typesSortie);
+    sorties.push({ type: t.id, saut: t.saut, ...p, amas: ka, ...(plan ? { vers: plan[k].vers } : {}) });
   }
   // Au palier max (la Source), aucune sortie au-delà.
   if (profondeur >= profondeurMax()) sorties.length = 0;
-  else if (!sorties.length) { // jamais de galaxie sans sortie
+  else if (!sorties.length && !L) { // jamais de galaxie sans sortie
     const p = { x: -depart.x * 0.8, y: -depart.y * 0.8 };
     sorties.push({ type: 'troudenoir', saut: 1, ...p, amas: -1 });
   }
   sorties.forEach((s, i) => {
     s.i = i;
-    const g = deriver(graine, 100, i);
-    const p = Math.min(profondeurMax(), profondeur + s.saut);
+    const D = s.vers ? lieu(s.vers) : null; // EC : une autre galaxie du secteur
+    const g = D ? D.graine : deriver(graine, 100, i);
+    const p = D ? D.profondeur : Math.min(profondeurMax(), profondeur + s.saut);
     s.destination = { graine: g, profondeur: p, ...metaGalaxie(g, p) };
   });
 
   // 4. Autres points d'intérêt, répartis dans les amas (l'amas du départ en a au moins
   // trois, dont une planète et un signal).
   const nb = Math.max(3, Math.round(taille.pois * particularite.nombrePois));
+  const menace = poidsMenace(L); // EC : la menace dominante du secteur
   const table = Object.entries(TYPES_POI)
     .filter(([id]) => id !== 'nidmere' && id !== 'gardien' && id !== 'source')
-    .map(([id, t]) => ({ id, poids: t.poids * (particularite.poids[id] ?? 1) * (id === 'nid' ? palier(profondeur).nids : 1) }));
+    .map(([id, t]) => ({ id, poids: t.poids * (particularite.poids[id] ?? 1) * (id === 'nid' ? palier(profondeur).nids : 1) * (menace[id] ?? 1) }));
   for (let k = 0; k < nb; k++) {
     const type = k === 0 ? 'planete' : k === 1 ? 'signal' : a.pondere(table).id;
     const ka = k < 3 ? 0 : Math.floor(a() * amas.length);
@@ -224,6 +239,8 @@ export function genererGalaxie(graine, profondeur = 1) {
       if (p) pois.push({ type, ...p, amas: ka });
     }
   }
+  // EC : les objectifs du chapitre sont posés sur des points (avant que les noms ne soient donnés).
+  if (L) marquerObjectifs(pois, L, { depart, rayon: R, graine });
   let lettre = 0;
   pois.forEach((p, i) => {
     p.i = i;
@@ -244,7 +261,7 @@ export function genererGalaxie(graine, profondeur = 1) {
   const bras = { n: nBras, sens, angles: Array.from({ length: nBras }, (_, k) => (k / nBras) * Math.PI * 2 + b()) };
 
   return {
-    graine, profondeur, nom: meta.nom, taille, particularite,
+    graine, profondeur, nom: meta.nom, taille, particularite, lieu: L ? L.id : null,
     rayon: R,
     rayonScanner: SCANNER.rayon * particularite.scanner,
     depart, coeur: R * G.coeurRayon,

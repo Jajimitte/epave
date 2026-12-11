@@ -27,9 +27,9 @@ export const MODULES = [
     bientot: 'Le commerce',
   },
   {
-    id: 'cartographie', role: 'Balises de départ', nom: 'Cartographie', colonne: 'droite', rang: 0, cout: 0,
-    description: "Les cartes des profondeurs et les balises posées. C'est ici qu'on choisit d'où repartir.",
-    bientot: null, // fenêtre de la Cartographie (src/descente.js)
+    id: 'cartographie', role: 'Carte des secteurs', nom: 'Cartographie', colonne: 'droite', rang: 0, cout: 0,
+    description: "La carte des quatre secteurs coupés par l'essaim. C'est ici qu'on choisit d'où repartir.",
+    bientot: null, // fenêtre de la Cartographie des secteurs (src/cartographie.js, EC)
   },
   {
     id: 'archives', role: 'Journaux et secrets', nom: 'Archives', colonne: 'droite', rang: 1, cout: 0,

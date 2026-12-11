@@ -11,6 +11,11 @@
 // et quand la page passe en arrière-plan ou se ferme.
 //
 // Code d'export : « EPAVE<version>-<base64 url du JSON>-<somme de contrôle> ».
+// EC : le même code sert de fichier de sauvegarde (Options : « Exporter un fichier »,
+// « Importer un fichier »). Copies de secours (CLE_COPIES) : les COPIES_MAX dernières, une à
+// chaque retour au Phare (partie.copieDeSecours(), appelée par main.js) ; partie.copies()
+// les liste (la plus récente d'abord), partie.restaurerCopie(i) en recharge une d'un clic ;
+// partie.etatStockage() dit si la sauvegarde principale est illisible (écran titre).
 
 import { RESSOURCES_DEPART, SAUVEGARDE } from '../data/regles.js';
 import { MODULES } from '../data/modules.js';
@@ -26,10 +31,13 @@ import { criseDepart, validerCrise } from './crises.js';
 import { baieDepart, validerBaie } from './baieEtat.js';
 import { nouvelleGraine } from './alea.js';
 import { validerGreffes } from './greffes.js';
+import { secteursDepart, validerSecteurs, migrerSecteurs } from './secteurs.js'; // EC
 
-export const VERSION_SAUVEGARDE = 13;
+export const VERSION_SAUVEGARDE = 14;
 const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
+const CLE_COPIES = 'epave.partie.copies'; // EC : copies de secours
+const COPIES_MAX = 3;
 
 // Migrations : MIGRATIONS[n] transforme une sauvegarde de version n en version n + 1.
 // v1 (E1) -> v2 (E2) : ajout de l'expédition en cours (aucune en E1).
@@ -70,6 +78,10 @@ const CLE_SECOURS = 'epave.partie.secours';
 //   modelesPossedes (['canonniere']) ; niveaux et armes sont gardés (validerVaisseau).
 // v12 (EV) -> v13 (E6) : greffes. Une expédition en cours gagne greffes (aucune) et greffesEtat
 //   (aucun choix en attente) ; src/greffes.js (validerGreffes) les vérifie.
+// v13 (E6) -> v14 (EC) : secteurs et chapitres. Nouveau champ secteurs (src/secteurs.js,
+//   migrerSecteurs) : le record de palier devient un avancement de secteur (gardiens abattus
+//   = secteurs libérés, galaxies de profondeur atteinte visitées), expliqué une fois au Phare.
+//   Tout le reste est gardé tel quel ; une expédition en cours continue dans sa galaxie.
 // Capacité de la soute d'une ancienne sauvegarde : celle du niveau 1.
 const capaciteSoute = () => statsVaisseau(null).soute;
 const MIGRATIONS = {
@@ -123,6 +135,7 @@ const MIGRATIONS = {
   10: (d) => ({ ...d, baie: baieDepart(nouvelleGraine()) }),
   11: (d) => ({ ...d, vaisseau: validerVaisseau(d.vaisseau) }),
   12: (d) => ({ ...d, expedition: d.expedition && typeof d.expedition === 'object' ? { ...d.expedition, greffes: [], greffesEtat: { n: 0, attente: [], epaves: [] } } : null }),
+  13: (d) => ({ ...d, secteurs: migrerSecteurs(d.descente) }),
 };
 
 // Descente (E3) : record de profondeur (au moins 1) et balises posées (paliers des gardiens).
@@ -160,6 +173,7 @@ function nouvelEtat() {
     ...validerPartieAbordage({}), // E5
     crise: criseDepart(), // E10
     baie: baieDepart(nouvelleGraine()), // E7b
+    secteurs: secteursDepart(), // EC
   };
 }
 
@@ -198,6 +212,7 @@ function valider(d) {
     ...validerSuite(d),
     ...validerPartieAbordage(d), // E5 : journaux, plans
     baie: validerBaie(d.baie), // E7b : récupérateurs, sorties, signaux
+    secteurs: validerSecteurs(d.secteurs), // EC : secteurs et chapitres
   };
 }
 
@@ -281,6 +296,22 @@ function lire(cle) {
     console.warn('Sauvegarde illisible :', cle, e.message);
     return null;
   }
+}
+
+// EC : copies de secours, [{ le, json }] (la plus ancienne d'abord).
+function lireCopies() {
+  try {
+    const l = JSON.parse(localStorage.getItem(CLE_COPIES) || '[]');
+    return Array.isArray(l) ? l.filter((c) => c && typeof c.json === 'string').slice(-COPIES_MAX) : [];
+  } catch { return []; }
+}
+function lireJson(json) {
+  try { return valider(migrer(JSON.parse(json))); } catch { return null; }
+}
+// Résumé d'une partie, pour choisir une copie : expéditions, niveau du héros, réserves.
+function resume(d) {
+  return { expeditions: d.expeditions || 0, niveau: d.heros?.niveau || 1, ferraille: d.ressources?.ferraille || 0, noyaux: d.ressources?.noyaux || 0,
+    secteur: d.secteurs?.gardiens ? Math.min(4, (d.secteurs.gardiens.length || 0) + 1) : 1, tempsJeuMs: d.tempsJeuMs || 0 };
 }
 
 const avantEcriture = new Set();
@@ -414,6 +445,57 @@ export const partie = {
     ecrire();
     signaler();
     return { ok: true };
+  },
+
+  // --- EC : copies de secours, fichier de sauvegarde -----------------------------------
+  // Copie de l'état actuel (au retour au Phare) ; on garde les COPIES_MAX dernières.
+  copieDeSecours() {
+    if (!partie.etat) return false;
+    try {
+      const l = lireCopies();
+      l.push({ le: horloge.maintenant(), json: JSON.stringify(partie.etat) });
+      localStorage.setItem(CLE_COPIES, JSON.stringify(l.slice(-COPIES_MAX)));
+      return true;
+    } catch (e) {
+      // Stockage plein : on garde au moins la plus récente.
+      try { localStorage.setItem(CLE_COPIES, JSON.stringify([{ le: horloge.maintenant(), json: JSON.stringify(partie.etat) }])); return true; } catch { surErreur(e); return false; }
+    }
+  },
+
+  // Copies de secours, la plus récente d'abord : [{ i, le, lisible, resume }].
+  copies() {
+    return lireCopies().map((c, i) => {
+      const d = lireJson(c.json);
+      return { i, le: Number(c.le) || 0, lisible: Boolean(d), resume: d ? resume(d) : null };
+    }).reverse();
+  },
+
+  // Recharge la copie i (indice donné par copies()) : { ok } ou { ok: false, erreur }.
+  restaurerCopie(i) {
+    const c = lireCopies()[i];
+    const d = c && lireJson(c.json);
+    if (!d) return { ok: false, erreur: 'Cette copie est illisible.' };
+    partie.etat = d;
+    ecrire();
+    signaler();
+    return { ok: true };
+  },
+
+  // État du stockage : principale 'absente' | 'ok' | 'illisible' (secours : la copie de
+  // l'écriture précédente, relue d'office si la principale est illisible).
+  etatStockage() {
+    const brut = (cle) => { try { return localStorage.getItem(cle); } catch { return null; } };
+    const etat = (cle) => (!brut(cle) ? 'absente' : lire(cle) ? 'ok' : 'illisible');
+    return { principale: etat(CLE), secours: etat(CLE_SECOURS), copies: partie.copies() };
+  },
+
+  // Fichier de sauvegarde : { nom, texte } (le texte est le code d'export).
+  exporterFichier() {
+    const code = partie.exporterCode();
+    if (!code) return null;
+    const j = new Date(horloge.maintenant());
+    const deux = (n) => String(n).padStart(2, '0');
+    return { nom: `epave-${j.getFullYear()}-${deux(j.getMonth() + 1)}-${deux(j.getDate())}-${deux(j.getHours())}h${deux(j.getMinutes())}.epave`, texte: `${code}\n` };
   },
 
   // Ajoute le temps passé en jeu (appelé par la boucle).
