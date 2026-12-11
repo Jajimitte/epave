@@ -148,7 +148,7 @@ const { ctx, page } = await ouvrir();
     await page.locator(`#${id}`).dispatchEvent('input');
     const attendu = 0.25 * (bus === 'ambiance' ? 10 ** (-2 / 20) : bus === 'interface' ? 10 ** (-6 / 20) : 1);
     // Chrome ne recalcule le gain d'un bus que si un son y passe : un petit son de console.
-    await page.evaluate(async (b) => { if (b === 'interface') (await import('/src/sons.js')).jouerSon('clic'); }, bus);
+    await page.evaluate((b) => { if (b === 'interface') window.EPAVE.sons.jouer('clic'); }, bus);
     await page.waitForFunction(([b, x]) => Math.abs((b === 'maitre' ? window.EPAVE.audio.maitre : window.EPAVE.audio.bus[b]).gain.value - x) < 0.01, [bus, attendu], { timeout: 3000 }).catch(() => {});
     const g = await gains(page);
     const lu = await page.evaluate((cle) => JSON.parse(localStorage.getItem('epave.options'))[cle], cle);
@@ -187,7 +187,8 @@ const { ctx, page } = await ouvrir();
   await page.getByRole('button', { name: /Retour|Phare/ }).first().click().catch(() => page.keyboard.press('Escape'));
   // Crise au Phare : alerte sobre.
   const k0 = await joues(page, 'crise');
-  await page.evaluate(async () => { const { ouvrirCrise } = await import('./src/crisesEcran.js').catch(() => ({})); window.__ouvrirCrise = ouvrirCrise; });
+  // Même exemplaire du module que le jeu (adresse avec sa version).
+  await page.evaluate(async () => { const { ouvrirCrise } = await import(performance.getEntriesByType('resource').map((e) => e.name).find((n) => n.includes('/src/crisesEcran.js')) || './src/crisesEcran.js').catch(() => ({})); window.__ouvrirCrise = ouvrirCrise; });
   await page.evaluate(() => window.EPAVE.partie.modifier((e) => { e.crise.active = { id: 'necrose', depuis: e.expeditions, vue: false, choix: null, attentes: 0, jusqua: 0, revenue: false, quete: null }; }));
   if (await page.evaluate(() => typeof window.__ouvrirCrise === 'function')) {
     await page.evaluate(() => window.__ouvrirCrise());

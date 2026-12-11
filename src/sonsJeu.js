@@ -14,7 +14,8 @@
 //   coupe net : chaque son tenu suit son lissage (data/sons.js).
 // Stéréo : le panoramique suit la position à l'écran ; un son loin du vaisseau est plus doux.
 
-import { jouerSon, sonContinu } from './sons.js';
+import { jouerSon, sonContinu, sonsApres } from './sons.js';
+import { musique } from './musique.js';
 import { ecrans } from './ecrans.js';
 import { partie } from './sauvegarde.js';
 import { VAISSEAU } from '../data/galaxies.js';
@@ -103,6 +104,12 @@ export function sonsAbordage(hote, { heros }) {
 
 // --- Sons tenus et interface -------------------------------------------------------------------
 export function brancherSons({ expedition, abordage }) {
+  // Au premier geste, la musique prépare ses timbres d'abord (10 s au plus), puis les bruitages.
+  sonsApres(() => new Promise((fin) => {
+    const t0 = performance.now();
+    const voir = () => { if (musique.etat().pret || performance.now() - t0 > 10000) fin(); else setTimeout(voir, 150); };
+    voir();
+  }));
   const reacteur = sonContinu('reacteur'), distorsion = sonContinu('distorsion'), laser = sonContinu('laser');
   const station = sonContinu('station'), epave = sonContinu('epave');
   let etatDist = 'arret', boostAvant = false, sautVu = null, projectiles = 0;

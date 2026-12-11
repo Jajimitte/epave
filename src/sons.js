@@ -411,7 +411,7 @@ async function rendreSon(nom, sr, bruit) {
 }
 
 // --- Moteur ------------------------------------------------------------------------------------
-export function creerMoteurSons(ctx, sorties, { cache = null } = {}) {
+export function creerMoteurSons(ctx, sorties, { cache = null, apres = null } = {}) {
   const sr = ctx.sampleRate;
   // cache : Map de sons déjà calculés à la même fréquence (essais d'écoute), réutilisée.
   const banque = cache || new Map(), actives = new Map(), derniers = new Map(), continus = new Set();
@@ -423,6 +423,7 @@ export function creerMoteurSons(ctx, sorties, { cache = null } = {}) {
 
   const pret = (async () => {
     await pause(); // le premier geste du joueur rend la main tout de suite
+    if (apres) await apres; // apres : promesse (la musique d'abord, ses timbres sont plus longs)
     const bruit = bruitBlanc(sr, 1.5);
     const noms = [...ORDRE, ...Object.keys(SONS).filter((n) => !ORDRE.includes(n))];
     for (const nom of noms) {
@@ -628,11 +629,15 @@ const enAttente = new Set(); // sons tenus demandés avant le premier geste
 const cout = { appels: 0, ms: 0, max: 0, derniers: [] };
 const centile = (l, p) => { const s = [...l].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : 0; };
 
+// sonsApres(fn) : le calcul attend la promesse fn() (src/sonsJeu.js : les timbres de la musique).
+let apres = null;
+export function sonsApres(fn) { apres = fn; }
+
 audio.surPret((ctx) => {
   moteur = creerMoteurSons(ctx, {
     effets: audio.bus.effets, ambiance: audio.bus.ambiance, interface: audio.bus.interface,
     espace: audio.espace, esquiver: (db) => audio.esquiver(db),
-  });
+  }, { apres: apres?.() });
   moteur.pret.then(() => { for (const c of enAttente) c.reprendre(); });
   setInterval(() => moteur.ranger(), 1000);
 });
@@ -664,5 +669,6 @@ export function sonContinu(nom) {
 }
 
 export const sons = {
+  jouer: (nom, options) => jouerSon(nom, options),
   etat() { return { ...(moteur?.etat() ?? { pret: false, sons: 0, voix: 0, parSon: {}, continusActifs: [], joues: 0, sautes: 0, parNom: {} }), cout: { appels: cout.appels, ms: cout.ms, max: cout.max, mediane: centile(cout.derniers, 0.5), p95: centile(cout.derniers, 0.95) } }; },
 };
