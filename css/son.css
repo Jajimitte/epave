@@ -31,3 +31,9 @@
      interface se règlent sur PC. */
   .option-son .son-ligne:has(#opt-general, #opt-ambiance, #opt-interface) { display: none; }
 }
+/* Téléphone en paysage (écran bas) : pareil, avec les rangées d'avant ES. */
+@media (min-width: 760px) and (max-height: 540px) {
+  .option-son .son-ligne:has(#opt-general, #opt-ambiance, #opt-interface) { display: none; }
+  .options > .option-son { grid-row: 1 / span 2; }
+  .options > .option:nth-child(6) { grid-row: 3 / span 2; }
+}

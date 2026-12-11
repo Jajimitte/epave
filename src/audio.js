@@ -76,6 +76,12 @@ export const audio = {
       hp.type = 'highpass'; hp.frequency.value = MIXAGE.passeHaut[bus]; hp.Q.value = 0.6;
       audio.bus[bus].connect(hp).connect(audio.general);
     }
+    // Source muette (valeur 0) branchée sur ces bus : sans elle, Chrome ne fait pas avancer le
+    // volume d'un bus où rien ne joue (le réglage ne se lit qu'au son suivant). Coût nul.
+    const veille = ctx.createConstantSource();
+    veille.offset.value = 0;
+    for (const bus of ['effets', 'ambiance', 'interface']) veille.connect(audio.bus[bus]);
+    veille.start();
     // Réverbération d'espace commune : son entrée (audio.espace) est branchée par src/sons.js,
     // qui calcule sa réponse ; elle revient dans les effets.
     audio.espace = ctx.createGain();

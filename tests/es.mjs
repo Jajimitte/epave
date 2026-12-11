@@ -154,8 +154,6 @@ const { ctx, page } = await ouvrir();
     await page.locator(`#${id}`).fill('50');
     await page.locator(`#${id}`).dispatchEvent('input');
     const attendu = 0.25 * (bus === 'ambiance' ? 10 ** (-2 / 20) : bus === 'interface' ? 10 ** (-6 / 20) : 1);
-    // Chrome ne recalcule le gain d'un bus que si un son y passe : un petit son de console.
-    await page.evaluate((b) => { if (b === 'interface') window.EPAVE.sons.jouer('clic'); }, bus);
     await page.waitForFunction(([b, x]) => Math.abs((b === 'maitre' ? window.EPAVE.audio.maitre : window.EPAVE.audio.bus[b]).gain.value - x) < 0.01, [bus, attendu], { timeout: 3000 }).catch(() => {});
     const g = await gains(page);
     const lu = await page.evaluate((cle) => JSON.parse(localStorage.getItem('epave.options'))[cle], cle);
@@ -181,7 +179,11 @@ const { ctx, page } = await ouvrir();
     await page.screenshot({ path: `${dossier}/es-chantier-echec.png` });
     console.log('DIAG', await page.evaluate(() => [window.EPAVE.ecrans.actuel, document.activeElement?.outerHTML.slice(0, 200), [...document.querySelectorAll('dialog[open]')].map((d) => d.className)]));
   });
-  await page.locator('.ch-module[data-id="soute"] .ch-acheter').waitFor({ timeout: 60000 });
+  await page.locator('.ch-module[data-id="soute"] .ch-acheter').waitFor({ timeout: 60000 }).catch(async (x) => {
+    await page.screenshot({ path: `${dossier}/es-chantier-echec.png` });
+    console.log('DIAG', await page.evaluate(() => [window.EPAVE.ecrans.actuel, [...document.querySelectorAll('.ch-module')].map((e) => e.dataset.id + ':' + Boolean(e.querySelector('.ch-acheter')?.offsetParent)).join(','), [...document.querySelectorAll('dialog[open]')].map((d) => d.textContent.slice(0, 120))]));
+    throw x;
+  });
   const r0 = await joues(page, 'refus');
   await page.locator('.ch-module[data-id="soute"] .ch-acheter').click();
   ok(await entendu(page, 'refus', r0, 2000), 'achat refusé : son de refus, grave et bref');
