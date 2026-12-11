@@ -112,9 +112,10 @@
 .fenetre-entete h2 { letter-spacing: .14em; text-shadow: 0 0 10px rgba(98, 227, 108, .2); }
 .fenetre[open] { animation: fenetre-deplie .24s cubic-bezier(.2, .8, .25, 1); }
 @keyframes fenetre-deplie {
-  0% { opacity: 0; transform: scaleY(.04) scaleX(.9); filter: brightness(2.2); }
-  45% { opacity: 1; transform: scaleY(1.01) scaleX(.995); filter: brightness(1.3); }
-  100% { transform: none; filter: none; }
+  /* Dépliage par découpe (clip-path) : la taille et la place de la fenêtre ne changent pas pendant l'animation. */
+  0% { opacity: 0; clip-path: inset(46% 0 46% 0); filter: brightness(2.2); }
+  45% { opacity: 1; clip-path: inset(0 0 0 0); filter: brightness(1.3); }
+  100% { clip-path: none; filter: none; }
 }
 
 /* --- Phare : modules en plaques de blindage --------------------------------------------------- */
@@ -153,7 +154,7 @@
 .ecran .module:nth-child(3) { animation-delay: .08s; }
 .ecran .module:nth-child(4) { animation-delay: .12s; }
 .ecran .module:nth-child(5) { animation-delay: .16s; }
-@keyframes plaque-entree { from { opacity: 0; transform: translateY(10px); filter: brightness(1.8); } }
+@keyframes plaque-entree { from { opacity: 0; filter: brightness(1.8); } }
 
 /* Moins d'animations si le système le demande (en plus de la règle générale de base.css). */
 @media (prefers-reduced-motion: reduce) {

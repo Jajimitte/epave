@@ -150,8 +150,21 @@ function modeleProvisoire(THREE) {
   g.userData = { jambeG, jambeD, bras, hauteur: 1.85 };
   return g;
 }
-function modeleEnnemi(THREE, type, mats) {
+function modeleEnnemi(THREE, type, mats, fondre = null) {
   const g = new THREE.Group();
+  // EG : petites pièces d'une même matière fondues en un seul maillage (un appel de dessin
+  // par matière au lieu d'un par pièce ; place pour le faisceau de la lampe du héros).
+  const fondreParMatiere = () => {
+    if (!fondre) return;
+    const parMat = new Map();
+    for (const m of [...g.children]) {
+      if (!m.isMesh || m === g.children[0]) continue;
+      m.updateMatrix(); const geo = m.geometry.clone().applyMatrix4(m.matrix);
+      if (!parMat.has(m.material)) parMat.set(m.material, []);
+      parMat.get(m.material).push(geo); g.remove(m); m.geometry.dispose();
+    }
+    for (const [mat, geos] of parMat) { g.add(new THREE.Mesh(fondre(geos, false), mat)); for (const x of geos) x.dispose(); }
+  };
   if (type === 'rejeton') {
     const corps = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 9), mats.chair);
     corps.scale.set(1.3, 0.75, 0.9); corps.position.y = 0.3; g.add(corps);
@@ -166,6 +179,7 @@ function modeleEnnemi(THREE, type, mats) {
     }
     const yeux = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), mats.oeil); yeux.position.set(0.42, 0.36, 0.1); g.add(yeux);
     const yeux2 = yeux.clone(); yeux2.position.z = -0.1; g.add(yeux2);
+    fondreParMatiere();
     g.userData.hauteur = 0.7;
   } else if (type === 'carcasse') {
     const torse = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.68, 0.48), mats.peau);
@@ -476,7 +490,7 @@ export function creerRenduAbordage(THREE, { canvas, calque, mergeGeometries, cre
     racine.add(heros);
     // Ennemis.
     for (const e of ab.ennemis) {
-      const m = modeleEnnemi(THREE, e.type, mats);
+      const m = modeleEnnemi(THREE, e.type, mats, mergeGeometries);
       m.userData.rang = Number(e.id.split('.')[1] || 0);
       racine.add(m);
       modelesEnnemis.set(e.id, m);
