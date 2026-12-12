@@ -875,10 +875,13 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     const caches = [];
     scene.traverse((x) => { if (!x.isLight && !x.visible) { caches.push(x); x.visible = true; } });
     renderer.compile(scene, camera);
-    for (const x of caches) x.visible = false;
-    // EG : une image dessinée tout de suite, pour envoyer les textures (ciel, matières, reflet)
-    // à la carte graphique pendant le chargement plutôt qu'aux premières images du vol.
+    // EG : une image dessinée tout de suite, maillages cachés compris, pour envoyer textures et
+    // géométries (ciel, matières, reflet, traits de la distorsion) à la carte graphique pendant le
+    // chargement plutôt qu'aux premières images du vol. Elle est effacée par l'image suivante.
     renderer.render(scene, camera);
+    for (const x of caches) x.visible = false;
+    // Les programmes compilés ne sont vérifiés qu'à leur premier usage : on le force ici.
+    for (const p of renderer.info.programs) p.getUniforms();
     fx.prechauffe(false);
     effetsSaut.prechauffe(false);
     renderer.setRenderTarget(null);
