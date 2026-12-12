@@ -75,13 +75,14 @@
 
 import { creerObjets } from './objets3d.js';
 import { creerEffetsSaut } from './saut3d.js';
+import { creerEffets3D } from './effets3d.js';
 import { ICONES } from './icones.js';
 import { peindreGalaxie } from './peinture.js';
 import { creerAlea, deriver } from './alea.js';
 import { attenuationBord, densiteEtoiles } from './galaxie.js';
 import { ALPHA_INCONNU } from './brouillard.js';
 import { TYPES_POI, SORTIES, FIN_GALAXIE, TIR } from '../data/galaxies.js';
-import { RENDU, ALLEGEMENT, FOND, CAMERA_3D, OBJETS, AMBIANCES, VOILE } from '../data/rendu3d.js';
+import { RENDU, ALLEGEMENT, FOND, CAMERA_3D, OBJETS, AMBIANCES, VOILE, MATIERES } from '../data/rendu3d.js';
 
 const echelleType = (type) => OBJETS.echelles[type] ?? OBJETS.poi;
 
@@ -147,9 +148,17 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, modele = null 
     + 'c+=(texture2D(uTex,vU+uDir*1.3846154).rgb+texture2D(uTex,vU-uDir*1.3846154).rgb)*.3162162;'
     + 'c+=(texture2D(uTex,vU+uDir*3.2307692).rgb+texture2D(uTex,vU-uDir*3.2307692).rgb)*.0702703;'
     + 'gl_FragColor=vec4(c,1.);}';
-  const fragFinal = 'uniform sampler2D uScene;uniform sampler2D uProche;uniform sampler2D uLoin;uniform float uForce;uniform float uPoidsProche;uniform float uPoidsLoin;varying vec2 vU;void main(){'
+  // Étalonnage (EG) : propre à la particularité de la galaxie (AMBIANCES.etalonnage) : couleur
+  // ajoutée aux ombres, gain des lumières, saturation (avant le rendu des couleurs), puis
+  // contraste et vignette (après). Quelques opérations par pixel, dans la passe finale qui
+  // existait déjà : aucun coût de passe en plus.
+  const ETALONNAGE = 'uniform vec3 uOmbres;uniform vec3 uGain;uniform float uSat;uniform float uContraste;uniform float uVignette;uniform float uFlash;'
+    + 'vec3 etalonner(vec3 c){c=c*uGain+uOmbres*(1.-clamp(dot(c,vec3(.3333))*3.,0.,1.));float l=dot(c,vec3(.2126,.7152,.0722));return max(vec3(0.),mix(vec3(l),c,uSat))*(1.+uFlash)+uFlash*.012;}'
+    + 'vec3 finir(vec3 c,vec2 u){c=clamp((c-.5)*uContraste+.5,0.,1.);vec2 d=u-.5;d.x*=1.25;float v=1.-uVignette*smoothstep(.25,.95,dot(d,d)*2.2);return c*v;}';
+  const fragFinal = 'uniform sampler2D uScene;uniform sampler2D uProche;uniform sampler2D uLoin;uniform float uForce;uniform float uPoidsProche;uniform float uPoidsLoin;varying vec2 vU;' + ETALONNAGE + 'void main(){'
     + 'vec3 c=texture2D(uScene,vU).rgb+uForce*(uPoidsProche*texture2D(uProche,vU).rgb+uPoidsLoin*texture2D(uLoin,vU).rgb);'
-    + 'gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
+    + 'gl_FragColor=vec4(etalonner(c),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\ngl_FragColor.rgb=finir(gl_FragColor.rgb,vU);}';
+  const uEtal = { uOmbres: { value: new THREE.Vector3() }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1 }, uContraste: { value: 1 }, uVignette: { value: 0 }, uFlash: { value: 0 } };
   const v2 = () => ({ value: new THREE.Vector2() });
   const matSeuil = passe(fragReduire, { uTex: { value: rtScene.texture }, uTexel: v2(), uSeuil: { value: B.seuil } });
   const matReduire = passe(fragReduire, { uTex: { value: rtQuart[0].texture }, uTexel: v2(), uSeuil: { value: 0 } });
@@ -159,11 +168,11 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, modele = null 
   ];
   const matFinal = passe(fragFinal, {
     uScene: { value: rtScene.texture }, uProche: { value: rtQuart[0].texture }, uLoin: { value: rtHuit[0].texture },
-    uForce: { value: B.force }, uPoidsProche: { value: B.proche }, uPoidsLoin: { value: B.loin },
+    uForce: { value: B.force }, uPoidsProche: { value: B.proche }, uPoidsLoin: { value: B.loin }, ...uEtal,
   }, true);
   // Sans halo, la passe finale ne lit que la scène (une lecture par pixel au lieu de trois :
   // sensible quand le navigateur calcule l'image sans la carte graphique).
-  const matCopie = passe('uniform sampler2D uScene;varying vec2 vU;void main(){gl_FragColor=vec4(texture2D(uScene,vU).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { uScene: { value: rtScene.texture } }, true);
+  const matCopie = passe('uniform sampler2D uScene;varying vec2 vU;' + ETALONNAGE + 'void main(){gl_FragColor=vec4(etalonner(texture2D(uScene,vU).rgb),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\ngl_FragColor.rgb=finir(gl_FragColor.rgb,vU);}', { uScene: { value: rtScene.texture }, ...uEtal }, true);
   function postPasse(mat, cible) {
     quad.material = mat;
     renderer.setRenderTarget(cible);
@@ -195,14 +204,16 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, modele = null 
   }
 
   // --- Lumières --------------------------------------------------------------------------
+  // EG : l'étoile éclaire de biais (volume), le contre-jour découpe les silhouettes par
+  // derrière ; leurs couleurs suivent la particularité de la galaxie (appliquerAmbiance).
   const SOLEIL = new THREE.Vector3(-0.6, 0.55, 0.3).normalize();
-  const hemi = new THREE.HemisphereLight(0x6a7aa0, 0x3a0610, 0.55);
+  const hemi = new THREE.HemisphereLight(0x6a7aa0, 0x3a0610, 0.35);
   scene.add(hemi);
-  const cle = new THREE.DirectionalLight(0xfff1e0, 3.2);
+  const cle = new THREE.DirectionalLight(0xfff1e0, 3.4);
   cle.position.copy(SOLEIL).multiplyScalar(100);
   scene.add(cle);
-  const contre = new THREE.DirectionalLight(0xff3050, 2.2);
-  contre.position.set(0.5, -0.6, -1).multiplyScalar(100);
+  const contre = new THREE.DirectionalLight(0xff3050, 2.6);
+  contre.position.set(0.5, -0.35, -1).multiplyScalar(100);
   scene.add(contre);
   // Lampes des épaves : un petit nombre fixe de lumières (jamais recréées : changer le
   // nombre de lumières recompilerait tous les matériaux), données aux lampes les plus proches.
@@ -227,6 +238,7 @@ return mix(mix(hp(i,per,gr),hp(i+vec2(1,0),per,gr),f.x),mix(hp(i+vec2(0,1),per,g
 float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*np(u*per,per,gr);per*=2.;a*=.5;}return v;}`;
   const uNeb = {
     uC1: { value: new THREE.Color(0.3, 0.04, 0.14) }, uC2: { value: new THREE.Color(0.1, 0.03, 0.16) }, uC3: { value: new THREE.Color(0.1, 0.05, 0.2) },
+    uC4: { value: new THREE.Color(0.5, 0.4, 0.3) },
     uDens: { value: 1 }, uGraine: { value: 0 }, uPer: { value: 4 }, uPres: { value: 0 },
   };
   // Couche lointaine : grands nuages (couleur opaque) ; couche proche (uPres = 1) : volutes plus
@@ -237,22 +249,33 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   const cuissonFond = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false, uniforms: uNeb, toneMapped: false,
     vertexShader: vertPost,
-    fragmentShader: BRUIT_PERIODIQUE + `uniform vec3 uC1;uniform vec3 uC2;uniform vec3 uC3;uniform float uDens;uniform float uGraine;uniform float uPer;uniform float uPres;varying vec2 vU;void main(){
+    // EG : nuages en couches de couleurs (teinte principale, voisine, accent), cœurs lumineux
+    // qui tirent vers le blanc chaud, filaments de poussière sombres et nets (bruit en crête)
+    // qui découpent les nuages : du relief et de la profondeur au lieu d'un voile uniforme.
+    fragmentShader: BRUIT_PERIODIQUE + `uniform vec3 uC1;uniform vec3 uC2;uniform vec3 uC3;uniform vec3 uC4;uniform float uDens;uniform float uGraine;uniform float uPer;uniform float uPres;varying vec2 vU;void main(){
       float g=uGraine;
       vec2 w=vec2(fbmp(vU,uPer,g+1.),fbmp(vU+.37,uPer,g+2.));
       float n=fbmp(vU+(w-.5)*.35,uPer,g+3.);
       float m=fbmp(vU+(w-.5)*.6,uPer*2.,g+4.);
       float sombre=smoothstep(.5,.72,fbmp(vU,uPer*4.,g+5.));
+      float crete=1.-abs(2.*fbmp(vU+(w-.5)*.5,uPer*3.,g+6.)-1.);
+      float fil=smoothstep(.78,.97,crete);
+      float zone=smoothstep(.35,.7,fbmp(vU,uPer*.5+1.,g+7.));
       if(uPres<.5){
-        vec3 c=vec3(.004,.003,.008);
-        c+=uC1*smoothstep(.5,.88,n)*m*.9*uDens;
-        c+=uC2*smoothstep(.4,.75,m)*.55*uDens;
-        c*=1.-.65*sombre;
+        vec3 c=vec3(.003,.003,.006);
+        float nuage=smoothstep(.48,.86,n)*m;
+        vec3 teinte=mix(uC1,uC3*.8,zone*.55);
+        c+=teinte*nuage*1.05*uDens;
+        c+=uC2*smoothstep(.4,.78,m)*.5*uDens;
+        c+=uC4*pow(smoothstep(.62,.95,n*m*1.45),2.)*.5*uDens;
+        c*=1.-.7*sombre;
+        c*=1.-.55*fil*smoothstep(.15,.5,nuage*3.);
         gl_FragColor=vec4(sqrt(c),1.);
       }else{
         float a=smoothstep(.56,.8,n*.55+m*.55)*(1.-.6*sombre);
-        vec3 c=mix(uC2,uC3,smoothstep(.45,.75,m))*.9;
-        gl_FragColor=vec4(sqrt(c*a*uDens),a*.4);
+        vec3 c=mix(uC2,uC3,smoothstep(.45,.75,m))*.95+uC4*pow(a,3.)*.2;
+        a*=1.-.5*fil;
+        gl_FragColor=vec4(sqrt(c*a*uDens),a*.45);
       }
     }`,
   }));
@@ -276,17 +299,21 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     const a = creerAlea(deriver(gx.graine, 77));
     // Nébuleuses violacées (teinte de la particularité, variée par la graine).
     const h = (((amb.teinte + (a() - 0.5) * amb.ecart) % 360) + 360) % 360 / 360;
-    const c1 = new THREE.Color().setHSL(h, 0.7, 0.16);
-    const c2 = new THREE.Color().setHSL((h + 0.05 + a() * 0.05) % 1, 0.55, 0.09);
-    // Volutes de la couche proche : une teinte voisine, pour la profondeur.
-    const c3 = new THREE.Color().setHSL((h + 1 + (a() - 0.5) * 0.25) % 1, 0.6, 0.13);
-    return { c1, c2, c3, dens: amb.nebuleuse, graine: Math.floor(a() * 1e6) };
+    const s = amb.saturation ?? 0.7;
+    const c1 = new THREE.Color().setHSL(h, s, 0.16);
+    const c2 = new THREE.Color().setHSL((h + 0.05 + a() * 0.05) % 1, s * 0.8, 0.085);
+    // Volutes de la couche proche : la teinte d'accent de la particularité (EG), pour la profondeur.
+    const ha = (h + (amb.accent ?? 0) / 360 + (a() - 0.5) * 0.08 + 1) % 1;
+    const c3 = new THREE.Color().setHSL(ha, s * 0.85, 0.13);
+    // Cœurs lumineux : la teinte principale qui tire vers le blanc chaud.
+    const c4 = new THREE.Color().setHSL((h + 0.03) % 1, s * 0.55, 0.42);
+    return { c1, c2, c3, c4, dens: amb.nebuleuse, graine: Math.floor(a() * 1e6), h, ha };
   }
   // Calcule la bande k (0 à 2 × BANDES_FOND - 1 ; couche lointaine puis proche) dans les couches cible.
   function cuireBande(cible, p, k) {
     const pres = k < BANDES_FOND ? 0 : 1, b = k % BANDES_FOND;
     const rt = cible[pres], c = pres ? FOND.pres : FOND.loin;
-    uNeb.uC1.value.copy(p.c1); uNeb.uC2.value.copy(p.c2); uNeb.uC3.value.copy(p.c3); uNeb.uDens.value = p.dens;
+    uNeb.uC1.value.copy(p.c1); uNeb.uC2.value.copy(p.c2); uNeb.uC3.value.copy(p.c3); uNeb.uC4.value.copy(p.c4); uNeb.uDens.value = p.dens;
     uNeb.uPres.value = pres;
     uNeb.uPer.value = Math.round(c.echelle * 2.5);
     uNeb.uGraine.value = (p.graine % 997) + pres * 13;
@@ -380,11 +407,17 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     const al = creerAlea(graine);
     const nv = etire ? n * 2 : n;
     const pos = new Float32Array(nv * 3), seuil = new Float32Array(nv), bout = new Float32Array(nv), eclat = new Float32Array(nv);
+    // EG : couleur (température de l'étoile : bleu-blanc, blanc, jaune, orange, rouge) et taille
+    // propres à chaque point : la plupart petits, quelques-uns bien plus gros.
+    const teinte = new Float32Array(nv * 3), taille = new Float32Array(nv);
     for (let i = 0; i < n; i++) {
       const x = al() * boite, y = yMin + al() * (yMax - yMin), z = al() * boite, s = al(), e = 0.35 + al() ** 2 * 0.9;
+      const tc = al(), c = tc < 0.22 ? [0.72, 0.84, 1.2] : tc < 0.62 ? [1, 0.98, 0.96] : tc < 0.84 ? [1.12, 0.98, 0.78] : tc < 0.95 ? [1.2, 0.82, 0.55] : [1.2, 0.6, 0.48];
+      const t = 0.75 + al() ** 5 * 2.6;
       for (let k = 0; k < (etire ? 2 : 1); k++) {
         const j = etire ? i * 2 + k : i;
         pos.set([x, y, z], j * 3); seuil[j] = s; bout[j] = k; eclat[j] = e;
+        teinte.set(c, j * 3); taille[j] = t;
       }
     }
     const geo = new THREE.BufferGeometry();
@@ -392,45 +425,112 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     geo.setAttribute('seuil', new THREE.BufferAttribute(seuil, 1));
     geo.setAttribute('bout', new THREE.BufferAttribute(bout, 1));
     geo.setAttribute('eclat', new THREE.BufferAttribute(eclat, 1));
+    geo.setAttribute('teinte', new THREE.BufferAttribute(teinte, 3));
+    geo.setAttribute('taille', new THREE.BufferAttribute(taille, 1));
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
     return geo;
   }
-  const vertNuage = `attribute float seuil;attribute float bout;attribute float eclat;uniform vec2 uDecal;uniform float uBoite;uniform float uDens;uniform vec3 uEtir;uniform float uTaille;varying float vA;
-    void main(){vec3 p=position;p.xz=mod(p.xz-uDecal,uBoite)-uBoite*.5;p+=uEtir*bout;vA=seuil<uDens?eclat:0.;
-    vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=uTaille;}`;
-  const fragNuage = 'uniform vec3 uC;uniform float uOp;varying float vA;void main(){if(vA<=0.)discard;gl_FragColor=vec4(uC*vA,uOp*min(1.,vA));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
-  function matNuage(couleur, taille, boite) {
+  const vertNuage = `attribute float seuil;attribute float bout;attribute float eclat;attribute vec3 teinte;attribute float taille;uniform vec2 uDecal;uniform float uBoite;uniform float uDens;uniform vec3 uEtir;uniform float uTaille;varying float vA;varying vec3 vT;
+    void main(){vec3 p=position;p.xz=mod(p.xz-uDecal,uBoite)-uBoite*.5;p+=uEtir*bout;vA=seuil<uDens?eclat:0.;vT=teinte;
+    vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
+    #ifdef ROND
+    gl_PointSize=uTaille*taille*1.5;vA*=min(1.,taille*.9);
+    #else
+    gl_PointSize=uTaille;
+    #endif
+    }`;
+  // Points ronds et doux (EG) : cœur net, halo léger ; les lignes (distorsion) restent pleines.
+  const fragNuage = `uniform vec3 uC;uniform float uOp;varying float vA;varying vec3 vT;void main(){if(vA<=0.)discard;
+    #ifdef ROND
+    vec2 q=gl_PointCoord-.5;float r=length(q)*2.;float f=max(0.,1.-r);f=f*f*1.6+smoothstep(.45,0.,r);if(f<=.01)discard;
+    gl_FragColor=vec4(uC*vT*vA*f,uOp*min(1.,vA));
+    #else
+    gl_FragColor=vec4(uC*vT*vA,uOp*min(1.,vA));
+    #endif
+    \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`;
+  function matNuage(couleur, taille, boite, rond = true) {
     return new THREE.ShaderMaterial({
       uniforms: { uDecal: { value: new THREE.Vector2() }, uBoite: { value: boite }, uDens: { value: 1 }, uEtir: { value: new THREE.Vector3() }, uTaille: { value: taille }, uC: { value: new THREE.Color(couleur) }, uOp: { value: 1 } },
       vertexShader: vertNuage, fragmentShader: fragNuage, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      defines: rond ? { ROND: 1 } : {},
     });
   }
   const etoilesProches = new THREE.Points(nuage(ETOILES_MAX, BOITE_ETOILES, -2600, -500, 71, false), matNuage(0xe9e2d6, 2, BOITE_ETOILES));
-  const traits = new THREE.LineSegments(nuage(ETOILES_MAX, BOITE_ETOILES, -2600, -500, 71, true), matNuage(0xffe7c4, 1, BOITE_ETOILES));
+  const traits = new THREE.LineSegments(nuage(ETOILES_MAX, BOITE_ETOILES, -2600, -500, 71, true), matNuage(0xffe7c4, 1, BOITE_ETOILES, false));
   const poussiere = new THREE.Points(nuage(POUSSIERE_MAX, BOITE_POUSSIERE, -140, 60, 72, false), matNuage(0xb09aa8, 1.6, BOITE_POUSSIERE));
   // Étoiles lointaines (E2e.2) : le même nuage qui se répète, mais très profond (FOND.etoiles) :
   // elles défilent lentement, avec les nébuleuses.
   const FE = FOND.etoiles;
   const etoilesLoin = new THREE.Points(nuage(FE.nombre, FE.boite, FE.bas, FE.haut, 73, false), matNuage(0xdcd8ee, 1.6, FE.boite));
   etoilesLoin.renderOrder = -9;
-  for (const p of [etoilesProches, traits, poussiere, etoilesLoin]) { p.frustumCulled = false; scene.add(p); }
+  // EG : quelques grosses étoiles brillantes, à aigrettes en croix (comme vues à travers une
+  // optique), très loin : elles donnent l'échelle et la profondeur du ciel.
+  const FP = FOND.phares;
+  const phares = new THREE.Points(nuage(FP.nombre, FP.boite, FP.bas, FP.haut, 74, false), new THREE.ShaderMaterial({
+    uniforms: { uDecal: { value: new THREE.Vector2() }, uBoite: { value: FP.boite }, uDens: { value: 1 }, uEtir: { value: new THREE.Vector3() }, uTaille: { value: 9 }, uC: { value: new THREE.Color(1, 1, 1) }, uOp: { value: 1 } },
+    vertexShader: vertNuage, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, defines: { ROND: 1 },
+    fragmentShader: `uniform vec3 uC;uniform float uOp;varying float vA;varying vec3 vT;void main(){if(vA<=0.)discard;
+      vec2 q=(gl_PointCoord-.5)*2.;float r=length(q);
+      float c=exp(-r*r*28.)*2.2+exp(-r*r*5.)*.25;
+      float a=max(0.,1.-abs(q.x)*14.)*max(0.,1.-abs(q.y))+max(0.,1.-abs(q.y)*14.)*max(0.,1.-abs(q.x));
+      float f=c+a*a*.5;if(f<.01)discard;
+      gl_FragColor=vec4(uC*vT*f*vA,uOp);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
+  }));
+  phares.renderOrder = -8;
+  for (const p of [etoilesProches, traits, poussiere, etoilesLoin, phares]) { p.frustumCulled = false; scene.add(p); }
   traits.visible = false;
   poussiere.material.uniforms.uOp.value = 0.55;
 
   // --- Astéroïdes instanciés ------------------------------------------------------------
-  const geoRocher = new THREE.IcosahedronGeometry(1, 2);
+  // EG : rocher plus fin (bosses, arêtes et cratères en ondes superposées), normales lissées
+  // sur les arêtes douces, creux assombris (couleur par sommet, comme une occlusion), et une
+  // matière de roche (strates, grain, éclats clairs) avec relief : fini les facettes plates.
+  const geoRocher = new THREE.IcosahedronGeometry(1, 3);
   {
     const p = geoRocher.attributes.position, v = new THREE.Vector3();
+    const creux = new Float32Array(p.count);
+    const cratere = [[0.8, 0.3, 0.5], [-0.4, 0.7, -0.6], [0.1, -0.5, 0.86]].map((c) => new THREE.Vector3(...c).normalize());
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i);
       const h = Math.sin(v.x * 12.9 + v.y * 78.2 + v.z * 37.7) * 43758.5;
-      const n = 0.72 + 0.42 * (h - Math.floor(h)) + 0.18 * Math.sin(v.x * 4 + v.z * 3);
+      let n = 0.84 + 0.16 * Math.sin(v.x * 2.3 + 1) * Math.cos(v.z * 2.9) + 0.1 * Math.sin(v.x * 5.1 + v.y * 4.3 + v.z * 3.7)
+        + 0.06 * Math.abs(Math.sin(v.y * 9 + v.x * 7)) + 0.04 * (h - Math.floor(h));
+      for (const c of cratere) { const d = v.distanceTo(c); if (d < 0.42) n -= 0.12 * Math.cos((d / 0.42) * Math.PI * 0.5) ** 2; }
+      creux[i] = n;
       v.multiplyScalar(n); v.y *= 0.8;
       p.setXYZ(i, v.x, v.y, v.z);
     }
+    // Normales lissées : moyenne des faces autour de chaque position (la géométrie n'est pas indexée).
     geoRocher.computeVertexNormals();
+    const nr = geoRocher.attributes.normal, somme = new Map();
+    const cle = (i) => `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`;
+    for (let i = 0; i < p.count; i++) { const k = cle(i); const s = somme.get(k) || [0, 0, 0]; s[0] += nr.getX(i); s[1] += nr.getY(i); s[2] += nr.getZ(i); somme.set(k, s); }
+    for (let i = 0; i < p.count; i++) { const s = somme.get(cle(i)); v.set(s[0], s[1], s[2]).normalize(); nr.setXYZ(i, v.x, v.y, v.z); }
+    const col = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { const k = Math.max(0.35, Math.min(1.1, (creux[i] - 0.66) * 2.6)); col[i * 3] = k; col[i * 3 + 1] = k * 0.97; col[i * 3 + 2] = k * 0.94; }
+    geoRocher.setAttribute('color', new THREE.BufferAttribute(col, 3));
   }
-  const rochers = new THREE.InstancedMesh(geoRocher, new THREE.MeshStandardMaterial({ color: 0x8c8074, emissive: 0x16110d, roughness: 0.9, metalness: 0.05, flatShading: true }), ROCHERS_MAX);
+  const texRoche = (() => {
+    const s = 256, a = creerAlea(4242);
+    const cv = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = c.height = s; return c; });
+    const [gc, gb] = cv.map((c) => c.getContext('2d'));
+    gc.fillStyle = '#6e655c'; gc.fillRect(0, 0, s, s); gb.fillStyle = '#808080'; gb.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 2) { const v = 0.5 + 0.5 * Math.sin(y * 0.11 + Math.sin(y * 0.03) * 3); gc.fillStyle = `rgba(${v > 0.6 ? '150,135,118' : '40,34,30'},${0.12 + 0.1 * a()})`; gc.fillRect(0, y, s, 2); }
+    for (let i = 0; i < 2600; i++) {
+      const x = a() * s, y = a() * s, r = 0.6 + a() * 2.4, c = a();
+      gc.fillStyle = c < 0.5 ? `rgba(20,16,14,${0.25 + a() * 0.4})` : c < 0.9 ? `rgba(160,148,132,${0.2 + a() * 0.3})` : `rgba(200,120,60,${0.3 + a() * 0.3})`;
+      gc.fillRect(x, y, r, r);
+      gb.fillStyle = c < 0.5 ? 'rgba(30,30,30,.5)' : 'rgba(220,220,220,.5)'; gb.fillRect(x, y, r, r);
+    }
+    for (let i = 0; i < 40; i++) {
+      const x = a() * s, y = a() * s, l = 8 + a() * 30, an = a() * 7;
+      gb.strokeStyle = 'rgba(20,20,20,.7)'; gb.lineWidth = 1.2; gb.beginPath(); gb.moveTo(x, y); gb.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); gb.stroke();
+      gc.strokeStyle = 'rgba(18,14,12,.55)'; gc.lineWidth = 1; gc.beginPath(); gc.moveTo(x, y); gc.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); gc.stroke();
+    }
+    const t = cv.map((c, k) => { const x = new THREE.CanvasTexture(c); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(2, 1); if (!k) x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; return x; });
+    return { map: t[0], bumpMap: t[1] };
+  })();
+  const rochers = new THREE.InstancedMesh(geoRocher, new THREE.MeshStandardMaterial({ ...texRoche, vertexColors: true, color: 0xc4b6a6, emissive: 0x0c0907, roughness: 0.92, metalness: 0.08, bumpScale: 3 }), ROCHERS_MAX);
   rochers.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   rochers.frustumCulled = false;
   rochers.count = 0;
@@ -536,6 +636,8 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     const f = eclairs[prochainEclair]; prochainEclair = (prochainEclair + 1) % eclairs.length;
     f.x = x; f.y = y; f.h = r.h + 4; f.age = 0; f.taille = 30 + r.s * 4;
     if (texte) { const gn = gains[prochainGain]; prochainGain = (prochainGain + 1) % gains.length; gn.x = x; gn.y = y; gn.age = 0; gn.e.textContent = texte; gn.e.hidden = false; }
+    // EG : explosion en couches (effets3d.js). Un ennemi ou un nid (genre) : combat3d s'en charge.
+    if (!r.genre) fx.explosion(x, y, r.h ?? 0, r.rx !== undefined ? r.s * ROCHER_VISUEL * echelle * 2.2 : r.s * 7, r.rx !== undefined ? 'roche' : 'feu');
   }
   let tCourant = 0;
   const vBouche = new THREE.Vector3(), vCible = new THREE.Vector3(), vDir = new THREE.Vector3(), axeX = new THREE.Vector3(1, 0, 0);
@@ -642,6 +744,9 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   changerModele(modele?.() || 'canonniere');
   scene.add(vaisseau);
   const effetsSaut = creerEffetsSaut(THREE, scene, { glow: o.glow, inclinaison: -THREE.MathUtils.degToRad(CAMERA_3D.elevation) });
+  // EG : explosions en couches, ondes de choc, traînées des moteurs, moments forts.
+  const fx = creerEffets3D(THREE, { scene, camMonde, bruit: o.bruit, materiaux: { ...o.materiaux, chair: o.chair } });
+  const quatCam = new THREE.Quaternion().setFromEuler(new THREE.Euler(-ELEV, 0, 0));
   const vertAnneau = new THREE.Color(0.25, 0.9, 0.3);
   const anneauSelection = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), new THREE.MeshBasicMaterial({ color: vertAnneau, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
   anneauSelection.rotation.x = -Math.PI / 2;
@@ -762,9 +867,22 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     chauffe.position.set(0, -1e6, 0); // hors de la vue
     scene.add(chauffe);
     effetsSaut.prechauffe(true);
+    fx.prechauffe(true);
     const avant = renderer.getRenderTarget();
     renderer.setRenderTarget(rtScene);
+    // EG : les maillages encore cachés (bouclier, tirs, réserves d'effets du combat) sont compilés
+    // aussi, sinon leur premier affichage en plein combat coûte une longue image.
+    const caches = [];
+    scene.traverse((x) => { if (!x.isLight && !x.visible) { caches.push(x); x.visible = true; } });
     renderer.compile(scene, camera);
+    // EG : une image dessinée tout de suite, maillages cachés compris, pour envoyer textures et
+    // géométries (ciel, matières, reflet, traits de la distorsion) à la carte graphique pendant le
+    // chargement plutôt qu'aux premières images du vol. Elle est effacée par l'image suivante.
+    renderer.render(scene, camera);
+    for (const x of caches) x.visible = false;
+    // Les programmes compilés ne sont vérifiés qu'à leur premier usage : on le force ici.
+    for (const p of renderer.info.programs) p.getUniforms();
+    fx.prechauffe(false);
     effetsSaut.prechauffe(false);
     renderer.setRenderTarget(null);
     for (const m of [matFinal, matCopie]) { quad.material = m; renderer.compile(scenePost, camPost); }
@@ -831,9 +949,46 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   etiquetteVaisseau.cache = true;
 
   // --- Ambiance de la galaxie ----------------------------------------------------------
+  // EG : lumière de l'étoile et contre-jour aux couleurs de la particularité, étalonnage, et
+  // carte d'environnement (les métaux reflètent le ciel de la galaxie : sans elle, un métal
+  // n'a rien à refléter et paraît noir, comme les épaves d'avant).
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const sceneEnv = new THREE.Scene();
+  const uEnv = { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uS: { value: new THREE.Color() }, uSoleil: { value: SOLEIL.clone() } };
+  sceneEnv.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, uniforms: uEnv,
+    vertexShader: 'varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    // Ciel vu par un métal : sombre en bas, nuages de la galaxie, l'étoile (tache chaude) et
+    // une bande de contre-jour en face, quelques panneaux clairs pour des reflets nets.
+    fragmentShader: 'uniform vec3 uA;uniform vec3 uB;uniform vec3 uS;uniform vec3 uSoleil;varying vec3 vD;void main(){vec3 d=normalize(vD);'
+      + 'float h=d.y*.5+.5;vec3 c=mix(uA*.25,uA*1.4,smoothstep(.1,.9,h));c+=uB*1.6*pow(max(0.,dot(d,-uSoleil)),3.);'
+      + 'float s=max(0.,dot(d,uSoleil));c+=uS*(pow(s,48.)*30.+pow(s,6.)*1.4);'
+      + 'c+=vec3(.5)*step(.93,abs(sin(d.x*7.))*abs(sin(d.z*5.)))*smoothstep(.4,.8,h);'
+      + 'gl_FragColor=vec4(c,1.);}',
+  })));
+  let envRT = null;
+  const cCle = new THREE.Color(), cContre = new THREE.Color();
   function appliquerAmbiance() {
     ambiance = AMBIANCES[g.particularite.id] || AMBIANCES.lourde;
     cuireFond(g);
+    const p = paramsFond(g);
+    cCle.set(ambiance.cle ?? 0xfff1e0); cContre.set(ambiance.contre ?? 0xff3050);
+    cle.color.copy(cCle); contre.color.copy(cContre);
+    hemi.color.setHSL(p.h, 0.35, 0.42); hemi.groundColor.setHSL(p.ha, 0.5, 0.12);
+    const E = ambiance.etalonnage || {};
+    uEtal.uOmbres.value.fromArray(E.ombres || [0, 0, 0]); uEtal.uGain.value.fromArray(E.gain || [1, 1, 1]);
+    uEtal.uSat.value = E.saturation ?? 1; uEtal.uContraste.value = E.contraste ?? 1; uEtal.uVignette.value = E.vignette ?? 0;
+    // Carte d'environnement : calculée une fois par galaxie (quelques millisecondes).
+    // Ciel du reflet à moitié désaturé : les métaux prennent la couleur de la galaxie sans virer.
+    const gris = (p.c1.r + p.c1.g + p.c1.b) / 3;
+    uEnv.uA.value.setRGB(gris, gris, gris).lerp(p.c1, 0.45).multiplyScalar(1.5 * MATIERES.environnement);
+    uEnv.uB.value.copy(cContre).multiplyScalar(0.3 * MATIERES.environnement); uEnv.uS.value.copy(cCle).multiplyScalar(MATIERES.environnement);
+    const avant = renderer.getRenderTarget();
+    const ancien = envRT;
+    envRT = pmrem.fromScene(sceneEnv, 0, 0.1, 100);
+    ancien?.dispose();
+    renderer.setRenderTarget(avant);
+    scene.environment = envRT.texture;
   }
 
   // --- Calculs de vue ------------------------------------------------------------------
@@ -916,8 +1071,9 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       camera.position.z += amp * (Math.sin(t * 53 + 0.7) * 0.6 + Math.sin(t * 97 + 2.1) * 0.4);
     }
     // Secousse quand le vaisseau est touché (E4) : courte, lisse, jamais en mode réduit.
-    if (sc.secousse > 0 && !sc.moinsAnim) {
-      const amp = sc.secousse / zoomCourant;
+    const secousse = (sc.secousse || 0) + fx.secousse;
+    if (secousse > 0 && !sc.moinsAnim) {
+      const amp = secousse / zoomCourant;
       camera.position.x += amp * (Math.sin(t * 61) * 0.7 + Math.sin(t * 37 + 0.4) * 0.3);
       camera.position.z += amp * (Math.sin(t * 57 + 1.1) * 0.7 + Math.sin(t * 43 + 2.3) * 0.3);
     }
@@ -939,6 +1095,9 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     ul.uDens.value = lo.fraction;
     ul.uOp.value = lo.eclat;
     ul.uTaille.value = 1.6 * Math.min(dpr, 2);
+    const up = phares.material.uniforms;
+    up.uDecal.value.set(fract(camMonde.x, FP.boite) * FP.boite, fract(camMonde.y, FP.boite) * FP.boite);
+    up.uDens.value = lo.fraction; up.uOp.value = lo.eclat * ambiance.eclat; up.uTaille.value = 9 * Math.min(dpr, 2);
 
     const coins = empreinte();
     let demi = 0;
@@ -1074,6 +1233,9 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     else if (effetsSaut.actif || !vaisseau.visible) { effetsSaut.cacher(); vaisseau.visible = true; }
     majTir(sc, dt, t);
     for (const c of couches) c(sc, dt, t);
+    fx.qualite(cran >= 2 ? 2 : 0);
+    fx.maj(dt, t, quatCam, { vaisseau: sc.saut ? null : vaisseau, v, zoom: zoomCourant, boost: b, distorsion: k });
+    uEtal.uFlash.value = sc.moinsAnim ? 0 : fx.flash * 0.7;
     const ec = OBJETS.vaisseau * echelle;
     anneauSelection.position.set(v.x - camMonde.x, 1, v.y - camMonde.y);
     anneauSelection.scale.setScalar(ec * 8.6);
@@ -1381,6 +1543,8 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     rocherProche, rocher: rocherParId,
     tirer(bouche, r, duree) { if (departs.length < TRAITS_MAX) departs.push({ bouche, r, duree }); },
     exploser,
+    // EG : ralenti très court des moments forts (expedition.js ralentit le jeu avec).
+    echelleTemps: (dt) => fx.echelleTemps(dt),
     get info() { return renderer.info.render; },
     // Essais seulement (tests/e2d.mjs) : accès aux objets internes de la scène.
     get _debug() {
@@ -1396,6 +1560,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       g = galaxie;
       brouillard = b;
       vider();
+      fx.effacer();
       casesRochers.clear();
       poisParCase = new Map();
       for (const p of [...g.pois, ...g.sorties]) {
@@ -1469,7 +1634,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     // Combat (E4).
     ajouterCouche(fn) { couches.push(fn); },
     get interne() {
-      return { THREE, fusion: extras.mergeGeometries, scene, camMonde, placer, versEcran, objets3d: o, vaisseau, exploser, etiquettes, elevation: ELEV, get zoom() { return zoomCourant; }, get echelle() { return echelle; }, get dpr() { return dpr; }, get largeur() { return L; }, get hauteur() { return H; } };
+      return { THREE, fusion: extras.mergeGeometries, scene, camMonde, placer, versEcran, objets3d: o, vaisseau, exploser, effets: fx, etiquettes, elevation: ELEV, get zoom() { return zoomCourant; }, get echelle() { return echelle; }, get dpr() { return dpr; }, get largeur() { return L; }, get hauteur() { return H; } };
     },
     vieObjet(genre, i, part) {
       const cle = `${genre}${i}`;
@@ -1498,6 +1663,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     detruire() {
       observateur?.disconnect();
       for (const r of [rtScene, ...rtQuart, ...rtHuit, ...fondVu, ...fondReserve]) r.dispose();
+      envRT?.dispose(); pmrem.dispose();
       vider();
       etiquetteVaisseau.remove();
       renderer.dispose();

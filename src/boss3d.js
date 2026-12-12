@@ -341,6 +341,8 @@ export function creerBoss3D(rendu, combat) {
         I.exploser({ x: b.x + Math.cos(a) * r, y: b.y + Math.sin(a) * r, h: 10, s: 18 + (c.k % 3) * 6, d: 0, ph: 0 }, null);
         c.k++;
       }
+      // EG : la dernière, en grand (chair, onde de choc), avec secousse et ralenti très court.
+      if (c.t >= 1.6 && !c.fin) { c.fin = true; I.effets?.explosion(b.x, b.y, 14, b.D.rayon * 2.6 * e, 'boss'); I.effets?.explosion(b.x, b.y, 18, b.D.rayon * 1.6 * e, 'feu'); I.effets?.momentFort('boss'); }
       const f = c.t < 1.6 ? 0 : Math.max(0, 1 - (c.t - 1.6) / 0.9);
       if (c.t >= 1.6 && f > 0) lueur(b.x, b.y, 30, b.D.rayon * 6 * e * (1.2 - f * 0.4), 2.6 * f, 1.6 * f, 0.9 * f);
       if (c.t > 2.6) chaines.splice(k, 1);

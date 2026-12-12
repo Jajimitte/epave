@@ -1679,6 +1679,7 @@ export function creerExpedition({ terminer }) {
   function image(dt) {
     if (!ex || (partie.etat?.expedition !== ex && !saut)) return;
     majFluidite(dt);
+    if (!moinsAnim.matches) dt = rendu.echelleTemps?.(dt) ?? dt; // EG : ralenti très court (moments forts)
     if (rendu.dimensionner()) mesurerDecalage();
     if (saut) avancerSaut(dt);
     else if (!fenetreOuverte() && !document.hidden && !chuteEnCours) logique(dt);

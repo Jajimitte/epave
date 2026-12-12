@@ -60,11 +60,27 @@ export const OBJETS = {
 
 // Ciel propre à chaque galaxie : teinte des nébuleuses tirée de la graine autour de la teinte
 // de la particularité (degrés HSL), densité des nébuleuses, éclat du fond, poussière.
+// EG (8 déc., « chaque galaxie a sa teinte et son ambiance ») : chaque particularité a sa
+// palette et son étalonnage. saturation : des nuages ; accent : décalage de teinte (degrés) des
+// volutes proches et des cœurs lumineux ; cle et contre : couleurs de la lumière de l'étoile et
+// du contre-jour (liseré) ; etalonnage : couleur des ombres (ajoutée), gain des lumières
+// (multiplié), saturation et contraste de l'image, vignette (0 à 1). La teinte de chaque
+// galaxie varie autour de la valeur de sa particularité (ecart), tirée de sa graine.
 export const AMBIANCES = {
-  nebuleuse: { teinte: 285, ecart: 30, nebuleuse: 1.45, eclat: 1, poussiere: 1.4 },
-  lourde: { teinte: 300, ecart: 26, nebuleuse: 1, eclat: 1, poussiere: 1 },
-  morte: { teinte: 270, ecart: 26, nebuleuse: 0.45, eclat: 0.55, poussiere: 0.35 },
+  // Nébuleuse : violacée et magenta, volutes sarcelle, dense et lumineuse.
+  nebuleuse: { teinte: 288, ecart: 40, saturation: 0.72, accent: -95, nebuleuse: 1.35, eclat: 0.85, poussiere: 1.4,
+    cle: 0xf2e6ff, contre: 0x30d0ff, etalonnage: { ombres: [0.006, 0.004, 0.016], gain: [1.02, 0.98, 1.06], saturation: 1.12, contraste: 1.06, vignette: 0.42 } },
+  // Gravité lourde : rouille, ambre et cuivre, contre-jour froid ; lourde et chaude.
+  lourde: { teinte: 18, ecart: 22, saturation: 0.7, accent: 190, nebuleuse: 1.1, eclat: 0.85, poussiere: 1.15,
+    cle: 0xffcc96, contre: 0x4a8cff, etalonnage: { ombres: [0.014, 0.006, 0.002], gain: [1.08, 1, 0.9], saturation: 1.08, contraste: 1.1, vignette: 0.5 } },
+  // Galaxie morte : gris acier et bleu glacé, presque sans couleur, peu de nuages.
+  morte: { teinte: 212, ecart: 18, saturation: 0.28, accent: 24, nebuleuse: 0.6, eclat: 0.7, poussiere: 0.4,
+    cle: 0xd8e2f0, contre: 0x8098c0, etalonnage: { ombres: [0.004, 0.006, 0.01], gain: [0.94, 0.98, 1.06], saturation: 0.72, contraste: 1.12, vignette: 0.55 } },
 };
+
+// Matières (EG) : reflets de l'espace sur les métaux (carte d'environnement calculée une fois
+// par galaxie, aux couleurs de son ciel), intensité de ces reflets.
+export const MATIERES = { environnement: 1, tailleEnvironnement: 128 };
 
 // Fond lointain (E2e.2, Andreas : « l'arrière-plan devrait bouger aussi », « des nébuleuses,
 // au fond, au loin ») : deux couches de nébuleuses posées très loin sous le plan de jeu, plus
@@ -76,8 +92,11 @@ export const AMBIANCES = {
 // plus proche à un quart. etoiles : nombre, boîte (côté de la zone qui se répète), profondeurs.
 export const FOND = {
   loin: { profondeur: 22000, tuile: 90000, texture: 1024, echelle: 1.6, eclat: 1 },
-  pres: { profondeur: 7000, tuile: 36000, texture: 1024, echelle: 2.4, eclat: 0.9 },
+  // EG : couche proche en 2048 (à 1024, ses volutes paraissaient pixelisées en plein écran).
+  pres: { profondeur: 7000, tuile: 36000, texture: 2048, echelle: 2.4, eclat: 0.9 },
   etoiles: { nombre: 4000, boite: 90000, haut: -9000, bas: -26000 },
+  // EG : grosses étoiles brillantes à aigrettes (peu nombreuses), aussi lointaines.
+  phares: { nombre: 90, boite: 90000, haut: -9000, bas: -22000 },
 };
 
 // Brouillard en 3D : opacité du voile (0 à 1) sur une zone jamais vue, et sur une zone déjà

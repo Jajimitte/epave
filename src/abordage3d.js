@@ -150,8 +150,21 @@ function modeleProvisoire(THREE) {
   g.userData = { jambeG, jambeD, bras, hauteur: 1.85 };
   return g;
 }
-function modeleEnnemi(THREE, type, mats) {
+function modeleEnnemi(THREE, type, mats, fondre = null) {
   const g = new THREE.Group();
+  // EG : petites pièces d'une même matière fondues en un seul maillage (un appel de dessin
+  // par matière au lieu d'un par pièce ; place pour le faisceau de la lampe du héros).
+  const fondreParMatiere = () => {
+    if (!fondre) return;
+    const parMat = new Map();
+    for (const m of [...g.children]) {
+      if (!m.isMesh || m === g.children[0]) continue;
+      m.updateMatrix(); const geo = m.geometry.clone().applyMatrix4(m.matrix);
+      if (!parMat.has(m.material)) parMat.set(m.material, []);
+      parMat.get(m.material).push(geo); g.remove(m); m.geometry.dispose();
+    }
+    for (const [mat, geos] of parMat) { g.add(new THREE.Mesh(fondre(geos, false), mat)); for (const x of geos) x.dispose(); }
+  };
   if (type === 'rejeton') {
     const corps = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 9), mats.chair);
     corps.scale.set(1.3, 0.75, 0.9); corps.position.y = 0.3; g.add(corps);
@@ -166,6 +179,7 @@ function modeleEnnemi(THREE, type, mats) {
     }
     const yeux = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), mats.oeil); yeux.position.set(0.42, 0.36, 0.1); g.add(yeux);
     const yeux2 = yeux.clone(); yeux2.position.z = -0.1; g.add(yeux2);
+    fondreParMatiere();
     g.userData.hauteur = 0.7;
   } else if (type === 'carcasse') {
     const torse = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.68, 0.48), mats.peau);
@@ -250,6 +264,36 @@ export function creerRenduAbordage(THREE, { canvas, calque, mergeGeometries, cre
   const lampeHeros = new THREE.PointLight(0xffd99a, 26, 11, 1.4);
   const lampeSalle = new THREE.PointLight(0xffb347, 10, 12, 1.6);
   scene.add(lampeHeros, lampeSalle);
+  // EG : contre-jour froid derrière le héros (sa silhouette se détache du fond sombre), et
+  // faisceau visible de sa lampe : cône de lumière doux, poussière qui flotte dedans.
+  const contreJour = new THREE.PointLight(0x7fb4ff, 7, 6, 1.6);
+  scene.add(contreJour);
+  const faisceau = new THREE.Group();
+  const LONG_F = 7.5, uFaisceau = { uF: { value: 1 }, uT: { value: 0 } };
+  {
+    const geo = garder(new THREE.ConeGeometry(2.1, LONG_F, 28, 1, true));
+    geo.translate(0, -LONG_F / 2, 0); geo.rotateZ(Math.PI / 2);
+    const cone = new THREE.Mesh(geo, garder(new THREE.ShaderMaterial({
+      uniforms: uFaisceau, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: 'varying float vD;varying vec3 vN;varying vec3 vV;void main(){vD=position.x/7.5;vec4 w=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-w.xyz);gl_Position=projectionMatrix*w;}',
+      fragmentShader: 'uniform float uF;varying float vD;varying vec3 vN;varying vec3 vV;void main(){float bord=pow(abs(dot(vN,vV)),1.6);float a=pow(1.-clamp(vD,0.,1.),1.8)*smoothstep(0.,.08,vD)*bord*.16*uF;gl_FragColor=vec4(vec3(1.,.85,.6)*a,1.);}',
+    })));
+    faisceau.add(cone);
+    const n = 180, a = creerAlea(31), pos = new Float32Array(n * 3);
+    for (let k = 0; k < n; k++) {
+      const d = a() ** 0.7, r = 2.1 * d * Math.sqrt(a()), an = a() * Math.PI * 2;
+      pos[k * 3] = d * LONG_F; pos[k * 3 + 1] = Math.cos(an) * r; pos[k * 3 + 2] = Math.sin(an) * r * 0.5;
+    }
+    const gp = garder(new THREE.BufferGeometry()); gp.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const poussiere = new THREE.Points(gp, garder(new THREE.ShaderMaterial({
+      uniforms: uFaisceau, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: 'uniform float uT;varying float vA;void main(){vec3 p=position;float s=p.x*13.7+p.y*7.1;p.y+=sin(uT*.35+s)*.18;p.z+=cos(uT*.27+s*1.3)*.12;p.x+=sin(uT*.2+s*.7)*.1;vA=pow(1.-clamp(p.x/7.5,0.,1.),1.4)*(.5+.5*sin(uT*1.3+s*3.));vec4 w=modelViewMatrix*vec4(p,1.);gl_PointSize=clamp(5./-w.z*(1.+fract(s)),1.,4.);gl_Position=projectionMatrix*w;}',
+      fragmentShader: 'uniform float uF;varying float vA;void main(){float r=length(gl_PointCoord-.5)*2.;float a=(1.-smoothstep(.2,1.,r))*vA*uF*.9;if(a<.01)discard;gl_FragColor=vec4(vec3(1.,.9,.7)*a,1.);}',
+    })));
+    faisceau.add(poussiere);
+    faisceau.traverse((o) => { o.frustumCulled = false; o.renderOrder = 20; });
+    scene.add(faisceau);
+  }
 
   // Fond : étoiles lointaines derrière l'épave.
   {
@@ -446,7 +490,7 @@ export function creerRenduAbordage(THREE, { canvas, calque, mergeGeometries, cre
     racine.add(heros);
     // Ennemis.
     for (const e of ab.ennemis) {
-      const m = modeleEnnemi(THREE, e.type, mats);
+      const m = modeleEnnemi(THREE, e.type, mats, mergeGeometries);
       m.userData.rang = Number(e.id.split('.')[1] || 0);
       racine.add(m);
       modelesEnnemis.set(e.id, m);
@@ -654,6 +698,12 @@ export function creerRenduAbordage(THREE, { canvas, calque, mergeGeometries, cre
     lampeHeros.position.set(h.x + h.dir * 0.7, yh + 1.5, -0.4);
     lampeHeros.intensity = 26 * force + eclair * 300;
     lampeHeros.distance = 11 * (h.batterie <= 0 ? 0.7 : 1);
+    faisceau.position.copy(lampeHeros.position);
+    faisceau.rotation.set(0, h.dir > 0 ? 0 : Math.PI, -0.14);
+    faisceau.visible = heros.visible;
+    uFaisceau.uF.value = force * (h.batterie <= 0 ? 0.4 : 1);
+    uFaisceau.uT.value = moinsAnim ? 0 : t;
+    contreJour.position.set(h.x - h.dir * 0.6, yh + 1.6, -2.4);
     eclair = Math.max(0, eclair - dt);
     // Salles : voiles, lampes, lumière de la salle du héros.
     const salleHeros = h.seg;
