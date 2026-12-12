@@ -290,6 +290,12 @@ export function creerEffets3D(THREE, { scene, camMonde, bruit, materiaux }) {
       secousse = Math.max(0, secousse - dt * (6 + secousse * 3));
       flash = Math.max(0, flash - dt * 3.5);
     },
+    // Préchauffage : réserves visibles le temps de compiler leurs shaders (rendu3d, prechauffer),
+    // au lieu d'un à-coup à la première explosion.
+    prechauffe(oui) {
+      for (const P of [feu, fumee, ondes, debris, chair]) P.m.visible = oui || P.m.count > 0;
+      if (oui) trainees.visible = true;
+    },
     effacer() {
       for (const P of [feu, fumee, ondes, debris, chair]) for (const p of P.etats) p.age = 1;
       for (const H of histo) H.n = 0;

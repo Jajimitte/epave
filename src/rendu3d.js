@@ -867,9 +867,19 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     chauffe.position.set(0, -1e6, 0); // hors de la vue
     scene.add(chauffe);
     effetsSaut.prechauffe(true);
+    fx.prechauffe(true);
     const avant = renderer.getRenderTarget();
     renderer.setRenderTarget(rtScene);
+    // EG : les maillages encore cachés (bouclier, tirs, réserves d'effets du combat) sont compilés
+    // aussi, sinon leur premier affichage en plein combat coûte une longue image.
+    const caches = [];
+    scene.traverse((x) => { if (!x.isLight && !x.visible) { caches.push(x); x.visible = true; } });
     renderer.compile(scene, camera);
+    for (const x of caches) x.visible = false;
+    // EG : une image dessinée tout de suite, pour envoyer les textures (ciel, matières, reflet)
+    // à la carte graphique pendant le chargement plutôt qu'aux premières images du vol.
+    renderer.render(scene, camera);
+    fx.prechauffe(false);
     effetsSaut.prechauffe(false);
     renderer.setRenderTarget(null);
     for (const m of [matFinal, matCopie]) { quad.material = m; renderer.compile(scenePost, camPost); }
