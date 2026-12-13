@@ -8,7 +8,9 @@ Relecture à froid des trois fusions dans `main` :
 
 Méthode : lecture de DESIGN.md, puis des diffs de chaque fusion (`git diff <fusion>^1 <fusion>`) et du code qui les entoure. Aucun fichier du jeu ni des tests n'a été modifié. Les numéros de ligne renvoient à `main` au commit `dc2a505`.
 
-Les points marqués **vérifié** ont été suivis dans le code, du déclencheur jusqu'à l'effet. Ceux marqués **hypothèse** reposent sur un comportement des navigateurs que je n'ai pas pu essayer ici. Ils sont regroupés à la fin.
+Les points marqués **vérifié** ont été suivis dans le code, du déclencheur jusqu'à l'effet.
+
+Le jeu ne vise que le PC (souris et clavier) : rien n'est relevé pour le téléphone ou le tactile.
 
 Une vérification a été faite en plus, avec un script Node lancé hors du dépôt : `genererGalaxie` a tourné sur les 22 galaxies des secteurs. Les **52 objectifs sont tous posés, une fois chacun**. Le repli `if (!cand.length) return;` de `src/secteurs.js:113` ne se déclenche donc pour aucune galaxie actuelle.
 
@@ -160,25 +162,3 @@ Même effet, en plus petit, quand on revient sur un onglet laissé caché. Les s
   - le nid-mère abattu suivi d'un rechargement (voir I3) ;
   - une sauvegarde de version plus récente (voir I4).
 - **Mémoire de la carte graphique.** Aucun essai d'EG ne mesure `renderer.info.memory` (géométries, textures) sur plusieurs expéditions et abordages. C'est inutile aujourd'hui grâce à la réutilisation du rendu (M2), mais ce serait le garde-fou si cela change.
-
----
-
-## Hypothèses (non vérifiées sur appareil)
-
-### H1. Au téléphone, le premier toucher ne démarre pas le son (classement : MINEUR, puisque le téléphone n'est plus suivi)
-
-**Où.** `src/audio.js:136-137` : le contexte audio est créé sur `pointerdown` et `keydown`.
-
-**Problème supposé.** Selon la spécification HTML, un `pointerdown` au doigt (`pointerType` différent de `"mouse"`) n'active pas la page : c'est `pointerup` ou `touchend` qui le fait. Au premier toucher, l'`AudioContext` serait donc créé suspendu, et `resume()` (`:125`) refusé. Sur Chrome Android, le son devrait démarrer au deuxième toucher, l'activation étant alors acquise. Sur Safari iOS, il pourrait ne jamais démarrer si chaque `resume()` arrive sur un `pointerdown`.
-
-**À vérifier sur un vrai téléphone.**
-
-**Correctif proposé.** Ajouter `pointerup` (ou `touchend`) à la liste des gestes. Le gestionnaire reprend déjà un contexte suspendu.
-
-### H2. `resume()` rejeté provoque une erreur non traitée
-
-**Où.** `src/audio.js:58` et `:125`.
-
-**Problème supposé.** `ctx.resume?.()` renvoie une promesse qui n'est jamais attrapée. Sur un navigateur qui la rejette (pas d'activation, Safari en état `interrupted`), une erreur « Unhandled promise rejection » apparaîtrait dans la console.
-
-**Correctif proposé.** `ctx.resume?.().catch(() => {})`.
