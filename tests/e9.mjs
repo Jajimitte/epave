@@ -10,6 +10,7 @@
 // Compte les échecs, ne s'arrête pas.
 import { mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
 import { ETEINTE } from '../data/boss.js';
@@ -338,7 +339,7 @@ await navigateur.close();
 serveur.close();
 
 // --- 6. Équilibrage (simulation sans navigateur) ---------------------------------------------
-const eq = spawnSync(process.execPath, [new URL('./e9-equilibre.mjs', import.meta.url).pathname], { encoding: 'utf8' });
+const eq = spawnSync(process.execPath, [fileURLToPath(new URL('./e9-equilibre.mjs', import.meta.url))], { encoding: 'utf8' });
 process.stdout.write(eq.stdout);
 ok(eq.status === 0, 'équilibrage : immobile, il gagne ; en esquivant, nettement plus vite');
 
