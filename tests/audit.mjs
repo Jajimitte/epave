@@ -33,7 +33,9 @@ const teleporter = (page, x, y) => page.evaluate(({ x, y }) => window.EPAVE.expe
 
 // Clic sur la carte à la position d'un point du monde (comme le joueur).
 async function cliquerMonde(page, x, y) {
-  const p = await page.evaluate(({ x, y }) => window.EPAVE.expedition.versEcran(x, y), { x, y });
+  // versEcran suit la caméra de la dernière image dessinée : juste après teleporter(), il faut
+  // laisser passer deux images, sinon le point tombe hors de l'écran (machine lente).
+  const p = await page.evaluate(({ x, y }) => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(window.EPAVE.expedition.versEcran(x, y))))), { x, y });
   await page.mouse.click(p.x, p.y);
 }
 // Attend une condition sur l'état de l'expédition en jouant en temps réel (au plus ms).

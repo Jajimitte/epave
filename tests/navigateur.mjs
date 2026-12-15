@@ -20,8 +20,12 @@ const CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/';
 
 export const ARGS_GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 
+// EPAVE_GPU=1 : vraie carte graphique (comme eg.mjs), pour une machine où le WebGL logiciel
+// est trop lent pour les délais des essais (captures et clics à 30 s). Par défaut : SwiftShader.
+export const ARGS_GPU = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'];
+
 export async function lancerNavigateur() {
-  const navigateur = await chromium.launch({ args: ARGS_GL });
+  const navigateur = await chromium.launch({ args: process.env.EPAVE_GPU === '1' ? ARGS_GPU : ARGS_GL });
   const local = process.env.EPAVE_THREE;
   const threeLocal = local && existsSync(join(local, 'build/three.module.js'));
   const nouveau = navigateur.newContext.bind(navigateur);

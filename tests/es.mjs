@@ -215,7 +215,9 @@ const pos = () => page.evaluate(() => { const e = window.EPAVE.expedition.etat; 
   await page.evaluate(() => { window.EPAVE.expedition.fluiditeAuto = false; });
   await page.waitForFunction(() => window.EPAVE.sons.etat().continusActifs.includes('reacteur'), null, { timeout: 5000 }).catch(() => {});
   ok((await etatSons(page)).continusActifs.includes('reacteur'), 'expédition : le réacteur tourne');
-  await page.waitForFunction(() => !window.EPAVE.sons.etat().continusActifs.includes('station'), null, { timeout: 8000 }).catch(() => {});
+  // Débranchée après max(repos, lissage x 8) secondes au niveau 0 (9,6 s pour la station,
+  // data/sons.js) : 8 s ne suffisaient que si le chargement de l'expédition était lent.
+  await page.waitForFunction(() => !window.EPAVE.sons.etat().continusActifs.includes('station'), null, { timeout: 15000 }).catch(() => {});
   ok(!(await etatSons(page)).continusActifs.includes('station'), 'l\'ambiance de la station s\'est effacée puis débranchée');
   const b0 = await joues(page, 'boost');
   await page.keyboard.down('KeyD');

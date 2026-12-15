@@ -61,6 +61,29 @@ const ajouter = (page, type, dx, dy, n) => page.evaluate(({ type, dx, dy, n }) =
   const x = window.EPAVE.expedition; const e = x.etat; return x.combat.essai.ajouter(type, e.x + dx, e.y + dy, n, true);
 }, { type, dx, dy, n });
 const fermerTout = async (page) => { for (let k = 0; k < 3 && await page.locator('dialog.fenetre-greffes[open] .greffe-carte').count(); k++) { await page.locator('dialog.fenetre-greffes[open] .greffe-carte').first().click(); await page.waitForTimeout(200); } for (let k = 0; k < 6 && await page.locator('dialog[open]').count(); k++) { await page.keyboard.press('Escape'); await page.waitForTimeout(120); } };
+// Attend que le vaisseau soit près de l'objet id (etat.proche). Une fenêtre qui s'ouvre toute
+// seule entre-temps (choix de greffe différé, crise tirée par le temps de jeu) met le jeu en
+// pause et proche ne bougerait plus : on la ferme et on continue d'attendre.
+async function attendreProche(page, id, ms = 15000) {
+  for (let t = 0; t < ms; t += 250) {
+    if (await page.evaluate((id) => window.EPAVE.expedition.etat.proche === id, id)) return;
+    if (await page.locator('dialog[open]').count()) await fermerTout(page);
+    await page.waitForTimeout(250);
+  }
+  throw new Error(`proche : ${id} attendu, ${await page.evaluate(() => window.EPAVE.expedition.etat.proche)} trouvé`);
+}
+// Ouvre le panneau de l'objet proche (touche E) jusqu'à voir le bouton data-id, en fermant
+// une fenêtre surprise ouverte à sa place (greffe, crise).
+async function ouvrirPanneau(page, id, ms = 15000) {
+  const bouton = page.locator(`dialog[open] button[data-id="${id}"]`);
+  for (let t = 0; t < ms; t += 400) {
+    if (await bouton.count()) return;
+    if (await page.locator('dialog[open]').count()) await fermerTout(page);
+    else await page.keyboard.press('KeyE');
+    await page.waitForTimeout(400);
+  }
+  throw new Error(`panneau : bouton ${id} introuvable`);
+}
 // --etapes=phare,exploration,... : ne joue que ces étapes (essais rapides pendant le travail).
 const filtre = process.argv.find((a) => a.startsWith('--etapes='))?.slice(9).split(',');
 async function etape(nom, fn) {
@@ -211,10 +234,9 @@ async function etape(nom, fn) {
     const p = e.pois.filter((q) => q.type === 'epave').sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0];
     await fermerTout(page);
     await page.evaluate((p) => { const x = window.EPAVE.expedition; x.teleporter(p.x + 60, p.y); x.identifierPres(500); x.combat.essai.vider(); }, p);
-    await page.waitForFunction((i) => window.EPAVE.expedition.etat.proche === `poi${i}`, p.i, { timeout: 10000 });
+    await attendreProche(page, `poi${p.i}`);
     await page.waitForTimeout(300);
-    if (!(await page.locator('dialog[open] button[data-id="aborder"]').count())) { await fermerTout(page); await page.keyboard.press('KeyE'); }
-    await page.waitForSelector('dialog[open] button[data-id="aborder"]', { timeout: 10000 });
+    await ouvrirPanneau(page, 'aborder');
     await photo(page, '17-panneau-epave', 500);
     await page.locator('dialog[open] button[data-id="aborder"]').click();
     await page.waitForFunction(() => window.EPAVE.abordage.pret, null, { timeout: 60000 });
@@ -231,6 +253,9 @@ async function etape(nom, fn) {
     await pret(page);
   });
   await etape('crise', async () => {
+    // Une crise tirée plus tôt par le temps de jeu (fenêtre déjà fermée) empêcherait la nôtre.
+    await fermerTout(page); // une fenêtre ouverte met le jeu en pause : la crise ne viendrait pas
+    await page.evaluate(() => { window.EPAVE.partie.etat.crise.active = null; });
     await page.evaluate(() => { window.EPAVE.partie.modifier((e) => { e.expeditions = Math.max(3, e.expeditions); e.tempsJeuMs = 40 * 60000; }); window.EPAVE.partie.etat.expedition.contamination = 60; });
     await simuler(page, 1.5);
     await page.waitForSelector('dialog.fenetre-crise[open]', { timeout: 6000 });
@@ -241,14 +266,12 @@ async function etape(nom, fn) {
     await fermerTout(page);
     const e = await ex(page);
     const s = e.sorties.find((q) => q.type === 'troudenoir') || e.sorties[0];
-    await page.evaluate(() => { window.EPAVE.partie.etat.crise.active = null; });
+    // Lever la crise de l'étape précédente : sans baisser aussi la contamination (montée à 60
+    // pour la provoquer), la Nécrose (seuil 55) revient au pas suivant et bloque le saut.
+    await page.evaluate(() => { const e = window.EPAVE.partie.etat; e.crise.active = null; e.expedition.contamination = 0; });
     await page.evaluate((s) => { const x = window.EPAVE.expedition; x.teleporter(s.x + 95, s.y); x.identifierPres(400); }, s);
-    await page.waitForFunction((i) => window.EPAVE.expedition.etat.proche === `sortie${i}`, s.i, { timeout: 10000 }).catch(async (err) => {
-      console.log('     saut :', JSON.stringify(await page.evaluate(() => ({ ecran: window.EPAVE.ecrans.actuel, proche: window.EPAVE.expedition.etat?.proche, dialogues: [...document.querySelectorAll('dialog[open]')].map((d) => d.className) }))));
-      throw err;
-    });
-    if (!(await page.locator('dialog[open] button[data-id="sauter"]').count())) await page.keyboard.press('KeyE');
-    await page.locator('dialog[open] button[data-id="sauter"]').waitFor({ timeout: 5000 }).catch(async () => { await fermerTout(page); await page.keyboard.press('KeyE'); await page.locator('dialog[open] button[data-id="sauter"]').waitFor({ timeout: 15000 }); });
+    await attendreProche(page, `sortie${s.i}`);
+    await ouvrirPanneau(page, 'sauter');
     await photo(page, '20-panneau-sortie', 300);
     await page.locator('dialog[open] button[data-id="sauter"]').click();
     const conf = page.locator('dialog[open] .bouton-principal');

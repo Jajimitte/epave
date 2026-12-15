@@ -132,10 +132,21 @@ async function faireObjectif(page, o) {
     while (t < 90 && !(await detruit())) { await simuler(page, 1); t += 1; }
     agir('nid', t + 20);
   } else if (o.type === 'nidmere') {
-    await ouvrirPoi(page, p);
-    await page.locator('dialog[open] button[data-id="affronter"]').click();
-    await page.waitForTimeout(800);
     const b = (await etat(page)).boss.find((x) => x.type === 'nidmere' && Math.hypot(x.x - p.x, x.y - p.y) < 50);
+    await ouvrirPoi(page, p);
+    // ouvrirPoi pose le vaisseau à moins de BOSS.engagement du nid-mère : il s'engage souvent
+    // tout seul, sans panneau « Affronter ». Les deux cas sont bons : panneau, on clique ;
+    // déjà en combat, on continue.
+    const etatBoss = () => page.evaluate((i) => window.EPAVE.expedition.combat.boss.liste.find((x) => x.i === i)?.etat, b.i);
+    const affronter = page.locator('dialog[open] button[data-id="affronter"]');
+    await page.waitForFunction((i) => document.querySelector('dialog[open] button[data-id="affronter"]')
+      || window.EPAVE.expedition.combat.boss.liste.find((x) => x.i === i)?.etat === 'combat', b.i, { timeout: 6000 }).catch(() => {});
+    if ((await etatBoss()) !== 'combat' && await affronter.count()) await affronter.click();
+    await page.waitForTimeout(800);
+    ok((await etatBoss()) === 'combat', `${o.type} : nid-mère engagé (panneau « Affronter » ou proximité)`);
+    // Engagé par proximité, le clic d'ouvrirPoi a pu laisser une fenêtre ouverte : simuler() ne
+    // fait rien tant qu'une fenêtre est ouverte (le combat resterait figé).
+    await fermerFenetres(page);
     let t = 0;
     const mort = () => page.evaluate((i) => window.EPAVE.expedition.combat.boss.liste.find((x) => x.i === i)?.etat === 'mort', b.i);
     while (t < 240 && !(await mort())) { await simuler(page, 2); t += 2; }
