@@ -241,7 +241,9 @@ async function etape(nom, fn) {
     await fermerTout(page);
     const e = await ex(page);
     const s = e.sorties.find((q) => q.type === 'troudenoir') || e.sorties[0];
-    await page.evaluate(() => { window.EPAVE.partie.etat.crise.active = null; });
+    // Lever la crise de l'étape précédente : sans baisser aussi la contamination (montée à 60
+    // pour la provoquer), la Nécrose (seuil 55) revient au pas suivant et bloque le saut.
+    await page.evaluate(() => { const e = window.EPAVE.partie.etat; e.crise.active = null; e.expedition.contamination = 0; });
     await page.evaluate((s) => { const x = window.EPAVE.expedition; x.teleporter(s.x + 95, s.y); x.identifierPres(400); }, s);
     await page.waitForFunction((i) => window.EPAVE.expedition.etat.proche === `sortie${i}`, s.i, { timeout: 10000 }).catch(async (err) => {
       console.log('     saut :', JSON.stringify(await page.evaluate(() => ({ ecran: window.EPAVE.ecrans.actuel, proche: window.EPAVE.expedition.etat?.proche, dialogues: [...document.querySelectorAll('dialog[open]')].map((d) => d.className) }))));
