@@ -1,164 +1,205 @@
-# Relecture critique de la vague 3 (EC, EG, ES)
+# Relecture critique de la vague 3 (EC, EG, ES), seconde lecture à froid
 
-Relecture à froid des trois fusions dans `main` :
+Relecteur extérieur : je n'ai pas participé au développement. Lecture seule : aucun fichier du jeu ni des essais n'a été modifié.
 
-- EC, chapitre d'expédition : PR #28, fusion `0068cad` ;
-- ES, sons : PR #30, fusion `1b19777` ;
-- EG, graphismes : PR #29, fusion `dc2a505`.
+**Périmètre.** Fusions dans `main` : EC (PR Jajimitte/epave#28, `0068cad`), ES (PR Jajimitte/epave#30, `1b19777`) et EG (PR Jajimitte/epave#29, `dc2a505`). Lu : DESIGN.md, les diffs de ces trois fusions, puis le code autour (sauvegarde, crises, expédition, rendu).
 
-Méthode : lecture de DESIGN.md, puis des diffs de chaque fusion (`git diff <fusion>^1 <fusion>`) et du code qui les entoure. Aucun fichier du jeu ni des tests n'a été modifié. Les numéros de ligne renvoient à `main` au commit `dc2a505`.
+**État de `main`.** `main` est à `c0c6722` (fusion de la PR Jajimitte/epave#31, une première relecture). Depuis, aucun commit n'a touché au code. Les points de cette première relecture sont donc toujours valables. Ce fichier la remplace. Il reprend ces points quand je les ai vérifiés moi-même et ajoute six points nouveaux, marqués **[nouveau]**.
 
-Les points marqués **vérifié** ont été suivis dans le code, du déclencheur jusqu'à l'effet.
+**Comment lire les preuves.**
+- **Vérifié (exécuté)** : je l'ai reproduit avec Node sur le code de `main`.
+- **Vérifié (lecture)** : je l'ai suivi dans le code, ligne par ligne, sans le lancer dans un navigateur.
+- **Hypothèse** : c'est plausible, mais non prouvé. Ces points sont regroupés à la fin.
 
-Le jeu ne vise que le PC (souris et clavier) : rien n'est relevé pour le téléphone ou le tactile.
+Les numéros de ligne sont ceux de `main` à `c0c6722`.
 
-Une vérification a été faite en plus, avec un script Node lancé hors du dépôt : `genererGalaxie` a tourné sur les 22 galaxies des secteurs. Les **52 objectifs sont tous posés, une fois chacun**. Le repli `if (!cand.length) return;` de `src/secteurs.js:113` ne se déclenche donc pour aucune galaxie actuelle.
+DESIGN.md (« Technique ») dit que seul le PC est suivi. Les points propres au téléphone sont donc rangés dans les hypothèses, sans priorité.
 
 ---
 
 ## BLOQUANT
 
-Aucun point bloquant vérifié. Je n'ai trouvé :
+**Aucun point bloquant vérifié.** Je n'ai trouvé aucun blocage définitif de la progression :
+- « Rentrer au Phare » est toujours possible.
+- Les sorties verrouillées disent pourquoi.
+- Un indice perdu (I1) se regagne à l'expédition suivante.
+- Le secteur mal ouvert par la migration (I4) se répare en abattant de nouveau le gardien 1.
 
-- aucun blocage de progression du chapitre : tous les objectifs sont posés, les indices disponibles dépassent ceux demandés dans chaque secteur, et les verrous se lèvent ;
-- aucune migration qui perd des données ;
-- aucune fuite de mémoire d'un écran à l'autre : le rendu de l'expédition et celui de l'abordage sont créés une fois puis réutilisés.
+Les 52 objectifs sont posés sur un point : la première relecture l'a vérifié et je n'ai rien trouvé qui le contredise dans `marquerObjectifs` (`src/secteurs.js:93-126`).
 
 ---
 
 ## IMPORTANT
 
-### I1. Les bruitages joués pendant la sourdine sont rejoués tous ensemble au retour du son (vérifié)
+### I1. L'indice du nid-mère est compté 4,5 s après la victoire, en dehors de toute sauvegarde (vérifié, lecture)
 
-**Où**
+**Où.**
+- `src/chapitreExpedition.js:248` : `setTimeout(() => atteindre(b.p.objectif), 4500)`.
+- `src/expedition.js:1577-1591` : la victoire est enregistrée tout de suite (`aSauver`, `sauverMaintenant`).
+- `src/chapitreExpedition.js:52-58` : `verser` appelle ensuite `hote.api.ajouterCargaison`.
+- `src/expedition.js:579-593` : cette fonction lit `ex.carburant` et `ex.cargaison`.
+- `src/expedition.js:1926-1931` puis `:2019` : `sortir()` appelle `fermerExpedition()`, qui remet `ex` à `null`.
 
-- `src/sons.js:440-482`. `jouer()` ne regarde que `libere`, le nom et le volume (`:442`) ; jamais l'état du contexte.
-- `src/audio.js:124`. Son coupé (N ou M), volume général à 0 ou onglet caché : le contexte est suspendu par `ctx.suspend()`.
+**Problème.** Le nid-mère mort est enregistré tout de suite, mais l'objectif n'est compté que 4,5 s plus tard, par un minuteur que rien ne protège.
 
-**Problème.** Quand le contexte est suspendu, `ctx.currentTime` ne bouge plus. Le jeu continue pourtant d'appeler `jouerSon` : le son coupé ne met pas l'expédition en pause. Le premier appel de chaque son crée une source avec `src.start(t)` sur ce temps figé. Les appels suivants sont sautés, parce que `t - d.t` vaut 0, ce qui est inférieur à `ecart` (`:445`). On a donc une source en attente par nom de son. Elles partent toutes au même instant quand `ctx.resume()` est appelé (`audio.js:125`).
+**Scénarios.**
+- **(a) La page se ferme ou se recharge dans ces 4,5 s.** Le nid-mère est enregistré mort (`pagehide` sauvegarde), mais l'objectif n'est pas fait. Il ne réapparaît pas avant la prochaine expédition. L'indice n'est perdu que pour cette expédition.
+- **(b) Le joueur rentre au Phare dans ces 4,5 s.** `atteindre` compte bien l'indice (`completer`). Ensuite, `verser` → `ajouterCargaison` lève une `TypeError`, car `ex` vaut `null`. La récompense est perdue, une erreur s'affiche dans la console, et ni l'annonce ni `sauverMaintenant` ne s'exécutent.
 
-**Scénario**
+**Correctif proposé.** Compter l'objectif (`completer` et `verser`) tout de suite, dans `bossVaincu`, et ne retarder que l'annonce. Ajouter aussi une garde `if (!partie.etat?.expedition) return` dans `verser`.
 
-1. En plein combat, le joueur appuie sur N.
-2. Pendant 30 s, il tire, des ennemis explosent, le bouclier tombe, un nid lance une vague.
-3. Il appuie de nouveau sur N.
-4. Résultat : `canon`, `explosion`, `impact-coque`, `bouclier-tombe`, `nid-vague`, `morsure`, etc. partent ensemble, jusqu'à une quarantaine de sons. Le fondu de retour ne dure que `MIXAGE.coupure` = 0,15 s : on entend une rafale.
+### I2. Le sacrifice de l'« IA parasite » ne coûte plus rien depuis EC [nouveau] (vérifié, lecture)
 
-Même effet, en plus petit, quand on revient sur un onglet laissé caché. Les sons d'ambiance `station-tic`, `grincement` et `goutte` continuent d'être demandés par le `setInterval` de `src/sonsJeu.js:164`.
+**Où.**
+- `data/crises.js:165-167` : « Remettre le Phare à zéro. L'IA disparaîtra, avec la balise la plus profonde que vous aviez posée », avec `perte: { balise: true }`.
+- `src/crises.js:193-196` et `:241-244` : le sacrifice retire la dernière balise de `etat.descente.balises`.
 
-**Correctif proposé.** Dans `jouerSon` (`src/sons.js:645`), ne rien jouer tant que `audio.contexte.state !== 'running'`, ou si `audio.general.gain.value` est quasi nul. Ajouter le cas « N, jeu, N » à `tests/es.mjs`, en comptant `sons.etat().voix` juste après la reprise.
+**Problème.** Depuis EC, les balises ne servent plus à rien dans le jeu. Le départ vient de `etat.secteurs.depart` (`src/main.js:47`, `src/secteurs.js:233-236`). `profondeurDepart`, qui lisait les balises, n'est plus appelé qu'avec une graine imposée, c'est-à-dire par les essais (`src/main.js:49`). La Baie lit `record`, pas les balises. Le choix « sacrifice » enlève donc quelque chose d'invisible. Le texte promet une perte qui n'arrive pas, et c'est l'option à prendre à tous les coups.
 
-### I2. Les trois sons du chapitre n'existent pas : indice, révélation du gardien et faisceau sont muets (vérifié)
+**Scénario.** Un joueur d'après EC abat le gardien du secteur 1 : la balise 5 est posée (`src/expedition.js:1582-1585`). Il subit l'IA parasite et choisit « Effacer la mémoire ». La crise est résolue, il perd la balise 5, et rien ne change : ni le départ, ni le secteur repris, ni les faisceaux.
 
-**Où.** `src/chapitreExpedition.js:70` (`jouer('indice')`), `:75` (`jouer('revelation')`) et `:256` (`jouer('faisceau')`).
+**Correctif proposé.** Donner au sacrifice une perte du modèle des secteurs : par exemple, le départ revient à l'entrée du secteur et les visites du secteur en cours sont oubliées. Une autre solution : le remplacer par la perte `sinon` (6 données). Dans les deux cas, réécrire le texte de `data/crises.js:166`.
 
-**Problème.** `data/sons.js` ne définit aucun son `indice`, `revelation` ou `faisceau` (voir la liste `SONS`, lignes 20 à 73). `jouer()` renvoie donc `null` sans rien dire (`src/sons.js:442` : `!D`). EC a été écrit avant ES et appelait des noms que ES devait fournir ; ES ne les a pas ajoutés. Les moments les plus marquants de la progression sont silencieux, alors qu'un simple clic sur un bouton fait un son.
+### I3. La crise du « Passager » se contourne : depuis l'expédition, la Cartographie change le départ [nouveau] (vérifié, lecture)
 
-**Scénario.** On termine un objectif : l'annonce « Indice n/6 » s'affiche sans aucun son. Même chose au 6e indice (gardien localisé) et quand le gardien tombe (secteur repris).
+**Où.**
+- `src/cartographie.js:127` : `if (!actuelle && garderModule('cartographie')) return null;`.
+- L'onglet Secteur de l'expédition l'ouvre avec `actuelle: ex?.graine` (`src/expedition.js:259`), qui n'est jamais vide.
+- Le bouton « Partir d'ici » s'affiche sans condition (`src/cartographie.js:204`, `:218-221`) et modifie `e.secteurs.depart`.
 
-**Correctif proposé.**
+**Problème.** DESIGN.md (Crises) : « Passager, Cartographie inaccessible (le départ reste celui choisi) ». Avant EC, `ouvrirDescente` appelait `garderModule` dans tous les cas (`git show 0068cad^1:src/descente.js`, ligne 57). EC a ajouté l'exception `!actuelle` pour pouvoir consulter la carte en vol, mais le choix du départ y est resté.
 
-- Ajouter les trois sons dans `data/sons.js` et leur recette dans `R` (`src/sons.js:135`), sur le bus `interface` ou `effets`.
-- Ajouter un essai qui vérifie que chaque nom passé à `jouerSon` ou `jouer` dans `src/` existe dans `SONS` (simple `grep` dans les essais).
+**Scénario.** Le Passager est actif. Au Phare, le module Cartographie est refusé. Le joueur part, ouvre l'onglet « Secteur 1 · 3/6 », choisit une autre galaxie visitée, puis « Partir d'ici ». Le prochain départ a changé malgré la crise.
 
-### I3. L'indice du nid-mère arrive 4,5 s après la victoire, en dehors de la sauvegarde (vérifié)
+**Correctif proposé.** Quand `actuelle` est donné et que `bloque('module:cartographie')` est vrai, afficher la carte en lecture seule : pas de bouton « Partir d'ici », mais la raison du blocage.
 
-**Où**
+### I4. La migration 13 → 14 ouvre des secteurs dans le désordre, et `validerSecteurs` accepte cet état impossible [nouveau] (vérifié, exécuté)
 
-- `src/chapitreExpedition.js:248` : `setTimeout(() => atteindre(b.p.objectif), 4500)` ;
-- `src/expedition.js:2019` (`ex = null` à la sortie de l'écran) ;
-- `src/expedition.js:592` (`ex.cargaison[id]`).
+**Où.**
+- `src/secteurs.js:159` : un secteur est libéré si sa balise de gardien est présente, sans regarder les secteurs d'avant.
+- `src/secteurs.js:175` : un secteur est ouvert dès que le précédent est libéré.
+- `src/secteurs.js:142` : `validerSecteurs` garde n'importe quel ensemble de gardiens.
 
-**Problème.** La victoire sur le nid-mère est enregistrée tout de suite : le nid est mort, le noyau est versé, `aSauver` passe à vrai. L'objectif, lui, n'est compté que 4,5 s plus tard. Deux conséquences :
+**Problème.** Une partie d'avant EC peut avoir la balise 10 sans la balise 5. Le sacrifice de l'IA parasite retire justement la balise la plus profonde (`src/crises.js:194`), et les sauts permettent de passer la profondeur 5 sans abattre son gardien. La migration produit alors un secteur 2 libéré mais fermé, et un secteur 3 ouvert.
 
-- **(a) Fermeture ou rechargement de la page dans ces 4,5 s.** `pagehide` enregistre le nid-mère mort, mais l'objectif n'est pas fait. Le nid-mère ne réapparaît pas dans cette expédition, donc l'indice et la récompense sont impossibles à obtenir avant la prochaine expédition. Une nouvelle expédition remet le combat à zéro : `nouvelleExpedition` (`src/expedition.js:145`) ne recopie pas `combat`.
-- **(b) Retour au Phare dans ces 4,5 s.** `sortir()` met `ex` à `null`. Le minuteur lance quand même `atteindre`, puis `completer`, ce qui compte bien l'indice. Mais `verser` appelle ensuite `api.ajouterCargaison`, qui plante (`TypeError` sur `ex.cargaison`, `src/expedition.js:592`). La récompense est perdue, une erreur s'affiche dans la console, et le `partie.sauverMaintenant()` d'`atteindre` n'est jamais exécuté.
+**Preuve.** Avec Node, sur `main` : `migrerSecteurs({ record: 12, balises: [10] })` donne :
+- `gardiens: [2]` et `faisceaux: [2]` ;
+- `depart: 's3a'` ;
+- `ouvert(2) = false`, `ouvert(3) = true` ;
+- départs possibles : `s1a, s1b, s1c, s1g, s3a, s3b`.
 
-**Scénario.** Le joueur abat le nid-mère d'Orra Brisée, puis appuie sur F5 (ou ferme l'onglet) une seconde plus tard. Au rechargement, l'objectif « Le nid-mère d'Orra » n'est pas fait et le nid-mère a disparu.
-
-**Correctif proposé.**
-
-- Compter l'objectif tout de suite, dans `bossVaincu`, et ne retarder que l'annonce.
-- Dans `verser`, ne rien faire si `hote.expedition()` est nul ou n'est plus `partie.etat.expedition`.
-
-### I4. Une sauvegarde d'une version plus récente est traitée comme « illisible », et l'écran titre propose de l'écraser en un clic (vérifié dans le code, déclencheur réaliste)
-
-**Où**
-
-- `src/sauvegarde.js:182` (`throw` si `v > VERSION_SAUVEGARDE`) ;
-- `src/sauvegarde.js:290-298` (`lire()` avale l'erreur et renvoie `null`) ;
-- `src/sauvegarde.js:486-490` (`etatStockage()` répond alors `'illisible'`) ;
-- `src/titre.js:110-112` (`proposerRestauration`) ;
-- `src/sauvegardeOptions.js:139` (le focus est mis sur « Restaurer » de la copie la plus récente : Entrée suffit).
-
-**Problème.** Pour la fenêtre de restauration d'EC, « abîmée » et « venant d'une version plus récente » sont le même cas. Restaurer une copie réécrit `epave.partie` avec une partie plus ancienne.
-
-**Scénario**
-
-1. Une prochaine étape fait passer la sauvegarde en version 15.
-2. Le joueur a encore un onglet ouvert sur l'ancienne version, ou un navigateur qui sert l'ancien `version.json` en cache.
-3. Il revient à l'écran titre de cet onglet.
-4. La fenêtre « sauvegarde illisible » s'ouvre, et il appuie sur Entrée.
-5. La partie en version 15 est remplacée par la dernière copie de secours en version 14. Tout ce qui a été joué depuis cette copie est perdu.
+**Scénario.**
+1. Avant EC : gardien 5 abattu, puis sacrifice (la balise 5 est perdue), puis gardien 10 abattu (balises `[10]`).
+2. Mise à jour vers EC.
+3. Le message de migration annonce « Le Cimetière de Vesper » repris, mais sa Cartographie montre le secteur 2 fermé. Le départ proposé est au secteur 3, et le secteur 1 reste « en cours » avec son gardien vivant.
 
 **Correctif proposé.**
+- Dans `migrerSecteurs` : une balise de gardien N (ou un record supérieur ou égal à N) libère aussi tous les secteurs d'avant.
+- Dans `validerSecteurs` : ne garder que des gardiens consécutifs depuis 1, ou compléter les trous.
+- Ajouter ce cas à `tests/ec.mjs`, à côté de la migration « balises 5 et 10 » (`:418-451`).
 
-- Faire renvoyer à `lire()` ou `etatStockage()` un état distinct (`'plus-recente'`).
-- Dans ce cas, afficher « rechargez la page » au lieu de proposer une restauration.
+### I5. Les bruitages joués son coupé partent tous ensemble quand le son revient (vérifié, lecture)
+
+**Où.**
+- `src/audio.js:124` : son coupé, le contexte est mis en pause après 0,4 s (`MIXAGE.coupure` = 0,15 s, plus 250 ms).
+- `src/sons.js:440-470` : `jouer` ne regarde pas l'état du contexte.
+
+**Problème.** Contexte en pause, `ctx.currentTime` ne bouge plus. Le premier appel de chaque son après la pause passe le test d'écart (`:445`), puisque `d.t` date d'avant la pause. Il crée alors une source avec `src.start(t)` sur ce temps figé. Les appels suivants sont sautés (écart nul). Au retour du son (`ctx.resume()`, `src/audio.js:125`), une source par nom de son déjà joué part au même instant. Une esquive peut aussi se déclencher (`:480`).
+
+**Scénario.** En combat, le joueur appuie sur N, joue 20 s (canon, impacts, explosions, morsures, survol, clic…), puis appuie de nouveau sur N : tout éclate d'un coup.
+
+**Correctif proposé.** Au début de `jouerSon` (`src/sons.js:645`), ne rien jouer si `audio.contexte.state !== 'running'` ou si le son est coupé. Ajouter le cas « N, jeu, N » à `tests/es.mjs`, en comptant `sons.etat().voix` juste après la reprise.
+
+### I6. Une sauvegarde d'une version plus récente passe pour « illisible », et l'écran titre propose de l'écraser (vérifié, lecture ; déclencheur rare)
+
+**Où.**
+- `src/sauvegarde.js:182` : `migrer` lève une erreur pour une version plus récente.
+- `src/sauvegarde.js:290-297` : `lire` renvoie alors `null`.
+- `src/sauvegarde.js:486-490` : `etatStockage` en conclut `'illisible'`.
+- `src/titre.js:110-113` : l'écran titre ouvre `proposerRestauration`.
+- `restaurerCopie` (`src/sauvegarde.js:474-482`) réécrit `epave.partie`. Après cela, la partie la plus récente ne survit que dans `epave.partie.secours`, et seulement jusqu'à l'écriture suivante (30 s au plus, `ecrire`, `:319`).
+
+**Scénario.** Deux onglets sont ouverts pendant une mise à jour du jeu. L'onglet resté sur l'ancienne version revient à l'écran titre, juge la sauvegarde « illisible » et propose de restaurer une copie. Le joueur accepte : la progression faite avec la nouvelle version est perdue. Plus rarement, un retour en arrière de `main` produit le même effet.
+
+**Correctif proposé.** Faire la différence entre « abîmée » et « plus récente » : une erreur typée dans `migrer`, et un état `'plus-recente'` dans `etatStockage`. Dans ce cas, inviter le joueur à recharger la page au lieu de proposer une restauration.
 
 ---
 
 ## MINEUR
 
-### M1. Des tableaux sont créés à chaque image dans les traînées des moteurs (vérifié)
+### M1. Les trois sons du chapitre n'existent pas (vérifié, exécuté)
 
-**Où.** `src/effets3d.js:253` : `for (const j of [b, b + 1]) { ... }`.
+`src/chapitreExpedition.js:70`, `:75` et `:256` jouent `indice`, `revelation` et `faisceau`. Or `data/sons.js` ne définit aucun de ces noms : la liste `SONS` lue avec Node compte 44 sons, sans eux. `jouer` renvoie donc `null` sans rien dire (`src/sons.js:442`). Les moments les plus forts de la progression (indice, gardien localisé, secteur repris) sont muets, alors qu'un simple survol de bouton fait un son. C'est un oubli d'intégration entre EC et ES, et aucun essai ne le voit.
 
-**Problème.** Cette boucle crée un petit tableau pour chaque point de traînée vide (4 moteurs × 28 points), à chaque image. C'est le cas le plus courant : vaisseau à l'arrêt, ou distorsion engagée. Cela fait jusqu'à 112 tableaux par image, soit environ 6 700 par seconde à 60 images/s. DESIGN.md (Technique) promet « rien de créé à chaque image ».
+**Correctif.** Ajouter les trois recettes dans `src/sons.js` et `data/sons.js`. Dans `tests/ec.mjs`, vérifier que `sons.etat().parNom.indice` augmente quand un objectif est fait.
 
-**Scénario.** Vaisseau immobile en exploration : le ramasse-miettes travaille sans arrêt pour rien.
+### M2. La profondeur, censée être cachée, reste affichée après un gardien abattu [nouveau] (vérifié, lecture)
 
-**Correctif proposé.** Écrire les deux affectations à la main, pour `b` puis `b + 1`, ou faire une petite boucle `for (let j = b; j <= b + 1; j++)`.
+`src/expedition.js:1589` écrit toujours `TB.journalGardien` dans le journal : « Gardien abattu. Balise posée à la profondeur {n}. » Quand le gardien d'un secteur déjà repris est abattu de nouveau, `chapitreExp.bossVaincu` renvoie `null`. La victoire affiche alors `TB.gardienTexteDeja` (« La balise de la profondeur 5 était déjà posée », `src/expedition.js:1588`, `data/textesBoss.js:62-63`).
 
-### M2. `rendu3d.detruire()` n'est jamais appelé, et il est incomplet (vérifié, sans effet aujourd'hui)
+DESIGN.md dit pourtant : « Depuis EC, la profondeur n'est plus montrée au joueur ».
 
-**Où.** `src/rendu3d.js:1663-1670`, et `src/effets3d.js`, qui n'a pas de `dispose`.
+**Correctif.** Dans une galaxie de secteur (`chapitreExp.lieu`), utiliser des textes propres au secteur, par exemple « Le Berceau de la Ruche est de nouveau silencieux ».
 
-**Problème.** Aucun appel de `rendu.detruire()` n'existe : le rendu est créé une fois (`src/expedition.js:1787-1805`) et gardé jusqu'au bout. Ce n'est donc **pas** une fuite aujourd'hui. En revanche, si quelqu'un l'appelle un jour, les ressources d'EG ne seront pas libérées :
+### M3. Texte resté de l'ancien système [nouveau] (vérifié, lecture)
 
-- les 5 réserves d'effets, leurs `ShaderMaterial`, la géométrie des traînées ;
-- les textures de roche `texRoche` (`:270-289`) ;
-- `sceneEnv` et sa sphère (`:343-356`).
+`data/crises.js:114` : « Le Passager a fait son nid dans la Cartographie : impossible de choisir une balise. » Depuis EC, on ne choisit plus de balise mais une galaxie de départ.
 
-**Correctif proposé.** Soit supprimer `detruire()` (code mort), soit le compléter avec `fx.liberer()` et un `dispose` sur `texRoche`, `geoRocher` et `sceneEnv`.
+**Correctif.** Écrire « impossible de choisir la galaxie de départ ».
 
-### M3. Restes de l'ancien système et code mort (vérifié)
+### M4. Le son est préparé même quand il est coupé [nouveau] (vérifié, lecture)
 
-- `src/chapitreExpedition.js:39-43` : import dynamique de `sons.js`, protégé par la lecture de l'importmap (« n'existe peut-être pas encore »). Depuis ES, `src/main.js:6` importe `sons.js` directement. Un `import { jouerSon } from './sons.js'` suffirait.
-- `src/chapitreExpedition.js:281` (`texteType`) et `src/secteurs.js:54` (`nombreSecteurs`) : exportés, jamais utilisés.
-- `src/sauvegarde.js:225-226` : le champ `depart` (balise de départ) est toujours validé et enregistré. Or DESIGN.md dit que « le choix d'une balise de départ [est] retiré ». `profondeurDepart` ne sert plus que pour les essais (`src/main.js`, branche `graine !== null`).
-- `src/preparation.js:120` : `lieuDepart(etat).nom // EC : galaxie de départ du secteur;` — le point-virgule est tombé dans le commentaire. Le code marche grâce à l'insertion automatique, mais c'est une faute de frappe.
+Au premier geste, `audio.demarrer()` crée le contexte sans regarder le réglage `muet` (`src/audio.js:56-92`). Ensuite, `audio.surPret` lance le calcul des 44 bruitages et des timbres de la musique (`src/sons.js:636-643`, environ 2,5 s de calcul d'après DESIGN.md). Le joueur qui a coupé le son paie ce calcul à chaque lancement. DESIGN.md promet : « son coupé, l'audio […] ne coûte rien ».
 
-**Correctif proposé.** Supprimer ce code, ou le noter dans DESIGN.md s'il est gardé exprès (par exemple `depart` pour revenir en arrière).
+**Correctif.** Si `reglages.valeurs.muet` est vrai, attendre le premier rétablissement du son avant de créer le moteur de sons, ou au moins avant d'appeler `pret`.
 
-### M4. Le texte ne dit pas la même chose que le code (vérifié)
+### M5. Des tableaux sont créés à chaque image dans les traînées des moteurs (vérifié, lecture)
 
-- **Durée de l'effacement d'une voix.** DESIGN.md (« Bruitages et mixage ») dit « la plus ancienne s'efface en 10 ms ». Le commentaire de `src/sons.js:451` dit 30 ms. Le code fait `setTargetAtTime(0, t, 0.01)` (constante de 10 ms, soit 99 % en environ 46 ms) puis `stop(t + 0.08)`. Il faut choisir un chiffre et l'écrire aux deux endroits.
-- **Contenu de `annonce`.** `src/secteurs.js:13` annonce `annonce: { record, balises, gardiens }`, mais `migrerSecteurs` (`:170`) et `validerSecteurs` (`:144-146`) utilisent `{ record, gardiens, visites }`.
-- **Ralenti et mouvements réduits.** DESIGN.md ne dit pas qu'avec `prefers-reduced-motion`, le ralenti des moments forts est supprimé (`src/expedition.js:1682`), tout comme le flash et la secousse. C'est un bon choix, à écrire dans la charte.
+`src/effets3d.js:253` : `for (const j of [b, b + 1])` crée un petit tableau pour chaque point de traînée vide. Cela fait jusqu'à 4 × 28 = 112 tableaux par image, vaisseau à l'arrêt ou en distorsion. DESIGN.md (Technique, EG) promet « rien de créé par image ».
 
-### M5. Trous dans la couverture des essais (vérifié)
+**Correctif.** Écrire `for (let j = b; j <= b + 1; j++)`.
 
-- **Pose des objectifs.** Aucun essai ne vérifie que les 52 objectifs des 22 galaxies sont posés : `tests/ec.mjs` ne joue que le chapitre 1. Un essai Node de quelques lignes suffit (`genererGalaxie(L.graine)` pour chaque lieu, un point `p.objectif === o.id` par objectif). Je l'ai lancé : tout passe aujourd'hui. Il protégerait des réglages futurs de `data/galaxies.js` ou de `CHAPITRES.placement`.
-- **Migration 13 (v13 → v14).** `tests/ec.mjs:418-432` fabrique une sauvegarde v13 à partir d'une partie neuve en v14, à laquelle on retire `secteurs`. Ce n'est pas une vraie v13 :
-  - pas d'expédition en cours dans une galaxie d'avant EC ;
-  - pas de champ `baie` avec des signaux (qui révèlent `s2y`) ;
-  - pas de partie v11 ou v12 qui enchaîne les migrations 11, 12 et 13 avec des greffes en cours.
+### M6. `rendu3d.detruire()` est du code mort, et il est incomplet (vérifié, lecture)
 
-  `tests/audit.mjs` part d'une v4. Il manque une sauvegarde v11 ou v12 « réaliste » gardée en fixture.
-- **Situations non essayées.** Aucun essai pour :
-  - le son coupé puis rétabli (voir I1) ;
-  - les noms de sons inconnus (voir I2) ;
-  - le nid-mère abattu suivi d'un rechargement (voir I3) ;
-  - une sauvegarde de version plus récente (voir I4).
-- **Mémoire de la carte graphique.** Aucun essai d'EG ne mesure `renderer.info.memory` (géométries, textures) sur plusieurs expéditions et abordages. C'est inutile aujourd'hui grâce à la réutilisation du rendu (M2), mais ce serait le garde-fou si cela change.
+Rien n'appelle `rendu.detruire()` : le rendu est créé une seule fois (`src/expedition.js:1787-1807`). Ce n'est donc **pas** une fuite aujourd'hui. J'ai aussi vérifié que les textures de galaxie (`src/rendu3d.js:1576`) et le reflet d'environnement (`:989`) sont bien libérés à chaque galaxie, et que les modèles d'objets sont en nombre fixe (`src/objets3d.js:821-825`, `epave${graine % 3}`).
+
+En revanche, `detruire()` (`src/rendu3d.js:1663-1670`) ne libère ni les réserves d'effets d'EG (`src/effets3d.js` n'a pas de `dispose`), ni `texRoche`, ni `geoRocher`, ni `sceneEnv`, ni `texGalaxie`.
+
+**Correctif.** Supprimer `detruire()`, ou le compléter avec un `fx.liberer()` et ces `dispose`.
+
+### M7. Le texte ne dit pas la même chose que le code (vérifié, lecture)
+
+- **Effacement d'une voix de bruitage.** DESIGN.md (« Bruitages et mixage ») dit « 10 ms » et le commentaire de `src/sons.js:451` dit « 30 ms ». Le code fait `setTargetAtTime(0, t, 0.01)` puis `stop(t + 0.08)`.
+- **Contenu de `annonce`.** `src/secteurs.js:13` décrit `{ record, balises, gardiens }`. Le code (`:145`, `:170`) utilise `{ record, gardiens, visites }`.
+- **Version de la migration.** La demande de relecture parle des « migrations 11 à 13 ». Dans le code, ce sont les clés de `MIGRATIONS` (`src/sauvegarde.js:135-138`), c'est-à-dire les passages v11 → v12 (EV), v12 → v13 (E6) et v13 → v14 (EC). DESIGN.md parle bien de « sauvegarde 14 ».
+
+  Ces trois migrations sont exactes. La 11 et la 13 ne dépendent que de leur entrée, donc les relancer donne le même résultat. La 12 remplace les greffes de l'expédition en cours, ce qui est voulu (« une expédition en cours part sans greffe »). Seule la 13 a un défaut, décrit en I4.
+
+### M8. Trous dans la couverture des essais (vérifié, lecture)
+
+Aucun essai ne couvre :
+- la fermeture de la page ou le retour au Phare dans les 4,5 s qui suivent le nid-mère (I1) ;
+- les crises IA parasite et Passager depuis EC (I2, I3) ;
+- la migration avec des balises sans la balise 5, ni une partie v13 réellement produite par E6 (`tests/ec.mjs:418-432` part d'une v14 dont on retire `secteurs`) ;
+- le cycle « N, jeu, N » (I5) ;
+- une sauvegarde de version 15 ou plus (I6) ;
+- un lancement avec le son déjà coupé (M4) ;
+- les sons du chapitre (M1) ;
+- la mémoire de la carte graphique (`renderer.info.memory`) sur plusieurs expéditions et abordages.
+
+---
+
+## Hypothèses (non prouvées, à vérifier)
+
+- **H1. Premier toucher sur téléphone.** Le contexte audio est créé au `pointerdown` (`src/audio.js:136-137`). Pour un toucher, ce n'est pas un geste qui autorise le son selon la règle d'autoplay : c'est `pointerup` ou `touchend` qui compte. Le contexte naîtrait donc suspendu, et le son ne partirait qu'au toucher suivant. Effet probablement limité à un premier toucher muet, sur téléphone (non suivi). Correctif possible : écouter aussi `pointerup`.
+- **H2. Plusieurs onglets.** Deux onglets ouverts sur la même partie s'écrasent l'un l'autre toutes les 30 s (`src/sauvegarde.js:515-521`). Ce n'est pas propre à la vague 3, mais les copies de secours d'EC pourraient le rendre moins visible sans le corriger. Correctif possible : un verrou par `BroadcastChannel` ou par l'événement `storage`.
+- **H3. Faisceaux du Phare.** `src/faisceaux.js:57-60` lit `getBoundingClientRect()` et `querySelector('dialog[open]')` à chaque image dessinée (20 par seconde). Le coût est faible, et je n'ai fait aucune mesure. Je le note seulement parce que DESIGN.md veut une interface « touchée seulement quand quelque chose change ».
+
+---
+
+## Ce qui a été vérifié et qui va bien
+
+- **Migrations v4 → v14.** Elles s'enchaînent sans trou (`src/sauvegarde.js:180-191`). Les valeurs lues sont bornées par `valider` (ressources, vaisseau, expédition, secteurs). Une partie neuve a `secteurs` dès le départ (`:176`).
+- **Copies de secours.** Les indices de `copies()` et de `restaurerCopie()` se correspondent (`:466-482`). Quand le stockage est plein, la copie la plus récente est gardée (`:458-462`).
+- **EG.** La boucle de dessin de `rendu3d` ne crée aucun objet three.js. Les effets sont des réserves fixes, mises à jour sur place. Le ralenti, l'éclat et la secousse sont coupés quand le système demande moins d'animations (`src/expedition.js:1682`, `src/rendu3d.js:1068-1075`, `:1238`). Les modèles d'ennemis de l'abordage libèrent leurs géométries intermédiaires (`src/abordage3d.js:157-167`, `:513-517`).
+- **ES.** Le contexte audio ne naît qu'au premier geste (`src/audio.js:56-62`). Les volumes sont enregistrés et bornés à 0-100 (`src/reglages.js:69-71`). Les nœuds des voix sont débranchés à la fin (`src/sons.js:474-478`), et les sons tenus le sont après leur repos (`:572-575`, `:598-601`). Les voix sont limitées par son. La touche M ne coupe pas le son pendant une saisie (`src/entree.js:137`) ni si la touche est déjà attribuée (`:148`).
