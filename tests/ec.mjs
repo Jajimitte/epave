@@ -65,6 +65,19 @@ async function rentrer(page) {
   await page.waitForFunction(() => window.EPAVE.ecrans.actuel === 'phare');
   await page.waitForTimeout(500);
 }
+// Affronter le boss i, dans les deux cas possibles : si son panneau d'approche est ouvert,
+// clic sur « Affronter » ; si le vaisseau est arrivé à moins de BOSS.engagement de son bord,
+// le combat s'est engagé tout seul (sans panneau) : on continue. Renvoie le cas rencontré.
+async function affronterBoss(page, i) {
+  const bouton = page.locator('dialog[open] button[data-id="affronter"]');
+  const engage = () => page.evaluate((i) => window.EPAVE.expedition.combat.boss.liste.find((x) => x.i === i)?.etat === 'combat', i);
+  for (let t = 0; t < 8000; t += 200) {
+    if (await bouton.count()) { await bouton.click(); return 'panneau'; }
+    if (await engage()) { await fermerFenetres(page); return 'engagé'; }
+    await page.waitForTimeout(200);
+  }
+  throw new Error(`boss ${i} : ni panneau « Affronter » ni combat engagé`);
+}
 // Approche d'un point d'intérêt et clic dessus (comme un joueur) : son panneau s'ouvre.
 async function ouvrirPoi(page, p) {
   await fermerFenetres(page);
@@ -132,10 +145,10 @@ async function faireObjectif(page, o) {
     while (t < 90 && !(await detruit())) { await simuler(page, 1); t += 1; }
     agir('nid', t + 20);
   } else if (o.type === 'nidmere') {
-    await ouvrirPoi(page, p);
-    await page.locator('dialog[open] button[data-id="affronter"]').click();
-    await page.waitForTimeout(800);
     const b = (await etat(page)).boss.find((x) => x.type === 'nidmere' && Math.hypot(x.x - p.x, x.y - p.y) < 50);
+    await ouvrirPoi(page, p);
+    await affronterBoss(page, b.i);
+    await page.waitForTimeout(800);
     let t = 0;
     const mort = () => page.evaluate((i) => window.EPAVE.expedition.combat.boss.liste.find((x) => x.i === i)?.etat === 'mort', b.i);
     while (t < 240 && !(await mort())) { await simuler(page, 2); t += 2; }
@@ -306,8 +319,7 @@ let sauvegardeChapitre = null;
   ok(Boolean(b), 'repaire : le vaisseau-ruche y veille');
   voler(b.x, b.y);
   await page.evaluate((b) => { const x = window.EPAVE.expedition; x.teleporter(b.x + b.rayon + 1500, b.y + 200); x.identifierPres(3000); }, b);
-  await page.waitForSelector('dialog[open] button[data-id="affronter"]', { timeout: 6000 }).catch(() => {});
-  await page.locator('dialog[open] button[data-id="affronter"]').click();
+  await affronterBoss(page, b.i);
   await page.waitForTimeout(800);
   let t = 0;
   const etatB = () => page.evaluate((i) => window.EPAVE.expedition.combat.boss.liste.find((x) => x.i === i)?.etat, b.i);
