@@ -247,7 +247,7 @@ export const TIR = {
   portee: 700,               // recherche d'un astéroïde (le laser tire jusqu'à sa propre portée)
   decroche: 950,
   tailleMin: 5,              // les plus petits rochers (poussière) ne sont pas visés
-  pvParTaille: 2.2,          // points de vie d'un rocher = taille x pvParTaille
-  mineraiParTaille: 1 / 8,   // minerai d'un rocher détruit = arrondi(taille x ceci), au moins 1
+  pvParTaille: 4.4,          // points de vie d'un rocher = taille x pvParTaille
+  mineraiParTaille: 1 / 20,  // minerai d'un rocher détruit = arrondi(taille x ceci), au moins 1
   pivot: 8,                  // vitesse de rotation de la tourelle (radians par seconde)
 };
