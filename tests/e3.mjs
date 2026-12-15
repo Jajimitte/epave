@@ -221,7 +221,10 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
     await page.keyboard.press('Space');
     await finSaut(page);
     const duree = Date.now() - t0;
-    ok(duree < 2300, `un appui passe l'animation (${duree} ms au lieu d'environ 3 s)`);
+    // Sans appui, l'animation dure 3 s de jeu (ANIMATION_SAUT), et le temps de jeu n'avance
+    // jamais plus vite que l'horloge (pas d'au plus 0,1 s par image) : moins de 2,8 s réelles
+    // prouve que l'appui l'a passée, même quand le rendu logiciel ralentit les images.
+    ok(duree < 2800, `un appui passe l'animation (${duree} ms au lieu d'environ 3 s)`);
     verifierArrivee(await etat(page), sx.destination, 'saut passé');
   }
   ok(!page.erreurs.length, `six sauts : console sans erreur ${page.erreurs.join(' | ')}`);
