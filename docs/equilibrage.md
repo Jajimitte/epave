@@ -147,7 +147,7 @@ Les boss ne sont pas touchés : `tests/e9-equilibre.mjs` montre que la Ruche est
 - `node tests/e9-equilibre.mjs` : tout est bon.
 - `tests/e7a.mjs` (Chantier) : tout est bon.
 - `tests/e2f.mjs` (tir) : tout est bon.
-- `tests/e4.mjs` (minage) : voir la PR.
+- `tests/e4.mjs` (minage) : tout est bon à deux passages sur trois. Le premier passage a eu 1 échec, non identifié car la sortie était filtrée ; le rendu logiciel tournait à 4 à 8 images/s. Les deux passages suivants n'ont aucun échec.
 
 ## 5. Défauts du code (non corrigés)
 
