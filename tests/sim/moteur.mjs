@@ -188,7 +188,7 @@ export function creerSimulation({ profil, graine }) {
       },
       boss: (ev, b) => {
         if (ev !== 'vaincu') return;
-        xp(b.type);
+        xp(b.type === 'nidmere' ? 'nidmere' : 'gardien'); // comme src/expedition.js
         offrirGreffe('boss');
         if (etatsPois[b.i] < 3) etatsPois[b.i] = 3;
         if (b.type === 'nidmere') {
@@ -463,6 +463,12 @@ export function creerSimulation({ profil, graine }) {
     let t = 0;
     const dt = 1 / 20;
     const tick = () => {
+      // Batterie changée d'elle-même quand la lampe s'éteint (comme changerBatterie() de
+      // src/ecranAbordage.js).
+      if (!ab.finie && ab.heros.batterie <= dt && (etat.consommables.batterie || 0) > 0) {
+        const eff = utiliserConsommable(etat, 'batterie');
+        if (eff?.batterie) ab.recharger(eff.batterie * LAMPE.secondesParCharge);
+      }
       ab.maj(dt); t += dt;
       ex.contamination = Math.min(CONTAMINATION.max, ex.contamination + tauxContamination() * dt);
       const h = ab.heros;

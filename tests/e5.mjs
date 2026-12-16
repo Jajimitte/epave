@@ -183,8 +183,8 @@ const sansDefilement = (page) => page.evaluate(() => document.scrollingElement.s
   await page.locator('.ab-stimpak').click();
   ok(/Plus de stimpak/.test(await page.locator('.ab-journal').textContent()), 'sans stimpak : message clair');
   await page.evaluate(() => { window.EPAVE.partie.etat.consommables.stimpak = 2; });
-  // 8. Batterie vide : la lampe faiblit, les ennemis frappent plus fort.
-  await page.evaluate(() => { const h = window.EPAVE.abordage.ab.heros; h.pv = h.pvMax; });
+  // 8. Batterie vide, sans batterie de rechange : la lampe faiblit, les ennemis frappent plus fort.
+  await page.evaluate(() => { const h = window.EPAVE.abordage.ab.heros; h.pv = h.pvMax; window.EPAVE.partie.etat.consommables.batterie = 0; });
   const coup = async () => page.evaluate(() => { const h = window.EPAVE.abordage.ab.heros; const avant = h.pv; window.EPAVE.abordage.ab.essai.blesser(10); return avant - h.pv; });
   const normal = await coup();
   const lampeAvant = (await A(page)).lampe;
@@ -196,6 +196,12 @@ const sansDefilement = (page) => page.evaluate(() => document.scrollingElement.s
   ok(a.lampe < lampeAvant * 0.5, `lampe vide : la lumière faiblit (${a.lampe.toFixed(1)} contre ${lampeAvant.toFixed(1)})`);
   ok(/Lampe vide/.test(await page.locator('.ab-jauge-lampe').textContent()) && /Lampe vide/.test(await page.locator('.ab-journal').textContent()), 'jauge et journal : lampe vide');
   await page.screenshot({ path: `${dossier}/e5-lampe-vide.png` });
+  // 8 bis. Avec une batterie de rechange, elle est changée d'elle-même quand la lampe s'éteint.
+  await page.evaluate(() => { window.EPAVE.partie.etat.consommables.batterie = 2; window.EPAVE.abordage.ab.essai.batterie(0); });
+  await page.waitForTimeout(600);
+  const rech = await page.evaluate(() => ({ b: window.EPAVE.abordage.ab.heros.batterie, stock: window.EPAVE.partie.etat.consommables.batterie }));
+  ok(rech.b > 90 && rech.stock === 1, `batterie de rechange : la lampe repart (${Math.round(rech.b)} s, ${rech.stock} batterie restante)`);
+  ok(/Batterie changée/.test(await page.locator('.ab-journal').textContent()), 'journal : batterie changée');
   await page.evaluate(() => { const h = window.EPAVE.abordage.ab.heros; h.batterie = h.batterieMax; h.pv = h.pvMax; });
 
   // Le combat jusqu'au bout (temps simulé) : les ennemis meurent, leur butin s'ajoute.

@@ -149,7 +149,9 @@ Les boss ne sont pas touchés : `tests/e9-equilibre.mjs` montre que la Ruche est
 - `tests/e2f.mjs` (tir) : tout est bon.
 - `tests/e4.mjs` (minage) : tout est bon à deux passages sur trois. Le premier passage a eu 1 échec, non identifié car la sortie était filtrée ; le rendu logiciel tournait à 4 à 8 images/s. Les deux passages suivants n'ont aucun échec.
 
-## 5. Défauts du code (non corrigés)
+## 5. Défauts du code
+
+D1, D2 et D3 sont corrigés depuis la branche `correction-defauts` (16 décembre). D4, D5 et D6 restent ouverts : ce sont des fonctions qui manquent ou des choix de conception, pas des erreurs.
 
 **D1. Cliquer sur le boss au lieu d'« Affronter » colle le vaisseau à son bord, où chaque salve touche en entier.**
 - `src/expedition.js:1075-1082` : une cible « boss vivant » s'arrête à `rayon + BOSS.contact + 30` du centre, soit 40 à 70 unités du bord.
@@ -160,16 +162,19 @@ Les boss ne sont pas touchés : `tests/e9-equilibre.mjs` montre que la Ruche est
 - Dans ces conditions, le Fonceur mourait 5 à 8 fois sur 10 de 42 à 50 % de coque en moins de 2 s.
 - Placé par « Affronter » (à 420 du bord), le même vaisseau ne prend qu'un projectile par salve.
 - Un joueur qui ne connaît pas le panneau risque une mort qu'il ne peut pas comprendre.
-- Piste : s'arrêter à `BOSS.engagement × 0,6` du bord aussi pour un clic sur le boss.
+- Précision (vérifiée dans le vrai jeu) : hors combat, l'engagement à 700 du bord efface déjà la cible, et le vaisseau s'arrête vers 640. Le défaut touche le clic sur un boss **déjà en combat**. Sur `main`, le vaisseau finit alors à 73 du bord.
+- **Corrigé** : un clic sur un boss vivant arrête le vaisseau à `BOSS.engagement × 0,6` du bord (420), comme « Affronter ». Vérifié par `tests/e9.mjs` (section « clic » : 423 du bord, contre 73 sur `main`).
 
 **D2. Abattre le gardien ne rapporte aucune XP.**
 - `src/expedition.js:1567` appelle `herosExp.xp(b.type)`.
 - Pour la Ruche, `b.type` vaut `'ruche'` (comme `'croiseur'` et `'echo'` pour les autres gardiens), alors que `data/heros.js` (XP) n'a qu'une clé `gardien: 250`.
 - Résultat : 0 XP au lieu de 250. Le nid-mère, lui, a bien sa clé `nidmere`.
+- **Corrigé** : tout boss autre que le nid-mère donne l'XP `gardien`. Vérifié par `tests/e9.mjs`. Au banc, l'Optimiseur finit le chapitre au niveau 6 au lieu de 5 ; les durées ne changent pas.
 
 **D3. La Batterie de l'Atelier ne sert à rien en abordage.**
 - Pendant l'abordage, aucun bouton ne l'utilise.
 - Seule la Baie (sorties des récupérateurs) la consomme.
+- **Corrigé** : quand la lampe s'éteint, une batterie du stock est changée d'elle-même (+100 s, ligne « Batterie changée » au journal). Pas de bouton en plus : le joueur n'a rien à gérer, et la console d'abordage n'a pas la place d'un quatrième bouton. Vérifié par `tests/e5.mjs`.
 
 **D4. Les marchands et les anomalies ne font rien.**
 - Ils rapportent seulement l'XP de visite (5 et 20).

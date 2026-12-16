@@ -261,6 +261,16 @@ export function creerEcranAbordage({ retour }) {
     if (effet?.soin) ab.soigner(effet.soin / ab.heros.pvMax);
     aSauver = true;
   }
+  // Batterie (consommable d'E8) : changée d'elle-même quand la lampe s'éteint, tant qu'il en
+  // reste ; le joueur n'a rien à gérer.
+  function changerBatterie(dt) {
+    if (ab.finie || ab.heros.batterie > dt) return;
+    if (!(partie.etat.consommables?.batterie > 0)) return;
+    let effet = null;
+    partie.modifier((e) => { effet = utiliserConsommable(e, 'batterie'); });
+    if (effet?.batterie) ab.recharger(effet.batterie * LAMPE.secondesParCharge);
+    aSauver = true;
+  }
 
   function image(dt) {
     if (!ab || partie.etat?.expedition !== ex) return;
@@ -272,6 +282,7 @@ export function creerEcranAbordage({ retour }) {
     if (part && fluiditeAuto && !rendu.alleger(part)) fluidite.plancher();
     if (actif) {
       if (!ab.finie) clavier();
+      changerBatterie(dt);
       ab.maj(dt);
       if (!ab.finie) {
         ex.dureeMs += dt * 1000;
