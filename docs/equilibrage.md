@@ -162,7 +162,8 @@ D1, D2 et D3 sont corrigés depuis la branche `correction-defauts` (16 décembre
 - Dans ces conditions, le Fonceur mourait 5 à 8 fois sur 10 de 42 à 50 % de coque en moins de 2 s.
 - Placé par « Affronter » (à 420 du bord), le même vaisseau ne prend qu'un projectile par salve.
 - Un joueur qui ne connaît pas le panneau risque une mort qu'il ne peut pas comprendre.
-- **Corrigé** : un clic sur un boss vivant arrête le vaisseau à `BOSS.engagement × 0,6` du bord (420), comme « Affronter ». Vérifié par `tests/e9.mjs` (section « clic »).
+- Précision (vérifiée dans le vrai jeu) : hors combat, l'engagement à 700 du bord efface déjà la cible, et le vaisseau s'arrête vers 640. Le défaut touche le clic sur un boss **déjà en combat**. Sur `main`, le vaisseau finit alors à 73 du bord.
+- **Corrigé** : un clic sur un boss vivant arrête le vaisseau à `BOSS.engagement × 0,6` du bord (420), comme « Affronter ». Vérifié par `tests/e9.mjs` (section « clic » : 423 du bord, contre 73 sur `main`).
 
 **D2. Abattre le gardien ne rapporte aucune XP.**
 - `src/expedition.js:1567` appelle `herosExp.xp(b.type)`.

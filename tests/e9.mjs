@@ -343,7 +343,9 @@ for (const [largeur, hauteur] of [[1366, 768], [1920, 1080]]) {
   await ctx.close();
 }
 
-// --- 5 bis. Clic sur le boss (au lieu d'« Affronter ») : arrêt à portée de tir, pas collé ------
+// --- 5 bis. Clic sur un boss déjà en combat : arrêt à portée de tir, pas collé à son bord ------
+// (Avant le 16 décembre, le vaisseau allait se coller au bord, où chaque salve en éventail
+// touche en entier. Hors combat, l'engagement à 700 du bord efface déjà la cible.)
 {
   const nom = 'clic';
   const { ctx, page } = await ouvrir({ largeur: 1366, hauteur: 768 });
@@ -351,14 +353,21 @@ for (const [largeur, hauteur] of [[1366, 768], [1920, 1080]]) {
   const b = await bossDe(page, 'nidmere');
   await approcher(page, b);
   if (await page.locator('dialog[open]').count()) await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
-  const p = await page.evaluate((b) => window.EPAVE.expedition.rendu.versEcran(b.x, b.y), b);
+  await page.evaluate((b) => { const x = window.EPAVE.expedition; x.teleporter(b.x + b.rayon + 1000, b.y); x.combat.boss.engager(b.i); x.combat.essai.invulnerable = 1e9; }, b);
+  // Vue élargie à la molette : le boss est à l'écran.
+  await page.mouse.move(683, 384);
+  for (let k = 0; k < 6; k++) { await page.mouse.wheel(0, 400); await page.waitForTimeout(120); }
+  await page.waitForTimeout(600);
+  ok((await bossDe(page, 'nidmere')).etat === 'combat', `${nom} : le nid-mère est en combat`);
+  const p = await page.evaluate((b) => window.EPAVE.expedition.versEcran(b.x, b.y), b);
   await page.mouse.click(p.x, p.y);
-  await invulnerable(page, true);
+  await page.waitForTimeout(200);
+  const visee = (await etat(page)).cible;
+  ok(visee?.objet === `poi${b.i}`, `${nom} : le clic désigne le boss (${JSON.stringify(visee)})`);
   await simuler(page, 20); // s'arrête de lui-même quand le panneau du boss se rouvre
   const e = await etat(page);
   const bord = Math.hypot(e.x - b.x, e.y - b.y) - b.rayon;
-  ok(await page.locator('dialog[open] button[data-id="affronter"], dialog[open]').count() > 0, `${nom} : arrivé près du boss, son panneau se rouvre`);
+  ok(await page.locator('dialog[open]').count() > 0, `${nom} : arrivé près du boss, son panneau se rouvre`);
   ok(bord > 350 && bord < 480, `${nom} : le vaisseau s'arrête à portée de tir, loin des salves serrées (${Math.round(bord)} du bord)`);
   ok(!page.erreurs.length, `${nom} : console sans erreur ${page.erreurs.join(' | ')}`);
   await ctx.close();
