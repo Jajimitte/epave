@@ -16,6 +16,7 @@
 // ab.reculer() : revient dans la salle d'où il vient, sans s'arrêter (les ennemis ne suivent
 //   pas : ils gardent leur salle). ab.sortir() : rejoint le sas sans s'arrêter, puis hote.sas().
 // ab.soigner(part) : stimpak (le décompte des consommables est fait par l'appelant).
+// ab.recharger(s) : batterie, + s secondes de lampe sans dépasser le maximum (même décompte).
 // ab.maj(dt) : une image. ab.exporter() -> { etat, persistant } à recopier dans la sauvegarde.
 // Lampe : la batterie baisse d'une seconde par seconde ; vide, la lampe faiblit et les ennemis
 // frappent DEGATS_SANS_LAMPE fois plus fort. Santé à 0 : hote.chute() (une seule fois).
@@ -146,6 +147,14 @@ export function creerAbordage({ epave, etat, persistant, stats, menace = 1, mult
     if (h.pv / h.pvMax > 0.3) alertePv = false;
     hote.chiffre(h.x, h.y, n, 'soin');
     hote.journal(J.stimpak.replace('{n}', n), 'gain');
+    return n;
+  }
+  function recharger(s) {
+    if (!(s > 0) || h.batterie >= h.batterieMax || finie) return 0;
+    const n = Math.min(h.batterieMax - h.batterie, s);
+    h.batterie += n;
+    alerteLampe = h.batterie / h.batterieMax <= LAMPE.alerte ? 1 : 0;
+    hote.journal(J.batterie.replace('{n}', Math.round(n)), 'gain');
     return n;
   }
 
@@ -401,7 +410,7 @@ export function creerAbordage({ epave, etat, persistant, stats, menace = 1, mult
     get fuite() { return fuite; },
     get finie() { return finie; },
     get enCombat() { return enCombat(); },
-    vivantsDans, aller, reculer, sortir, soigner, maj, exporter, fouillee,
+    vivantsDans, aller, reculer, sortir, soigner, recharger, maj, exporter, fouillee,
     // Essais : blesse le héros ou vide la lampe.
     essai: {
       blesser: (n) => { const m = menace; blesserHeros(n / m, null); },

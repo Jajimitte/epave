@@ -48,6 +48,7 @@ export const TEXTES_ABORDAGE = {
     journalTrouve: 'Journal de bord récupéré : « {titre} ».',
     plan: 'Plan de vaisseau trouvé !',
     stimpak: 'Stimpak : +{n} santé.',
+    batterie: 'Batterie changée : la lampe repart pour {n} s.',
     lampeFaible: 'La lampe faiblit.',
     lampeVide: 'Lampe vide : les ennemis frappent plus fort.',
     recul: 'Le héros recule.',
