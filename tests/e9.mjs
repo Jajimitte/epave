@@ -204,8 +204,17 @@ const barreSaine = (page) => page.evaluate(() => {
   await page.waitForTimeout(300);
   ok(await page.locator('.boss-barre.expose .boss-expose').isVisible(), `${nom} : voyant « Exposé » sur la barre`);
   // Abattu : balise posée.
+  const xpTotale = () => page.evaluate(async () => {
+    const { xpPourNiveau } = await import('/src/heros.js');
+    const h = window.EPAVE.partie.etat.heros; let t = h.experience;
+    for (let n = 1; n < h.niveau; n++) t += xpPourNiveau(n);
+    return t;
+  });
+  const xpAvant = await xpTotale();
   await page.evaluate((i) => window.EPAVE.expedition.combat.boss.essai.abattre(i), b.i);
   await page.waitForTimeout(1500);
+  const xpGagnee = (await xpTotale()) - xpAvant;
+  ok(xpGagnee >= 250, `${nom} : gardien abattu : le héros gagne l'XP du gardien (${xpGagnee} XP)`);
   d = await page.evaluate(() => window.EPAVE.partie.etat.descente);
   ok(d.balises.includes(5), `${nom} : gardien abattu : balise posée (${JSON.stringify(d.balises)})`);
   const v = await page.locator('.boss-victoire').textContent();
@@ -331,6 +340,27 @@ for (const [largeur, hauteur] of [[1366, 768], [1920, 1080]]) {
   ok(res.avec1.ips >= res.sans1.ips * 0.85, `${largeur} : i/s en combat de boss ${s1(res.avec1.ips)} contre ${s1(res.sans1.ips)} sans (rendu logiciel)`);
   ok(res.avec4.ips >= res.sans4.ips * 0.8, `${largeur} : processeur ralenti 4 fois : ${s1(res.avec4.ips)} i/s contre ${s1(res.sans4.ips)} sans`);
   ok(!page.erreurs.length, `${largeur} : mesure, console sans erreur ${page.erreurs.join(' | ')}`);
+  await ctx.close();
+}
+
+// --- 5 bis. Clic sur le boss (au lieu d'« Affronter ») : arrêt à portée de tir, pas collé ------
+{
+  const nom = 'clic';
+  const { ctx, page } = await ouvrir({ largeur: 1366, hauteur: 768 });
+  await partir(page, 1);
+  const b = await bossDe(page, 'nidmere');
+  await approcher(page, b);
+  if (await page.locator('dialog[open]').count()) await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  const p = await page.evaluate((b) => window.EPAVE.expedition.rendu.versEcran(b.x, b.y), b);
+  await page.mouse.click(p.x, p.y);
+  await invulnerable(page, true);
+  await simuler(page, 20); // s'arrête de lui-même quand le panneau du boss se rouvre
+  const e = await etat(page);
+  const bord = Math.hypot(e.x - b.x, e.y - b.y) - b.rayon;
+  ok(await page.locator('dialog[open] button[data-id="affronter"], dialog[open]').count() > 0, `${nom} : arrivé près du boss, son panneau se rouvre`);
+  ok(bord > 350 && bord < 480, `${nom} : le vaisseau s'arrête à portée de tir, loin des salves serrées (${Math.round(bord)} du bord)`);
+  ok(!page.erreurs.length, `${nom} : console sans erreur ${page.erreurs.join(' | ')}`);
   await ctx.close();
 }
 

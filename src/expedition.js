@@ -1072,14 +1072,15 @@ export function creerExpedition({ terminer }) {
       cible = null;
       dirX = entreeV.x / force; dirY = entreeV.y / force; voulu = force;
     } else if (cible) {
-      // E9 : amarrage à un boss vivant : on s'arrête à son bord (il repousse le vaisseau), et un
-      // boss mobile est suivi là où il est.
+      // E9 : amarrage à un boss vivant : on s'arrête à portée de tir, là où « Affronter » place le
+      // vaisseau (BOSS.engagement x 0,6 du bord), et un boss mobile est suivi là où il est. Collé
+      // à son bord, chaque salve en éventail toucherait en entier.
       const eb = cible.objet?.genre === 'poi' ? combat.boss.etat(cible.objet.ref.i) : null;
       const vivant = eb && eb.etat !== 'mort';
       if (vivant) { cible.x = eb.x; cible.y = eb.y; }
       const dx = cible.x - v.x, dy = cible.y - v.y;
       const d = Math.hypot(dx, dy);
-      reste = d - (vivant ? eb.rayon + BOSS.contact + 30 : cible.objet ? V.distanceAmarrage : 0);
+      reste = d - (vivant ? eb.rayon + BOSS.engagement * 0.6 : cible.objet ? V.distanceAmarrage : 0);
       if (dist.engagee) { dirX = dx / d; dirY = dy / d; voulu = 1; } else if (reste < 4) {
         const objet = cible.objet;
         cible = null;
@@ -1564,7 +1565,9 @@ export function creerExpedition({ terminer }) {
     else if (ev === 'repli') ihm.journal(TB.journalRepli.replace('{nom}', nom), 'info');
     else if (ev === 'vaincu') {
       boss3d?.mourir(b);
-      herosExp.xp(b.type); // E8 : XP du boss (nid-mère, gardien), en plus de celle de l'explosion
+      // E8 : XP du boss, en plus de celle de l'explosion. Les gardiens ont leur propre type
+      // (ruche, croiseur, echo) mais une seule clé d'XP : « gardien ».
+      herosExp.xp(b.type === 'nidmere' ? 'nidmere' : 'gardien');
       greffesExp.bossVaincu(); // E6
       rendu?.eteindre('poi', b.i);
       if (etatsPois[b.i] < 3) etatsPois[b.i] = 3;
