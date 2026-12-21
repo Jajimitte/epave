@@ -66,6 +66,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Dossier des modèles : à côté du dépôt (GitHub Pages) ou réglé par la page qui l'embarque.
 const BASE = window.EPAVE_MODELES || new URL('../../assets/modeles/', location.href).href;
+const EXT = window.EPAVE_EXT || '.glb'; // '.gltf.json' pour une copie où les .glb ne sont pas servis
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -203,7 +204,7 @@ const FICHES = {
 };
 const creatures = {};
 const loader = new GLTFLoader();
-const charges = Object.entries(FICHES).map(([cle, f]) => loader.loadAsync(BASE + cle + '.glb').then((g) => {
+const charges = Object.entries(FICHES).map(([cle, f]) => loader.loadAsync(BASE + cle + EXT).then((g) => {
   const racine = g.scene; racine.position.set(...f.pos); racine.rotation.y = f.rot;
   let sommets = 0;
   racine.traverse((o) => {
