@@ -248,6 +248,12 @@ function bfs(sx,sz,tx,tz,ignoreLock){const q=[[sx,sz]],prev={[sx+','+sz]:null};
   if(!((tx+','+tz)in prev))return null;const path=[];let c=[tx,tz];while(c){path.unshift(c);c=prev[c[0]+','+c[1]]}return path}
 
 /* ================= RENDU ================= */
+// V3 : relief sans NaN. three r160 normalise dFdx(position) : nul sur certains pixels, il donne un NaN
+// que le halo étale sur tout l'écran. Même calcul, protégé.
+THREE.ShaderChunk.bumpmap_pars_fragment=THREE.ShaderChunk.bumpmap_pars_fragment
+ .replace('vec3 vSigmaX = normalize( dFdx( surf_pos.xyz ) );','vec3 vSigmaX = dFdx( surf_pos.xyz ); vSigmaX *= inversesqrt( max( dot( vSigmaX, vSigmaX ), 1e-20 ) );')
+ .replace('vec3 vSigmaY = normalize( dFdy( surf_pos.xyz ) );','vec3 vSigmaY = dFdy( surf_pos.xyz ); vSigmaY *= inversesqrt( max( dot( vSigmaY, vSigmaY ), 1e-20 ) );')
+ .replace('return normalize( abs( fDet ) * surf_norm - vGrad );','vec3 nB = abs( fDet ) * surf_norm - vGrad; return dot( nB, nB ) > 1e-12 ? normalize( nB ) : surf_norm;');
 const canvas=$('gl');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
@@ -259,6 +265,9 @@ const camera=new THREE.PerspectiveCamera(72,1,0.05,80);scene.add(camera);
 scene.add(new THREE.HemisphereLight(0x3a3040,0x0a0604,0.35));
 const composer=new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene,camera));
+// garde-fou : un pixel invalide (NaN) que le halo étalerait sur tout l'écran est remis au noir
+composer.addPass(new ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);if(any(isnan(c))||any(isinf(c)))c=vec4(0.,0.,0.,1.);gl_FragColor=vec4(min(c.rgb,vec3(64.)),c.a);}`}));
 const bloom=new UnrealBloomPass(new THREE.Vector2(512,512),0.7,0.55,0.72);composer.addPass(bloom);
 composer.addPass(new OutputPass());
 /* -------- V3 : passe de la visière (dernière passe, une seule) --------
@@ -676,25 +685,68 @@ place(consoleProp(['COMMS','BALISE : ACTIVE','ÉMETTEUR : ???',''],'#ff6a4a'),4,
 
 /* ================= CRÉATURES ================= */
 const MOBS=[];
+/* V3 : géométries et matériaux partagés par toutes les créatures ; à leur mort, chaque matériau
+   est remplacé par sa version éteinte (partagée elle aussi : rien n'est cloné). */
+const CG={sph:new THREE.SphereGeometry(1,16,12),sphL:new THREE.SphereGeometry(1,9,7),cone:new THREE.ConeGeometry(1,1,7),cap:new THREE.CapsuleGeometry(1,1.9,5,10),box:new THREE.BoxGeometry(1,1,1),tor:new THREE.TorusGeometry(1,.1,5,14,Math.PI)};
+M.sac=new THREE.MeshStandardMaterial({color:0x2a0a3a,roughness:.2,metalness:0,emissive:0xc070ff,emissiveIntensity:2.2});
+M.claw=new THREE.MeshStandardMaterial({color:0xcfc2b0,roughness:.35,metalness:.1});
+M.flesh=new THREE.MeshStandardMaterial({color:0x4a1c26,roughness:.45,metalness:0,emissive:0x8a30c0,emissiveMap:T.org,emissiveIntensity:.7,bumpMap:T.chit,bumpScale:1.5});
+M.bone=new THREE.MeshStandardMaterial({color:0xb8ab98,roughness:.6,metalness:0});
+const DEAD=new Map();
+for(const[k,c]of[['chit',0x5a5060],['sac',0x1a0a20],['org',0x140c18],['flesh',0x2a1418]]){const d=M[k].clone();d.emissiveIntensity=.04;d.color.set(c);DEAD.set(M[k],d)}
+DEAD.set(M.eye,new THREE.MeshBasicMaterial({color:0x2a1a30}));
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+function sph(m,x,y,z,sx,sy,sz,p,g=CG.sph){const o=mesh(g,m,x,y,z,p);o.scale.set(sx,sy,sz);return o}
+function cone(m,x,y,z,r,h,p){const o=mesh(CG.cone,m,x,y,z,p);o.scale.set(r,h,r);return o}
 function makeRejeton(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);
-  const ab=mesh(new THREE.SphereGeometry(.34,16,12),M.chit,0,.48,-.42,b);ab.scale.set(1,.78,1.45);
-  mesh(new THREE.SphereGeometry(.26,14,10),M.chit,0,.52,0,b);const hd=mesh(new THREE.SphereGeometry(.2,14,10),M.chit,0,.56,.34,b);hd.scale.set(1,.8,1.25);
-  [-1,1].forEach(s=>{const m=mesh(new THREE.ConeGeometry(.04,.3,6),M.chit,s*.09,.48,.55,b);m.rotation.set(1.9,0,s*.4);mesh(new THREE.SphereGeometry(.035,6,6),M.eye,s*.08,.62,.5,b)});
-  mesh(new THREE.SphereGeometry(.03,6,6),M.eye,0,.66,.48,b);
-  for(let i=0;i<5;i++){const c=mesh(new THREE.ConeGeometry(.05,.28,6),M.chit,0,.7-i*.02,-.15-i*.17,b);c.rotation.x=-.5}
-  const legs=[];[-1,1].forEach(s=>[.18,0,-.2].forEach((z,i)=>{const hip=new THREE.Group();hip.position.set(s*.18,.5,z);hip.scale.x=s;b.add(hip);
-    const p0=new THREE.Vector3(0,0,0),p1=new THREE.Vector3(.42,.28,z*.6),p2=new THREE.Vector3(.7,-.5,z*1.2);cylBetween(p0,p1,.045,M.chit,hip);cylBetween(p1,p2,.03,M.chit,hip);
+  // abdomen bombé, plaques dorsales et poches qui luisent
+  const ab=new THREE.Group();ab.position.set(0,.5,-.36);b.add(ab);
+  sph(M.chit,0,0,-.1,.34,.27,.5,ab);
+  for(let i=0;i<4;i++){const o=sph(M.chit,0,.17-i*.025,.04-i*.15,.24-i*.035,.07,.12,ab);o.rotation.x=-.25}
+  [[-.17,.06,-.12],[.18,.04,-.22],[-.05,.12,-.34],[.08,-.02,-.48],[-.14,-.04,-.4]].forEach(([x,y,z],i)=>sph(M.sac,x,y,z,.07+(i%2)*.025,.065,.09,ab,CG.sphL));
+  // thorax et tête allongée, yeux en grappe
+  sph(M.chit,0,.52,0,.24,.2,.29);
+  const hd=new THREE.Group();hd.position.set(0,.56,.3);b.add(hd);sph(M.chit,0,0,0,.17,.13,.23,hd);sph(M.chit,0,.05,-.05,.13,.09,.16,hd);
+  [[-.07,.07,.14],[.07,.07,.14],[-.115,.035,.08],[.115,.035,.08],[0,.1,.16],[-.04,.11,.1],[.04,.11,.1]].forEach(([x,y,z],i)=>sph(M.eye,x,y,z,i<2?.032:.022,i<2?.032:.022,i<2?.032:.022,hd,CG.sphL));
+  // mandibles qui claquent
+  const mand=[];[-1,1].forEach(s=>{const mg=new THREE.Group();mg.position.set(s*.075,-.06,.17);hd.add(mg);const c=cone(M.claw,0,0,.1,.032,.22,mg);c.rotation.x=Math.PI/2;
+    const c2=cone(M.claw,s*-.03,0,.19,.018,.1,mg);c2.rotation.set(Math.PI/2,0,s*.9);mand.push({mg,s})});
+  // épines dorsales
+  for(let i=0;i<6;i++){const c=cone(M.claw,0,.68-i*.03,.0-i*.14,.03,.28-i*.03,b);c.rotation.x=-.6}
+  // six pattes à trois segments, pointe en griffe
+  const legs=[];[-1,1].forEach(s=>[.16,0,-.18].forEach((z,i)=>{const hip=new THREE.Group();hip.position.set(s*.17,.5,z);hip.scale.x=s;b.add(hip);
+    const p0=V3(0,0,0),p1=V3(.34,.32,z*.5),p2=V3(.64,.05,z*.9),p3=V3(.78,-.5,z*1.2);
+    cylBetween(p0,p1,.045,M.chit,hip);cylBetween(p1,p2,.032,M.chit,hip);cylBetween(p2,p3,.02,M.claw,hip);sph(M.chit,p1.x,p1.y,p1.z,.055,.05,.05,hip,CG.sphL);sph(M.chit,p2.x,p2.y,p2.z,.04,.04,.04,hip,CG.sphL);
     hip.rotation.y=(i-1)*.35;legs.push({hip,ph:i*2.1+(s>0?Math.PI:0),base:(i-1)*.35})}));
-  g.scale.setScalar(1.25);return{g,b,legs}}
+  // deux bras-faux repliés à l'avant, qui se déploient pour frapper
+  const arms=[];[-1,1].forEach(s=>{const sh=new THREE.Group();sh.position.set(s*.15,.6,.2);sh.scale.x=s;b.add(sh);
+    cylBetween(V3(0,0,0),V3(.1,.2,.12),.038,M.chit,sh);const fa=new THREE.Group();fa.position.set(.1,.2,.12);sh.add(fa);
+    cylBetween(V3(0,0,0),V3(.02,.04,.3),.028,M.chit,fa);const cl=cone(M.claw,.02,.02,.43,.028,.3,fa);cl.rotation.x=Math.PI/2+.35;
+    fa.rotation.x=1.15;arms.push({sh,fa,s})});
+  g.scale.setScalar(1.25);return{g,b,legs,arms,mand,hd,ab}}
 function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);
-  [-1,1].forEach(s=>{cylBetween(new THREE.Vector3(s*.14,.95,0),new THREE.Vector3(s*.16,.5,.05),.08,M.suit,b);cylBetween(new THREE.Vector3(s*.16,.5,.05),new THREE.Vector3(s*.15,.05,-.02),.07,M.suit,b)});
+  // jambes dans la combinaison, genoux fléchis
+  [-1,1].forEach(s=>{cylBetween(V3(s*.14,.95,0),V3(s*.17,.5,.09),.085,M.suit,b);cylBetween(V3(s*.17,.5,.09),V3(s*.15,.06,-.03),.07,M.suit,b);sph(M.dark,s*.15,.05,.03,.09,.06,.15,b,CG.sphL)});
   const tor=new THREE.Group();tor.position.set(0,1,0);tor.rotation.x=.45;b.add(tor);
-  mesh(new THREE.CapsuleGeometry(.24,.45,6,12),M.suit,0,.35,0,tor);const hd=mesh(new THREE.SphereGeometry(.17,14,12),M.suit,0,.85,.06,tor);
-  mesh(new THREE.SphereGeometry(.15,14,10,0,Math.PI*2,0,Math.PI/2.2),M.dark,0,.86,.12,tor).rotation.x=1.3;mesh(new THREE.SphereGeometry(.03,6,6),M.eye,.05,.86,.25,tor);
-  [[.12,.6,-.2,.2],[-.1,.55,-.22,.15],[0,.3,-.25,.18],[.2,.75,-.1,.12]].forEach(([x,y,z,r])=>mesh(new THREE.SphereGeometry(r,10,8),M.org,x,y,z,tor));
-  const arms=[];[-1,1].forEach(s=>{const sh=new THREE.Group();sh.position.set(s*.3,.65,0);tor.add(sh);cylBetween(new THREE.Vector3(0,0,0),new THREE.Vector3(s*.05,-.45,.15),.06,M.suit,sh);
-    cylBetween(new THREE.Vector3(s*.05,-.45,.15),new THREE.Vector3(s*.02,-.9,.35),.05,M.suit,sh);[-.03,0,.03].forEach(o=>cylBetween(new THREE.Vector3(s*.02,-.9,.35),new THREE.Vector3(s*.02+o,-1.08,.45),.012,M.chit,sh));arms.push({sh,s})});
-  return{g,b,tor,arms}}
+  const ch=mesh(CG.cap,M.suit,0,.35,0,tor);ch.scale.set(.24,.24,.22);
+  // poitrine ouverte : côtes et chair
+  sph(M.flesh,0,.42,.13,.17,.22,.1,tor);for(let i=0;i<4;i++){const r=mesh(CG.tor,M.bone,0,.3+i*.085,.04,tor);r.scale.set(.2-i*.01,.16,.6);r.rotation.set(Math.PI/2,0,0)}
+  // sac à dos défoncé et tuyaux
+  mesh(CG.box,M.dark,0,.45,-.2,tor).scale.set(.34,.42,.14);cylBetween(V3(.12,.62,-.2),V3(.22,.82,.02),.025,M.cable,tor);
+  // tête renversée, casque fendu, mâchoire qui pend
+  const hd=new THREE.Group();hd.position.set(0,.84,.05);tor.add(hd);sph(M.suit,0,0,0,.17,.17,.17,hd);
+  const vis=mesh(new THREE.SphereGeometry(.15,14,10,0,Math.PI*2,0,Math.PI/2.2),M.dark,0,.02,.06,hd);vis.rotation.x=1.3;
+  const jaw=new THREE.Group();jaw.position.set(0,-.08,.08);hd.add(jaw);sph(M.flesh,0,-.06,.04,.09,.05,.08,jaw);for(const x of[-.05,-.017,.017,.05])cone(M.bone,x,-.02,.1,.012,.05,jaw).rotation.x=Math.PI;
+  sph(M.eye,.05,.03,.17,.03,.03,.03,hd,CG.sphL);sph(M.eye,-.03,.06,.165,.018,.018,.018,hd,CG.sphL);
+  // excroissances qui pulsent, vrilles dans le dos
+  const grow=[];[[.12,.6,-.2,.2],[-.1,.55,-.22,.15],[0,.3,-.25,.18],[.2,.75,-.1,.12],[-.18,.82,-.02,.1]].forEach(([x,y,z,r])=>grow.push(sph(M.org,x,y,z,r,r,r,tor)));
+  for(let i=0;i<4;i++){const pts=[V3((i-1.5)*.08,.7,-.25)];for(let k=1;k<5;k++)pts.push(V3((i-1.5)*.12+Math.sin(k+i)*.06,.7+k*.12,-.25-k*.08));
+    const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),10,.025-i*.003,5),M.org);m.castShadow=true;tor.add(m)}
+  // bras démesurés, longues griffes d'os
+  const arms=[];[-1,1].forEach(s=>{const sh=new THREE.Group();sh.position.set(s*.3,.65,0);tor.add(sh);sph(M.suit,0,0,0,.1,.1,.1,sh,CG.sphL);
+    cylBetween(V3(0,0,0),V3(s*.05,-.45,.15),.065,M.suit,sh);cylBetween(V3(s*.05,-.45,.15),V3(s*.02,-.92,.35),.05,M.flesh,sh);
+    [-.035,0,.035].forEach(o=>{cylBetween(V3(s*.02,-.92,.35),V3(s*.02+o*1.4,-1.12,.5),.014,M.bone,sh);const c=cone(M.claw,s*.02+o*1.9,-1.2,.58,.012,.18,sh);c.rotation.x=2.3});arms.push({sh,s})});
+  return{g,b,tor,arms,hd,jaw,grow}}
 function addMob(type,x,z,ox=0,oz=0){const mk=type==='rejeton'?makeRejeton():makeCarcasse();const m={type,mk,room:lab(x,z),home:new THREE.Vector3(x*CELL+ox,0,z*CELL+oz),pos:new THREE.Vector3(x*CELL+ox,0,z*CELL+oz),
   hp:type==='rejeton'?2:5,maxhp:type==='rejeton'?2:5,state:'dort',atk:0,hitT:0,dieT:0,leap:0,id:MOBS.length,cx:x,cz:z,tpos:new THREE.Vector3(x*CELL+ox,0,z*CELL+oz),speed:type==='rejeton'?2.1:1.0,dmg:type==='rejeton'?8:15,rate:type==='rejeton'?1.15:1.6};
   m.mk.g.position.copy(m.pos);m.mk.g.rotation.y=Math.random()*6;scene.add(m.mk.g);m.mk.g.traverse(o=>{if(o.isMesh){o.userData.mob=m;o.castShadow=true}});MOBS.push(m);return m}
@@ -1213,16 +1265,46 @@ function hurt(dmg,m){if(S.dead)return;S.visor=Math.max(0,S.visor-dmg);S.hits++;S
   if(S.visor<50)ONCE('h50',()=>say(Y,'Tu perds de l\'air, Kael. Avec une visière dans cet état, l\'oxygène file trois fois plus vite.'));
   if(S.visor<=0)die('Le verre cède sous le dernier coup. L\'air siffle hors du casque. Le treuil de rappel te tire en arrière à travers les coursives, jusqu\'au sas.')}
 const _md=new THREE.Vector3(),_ml=new THREE.Vector3();
+/* V3 : les rejetons bondissent d'une case à l'autre, les carcasses titubent ; un tir les fait reculer ;
+   à la mort, sursaut, chute, flaque d'ichor qui s'étale et matériaux qui s'éteignent. */
+const gSplat=new THREE.CircleGeometry(1,20).rotateX(-Math.PI/2);
+const splatMat=new THREE.MeshStandardMaterial({color:0x1a0626,emissive:0x8a30e0,emissiveIntensity:.6,roughness:.15,metalness:.1,transparent:true,opacity:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
 function mobVis(m,dt,t){const g=m.mk.g;
-  if(m.state==='mort'){m.dieT+=dt;if(m.tpos)m.pos.lerp(m.tpos,Math.min(1,dt*3));g.position.x=m.pos.x;g.position.z=m.pos.z;const k=Math.min(1,m.dieT/.8);g.rotation.z=k*(m.type==='rejeton'?2.6:1.4);g.position.y=-k*.25;
-    if(m.dieT>.8&&!m.dim){m.dim=1;g.traverse(o=>{if(o.isMesh&&o.material.emissiveIntensity!==undefined){o.material=o.material.clone();o.material.emissiveIntensity=.05}})}return}
-  const d=_md.copy(m.tpos).sub(m.pos);const mv=d.length()>.05;m.pos.addScaledVector(d,Math.min(1,dt*6));if(m.lunge>0)m.lunge-=dt;
+  if(m.state==='mort'){deathAnim(m,dt,t);return}
+  const d=_md.copy(m.tpos).sub(m.pos),dl=d.length(),mv=dl>.05;
+  if(!m.lt){m.lt=m.tpos.clone();m.hopD=0}if(!m.lt.equals(m.tpos)){m.hopD=Math.max(.01,dl);m.lt.copy(m.tpos)}
+  m.pos.addScaledVector(d,Math.min(1,dt*6));if(m.lunge>0)m.lunge-=dt;if(m.hitT>0)m.hitT-=dt;
   const look=_ml.set(S.pos.x,0,S.pos.z).sub(m.pos);if(m.state!=='dort'){const ty=Math.atan2(look.x,look.z);g.rotation.y+=((ty-g.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*8)}
   const lu=m.lunge>0?Math.sin((.35-m.lunge)/.35*Math.PI)*.9:0;look.normalize();
-  g.position.set(m.pos.x+look.x*lu,m.type==='rejeton'?lu*.35:0,m.pos.z+look.z*lu);
-  if(m.state==='dort'){const s=1+Math.sin(t*1.5+m.id)*.03;m.mk.b.scale.set(1,s,1)}else m.mk.b.scale.set(1,1,1);idleAnim(m,t,mv||m.lunge>0)}
-function idleAnim(m,t,mv){if(m.type==='rejeton'){m.mk.legs.forEach(l=>{l.hip.rotation.y=l.base+Math.sin(t*(mv?16:2)+l.ph)*(mv?.45:.06);l.hip.rotation.z=Math.max(0,Math.sin(t*(mv?16:2)+l.ph))*(mv?.35:.02)});m.mk.b.position.y=mv?Math.abs(Math.sin(t*16))*.04:0}
-  else{m.mk.tor.rotation.z=Math.sin(t*(mv?3:1))*.12;m.mk.arms.forEach(a=>a.sh.rotation.x=Math.sin(t*(mv?3:1)+a.s)*.35-.2);m.mk.b.position.y=mv?Math.abs(Math.sin(t*3))*.06:0}}
+  let hop=0;if(mv&&m.hopD>.3){const k=1-Math.min(1,dl/m.hopD);hop=Math.sin(k*Math.PI)*(m.type==='rejeton'?.6:.1)*Math.min(1,m.hopD/2)}
+  const kb=m.hitT>0?m.hitT/.15*.22:0;
+  g.position.set(m.pos.x+look.x*(lu-kb),(m.type==='rejeton'?lu*.35:0)+hop,m.pos.z+look.z*(lu-kb));
+  g.rotation.x=m.type==='rejeton'?-hop*.5+kb*.6:kb*.4;
+  if(m.state==='dort'){const s=1+Math.sin(t*1.5+m.id)*.03;m.mk.b.scale.set(1,s,1)}else m.mk.b.scale.set(1,1,1);idleAnim(m,t,mv||m.lunge>0,lu,hop)}
+function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
+  if(m.type==='rejeton'){const f=mv?16:2,a=mv?.45:.06;
+    k.legs.forEach(l=>{if(hop>.05){l.hip.rotation.y=l.base*.6;l.hip.rotation.z=-.5*hop/.6}else{l.hip.rotation.y=l.base+Math.sin(t*f+l.ph)*a;l.hip.rotation.z=Math.max(0,Math.sin(t*f+l.ph))*(mv?.35:.02)}});
+    k.b.position.y=mv?Math.abs(Math.sin(t*16))*.04:0;
+    // bras-faux : repliés, qui tremblent quand il est réveillé, et frappent en avant
+    k.arms.forEach(a=>{a.sh.rotation.x=-lu*1.1+(aw?Math.sin(t*9+a.s)*.06:0);a.fa.rotation.x=1.15-lu*1.3});
+    k.mand.forEach(q=>q.mg.rotation.y=-q.s*(.35+(aw?Math.abs(Math.sin(t*(mv?22:7)))*.35:0)));
+    k.hd.rotation.x=aw?Math.sin(t*3.3+m.id)*.08-lu*.3:0;k.ab.scale.setScalar(1+Math.sin(t*(aw?5:1.6)+m.id)*.035)}
+  else{const f=mv?3:1;k.tor.rotation.z=Math.sin(t*f)*.12;k.arms.forEach(a=>a.sh.rotation.x=Math.sin(t*f+a.s)*.35-.2-lu*1.6);k.b.position.y=mv?Math.abs(Math.sin(t*3))*.06:0;
+    k.hd.rotation.z=aw?Math.sin(t*7.3)*Math.sin(t*1.1)*.25:.1;k.jaw.rotation.x=.25+(aw?Math.abs(Math.sin(t*2.2))*.35:0)+lu*.5;
+    k.grow.forEach((o,i)=>{const s=1+Math.sin(t*2+i*1.7)*.08;o.scale.setScalar(o.userData.r||(o.userData.r=o.scale.x));o.scale.multiplyScalar(s)})}}
+function deathAnim(m,dt,t){const g=m.mk.g,k=m.mk;m.dieT+=dt;if(m.tpos)m.pos.lerp(m.tpos,Math.min(1,dt*3));
+  if(!m.dim){m.dim=1;g.traverse(o=>{if(o.isMesh&&DEAD.has(o.material))o.material=DEAD.get(o.material)});
+    emit(m.pos.x,m.type==='rejeton'?.6:1.1,m.pos.z,40,0xb060ff,3.2,.9,-7,1.8);
+    const sp=new THREE.Mesh(gSplat,splatMat);sp.position.set(m.pos.x,.015,m.pos.z);sp.scale.setScalar(.01);sp.rotation.y=Math.random()*6;world.add(sp);m.splat=sp}
+  const e1=1-(1-Math.min(1,m.dieT/.7))**3;
+  if(m.splat){const s=(m.type==='rejeton'?.9:1.2)*(1-(1-Math.min(1,m.dieT/1.4))**2);m.splat.scale.set(s,1,s*(.8+.2*Math.sin(m.id)));m.splat.position.x=m.pos.x;m.splat.position.z=m.pos.z}
+  if(m.type==='rejeton'){// sursaut, il se retourne, les pattes se recroquevillent en tressautant
+    const j=Math.sin(Math.min(1,m.dieT/.45)*Math.PI)*.55;g.position.set(m.pos.x,j,m.pos.z);g.rotation.x=0;g.rotation.z=e1*Math.PI*.95;
+    const tw=Math.max(0,1-m.dieT/1.8);k.legs.forEach(l=>{l.hip.rotation.z=-e1*1.15+Math.sin(t*34+l.ph)*.2*tw;l.hip.rotation.y=l.base*(1-e1*.5)});
+    k.arms.forEach(a=>{a.fa.rotation.x=1.15+e1*1.2;a.sh.rotation.x=e1*.4});k.mand.forEach(q=>q.mg.rotation.y=-q.s*.9)}
+  else{// les genoux lâchent, puis il bascule en avant
+    const k1=Math.min(1,m.dieT/.45),k2=Math.max(0,Math.min(1,(m.dieT-.35)/.55));g.position.set(m.pos.x,-k1*.42,m.pos.z);g.rotation.x=0;g.rotation.z=0;
+    k.b.rotation.x=k2*k2*1.4;k.tor.rotation.x=.45+k1*.35;k.arms.forEach(a=>a.sh.rotation.x=-k2*1.3);k.hd.rotation.x=k2*.6;k.jaw.rotation.x=.7}}
 function ambushCheck(L){if(CB.on)return;const sl=MOBS.filter(m=>m.state==='dort'&&lab(m.cx,m.cz)===L);if(!sl.length)return;
   const known=S.scanned[L]&&S.scanned[L].k==='orga';
   if(sl.some(m=>m.vent)){startCombat(known?'reveil':'embuscade',sl);return}
