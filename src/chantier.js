@@ -22,6 +22,8 @@ import { ICONES } from './icones.js';
 import { creerPlan, ICONES_ARMES } from './planVaisseau.js';
 import { hangarSurPlan } from './hangar3d.js';
 import { statsVaisseau, niveauxVaisseau, coutNiveau, manque } from './statsVaisseau.js';
+import { remiseChantier, serviceActif, remiseMecanique } from './phareVivant.js'; // Phare vivant : la remise d'Orvel
+import { TEXTES_PHARE_VIVANT } from '../data/phareVivant.js';
 import { MODULES_VAISSEAU, ARMES_CHANTIER, NIVEAU_MAX, TEXTES_CHANTIER as T } from '../data/chantier.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { creerOngletVaisseaux } from './hangarVaisseaux.js'; // EV
@@ -56,7 +58,7 @@ export function acheterNiveau(id) {
   const e = partie.etat;
   if (!e) return { ok: false, manque: null };
   const n = niveauxVaisseau(e)[id];
-  const cout = coutNiveau(id, n);
+  const cout = remiseChantier(e, coutNiveau(id, n)); // Phare vivant : Orvel installé, -15 %
   if (!cout) return { ok: false, manque: null };
   const m = manque(e.ressources, cout);
   if (Object.keys(m).length) return { ok: false, manque: m };
@@ -195,7 +197,7 @@ export function creerChantier({ retour }) {
 
   function dessinerModule(m, etat, n) {
     const carte = cartes.get(m.id);
-    const cout = coutNiveau(m.id, n);
+    const cout = remiseChantier(etat, coutNiveau(m.id, n)); // Phare vivant : Orvel installé, -15 %
     const max = n >= NIVEAU_MAX;
     const crans = el('span', { class: 'ch-crans', 'aria-hidden': 'true' },
       Array.from({ length: NIVEAU_MAX }, (_, k) => el('i', { class: k < n ? 'plein' : '' })));
@@ -215,6 +217,7 @@ export function creerChantier({ retour }) {
       ? el('div', { class: 'ch-pied' }, el('span', { class: 'etiquette etiquette-ok' }, T.niveauMax))
       : el('div', { class: 'ch-pied' },
         pastillesCout(cout, etat.ressources),
+        serviceActif(etat, 'mecanique') ? el('span', { class: 'ch-remise', 'data-remise': '' }, remplir(TEXTES_PHARE_VIVANT.remise, { n: remiseMecanique() })) : null,
         el('button', {
           class: `bouton ch-acheter${Object.keys(manque(etat.ressources, cout)).length ? ' ch-trop-cher' : ' bouton-principal'}`,
           type: 'button', 'data-achat': m.id,

@@ -1,0 +1,81 @@
+/* Le Phare vivant (étape du 21 décembre) : bouton « Le Phare », voyants des faisceaux sous la
+   lanterne, fenêtre du Phare (faisceaux, emplacements, journal), sauvetage, services.
+   Même charte que le reste du Phare : aucun style nouveau de bouton ni de fenêtre. */
+.phare-vivant-bouton { position: relative; }
+/* Le bouton Journal se cache sur écran étroit (la touche J suffit) ; celui-ci est le seul accès
+   au Phare vivant : il reste. Sur téléphone il se pose sur le ciel, sous le secteur, sans prendre
+   de hauteur aux modules. */
+@media (max-width: 760px) { .phare-journal.phare-vivant-bouton { display: inline-flex; min-height: var(--cible); } }
+@media (max-width: 600px) {
+  .phare-journal.phare-vivant-bouton { position: absolute; top: calc(100% + .8rem + var(--cible)); left: 0; z-index: 1; padding-inline: .5rem; gap: .35rem; }
+  .phare-vivant-bouton > .icone { display: none; }
+}
+.pv-bouton-compte { color: var(--texte-2); font-weight: 500; }
+.pv-bouton-point { width: .55rem; height: .55rem; border-radius: 50%; background: var(--lampe); box-shadow: 0 0 6px var(--lampe); }
+.pv-bouton-point[hidden] { display: none; }
+
+/* Voyants : quatre petites lampes sous la lanterne, à la couleur du secteur. Leur propre calque :
+   sans lui, la lueur animée de la lanterne les redessine à chaque image (-7 i/s au Phare). */
+.pv-voyants { will-change: transform; contain: layout paint; position: absolute; left: 50%; bottom: -.2rem; transform: translateX(-50%); display: flex; gap: .35rem; padding: .2rem .35rem;
+  background: rgba(8, 10, 12, .65); border: 1px solid var(--ligne); border-radius: var(--rayon); }
+.pv-voyant { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--secteur, #888) 60%, #000);
+  background: #15181b; }
+.pv-voyant.pv-vacillant { background: color-mix(in srgb, var(--secteur, #888) 55%, #000); animation: pv-vacille 1.9s steps(1) infinite; }
+.pv-voyant.pv-allume { background: var(--secteur, #ffd99a); box-shadow: 0 0 7px var(--secteur, #ffd99a); }
+@keyframes pv-vacille { 0%, 100% { opacity: 1; } 23% { opacity: .35; } 27% { opacity: .9; } 61% { opacity: .5; } 64% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pv-voyant.pv-vacillant { animation: none; opacity: .75; } }
+
+/* Fenêtre du Phare. */
+.fenetre-phare-vivant { width: min(64rem, calc(100vw - 24px)); }
+.pv-fenetre { display: grid; gap: .6rem; }
+.pv-fenetre p { margin: 0; }
+.pv-colonnes { display: grid; grid-template-columns: minmax(15rem, 1fr) 2fr; gap: 1rem; align-items: start; }
+@media (max-width: 860px) { .pv-colonnes { grid-template-columns: 1fr; } }
+.pv-gauche, .pv-droite { display: grid; gap: .45rem; align-content: start; }
+.pv-faisceaux, .pv-journal, .pv-emplacements, .pv-troc, .pv-archives ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.pv-faisceau { display: grid; grid-template-columns: auto 1fr auto; gap: .1rem .5rem; align-items: center; padding: .3rem .5rem;
+  border-left: 3px solid var(--secteur); background: linear-gradient(90deg, color-mix(in srgb, var(--secteur) 10%, transparent), transparent); }
+.pv-faisceau.pv-eteint { border-left-color: color-mix(in srgb, var(--secteur) 30%, #000); background: none; }
+.pv-faisceau-etat { font-weight: 600; }
+.pv-faisceau.pv-allume .pv-faisceau-etat { color: var(--secteur); }
+.pv-faisceau-aide { grid-column: 2 / -1; font-size: 1rem; }
+.pv-journal li { font-size: 1rem; line-height: 1.3; }
+.pv-journal-date { color: var(--texte-2); font-variant-numeric: tabular-nums; margin-right: .2rem; }
+.pv-emplacements { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 860px) { .pv-emplacements { grid-template-columns: 1fr; } }
+.pv-emplacement { display: grid; gap: .25rem; align-content: start; padding: .45rem .6rem; border: 1px solid var(--ligne); border-radius: var(--rayon);
+  background: rgba(8, 10, 12, .55); font-size: 1rem; line-height: 1.3; }
+.pv-emplacement-nom { font: 600 .95rem/1.2 var(--police-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--texte-2); }
+.pv-e-occupe, .pv-e-rouvert { border-color: color-mix(in srgb, var(--console) 45%, var(--ligne)); }
+.pv-e-occupe .pv-emplacement-nom, .pv-e-rouvert .pv-emplacement-nom { color: var(--console); }
+.pv-e-attente, .pv-e-plan { border-color: var(--lampe); }
+.pv-e-attente .pv-emplacement-nom, .pv-e-plan .pv-emplacement-nom { color: var(--lampe); }
+.pv-e-vide, .pv-e-ferme, .pv-e-desactive, .pv-e-abord { border-style: dashed; }
+.pv-indice { font-style: italic; }
+.pv-action { justify-self: start; min-height: 44px; }
+.pv-pied { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.pv-cout { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
+.pv-pastille { display: inline-flex; align-items: center; gap: .2rem; padding: .05rem .35rem; border: 1px solid var(--ligne); border-radius: 2px; font-variant-numeric: tabular-nums; }
+.pv-pastille .icone { width: 1rem; height: 1rem; }
+.pv-pastille.pv-manque { color: #e07a5f; border-color: #7a3b2c; }
+.pv-refus { color: #e07a5f; min-height: 0; }
+.pv-refus:empty { display: none; }
+
+/* Sauvetage et services. */
+.fenetre-sauvetage { width: min(38rem, calc(100vw - 24px)); }
+.pv-sauvetage { display: grid; gap: .6rem; }
+.pv-sauvetage p { margin: 0; }
+.pv-sauvetage-nom { font: 600 1.15rem/1.3 var(--police-ui); }
+.pv-service { display: grid; gap: .45rem; }
+.pv-service p { margin: 0; }
+.pv-troc li { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.pv-fleche { color: var(--texte-2); }
+.pv-archives { display: grid; gap: .35rem; }
+.pv-archives ul { max-height: 14rem; overflow-y: auto; padding-right: .3rem; }
+.module-occupant { color: var(--console); }
+.ch-remise { color: var(--console); font-size: 1rem; }
+.pv-emplacement > .etiquette { justify-self: start; }
+.fenetre-sauvetage:has(.pv-sauvetage-plusieurs) { width: min(60rem, calc(100vw - 24px)); }
+.pv-sauvetage-plusieurs { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); align-items: start; }
+.pv-rescape { display: grid; gap: .45rem; }
+.pv-rescape p { margin: 0; }

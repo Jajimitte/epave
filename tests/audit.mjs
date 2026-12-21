@@ -332,6 +332,12 @@ for (const graine of graines) {
   ok(faisceau, `${nom} : au Phare, la fenêtre « faisceau rallumé »`);
   if (faisceau) await page.locator('dialog[open].fenetre-faisceau').getByRole('button', { name: 'Continuer' }).click();
   await page.waitForTimeout(300);
+  // Phare vivant : les survivants retrouvés pendant le chapitre arrivent après le faisceau.
+  if (await page.locator('dialog.fenetre-sauvetage[open]').waitFor({ timeout: 2500 }).then(() => true).catch(() => false)) {
+    note(`${nom} : sauvetage au Phare (${await page.locator('dialog.fenetre-sauvetage[open] .pv-sauvetage').getAttribute('data-survivants')})`);
+    await page.locator('dialog.fenetre-sauvetage[open]').getByRole('button', { name: /installer au Phare/i }).click();
+    await page.waitForTimeout(300);
+  }
   const r = (await partieEtat(page)).ressources;
   note(`${nom} : cargaison rapportée ${JSON.stringify(cargo)} ; réserves ${JSON.stringify(r)}`);
 

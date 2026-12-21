@@ -349,6 +349,13 @@ let sauvegardeChapitre = null;
   ok(pixels > 500, `faisceau orangé visible au Phare (${pixels} pixels)`);
   pt = await partie(page);
   ok(pt.secteurs.faisceaux.includes(1), 'faisceau montré une seule fois');
+  // Phare vivant : le chapitre 1 a ramené Ilse (l'Opale), Maren (Sel-4) et Aron (le Veilleur) ;
+  // leur fenêtre de sauvetage suit celle du faisceau, un clic les installe.
+  await page.waitForSelector('dialog.fenetre-sauvetage[open]', { timeout: 5000 }).catch(() => {});
+  const rescapes = await page.locator('dialog.fenetre-sauvetage[open] .pv-sauvetage').getAttribute('data-survivants').catch(() => '');
+  ok((rescapes || '').split(' ').sort().join() === 'aron,ilse,maren', `Phare vivant : fenêtre de sauvetage après le faisceau (${rescapes})`);
+  if (rescapes) await page.locator('dialog.fenetre-sauvetage[open]').getByRole('button', { name: /installer au Phare/i }).click();
+  await page.waitForTimeout(300);
   // Cartographie : secteur 2 ouvert, départ possible à son entrée.
   await page.locator('.phare-record').click();
   await page.waitForTimeout(400);

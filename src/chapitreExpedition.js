@@ -25,6 +25,8 @@ import { partie } from './sauvegarde.js';
 import { panneau, entete, vignette, boutons } from './panneaux.js';
 import { creerSprites } from './dessins.js';
 import { ICONES } from './icones.js';
+import { survivantDeObjectif, planDeObjectif } from './phareVivant.js'; // Phare vivant
+import { TEXTES_PHARE_VIVANT as TPV } from '../data/phareVivant.js';
 import { lieuParGraine, lieu, secteur, objectif, visiter, completer, liberer, verrouSortie, secretConnu, recompense, indices, gardienBattu } from './secteurs.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TYPES_POI } from '../data/galaxies.js';
@@ -81,6 +83,19 @@ export function creerChapitreExpedition(hote) {
       const x = lieu(id);
       setTimeout(() => hote.annoncer(T.secretTitre, T.secretTexte.replace('{nom}', x.nom).replace('{hote}', lieu(x.hote).nom), 6500), r.revele ? 7200 : 5200);
       hote.journal(T.secretTexte.replace('{nom}', x.nom).replace('{hote}', lieu(x.hote).nom), 'sortie');
+    }
+    // Phare vivant : un survivant monte à bord, un plan est retrouvé ; ils arrivent au Phare au retour.
+    const sv = survivantDeObjectif(objId), pl = planDeObjectif(objId);
+    const tard = r.revele ? 7200 : 5200;
+    if (sv) {
+      const t = (sv.genre === 'f' ? TPV.aBord : TPV.aBordM).replace('{nom}', sv.nom);
+      hote.journal(t, 'gain');
+      setTimeout(() => hote.annoncer(TPV.aBordTitre, t, 6000), tard);
+    }
+    if (pl) {
+      const t = TPV.planExpedition.replace('{nom}', pl.nom);
+      hote.journal(t, 'gain');
+      setTimeout(() => hote.annoncer(TPV.planTitre, t, 6000), sv ? tard + 6200 : tard);
     }
     majCible(true);
     return verse;
