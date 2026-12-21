@@ -1,0 +1,5 @@
+#!/bin/sh
+# Refait tout le décor (une vingtaine de minutes, 4 coeurs) : ./tout.sh ; RES=512 SPP=2 ./tout.sh pour un aperçu
+cd "$(dirname "$0")"; export RES=${RES:-2048} SPP=${SPP:-4}
+python3 structure.py murs & python3 structure.py baies sols portes & python3 objets.py & python3 essaim.py & wait
+python3 equipement.py & python3 nid.py & wait

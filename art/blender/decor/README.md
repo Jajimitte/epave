@@ -1,0 +1,25 @@
+# Décor « fonderie »
+
+Pièces du vaisseau, objets, arme et essaim de la vue visière, faits sous Blender en script.
+**Licence : modèles originaux d'Andreas.** Polices des pochoirs : Saira Stencil One et Chakra Petch (SIL OFL 1.1).
+
+## Direction visuelle (à garder)
+
+- Vaisseau de **fonderie** : tôle épaisse, pans coupés à une seule facette, joints profonds, boulons. Jamais de forme ronde et lisse.
+- Peinture mate **écaillée** : couleur, apprêt rouge, puis acier nu aux arêtes ; crasse dans les creux ; coulures de rouille.
+- Palette courte : ivoire sale, rouille, ardoise, ocre pour ce qui se manipule. Pas de néon, pas de violet brillant.
+- Pochoirs partout (numéros, flèches, rayures), écaillés avec la peinture.
+- L'essaim **se blinde avec la tôle du vaisseau** : os, chitine mate et morceaux de coque peinte.
+
+## Fichiers
+
+| Script | Produit (`assets/modeles/decor/`) |
+|---|---|
+| `fonderie.py` | outils : formes, matière usée, pochoirs, cuisson (couleur, ORM, relief) |
+| `structure.py` | `murs`, `baies`, `sols` (et plafond), `portes` : cases de 4 x 4, hauteur 3 |
+| `objets.py` | `objets` (caisse, casier, console, couchette, générateur, fauteuil, fût), `arme` |
+| `equipement.py` | caisson cryo, moniteur, brancard, paravent, drone, coffre, table, trappe, panneau |
+| `essaim.py`, `nid.py` | Rejeton et Carcasse en pièces articulées ; cocon, grappe, racines |
+
+`./tout.sh` refait tout (une vingtaine de minutes) ; `RES=512 SPP=2 ./tout.sh` donne un aperçu. Python 3.13, `pip install bpy pillow`.
+Repère : X largeur, Z haut, face vers -Y (+Z dans three.js). L'arme est cuite à l'échelle 6, l'essaim à 2,5.
