@@ -435,6 +435,24 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   await ctx.close();
 }
 
+// Téléphone debout : le bouton « Le Phare » est le seul accès, il ne doit jamais être caché.
+{
+  const { ctx, page } = await ouvrir({ largeur: 390, hauteur: 844 });
+  await page.getByRole('button', { name: 'Nouvelle partie' }).click();
+  await page.waitForFunction(() => window.EPAVE.ecrans.actuel === 'phare');
+  const b = page.locator('[data-id="phare-vivant"]');
+  ok(await b.isVisible(), 'téléphone (390x844) : le bouton « Le Phare » est visible');
+  if (await b.isVisible()) {
+    await b.click();
+    await page.waitForSelector('dialog.fenetre-phare-vivant[open]');
+    await page.waitForTimeout(300);
+    ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.pv-fenetre *')].every((x) => x.getBoundingClientRect().right <= innerWidth + 1)), 'téléphone : la fenêtre du Phare tient en largeur');
+    await page.screenshot({ path: `${dossier}/pv-fenetre-390.png` });
+  }
+  ok(!page.erreurs.length, `téléphone : console sans erreur ${page.erreurs.join(' | ')}`);
+  await ctx.close();
+}
+
 await navigateur.close();
 serveur.close();
 console.log(echecs ? `${echecs} échec(s)` : 'Tous les essais du Phare vivant passent.');

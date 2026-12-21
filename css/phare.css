@@ -2,12 +2,21 @@
    lanterne, fenêtre du Phare (faisceaux, emplacements, journal), sauvetage, services.
    Même charte que le reste du Phare : aucun style nouveau de bouton ni de fenêtre. */
 .phare-vivant-bouton { position: relative; }
+/* Le bouton Journal se cache sur écran étroit (la touche J suffit) ; celui-ci est le seul accès
+   au Phare vivant : il reste. Sur téléphone il se pose sur le ciel, sous le secteur, sans prendre
+   de hauteur aux modules. */
+@media (max-width: 760px) { .phare-journal.phare-vivant-bouton { display: inline-flex; min-height: var(--cible); } }
+@media (max-width: 600px) {
+  .phare-journal.phare-vivant-bouton { position: absolute; top: calc(100% + .8rem + var(--cible)); left: 0; z-index: 1; padding-inline: .5rem; gap: .35rem; }
+  .phare-vivant-bouton > .icone { display: none; }
+}
 .pv-bouton-compte { color: var(--texte-2); font-weight: 500; }
 .pv-bouton-point { width: .55rem; height: .55rem; border-radius: 50%; background: var(--lampe); box-shadow: 0 0 6px var(--lampe); }
 .pv-bouton-point[hidden] { display: none; }
 
-/* Voyants : quatre petites lampes sous la lanterne, à la couleur du secteur. */
-.pv-voyants { position: absolute; left: 50%; bottom: -.2rem; transform: translateX(-50%); display: flex; gap: .35rem; padding: .2rem .35rem;
+/* Voyants : quatre petites lampes sous la lanterne, à la couleur du secteur. Leur propre calque :
+   sans lui, la lueur animée de la lanterne les redessine à chaque image (-7 i/s au Phare). */
+.pv-voyants { will-change: transform; contain: layout paint; position: absolute; left: 50%; bottom: -.2rem; transform: translateX(-50%); display: flex; gap: .35rem; padding: .2rem .35rem;
   background: rgba(8, 10, 12, .65); border: 1px solid var(--ligne); border-radius: var(--rayon); }
 .pv-voyant { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--secteur, #888) 60%, #000);
   background: #15181b; }
