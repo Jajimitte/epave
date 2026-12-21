@@ -32,12 +32,18 @@ import { baieDepart, validerBaie } from './baieEtat.js';
 import { nouvelleGraine } from './alea.js';
 import { validerGreffes } from './greffes.js';
 import { secteursDepart, validerSecteurs, migrerSecteurs } from './secteurs.js'; // EC
+import { phareDepart, validerPhare } from './phareVivant.js'; // Phare vivant
 
-export const VERSION_SAUVEGARDE = 14;
+export const VERSION_SAUVEGARDE = 15;
 const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
 const CLE_COPIES = 'epave.partie.copies'; // EC : copies de secours
 const COPIES_MAX = 3;
+// Phare vivant : copie brute d'une sauvegarde juste avant qu'elle ne soit migrée (les
+// MIGRATION_COPIES_MAX dernières versions différentes, jamais effacées par le jeu). Relue
+// seulement à la main (Options, essais) : rien ne se perd, même si une migration se trompait.
+const CLE_AVANT_MIGRATION = 'epave.partie.avant-migration';
+const MIGRATION_COPIES_MAX = 3;
 
 // Migrations : MIGRATIONS[n] transforme une sauvegarde de version n en version n + 1.
 // v1 (E1) -> v2 (E2) : ajout de l'expédition en cours (aucune en E1).
@@ -82,6 +88,12 @@ const COPIES_MAX = 3;
 //   migrerSecteurs) : le record de palier devient un avancement de secteur (gardiens abattus
 //   = secteurs libérés, galaxies de profondeur atteinte visitées), expliqué une fois au Phare.
 //   Tout le reste est gardé tel quel ; une expédition en cours continue dans sa galaxie.
+// v14 (EC) -> v15 (Phare vivant) : nouveau champ phare (src/phareVivant.js : survivants,
+//   plans, faisceaux notés, journal du Phare). Idempotente : un champ phare déjà là est
+//   gardé (validé). Les survivants et plans des objectifs déjà faits ne sont pas inventés
+//   ici : ils arrivent au prochain passage au Phare (synchroniser), comme en jeu ; une
+//   expédition ou un abordage en cours continuent tels quels. Une copie brute de la
+//   sauvegarde est gardée avant (CLE_AVANT_MIGRATION).
 // Capacité de la soute d'une ancienne sauvegarde : celle du niveau 1.
 const capaciteSoute = () => statsVaisseau(null).soute;
 const MIGRATIONS = {
@@ -136,6 +148,7 @@ const MIGRATIONS = {
   11: (d) => ({ ...d, vaisseau: validerVaisseau(d.vaisseau) }),
   12: (d) => ({ ...d, expedition: d.expedition && typeof d.expedition === 'object' ? { ...d.expedition, greffes: [], greffesEtat: { n: 0, attente: [], epaves: [] } } : null }),
   13: (d) => ({ ...d, secteurs: migrerSecteurs(d.descente) }),
+  14: (d) => ({ ...d, phare: d.phare && typeof d.phare === 'object' ? validerPhare(d.phare) : phareDepart() }),
 };
 
 // Descente (E3) : record de profondeur (au moins 1) et balises posées (paliers des gardiens).
@@ -174,6 +187,7 @@ function nouvelEtat() {
     crise: criseDepart(), // E10
     baie: baieDepart(nouvelleGraine()), // E7b
     secteurs: secteursDepart(), // EC
+    phare: phareDepart(), // Phare vivant
   };
 }
 
@@ -213,6 +227,7 @@ function valider(d) {
     ...validerPartieAbordage(d), // E5 : journaux, plans
     baie: validerBaie(d.baie), // E7b : récupérateurs, sorties, signaux
     secteurs: validerSecteurs(d.secteurs), // EC : secteurs et chapitres
+    phare: validerPhare(d.phare), // Phare vivant : survivants, plans, faisceaux, journal
   };
 }
 
@@ -287,11 +302,29 @@ function validerExpedition(x, capacite = capaciteSoute()) {
   };
 }
 
+// Phare vivant : avant de migrer une sauvegarde lue dans le stockage, sa copie brute est
+// gardée (une fois par contenu différent, les MIGRATION_COPIES_MAX dernières).
+function garderAvantMigration(brut, donnees) {
+  const v = Number(donnees?.version) || 1;
+  if (v >= VERSION_SAUVEGARDE) return;
+  try {
+    let l = JSON.parse(localStorage.getItem(CLE_AVANT_MIGRATION) || '[]');
+    if (!Array.isArray(l)) l = [];
+    if (l.some((c) => c && c.json === brut)) return;
+    l.push({ le: Date.now(), de: v, vers: VERSION_SAUVEGARDE, json: brut });
+    localStorage.setItem(CLE_AVANT_MIGRATION, JSON.stringify(l.slice(-MIGRATION_COPIES_MAX)));
+  } catch (e) {
+    console.info('Copie avant migration impossible :', e.message); // stockage plein : la sauvegarde d'origine reste en secours
+  }
+}
+
 function lire(cle) {
   try {
     const brut = localStorage.getItem(cle);
     if (!brut) return null;
-    return valider(migrer(JSON.parse(brut)));
+    const donnees = JSON.parse(brut);
+    garderAvantMigration(brut, donnees);
+    return valider(migrer(donnees));
   } catch (e) {
     console.warn('Sauvegarde illisible :', cle, e.message);
     return null;
@@ -496,6 +529,25 @@ export const partie = {
     const j = new Date(horloge.maintenant());
     const deux = (n) => String(n).padStart(2, '0');
     return { nom: `epave-${j.getFullYear()}-${deux(j.getMonth() + 1)}-${deux(j.getDate())}-${deux(j.getHours())}h${deux(j.getMinutes())}.epave`, texte: `${code}\n` };
+  },
+
+  // Phare vivant : copies brutes gardées avant une migration, la plus récente d'abord :
+  // [{ i, le, de, vers, lisible }] ; restaurerAvantMigration(i) recharge l'une d'elles (migrée).
+  copiesAvantMigration() {
+    try {
+      const l = JSON.parse(localStorage.getItem(CLE_AVANT_MIGRATION) || '[]');
+      return (Array.isArray(l) ? l : []).map((c, i) => ({ i, le: Number(c?.le) || 0, de: Number(c?.de) || 0, vers: Number(c?.vers) || 0, lisible: Boolean(c && lireJson(c.json)) })).reverse();
+    } catch { return []; }
+  },
+  restaurerAvantMigration(i) {
+    let c = null;
+    try { c = JSON.parse(localStorage.getItem(CLE_AVANT_MIGRATION) || '[]')[i]; } catch { /* illisible */ }
+    const d = c && lireJson(c.json);
+    if (!d) return { ok: false, erreur: 'Cette copie est illisible.' };
+    partie.etat = d;
+    ecrire();
+    signaler();
+    return { ok: true };
   },
 
   // Ajoute le temps passé en jeu (appelé par la boucle).
