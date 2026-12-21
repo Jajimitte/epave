@@ -83,9 +83,14 @@ async function pas(p, touche) {
   // Tour 2 : on ne fait rien, elles frappent : la visière se fissure.
   await p.keyboard.press('Enter');
   await p.waitForFunction(() => document.getElementById('cbt').classList.contains('on') || !window.__S.paused && !document.getElementById('cbt').classList.contains('on') && window.__S.visor < 100, null, { timeout: 30000 });
-  await p.waitForTimeout(2500);
+  // on attend la fin du tour (carte tactique revenue, ou combat fini) pour photographier la visière
+  await p.waitForFunction(() => document.getElementById('cbt').classList.contains('on') || window.__S.dead, null, { timeout: 60000 }).catch(() => {});
+  await p.waitForTimeout(800);
   const v2 = await S(p, () => __S.visor);
   ok(v2 < v1, `tour 2 sans réponse : la visière encaisse (${v1} → ${v2})`);
+  // photo seulement : la carte tactique est masquée le temps de la capture
+  await p.addStyleTag({ content: '#cbt{opacity:0!important} #app.frozen #hud{opacity:1!important}' });
+  await p.waitForTimeout(400);
   await photo(p, '8-visiere-fissuree');
   await p.context().close();
 }
