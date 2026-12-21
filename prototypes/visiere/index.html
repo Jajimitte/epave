@@ -198,13 +198,15 @@ button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
 {
 const $=id=>document.getElementById(id);
 $('load').textContent='Chargement du moteur 3D…';
-let THREE,EffectComposer,RenderPass,UnrealBloomPass,OutputPass;
+let THREE,EffectComposer,RenderPass,UnrealBloomPass,OutputPass,ShaderPass,mergeGeometries;
 try{
   THREE=await import('three');
   ({EffectComposer}=await import('three/addons/postprocessing/EffectComposer.js'));
   ({RenderPass}=await import('three/addons/postprocessing/RenderPass.js'));
   ({UnrealBloomPass}=await import('three/addons/postprocessing/UnrealBloomPass.js'));
   ({OutputPass}=await import('three/addons/postprocessing/OutputPass.js'));
+  ({ShaderPass}=await import('three/addons/postprocessing/ShaderPass.js'));
+  ({mergeGeometries}=await import('three/addons/utils/BufferGeometryUtils.js'));
 }catch(e){$('load').textContent='Le moteur 3D n\'a pas pu se charger. Recharge la page.';throw e}
 
 /* ================= HISTOIRE (textes) ================= */
@@ -326,7 +328,8 @@ const blockers=[];
 const world=new THREE.Group();scene.add(world);
 const W2=(x,z)=>new THREE.Vector3(x*CELL,0,z*CELL);
 function mesh(g,m,x=0,y=0,z=0,p=world){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
-function cylBetween(a,b,r,m,p){const d=new THREE.Vector3().subVectors(b,a),L=d.length();const o=new THREE.Mesh(new THREE.CylinderGeometry(r*.8,r,L,8),m);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());o.castShadow=true;p.add(o);return o}
+const gCyl=new THREE.CylinderGeometry(.8,1,1,8),UPY=new THREE.Vector3(0,1,0);
+function cylBetween(a,b,r,m,p){const d=new THREE.Vector3().subVectors(b,a),L=d.length();const o=new THREE.Mesh(gCyl,m);o.scale.set(r,L,r);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(UPY,d.normalize());o.castShadow=true;p.add(o);return o}
 const WROT=[0,-Math.PI/2,Math.PI,Math.PI/2];
 const gRib=new THREE.BoxGeometry(.28,HT,.18),gStrip=new THREE.BoxGeometry(3.4,.035,.035),gPipe=new THREE.CylinderGeometry(.06,.06,CELL,8).rotateZ(Math.PI/2),gLamp=new THREE.BoxGeometry(1.3,.05,.4);
 const windowCells=new Set(['2,0','3,0','4,0']);
@@ -702,7 +705,9 @@ $('bF').onclick=()=>{S.path=[];tryStep(false)};$('bB').onclick=()=>{S.path=[];tr
 /* ================= SOURIS, VISÉE, INTERACTION ================= */
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(0,0);let mx=.5,my=.5,hovered=null;
 canvas.addEventListener('pointermove',e=>{mx=e.clientX/innerWidth;my=e.clientY/innerHeight;mouse.set(mx*2-1,-(my*2-1))});
-function pick(){ray.setFromCamera(mouse,camera);ray.far=12;const list=[...blockers,...HOT.filter(h=>!h.hidden).map(h=>h.o),...MOBS.filter(m=>m.state!=='mort').map(m=>m.mk.g)];const hit=ray.intersectObjects(list,true)[0];if(!hit)return null;
+const pickList=[],pickHits=[],occHits=[];
+function pick(){ray.setFromCamera(mouse,camera);ray.far=12;pickList.length=0;for(const b of blockers)pickList.push(b);for(const h of HOT)if(!h.hidden)pickList.push(h.o);for(const m of MOBS)if(m.state!=='mort')pickList.push(m.mk.g);
+  pickHits.length=0;const hit=ray.intersectObjects(pickList,true,pickHits)[0];if(!hit)return null;
   const o=hit.object;if(o.userData.mob)return{mob:o.userData.mob,point:hit.point,dist:hit.distance};if(o.userData.hot)return{hot:HOT.find(h=>h.id===o.userData.hot),point:hit.point,dist:hit.distance};return null}
 canvas.addEventListener('click',()=>{if(!S.started||S.paused||S.dead||CB.on)return;audioInit();const p=pick();if(!p)return;
   if(p.mob){if(p.mob.state==='dort'){const L=lab(p.mob.cx,p.mob.cz);startCombat('surprise',MOBS.filter(m=>m.state==='dort'&&lab(m.cx,m.cz)===L))}return}
@@ -741,7 +746,7 @@ function planDoc(id){const p=PLANS[id];openDoc('Plan trouvé · '+p.nom,'Plan '+
   g.setLineDash([6,5]);g.beginPath();g.moveTo(60,200);g.lineTo(500,200);g.stroke();g.setLineDash([]);g.fillStyle='#cfe8ff';g.font='bold 18px monospace';g.fillText(p.nom.toUpperCase(),84,36);g.font='13px monospace';g.fillText('OPALE · ATELIER · RÉF. '+(1000+id.length*37),330,225);
   const im=new Image();im.src=c.toDataURL();im.style.cssText='width:100%;border-radius:4px;margin-top:6px;border:1px solid #3a6a90';$('dx').appendChild(im);
   ONCE('plan1',()=>after(()=>say(Y,'Un plan ? Montre-le-moi en rentrant. Avec ça, je peux rouvrir une partie du Phare.')))}
-function updBag(){$('bag').innerHTML=`<div>${['ferraille','cables','alliage','cristal','chitine'].map(k=>`<span>${MATN[k]} <b>${BAG[k]}</b></span>`).join('')}</div><div class="col"><span>Plans <b>${S.plans.length}/5</b></span><span>Fragments <b>${S.lore.size}/6</b></span><span>Secrets <b>${S.secrets.size}/3</b></span></div>`}
+let bagH='';function updBag(){const h=`<div>${['ferraille','cables','alliage','cristal','chitine'].map(k=>`<span>${MATN[k]} <b>${BAG[k]}</b></span>`).join('')}</div><div class="col"><span>Plans <b>${S.plans.length}/5</b></span><span>Fragments <b>${S.lore.size}/6</b></span><span>Secrets <b>${S.secrets.size}/3</b></span></div>`;if(h!==bagH){bagH=h;$('bag').innerHTML=h}}
 // panneau creux, trappe, coffre, purge, grille
 {const pl=mesh(new THREE.BoxGeometry(.07,1.1,1.3),M.metal,3*CELL-1.95,1.05,3*CELL);const h=hot('c_secret',pl,3,3,'Panneau qui sonne creux','Arracher');h.hidden=true;h.secretCell=[3,3];h.what='Cavité derrière la cloison';}
 {const tp=new THREE.Group();mesh(new THREE.BoxGeometry(1.1,.05,1.1),M.metal,0,0,0,tp);mesh(new THREE.BoxGeometry(.3,.06,.06),M.dark,0,.03,.4,tp);tp.position.set(6*CELL-.6,.03,6*CELL+.4);world.add(tp);
@@ -926,11 +931,12 @@ function hurt(dmg,m){if(S.dead)return;S.visor=Math.max(0,S.visor-dmg);S.hits++;S
   ONCE('h1',()=>say(Y,'Ta visière ! Je vois la fissure d\'ici. Si tu as du mastic, touche 1 après le combat.'));
   if(S.visor<50)ONCE('h50',()=>say(Y,'Tu perds de l\'air, Kael. Avec une visière dans cet état, l\'oxygène file trois fois plus vite.'));
   if(S.visor<=0)die('Le verre cède sous le dernier coup. L\'air siffle hors du casque. Le treuil de rappel te tire en arrière à travers les coursives, jusqu\'au sas.')}
+const _md=new THREE.Vector3(),_ml=new THREE.Vector3();
 function mobVis(m,dt,t){const g=m.mk.g;
   if(m.state==='mort'){m.dieT+=dt;if(m.tpos)m.pos.lerp(m.tpos,Math.min(1,dt*3));g.position.x=m.pos.x;g.position.z=m.pos.z;const k=Math.min(1,m.dieT/.8);g.rotation.z=k*(m.type==='rejeton'?2.6:1.4);g.position.y=-k*.25;
     if(m.dieT>.8&&!m.dim){m.dim=1;g.traverse(o=>{if(o.isMesh&&o.material.emissiveIntensity!==undefined){o.material=o.material.clone();o.material.emissiveIntensity=.05}})}return}
-  const d=m.tpos.clone().sub(m.pos);const mv=d.length()>.05;m.pos.addScaledVector(d,Math.min(1,dt*6));if(m.lunge>0)m.lunge-=dt;
-  const look=new THREE.Vector3(S.pos.x,0,S.pos.z).sub(m.pos);if(m.state!=='dort'){const ty=Math.atan2(look.x,look.z);g.rotation.y+=((ty-g.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*8)}
+  const d=_md.copy(m.tpos).sub(m.pos);const mv=d.length()>.05;m.pos.addScaledVector(d,Math.min(1,dt*6));if(m.lunge>0)m.lunge-=dt;
+  const look=_ml.set(S.pos.x,0,S.pos.z).sub(m.pos);if(m.state!=='dort'){const ty=Math.atan2(look.x,look.z);g.rotation.y+=((ty-g.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*8)}
   const lu=m.lunge>0?Math.sin((.35-m.lunge)/.35*Math.PI)*.9:0;look.normalize();
   g.position.set(m.pos.x+look.x*lu,m.type==='rejeton'?lu*.35:0,m.pos.z+look.z*lu);
   if(m.state==='dort'){const s=1+Math.sin(t*1.5+m.id)*.03;m.mk.b.scale.set(1,s,1)}else m.mk.b.scale.set(1,1,1);idleAnim(m,t,mv||m.lunge>0)}
@@ -951,7 +957,9 @@ $('drespawn').onclick=()=>{$('deadov').classList.remove('on');$('hud').classList
 /* ================= BOUCLE ================= */
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
 resize();
-const clock=new THREE.Clock();let mapT=0,hudT=0;const tmpV=new THREE.Vector3(),fwd=new THREE.Vector3();
+const clock=new THREE.Clock();let mapT=0,hudT=0;const tmpV=new THREE.Vector3(),fwd=new THREE.Vector3(),tmpC=new THREE.Vector3(),tmpD=new THREE.Vector3(),tmpBox=new THREE.Box3();
+// centre de chaque objet fouillable : calculé une fois (le drone, qui bouge, à chaque image)
+function hotCenter(h){if(!h.ctr||h.dyn){h.ctr=h.ctr||new THREE.Vector3();tmpBox.setFromObject(h.o).getCenter(h.ctr)}return h.ctr}
 const mkPool=[];function marker(i){if(!mkPool[i]){const d=document.createElement('div');d.className='mk';$('mks').appendChild(d);mkPool[i]=d}return mkPool[i]}
 function update(dt,t){
   if(S.mt<1){S.mt=Math.min(1,S.mt+dt/.5);const k=S.mt<.5?2*S.mt*S.mt:1-(-2*S.mt+2)**2/2;S.pos.lerpVectors(S.from,S.to,k);if(S.mt>=1)arrive()}
@@ -977,7 +985,7 @@ function update(dt,t){
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
   // survol
   const p=pick(),hv=$('hov'),tp=$('tip');hovered=p;
-  if(p&&(p.hot||p.mob)){const o=p.hot?p.hot.o:p.mob.mk.g;const bx=new THREE.Box3().setFromObject(o);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  if(p&&(p.hot||p.mob)){const o=p.hot?p.hot.o:p.mob.mk.g;const bx=tmpBox.setFromObject(o);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
     for(let i=0;i<8;i++){tmpV.set(i&1?bx.max.x:bx.min.x,i&2?bx.max.y:bx.min.y,i&4?bx.max.z:bx.min.z).project(camera);const sx=(tmpV.x+1)/2*innerWidth,sy=(1-tmpV.y)/2*innerHeight;x0=Math.min(x0,sx);y0=Math.min(y0,sy);x1=Math.max(x1,sx);y1=Math.max(y1,sy)}
     x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(innerWidth,x1);y1=Math.min(innerHeight,y1);
     hv.style.display='block';hv.style.left=x0-6+'px';hv.style.top=y0-6+'px';hv.style.width=x1-x0+12+'px';hv.style.height=y1-y0+12+'px';hv.style.borderColor=p.mob?'#ff4a3a':'#ffb347';
@@ -987,8 +995,8 @@ function update(dt,t){
   else{hv.style.display='none';tp.style.display='none';canvas.style.cursor='crosshair'}
   // marqueurs des objets proches
   let mi=0;const L0=lab(S.x,S.z);
-  for(const h of HOT){if(h.done||h.hidden)continue;const c=new THREE.Box3().setFromObject(h.o).getCenter(tmpV);const d=c.distanceTo(camera.position);if(d>7.5)continue;if(lab(...h.cell)!==L0&&d>4.6)continue;
-    const dirv=c.clone().sub(camera.position).normalize();ray.set(camera.position,dirv);ray.far=d-.3;if(ray.intersectObjects(blockers,false).length)continue;
+  for(const h of HOT){if(h.done||h.hidden)continue;const c=tmpC.copy(hotCenter(h));const d=c.distanceTo(camera.position);if(d>7.5)continue;if(lab(h.cell[0],h.cell[1])!==L0&&d>4.6)continue;
+    tmpD.copy(c).sub(camera.position).normalize();ray.set(camera.position,tmpD);ray.far=d-.3;occHits.length=0;if(ray.intersectObjects(blockers,false,occHits).length)continue;
     c.project(camera);if(c.z>1||Math.abs(c.x)>1||Math.abs(c.y)>1)continue;const e=marker(mi++);e.style.display='block';e.style.left=(c.x+1)/2*innerWidth+'px';e.style.top=(1-c.y)/2*innerHeight+'px'}
   for(;mi<mkPool.length;mi++)mkPool[mi].style.display='none';
   radioTick(dt);
