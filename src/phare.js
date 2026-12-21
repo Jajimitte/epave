@@ -33,6 +33,7 @@ import { TEXTES_CRISES } from '../data/crises.js';
 import { notesArchives } from './baie.js';
 import { infirmerieConstruite } from './baieEtat.js';
 import { TEXTES_BAIE } from '../data/baie.js';
+import { creerBoutonPhare, creerVoyantsFaisceaux, entreePhare, blocService, etiquetteModule } from './phareVivantEcran.js'; // Phare vivant
 
 const T = TEXTES.phare;
 // Réserves du Phare : le carburant n'y est plus (c'est la soute du vaisseau, depuis E2b).
@@ -83,6 +84,9 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
     el('div', { class: 'tour', 'aria-hidden': 'true' }, el('div', { class: 'tour-fut' })),
     el('div', { class: 'lanterne', 'aria-hidden': 'true' }, svg(LANTERNE, 'viewBox="0 0 160 140" class="lanterne-svg"')),
   );
+  // Phare vivant : les voyants des faisceaux, sous la lanterne (éteint, vacillant, allumé).
+  const voyants = creerVoyantsFaisceaux();
+  station.querySelector('.lanterne').append(voyants.element);
   for (const m of MODULES) {
     const etat = el('span', { class: 'module-etat' });
     const visuel = m.id === 'chantier'
@@ -140,6 +144,7 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
   const bJournal = el('button', { class: 'phare-journal', type: 'button', 'data-id': 'journal', title: TEXTES_PROFONDEUR.descente.journalAide, onclick: () => ouvrirJournal() },
     icone('archives'), el('span', {}, 'Journal'), el('kbd', { 'aria-hidden': 'true' }, 'J'));
   const faisceaux = creerFaisceaux();
+  const bPhareVivant = creerBoutonPhare(); // Phare vivant : emplacements, faisceaux, journal du Phare
   // E8 : le héros (fiche), sous les réserves, à côté du record.
   const valHeros = el('span', { class: 'phare-heros-valeur' });
   const bHeros = el('button', { class: 'phare-heros', type: 'button', title: TEXTES_HEROS.ficheTitre,
@@ -147,7 +152,7 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
   // E10 : crise en cours, sous les réserves (un clic ouvre l'écran de crise).
   const suiviCrise = creerSuiviCrise('suivi-crise-phare');
   const element = el('section', { id: 'ecran-phare', class: 'ecran', 'aria-label': 'Le Phare' },
-    el('header', { class: 'phare-haut' }, barreRes, el('div', { class: 'phare-haut-ligne' }, record, bJournal, bHeros), suiviCrise.element),
+    el('header', { class: 'phare-haut' }, barreRes, el('div', { class: 'phare-haut-ligne' }, record, bJournal, bPhareVivant.element, bHeros), suiviCrise.element),
     el('div', { class: 'scene' }, station, faisceaux.element),
     el('nav', { class: 'phare-bas', 'aria-label': 'Actions' }, bPartir, el('div', { class: 'phare-bas-secondaire' }, bOptions, bMenu)));
 
@@ -157,7 +162,8 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
     if (m.id === 'chantier') { chantier(); return; } // E7a : écran du Chantier
     if (m.id === 'cartographie') { ouvrirCartographie(); return; } // E3 : choix du départ
     if (m.id === 'atelier' && atelier) { atelier(); return; } // E8 : écran de l'Atelier
-    const construit = partie.etat?.modules[m.id]?.construit;
+    // Phare vivant : un survivant installé ouvre un module qui n'était pas constructible (le Marché).
+    const construit = partie.etat?.modules[m.id]?.construit || (!m.constructible && Boolean(etiquetteModule(partie.etat, m.id)));
     if (m.id === 'baie' && construit && baie) { baie(); return; } // E7b : écran de la Baie
     const noyaux = partie.etat?.ressources.noyaux ?? 0;
     const contenu = el('div', { class: 'fiche-module' },
@@ -165,7 +171,8 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
         el('span', { class: 'fiche-icone' }, icone(m.id)),
         el('span', { class: `etiquette ${construit ? 'etiquette-ok' : 'etiquette-verrou'}` }, construit ? T.enService : T.echafaudage)),
       el('p', {}, m.description),
-      construit
+      construit && !m.effet && etiquetteModule(partie.etat, m.id) ? null // Phare vivant : le service du survivant suit
+        : construit
         ? el('div', { class: 'encart' }, m.effet
           ? el('p', {}, el('strong', {}, `${T.enService} : `), m.effet)
           : el('p', {}, el('strong', {}, `${T.arriveBientot} : `), m.bientot.toLowerCase() + '.'))
@@ -175,7 +182,8 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
           el('p', { class: 'texte-secondaire' }, m.constructible
             ? `${TEXTES_BAIE.apresConstruction} : ${m.bientot.toLowerCase()}.`
             : `${T.arriveBientot} : la construction, puis ${m.bientot.toLowerCase()}.`)),
-      m.id === 'archives' ? notesArchives(partie.etat) : null); // E7b : signaux captés par la Baie
+      m.id === 'archives' ? notesArchives(partie.etat) : null, // E7b : signaux captés par la Baie
+      blocService(m.id)); // Phare vivant : le service du survivant installé ici
     // E7b : un module constructible se construit ici, avec des noyaux.
     const actions = !construit && m.constructible
       ? [{ texte: T.fermer }, { texte: TEXTES_BAIE.construire.replace('{cout}', pluriel(m.cout, 'noyau', 'noyaux')), principal: true, action: (fermer) => construire(m, fermer) }]
@@ -222,16 +230,21 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
     bHeros.setAttribute('aria-label', `${TEXTES_HEROS.ficheTitre} : ${TEXTES_HEROS.nom}, niveau ${etat.heros?.niveau || 1}${pts ? `, ${pts} point${pts > 1 ? 's' : ''} à dépenser` : ''}`);
     for (const m of MODULES) {
       const b = boutons.get(m.id);
-      const construit = etat.modules[m.id]?.construit;
+      const occupe = etiquetteModule(etat, m.id); // Phare vivant : « Maren · Troc »
+      const construit = etat.modules[m.id]?.construit || (!m.constructible && Boolean(occupe));
       const tenu = bloque(`module:${m.id}`, etat); // E10
       b.classList.toggle('module-crise', Boolean(tenu));
       b.classList.toggle('module-construit', construit);
       b.classList.toggle('module-echafaudage', !construit);
-      b._etat.replaceChildren(tenu ? el('span', { class: 'module-bloque' }, TEXTES_CRISES.etiquetteBloque) : construit
+      b._etat.replaceChildren(tenu ? el('span', { class: 'module-bloque' }, TEXTES_CRISES.etiquetteBloque) : occupe
+        ? el('span', { class: 'module-occupant' }, occupe)
+        : construit
         ? T.enService
         : el('span', { class: 'cout' }, el('span', { class: 'cout-mot' }, `${T.echafaudage} · `), icone('noyaux'), pluriel(m.cout, 'noyau', 'noyaux')));
-      b.setAttribute('aria-label', `${m.nom}, ${construit ? T.enService : `${T.echafaudage}, ${pluriel(m.cout, 'noyau', 'noyaux')}`}`);
+      b.setAttribute('aria-label', `${m.nom}, ${occupe ? `${occupe}, ` : ''}${construit ? T.enService : `${T.echafaudage}, ${pluriel(m.cout, 'noyau', 'noyaux')}`}`);
     }
+    bPhareVivant.maj(etat);
+    voyants.maj(etat);
   }
   partie.surChangement(rafraichir);
   partie.surChangement((etat) => suiviCrise.maj(etat));
@@ -264,7 +277,9 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
     entrer() {
       rafraichir(partie.etat);
       suiviCrise.maj(partie.etat);
-      if (!fenetresSecteurs({ faisceaux, apres: verifierCrise })) verifierCrise(); // EC : migration, faisceau rallumé
+      // EC : migration, faisceau rallumé ; puis Phare vivant : survivants ramenés (sauvetage) ; puis la crise.
+      const suite = () => { if (!entreePhare({ apres: verifierCrise })) verifierCrise(); };
+      if (!fenetresSecteurs({ faisceaux, apres: suite })) suite();
       fond.mode('phare');
       fond.sourceFaisceau(() => {
         const r = lanterne.getBoundingClientRect();
