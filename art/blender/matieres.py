@@ -135,11 +135,11 @@ def chair(name='chair', glow=.08, vein=.6):
     m, g = _new(name)
     nz = g.noise(4, 8, .6)
     bl = g.rng(g.voro(6, 'F1', vec=g.coord(warp=.4)), .0, .5)
-    col = g.mix(nz, (.08, .015, .07), (.26, .05, .2))
-    col = g.mix(bl, (.32, .08, .26), col)
+    col = g.mix(nz, (.04, .008, .036), (.15, .028, .12))
+    col = g.mix(bl, (.2, .045, .16), col)
     col = g.mix(g.rng(g.ao(.2), .9, .3), col, (.02, .004, .02))
     vm = veines(g, 4.0, .03, vein, .7)
-    col = g.mix(vm, col, (.4, .12, .55))
+    col = g.mix(vm, col, (.3, .08, .42))
     rough = g.math('ADD', .16, g.math('MULTIPLY', nz, .2))
     base_glow = g.mix(bl, (glow * .5, glow * .1, glow * .7), (glow * .15, 0, glow * .25))
     emit = g.mix(vm, base_glow, VIOLET)
@@ -188,12 +188,12 @@ def combinaison(name='combi', base=(.15, .068, .03)):
     return m
 
 
-def coque_peinte(name, base, metal=.25, rough=.5, chip=.53, chipcol=(.3, .3, .31), grime=1.0, scorch=0.0):
+def coque_peinte(name, base, metal=.25, rough=.5, chip=.53, chipcol=(.3, .3, .31), grime=1.0, scorch=0.0, taches=.66):
     """métal ou plastique peint usé (casque, drone) : éclats, crasse, coulures, brûlures"""
     m, g = _new(name)
     pt = g.math('ADD', g.point(), g.math('MULTIPLY', g.math('SUBTRACT', g.noise(26, 8, .7), .5), .08))
     ch = g.rng(pt, chip, chip + .025)
-    spots = g.math('MULTIPLY', g.rng(g.noise(9, 10, .75), .66, .7), .7)
+    spots = g.math('MULTIPLY', g.rng(g.noise(9, 10, .75), taches, taches + .04), .7)
     scr = g.math('MULTIPLY', g.rng(g.noise(30, 4, .5, vec=g.coord((1, 1, 18))), .72, .74), .6)
     wear = g.math('MAXIMUM', g.math('MAXIMUM', ch, spots), scr)
     n3 = g.noise(5, 6, .6)

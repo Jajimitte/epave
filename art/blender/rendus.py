@@ -70,7 +70,7 @@ def stage(lo, hi):
     br.inputs['Color1'].default_value = (.028, .03, .034, 1); br.inputs['Color2'].default_value = (.02, .022, .026, 1)
     br.inputs['Mortar'].default_value = (.004, .004, .005, 1)
     nt.links.new(br.outputs['Color'], b.inputs['Base Color'])
-    b.inputs['Metallic'].default_value = .7; b.inputs['Roughness'].default_value = .42
+    b.inputs['Metallic'].default_value = .5; b.inputs['Roughness'].default_value = .62
     fl.data.materials.append(fm)
     return c, size
 

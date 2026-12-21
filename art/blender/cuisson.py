@@ -145,7 +145,7 @@ def main(nom):
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK, nom + '_haut.blend'))
     pairs = []
     for k, hi in parts.items():
-        pairs.append((hi, lowpoly(hi, int(mod.BUD.get(k, 600) * ECHELLE), getattr(mod, 'ANGLE', 180))))
+        pairs.append((hi, lowpoly(hi, int(mod.BUD.get(k, 600) * getattr(mod, 'ECHELLE', ECHELLE)), getattr(mod, 'ANGLE', 180))))
     lows = [lo for _, lo in pairs]
     # atlas UV commun
     kit._ctx_select(lows)

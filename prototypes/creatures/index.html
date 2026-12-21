@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Épave · B4 · Créatures</title>
+<style>
+  :root {
+    --fond: #07090b; --panneau: #11161a; --ligne: #26303a; --texte: #e6ede8; --texte2: #9aaaa1;
+    --vert: #62e36c; --ambre: #ffb347; --lampe: #ffd99a; --rouge: #e0453a; --violet: #9a4dff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); overflow: hidden;
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  canvas { display: block; touch-action: none; cursor: crosshair; }
+  /* visière de Kael : bord ambré, coins, voile, balayage */
+  .visiere { position: fixed; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 78% 70% at 50% 48%, transparent 58%, rgba(255,179,71,.05) 72%, rgba(10,6,0,.85) 100%),
+      repeating-linear-gradient(0deg, rgba(255,217,154,.025) 0 1px, transparent 1px 3px); }
+  .visiere::before, .visiere::after { content: ""; position: absolute; width: 64px; height: 64px; border: 2px solid rgba(255,179,71,.45); }
+  .visiere::before { top: 18px; left: 18px; border-right: 0; border-bottom: 0; }
+  .visiere::after { bottom: 18px; right: 18px; border-left: 0; border-top: 0; }
+  .hud { position: fixed; top: 28px; left: 34px; right: 34px; display: flex; justify-content: space-between; gap: 12px;
+    pointer-events: none; color: var(--ambre); text-shadow: 0 0 6px rgba(255,179,71,.5); font-size: 16px; letter-spacing: .04em; }
+  .hud small { color: var(--texte2); display: block; font-size: 16px; letter-spacing: 0; text-shadow: none; }
+  .cible { position: fixed; left: 50%; bottom: 104px; transform: translateX(-50%); min-width: 240px; max-width: calc(100% - 32px);
+    text-align: center; padding: 8px 14px; border: 1px solid var(--ligne); background: rgba(17,22,26,.78); border-radius: 6px;
+    opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .cible.vue { opacity: 1; }
+  .cible b { color: var(--violet); font-weight: 600; }
+  .cible span { color: var(--texte2); display: block; }
+  nav { position: fixed; left: 0; right: 0; bottom: 16px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; padding: 0 16px; }
+  nav button { min-height: 44px; min-width: 44px; padding: 0 16px; font: inherit; color: var(--texte); background: var(--panneau);
+    border: 1px solid var(--ligne); border-radius: 6px; cursor: pointer; }
+  nav button[aria-pressed="true"] { border-color: var(--vert); color: var(--vert); }
+  nav button:focus-visible { outline: 2px solid var(--ambre); outline-offset: 2px; }
+  .charge { position: fixed; inset: 0; display: grid; place-items: center; color: var(--texte2); background: var(--fond); transition: opacity .6s; }
+  .charge.fini { opacity: 0; pointer-events: none; }
+  @media (max-width: 560px) { .hud { flex-direction: column; } .hud .droite { display: none; } .cible { bottom: 160px; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="charge" id="charge">Chargement des créatures…</div>
+<div class="visiere"></div>
+<div class="hud">
+  <div>VISIÈRE · KAEL<small>Pont C, coursive 4 · alimentation coupée</small></div>
+  <div class="droite" style="text-align:right">LAMPE ACTIVE<small>La lampe suit la souris ou le doigt</small></div>
+</div>
+<div class="cible" id="cible"><b id="cibleNom"></b><span id="cibleInfo"></span></div>
+<nav id="nav">
+  <button data-vue="tous" aria-pressed="true">Les trois</button>
+  <button data-vue="rejeton" aria-pressed="false">Rejeton</button>
+  <button data-vue="carcasse" aria-pressed="false">Carcasse</button>
+  <button data-vue="sentinelle" aria-pressed="false">Sentinelle</button>
+</nav>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// Dossier des modèles : à côté du dépôt (GitHub Pages) ou réglé par la page qui l'embarque.
+const BASE = window.EPAVE_MODELES || new URL('../../assets/modeles/', location.href).href;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x030405);
+scene.fog = new THREE.FogExp2(0x030405, 0.045);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, 80);
+scene.add(new THREE.HemisphereLight(0x2a3340, 0x0a0610, 0.35));
+
+// ---------- coursive : textures dessinées en code ----------
+function toile(w, h, dessin) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  dessin(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+  return t;
+}
+let graine = 7;
+const alea = () => ((graine = (graine * 16807) % 2147483647) / 2147483647);
+function salir(g, w, h, n, a) {
+  for (let i = 0; i < n; i++) {
+    const x = alea() * w, y = alea() * h, r = 8 + alea() * 60;
+    const d = g.createRadialGradient(x, y, 0, x, y, r);
+    d.addColorStop(0, `rgba(0,0,0,${a * alea()})`); d.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = d; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+}
+const texMur = toile(512, 512, (g, w, h) => {
+  g.fillStyle = '#2a2f35'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 2; x++) {
+    const v = 36 + alea() * 14; g.fillStyle = `rgb(${v},${v + 4},${v + 9})`;
+    g.fillRect(x * 256 + 6, y * 128 + 6, 244, 116);
+  }
+  g.strokeStyle = '#121518'; g.lineWidth = 4;
+  for (let y = 0; y <= 4; y++) { g.beginPath(); g.moveTo(0, y * 128); g.lineTo(w, y * 128); g.stroke(); }
+  for (let x = 0; x <= 2; x++) { g.beginPath(); g.moveTo(x * 256, 0); g.lineTo(x * 256, h); g.stroke(); }
+  g.fillStyle = '#5a6068';
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 2; x++) for (const [a, b] of [[14, 14], [242, 14], [14, 110], [242, 110]]) {
+    g.beginPath(); g.arc(x * 256 + a, y * 128 + b, 3, 0, 7); g.fill();
+  }
+  g.fillStyle = 'rgba(200,100,44,.16)'; // rouille
+  for (let i = 0; i < 30; i++) g.fillRect(alea() * w, alea() * h, 2 + alea() * 4, 20 + alea() * 70);
+  salir(g, w, h, 70, .55);
+  g.fillStyle = 'rgba(224,180,40,.55)'; g.font = 'bold 34px sans-serif'; g.fillText('C-4', 300, 300);
+});
+const texSol = toile(256, 256, (g, w, h) => {
+  g.fillStyle = '#16191c'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#2b3036';
+  for (let i = 0; i < 16; i++) g.fillRect(0, i * 16 + 2, w, 9);
+  g.fillStyle = '#0b0d0f';
+  for (let i = 0; i < 4; i++) g.fillRect(i * 64, 0, 4, h);
+  salir(g, w, h, 50, .6);
+});
+const texViolet = toile(256, 256, (g, w, h) => {
+  g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+  // une tache de chair au centre, des veines ramifiées qui s'en éloignent en s'affinant
+  const d = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * .22);
+  d.addColorStop(0, 'rgba(120,50,200,.55)'); d.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = d; g.fillRect(0, 0, w, h);
+  g.lineCap = 'round'; g.shadowColor = '#9a4dff'; g.shadowBlur = 6;
+  const veine = (x, y, a, l, e) => {
+    if (e < .4 || l < 4) return;
+    const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l;
+    g.strokeStyle = `rgba(170,100,255,${Math.min(.9, e / 3)})`; g.lineWidth = e;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+    veine(x2, y2, a + (alea() - .5) * .9, l * .86, e * .82);
+    if (alea() < .3) veine(x2, y2, a + (alea() < .5 ? -1 : 1) * (.5 + alea() * .6), l * .7, e * .6);
+  };
+  for (let i = 0; i < 9; i++) veine(w / 2, h / 2, alea() * 6.3, 14, 3.2);
+});
+
+const L = 46, W = 9, H = 6.2;
+const coursive = new THREE.Group(); scene.add(coursive);
+const matMur = new THREE.MeshStandardMaterial({ map: texMur, roughness: .6, metalness: .2 });
+matMur.map.repeat.set(L / 5, 2);
+const matSol = new THREE.MeshStandardMaterial({ map: texSol, roughness: .55, metalness: .3 });
+matSol.map.repeat.set(W / 2, L / 2);
+function plaque(geo, mat, pos, rot) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(...pos); if (rot) m.rotation.set(...rot);
+  m.receiveShadow = true; coursive.add(m); return m;
+}
+plaque(new THREE.PlaneGeometry(W, L), matSol, [0, 0, -L / 2 + 8], [-Math.PI / 2, 0, 0]);
+plaque(new THREE.PlaneGeometry(W, L), matMur.clone(), [0, H, -L / 2 + 8], [Math.PI / 2, 0, 0]);
+plaque(new THREE.PlaneGeometry(L, H), matMur, [-W / 2, H / 2, -L / 2 + 8], [0, Math.PI / 2, 0]);
+plaque(new THREE.PlaneGeometry(L, H), matMur, [W / 2, H / 2, -L / 2 + 8], [0, -Math.PI / 2, 0]);
+plaque(new THREE.PlaneGeometry(W, H), matMur, [0, H / 2, -L + 8], null);
+// couples (arceaux) tous les 4 m, conduites au plafond, veilleuses rouges
+const matCadre = new THREE.MeshStandardMaterial({ color: 0x23282e, roughness: .5, metalness: .3 });
+const matTuyau = new THREE.MeshStandardMaterial({ color: 0x3a332a, roughness: .55, metalness: .3 });
+const veilleuses = [];
+for (let z = 6; z > -L + 8; z -= 4) {
+  for (const s of [-1, 1]) {
+    plaque(new THREE.BoxGeometry(.35, H, .4), matCadre, [s * (W / 2 - .17), H / 2, z]);
+    plaque(new THREE.BoxGeometry(.9, .35, .4), matCadre, [s * (W / 2 - .6), H - .35, z], [0, 0, s * -.6]);
+  }
+  plaque(new THREE.BoxGeometry(W, .3, .4), matCadre, [0, H - .15, z]);
+  const v = new THREE.Mesh(new THREE.BoxGeometry(.18, .08, .08), new THREE.MeshBasicMaterial({ color: 0xe0453a }));
+  v.position.set(-W / 2 + .4, .5, z + .25); coursive.add(v); veilleuses.push(v);
+}
+for (const [x, y, r] of [[-2.6, H - .5, .16], [-2.1, H - .45, .1], [2.4, H - .55, .2], [3.0, H - .7, .08]]) {
+  const t = plaque(new THREE.CylinderGeometry(r, r, L, 12), matTuyau, [x, y, -L / 2 + 8], [Math.PI / 2, 0, 0]);
+  t.castShadow = true;
+}
+const lueurRouge = new THREE.PointLight(0xe0453a, 3, 9, 2); lueurRouge.position.set(-W / 2 + .6, .8, -6.25); scene.add(lueurRouge);
+// la contamination : veines violettes sur les murs, flaques au sol
+const matVeines = new THREE.MeshBasicMaterial({ map: texViolet, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .7 });
+for (const [x, y, z, ry, s] of [[-W / 2 + .02, 1.6, -3.5, Math.PI / 2, 3.2], [W / 2 - .02, 2.4, -7.5, -Math.PI / 2, 4], [-W / 2 + .02, 3.2, -11, Math.PI / 2, 3.6], [0, .02, -9, 0, 4.5]]) {
+  const v = new THREE.Mesh(new THREE.PlaneGeometry(s, s), matVeines);
+  v.position.set(x, y, z); v.rotation.y = ry; if (y < .1) v.rotation.x = -Math.PI / 2;
+  v.userData.decor = true; scene.add(v);
+}
+for (const [x, z] of [[-2.4, -1], [2.6, -2.5], [.3, -5.5]]) {
+  const p = new THREE.PointLight(0x9a4dff, 1.6, 4.5, 2); p.position.set(x, .9, z + .9); scene.add(p);
+}
+
+// ---------- lampe torche (épaule droite de Kael) ----------
+const lampe = new THREE.SpotLight(0xffd99a, 170, 34, .36, .5, 1.6);
+lampe.castShadow = true; lampe.shadow.mapSize.set(1024, 1024); lampe.shadow.bias = -.0004; lampe.shadow.camera.near = .2;
+scene.add(lampe, lampe.target);
+const halo = new THREE.PointLight(0xffd99a, 1.2, 3.5, 2); scene.add(halo);
+
+// ---------- créatures ----------
+const FICHES = {
+  rejeton: { nom: 'Rejeton', info: 'Essaim · rapide, en meute · morsures', pos: [-2.4, 0, -1.2], rot: .45 },
+  carcasse: { nom: 'Carcasse', info: 'Équipage relevé · lente, résistante', pos: [.3, 0, -5.6], rot: -.08 },
+  sentinelle: { nom: 'Sentinelle', info: 'Drone de sécurité contaminé · tire à distance', pos: [2.6, 0, -2.6], rot: -.5 },
+};
+const creatures = {};
+const loader = new GLTFLoader();
+const charges = Object.entries(FICHES).map(([cle, f]) => loader.loadAsync(BASE + cle + '.glb').then((g) => {
+  const racine = g.scene; racine.position.set(...f.pos); racine.rotation.y = f.rot;
+  let sommets = 0;
+  racine.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.receiveShadow = true; o.userData.creature = cle;
+    sommets += o.geometry.attributes.position.count;
+    o.material.emissiveIntensity = 1.6;
+    o.material.envMapIntensity = 0;
+  });
+  scene.add(racine);
+  const p = {}; racine.traverse((o) => { if (o.name) p[o.name] = o; });
+  const repos = {}; for (const [k, o] of Object.entries(p)) repos[k] = { r: o.rotation.clone(), p: o.position.clone(), s: o.scale.clone() };
+  creatures[cle] = { racine, p, repos, sommets, mats: [...new Set(Object.values(p).filter((o) => o.isMesh).map((o) => o.material))] };
+}));
+
+// ---------- animation en code ----------
+function R(c, k) { return c.repos[k].r; }
+function poser(c, k, x = 0, y = 0, z = 0) {
+  const o = c.p[k]; if (!o) return; const r = R(c, k); o.rotation.set(r.x + x, r.y + y, r.z + z);
+}
+function animerRejeton(c, t) {
+  // trépied alterné : L1, R2, L3 contre R1, L2, R3 ; marche sur place en va-et-vient
+  const allure = 7.5, groupe = { L1: 0, R2: 0, L3: 0, R1: Math.PI, L2: Math.PI, R3: Math.PI };
+  for (const s of ['L', 'R']) for (const i of [1, 2, 3]) {
+    const ph = t * allure + groupe[s + i], sg = s === 'L' ? 1 : -1;
+    const lever = Math.max(0, Math.sin(ph)) * .32;
+    poser(c, `leg${s}${i}_femur`, 0, Math.cos(ph) * .28, sg * lever);
+    poser(c, `leg${s}${i}_tibia`, 0, 0, -sg * lever * .7);
+  }
+  const f = FICHES.rejeton, d = Math.sin(t * .45) * 1.1;
+  c.racine.position.set(f.pos[0] + Math.sin(f.rot) * d, Math.abs(Math.sin(t * allure)) * .035, f.pos[2] + Math.cos(f.rot) * d);
+  poser(c, 'thorax', Math.sin(t * allure * 2) * .02, 0, Math.sin(t * allure) * .03);
+  poser(c, 'head', Math.sin(t * 1.3) * .08, Math.sin(t * .9) * .22, 0);
+  const m = Math.max(0, Math.sin(t * 3.1)) ** 3 * .45;
+  poser(c, 'mandible_L', 0, m, 0); poser(c, 'mandible_R', 0, -m, 0);
+  poser(c, 'abdomen_a', Math.sin(t * 2) * .05, Math.sin(t * 1.6) * .08, 0);
+  poser(c, 'abdomen_b', Math.sin(t * 2 - .6) * .07, Math.sin(t * 1.6 - .6) * .12, 0);
+  poser(c, 'abdomen_c', Math.sin(t * 2 - 1.2) * .1 + .05, Math.sin(t * 1.6 - 1.2) * .18, 0);
+}
+function animerCarcasse(c, t) {
+  // balancement voûté, bras ballants, tête qui tressaille
+  const pas = t * 1.6;
+  poser(c, 'pelvis', 0, Math.sin(pas) * .06, Math.sin(pas) * .05);
+  c.p.pelvis.position.y = c.repos.pelvis.p.y + Math.abs(Math.cos(pas)) * .05 - .03;
+  poser(c, 'torso', Math.sin(pas * 2) * .04 + .04, Math.sin(pas) * -.1, Math.sin(pas) * -.08);
+  const tic = Math.sin(t * 11) * Math.max(0, Math.sin(t * .7) - .85) * 2.5;
+  poser(c, 'head', Math.sin(t * .8) * .1 + tic * .3, Math.sin(t * .5) * .25, tic * .4);
+  for (const [s, sg] of [['L', 1], ['R', -1]]) {
+    poser(c, 'thigh_' + s, Math.sin(pas + (sg > 0 ? 0 : Math.PI)) * .16, 0, 0);
+    poser(c, 'shin_' + s, Math.max(0, Math.sin(pas + (sg > 0 ? 0 : Math.PI))) * .28, 0, 0);
+    poser(c, 'upperarm_' + s, Math.sin(pas + (sg > 0 ? Math.PI : 0)) * .22, 0, sg * (.04 + Math.sin(t * .9) * .03));
+    poser(c, 'forearm_' + s, -.1 + Math.sin(pas + (sg > 0 ? Math.PI : 0) - .5) * .2, 0, 0);
+    poser(c, 'hand_' + s, Math.sin(t * 2.3 + sg) * .15, 0, 0);
+  }
+  for (const k of ['growth_back', 'growth_shoulder_L', 'growth_shoulder_R']) {
+    const o = c.p[k]; if (!o) continue; const v = 1 + Math.sin(t * 2.2 + k.length) * .045;
+    o.scale.set(v, v, v);
+  }
+}
+const visee = new THREE.Vector3();
+function animerSentinelle(c, t) {
+  c.p.body.position.y = c.repos.body.p.y + Math.sin(t * 1.4) * .14;
+  poser(c, 'body', Math.sin(t * .9) * .05, Math.sin(t * .35) * .25, Math.sin(t * 1.1) * .06);
+  // l'œil suit la lampe
+  const oeil = c.p.eye;
+  if (oeil) {
+    const local = oeil.parent.worldToLocal(visee.clone());
+    const d = local.sub(oeil.position);
+    const yaw = THREE.MathUtils.clamp(Math.atan2(d.x, d.z), -.7, .7);
+    const pitch = THREE.MathUtils.clamp(Math.atan2(-d.y, Math.hypot(d.x, d.z)), -.5, .5);
+    oeil.rotation.y += (yaw - oeil.rotation.y) * .08; oeil.rotation.x += (pitch - oeil.rotation.x) * .08;
+  }
+  const pince = Math.max(0, Math.sin(t * 2.6)) ** 4 * .5;
+  for (const s of ['L', 'R']) {
+    poser(c, `arm_${s}`, Math.sin(t * 1.3 + (s === 'L' ? 0 : 2)) * .18, 0, 0);
+    poser(c, `pincer_${s}_a`, -pince, 0, 0); poser(c, `pincer_${s}_b`, pince, 0, 0);
+  }
+  for (const i of [1, 2, 3]) poser(c, 'tendril_' + i, Math.sin(t * 1.2 + i * 1.7) * .22, 0, Math.sin(t * .9 + i) * .18);
+  const g = c.p.growth; if (g) { const v = 1 + Math.sin(t * 1.8) * .03; g.scale.set(v, v, v); }
+}
+
+// ---------- souris, cadrages, cible ----------
+const souris = new THREE.Vector2(0, 0), rayon = new THREE.Raycaster();
+function bouger(e) { souris.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); }
+renderer.domElement.addEventListener('pointermove', bouger);
+renderer.domElement.addEventListener('pointerdown', bouger);
+
+const VUES = {
+  tous: { cam: [0, 3.0, 5.6], vise: [0, 1.4, -4] },
+  rejeton: { cam: [-.9, 2.5, 2.3], vise: [-2.4, .9, -1.2] },
+  carcasse: { cam: [.2, 3.0, -1.4], vise: [.3, 2.0, -5.6] },
+  sentinelle: { cam: [1.2, 2.9, .6], vise: [2.6, 2.2, -2.6] },
+};
+let vue = VUES.tous;
+const camPos = new THREE.Vector3(...vue.cam), camVise = new THREE.Vector3(...vue.vise);
+document.getElementById('nav').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  vue = VUES[b.dataset.vue];
+  for (const x of document.querySelectorAll('nav button')) x.setAttribute('aria-pressed', String(x === b));
+});
+const cible = document.getElementById('cible');
+function montrerCible(cle) {
+  if (!cle) { cible.classList.remove('vue'); return; }
+  const f = FICHES[cle], c = creatures[cle];
+  document.getElementById('cibleNom').textContent = f.nom;
+  document.getElementById('cibleInfo').textContent = `${f.info} · ${c.sommets.toLocaleString('fr-FR')} sommets`;
+  cible.classList.add('vue');
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+});
+
+const horloge = new THREE.Clock();
+const regard = new THREE.Vector3();
+function boucle() {
+  const dt = Math.min(horloge.getDelta(), .05), t = horloge.elapsedTime;
+  camPos.lerp(new THREE.Vector3(...vue.cam), 1 - Math.exp(-dt * 2.5));
+  camVise.lerp(new THREE.Vector3(...vue.vise), 1 - Math.exp(-dt * 2.5));
+  // respiration et regard qui suit un peu la lampe
+  camera.position.copy(camPos).add(new THREE.Vector3(Math.sin(t * .7) * .02, Math.sin(t * 1.4) * .025, 0));
+  regard.copy(camVise).add(new THREE.Vector3(souris.x * 1.2, souris.y * .7, 0));
+  camera.lookAt(regard);
+  // la lampe part de l'épaule droite et vise ce que montre la souris
+  rayon.setFromCamera(souris, camera);
+  const touches = rayon.intersectObjects(scene.children, true).filter((h) => h.object.isMesh && !h.object.userData.decor);
+  const touche = touches[0];
+  visee.copy(touche ? touche.point : rayon.ray.at(12, new THREE.Vector3()));
+  const epaule = new THREE.Vector3(.45, -.35, .1).applyMatrix4(camera.matrixWorld);
+  lampe.position.copy(epaule); lampe.target.position.lerp(visee, .35); halo.position.copy(epaule);
+  lampe.intensity = 170 * (1 - .06 * Math.max(0, Math.sin(t * 23) * Math.sin(t * 3.1)));
+  let vise = null; for (let o = touche?.object; o; o = o.parent) if (o.userData.creature) { vise = o.userData.creature; break; }
+  montrerCible(vise);
+  if (creatures.rejeton) animerRejeton(creatures.rejeton, t);
+  if (creatures.carcasse) animerCarcasse(creatures.carcasse, t);
+  if (creatures.sentinelle) {
+    animerSentinelle(creatures.sentinelle, t);
+    // l'œil rouge vacille
+    for (const m of creatures.sentinelle.mats) m.emissiveIntensity = 1.6 + Math.sin(t * 9) * .2 + (Math.sin(t * 1.7) > .97 ? -1.1 : 0);
+  }
+  for (const v of veilleuses) v.material.color.setScalar(0).r = .5 + .5 * Math.max(0, Math.sin(t * 2));
+  lueurRouge.intensity = 1.5 + 2 * Math.max(0, Math.sin(t * 2));
+  renderer.render(scene, camera);
+  requestAnimationFrame(boucle);
+}
+Promise.all(charges).then(() => {
+  document.getElementById('charge').classList.add('fini');
+  window.EPAVE_PRET = Object.fromEntries(Object.entries(creatures).map(([k, c]) => [k, { sommets: c.sommets, pieces: Object.keys(c.p).length }]));
+}, (e) => {
+  document.getElementById('charge').textContent = 'Modèles introuvables : ' + e.message;
+});
+boucle();
+</script>
+</body>
+</html>
