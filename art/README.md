@@ -22,7 +22,7 @@ Kael (étapes B1 et B2) a été fait avec la même méthode ; ses scripts sont s
 |---|---|---|---|
 | `rejeton.glb` | 14 306 | 1,2 Mo | 1024 px : couleur, rugosité + métal, émissif |
 | `carcasse.glb` | 14 860 | 1,1 Mo | idem |
-| `sentinelle.glb` | ~12 000 | ~1 Mo | idem |
+| `sentinelle.glb` | 12 245 | 0,9 Mo | idem |
 
 Échelle du jeu : Kael mesure environ 3,3 unités. Avant du modèle vers +Z dans three.js
 (vers -Y dans Blender), origine au sol.
