@@ -1,3 +1,4 @@
 captures/
 node_modules/
 perf-*.json
+__pycache__/
