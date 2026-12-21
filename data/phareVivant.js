@@ -62,6 +62,7 @@ export const TEXTES_PHARE_VIVANT = {
   sauvetageTexteF: '{nom} est ramenée au Phare.',
   sauvetageService: 'Une fois installé{e} : {service}.',
   sauvetageInstaller: 'Installer au Phare',
+  sauvetageInstallerTous: 'Les installer au Phare',
   sauvetagePlusTard: 'Plus tard',
   installeMessage: '{nom} s\'installe. {service} : ouvert.',
   // En expédition.

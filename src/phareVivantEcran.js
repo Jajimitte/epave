@@ -6,7 +6,7 @@
 //   sous la lanterne (éteint, vacillant, allumé).
 // - ouvrirPhareVivant() : la fenêtre du Phare (faisceaux, emplacements, journal du Phare).
 // - entreePhare({ apres }) : à l'entrée au Phare, ce qui arrive (survivants, plans, faisceaux
-//   notés, récolte) puis une fenêtre de sauvetage par survivant ramené. Renvoie true si une
+//   notés, récolte) puis une fenêtre de sauvetage pour les survivants ramenés. Renvoie true si une
 //   fenêtre s'ouvre ou attend ; apres() est appelé quand tout est vu.
 // - blocService(moduleId) -> élément du service du survivant installé (fenêtre du module), ou null.
 // - etiquetteModule(etat, moduleId) -> « Maren · Troc », ou null.
@@ -159,30 +159,31 @@ export function entreePhare({ apres = () => {} } = {}) {
     if (r.recolte) ecrans.message(remplir(T.recolteMessage, { n: r.recolte.echantillons || 0 }), 4000);
     for (const id of r.plans) ecrans.message(remplir(T.planTrouve, { nom: planNom(id) }), 4500);
   }
-  const id = Object.entries(partie.etat.phare?.survivants || {}).find(([, v]) => v === 'sauve')?.[0];
-  if (!id) return false;
+  // Tous les survivants ramenés par ce retour, dans une seule fenêtre, un seul bouton.
+  const ids = Object.entries(partie.etat.phare?.survivants || {}).filter(([, v]) => v === 'sauve').map(([id]) => id);
+  if (!ids.length) return false;
   // Une fenêtre est déjà ouverte (bilan, faisceau) : on attend qu'elle se ferme.
   if (document.querySelector('dialog[open]')) {
     setTimeout(() => { if (ecrans.actuel === 'phare' && !entreePhare({ apres })) apres(); }, 500);
     return true;
   }
-  const S = survivant(id);
-  partie.modifier((e) => { sauvetageVu(e, id); });
+  partie.modifier((e) => { for (const id of ids) sauvetageVu(e, id); });
   partie.sauverMaintenant();
-  const E = emplacement(S.emplacement);
-  const contenu = el('div', { class: 'pv-sauvetage', 'data-survivant': id },
-    el('p', { class: 'pv-sauvetage-nom' }, el('strong', {}, S.nom), ' · ', el('span', { class: 'texte-secondaire' }, S.metier)),
-    el('p', { class: 'faisceau-texte' }, remplir(S.genre === 'f' ? T.sauvetageTexteF : T.sauvetageTexte, { nom: S.nom })),
-    el('p', {}, S.histoire),
-    el('div', { class: 'encart' }, el('p', {}, el('strong', {}, `${E.nom} · ${S.service.nom}`), el('br'), S.service.texte)));
+  const liste = ids.map(survivant);
+  const contenu = el('div', { class: `pv-sauvetage${liste.length > 1 ? ' pv-sauvetage-plusieurs' : ''}`, 'data-survivants': ids.join(' ') },
+    liste.map((S) => el('section', { class: 'pv-rescape', 'data-survivant': S.id },
+      el('p', { class: 'pv-sauvetage-nom' }, el('strong', {}, S.nom), ' · ', el('span', { class: 'texte-secondaire' }, S.metier)),
+      el('p', { class: 'faisceau-texte' }, remplir(S.genre === 'f' ? T.sauvetageTexteF : T.sauvetageTexte, { nom: S.nom })),
+      el('p', {}, S.histoire),
+      el('div', { class: 'encart' }, el('p', {}, el('strong', {}, `${emplacement(S.emplacement).nom} · ${S.service.nom}`), el('br'), S.service.texte)))));
   ecrans.fenetre({ titre: T.sauvetageTitre, contenu, classe: 'fenetre-sauvetage', actions: [
     { texte: T.sauvetagePlusTard },
-    { texte: T.sauvetageInstaller, principal: true, action: (f) => {
-      let r = null;
-      partie.modifier((e) => { r = installer(e, id); });
+    { texte: liste.length > 1 ? T.sauvetageInstallerTous : T.sauvetageInstaller, principal: true, action: (f) => {
+      const faits = [];
+      partie.modifier((e) => { for (const S of liste) if (installer(e, S.id).ok) faits.push(S); });
       partie.sauverMaintenant();
       f();
-      if (r?.ok) ecrans.message(remplir(T.installeMessage, { nom: S.nom, service: S.service.nom }), 4000);
+      for (const S of faits) ecrans.message(remplir(T.installeMessage, { nom: S.nom, service: S.service.nom }), 4000);
     } }] });
   apresFermeture(contenu, () => setTimeout(() => { if (ecrans.actuel === 'phare' && !entreePhare({ apres })) apres(); }, 400));
   return true;

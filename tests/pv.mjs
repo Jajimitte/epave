@@ -88,16 +88,20 @@ async function poser(page, brut) {
   await page.waitForFunction(() => window.EPAVE?.pret);
   await page.getByRole('button', { name: 'Continuer' }).click();
 }
-// Installe, par les fenêtres de sauvetage, tous les survivants qui arrivent.
+// Installe, par la fenêtre de sauvetage, tous les survivants qui arrivent ; renvoie leur nombre
+// (page.fenetresSauvetage : le nombre de fenêtres de sauvetage vues).
 async function installerArrivees(page) {
   let n = 0;
+  page.fenetresSauvetage = 0;
   for (let k = 0; k < 12; k++) {
     await page.waitForSelector('dialog[open]', { timeout: 2500 }).catch(() => {});
     const d = page.locator('dialog[open]');
     if (!(await d.count())) break;
     if (await page.locator('dialog.fenetre-sauvetage[open]').count()) {
-      await page.locator('dialog.fenetre-sauvetage[open]').getByRole('button', { name: 'Installer au Phare' }).click();
-      n++;
+      const ids = await page.locator('dialog.fenetre-sauvetage[open] .pv-sauvetage').getAttribute('data-survivants');
+      await page.locator('dialog.fenetre-sauvetage[open]').getByRole('button', { name: /installer au Phare/i }).click();
+      n += ids.split(' ').length;
+      page.fenetresSauvetage++;
     } else await page.keyboard.press('Escape');
     await page.waitForTimeout(600);
   }
@@ -179,9 +183,12 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   const scanAvant = await page.evaluate(async () => (await import('./src/statsVaisseau.js')).statsVaisseau(window.EPAVE.partie.etat).scannerPortee);
   await modifier(page, (e) => { e.secteurs.objectifs.push('s1a-epave', 's1c-debris', 's2a-epave', 's2b-survivant'); e.journaux = ['j02', 'j07']; });
   await continuer(page);
+  await page.waitForSelector('dialog.fenetre-sauvetage[open]', { timeout: 5000 }).catch(() => {});
+  await page.screenshot({ path: `${dossier}/pv-sauvetage-plusieurs.png` });
   const n = await installerArrivees(page);
   e = await partie(page);
-  ok(n === 4 && SURVIVANTS.every((s) => e.phare.survivants[s.id] === 'installe'), `installation : quatre fenêtres de sauvetage, tous installés (${n})`);
+  ok(n === 4 && page.fenetresSauvetage === 1 && SURVIVANTS.every((s) => e.phare.survivants[s.id] === 'installe'), `installation : quatre survivants dans une seule fenêtre de sauvetage, tous installés (${n})`);
+  await page.screenshot({ path: `${dossier}/pv-installes.png` });
   // Orvel : remise au Chantier.
   await modifier(page, (e) => { e.ressources.ferraille = 500; e.ressources.minerai = 500; e.ressources.donnees = 50; });
   await page.locator('.module[data-id="chantier"]').click();

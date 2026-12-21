@@ -66,3 +66,7 @@
 .module-occupant { color: var(--console); }
 .ch-remise { color: var(--console); font-size: 1rem; }
 .pv-emplacement > .etiquette { justify-self: start; }
+.fenetre-sauvetage:has(.pv-sauvetage-plusieurs) { width: min(60rem, calc(100vw - 24px)); }
+.pv-sauvetage-plusieurs { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); align-items: start; }
+.pv-rescape { display: grid; gap: .45rem; }
+.pv-rescape p { margin: 0; }
