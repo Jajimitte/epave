@@ -1,0 +1,303 @@
+// Vue visière : construit une épave en 3D d'après son plan (src/visiereNiveau.js).
+//
+// creerMonde(X, { niveau, regles, graine, ouverts, courant }) -> { world, blockers, HOT, MOBS,
+//   anim, roomCells, roomLights, boites, lotsMaj(x, z), eclairage(courant), effets(dt, t), liberer() }
+// X : ce qui est chargé une fois pour toutes (matériaux, pièces du kit, outils, voir src/visiere.js).
+// Tout ce qui est propre à cette épave est rangé dans world et rendu par liberer().
+// Le hasard du décor suit la graine de l'épave : le même vaisseau à chaque visite.
+
+import { creerAlea, deriver } from './alea.js';
+import { DIRS, cleArete } from './visiereNiveau.js';
+import { ENNEMIS_ABORDAGE } from '../data/ennemisAbordage.js';
+
+export const CELL = 4, HT = 3;
+export const WROT = [0, -Math.PI / 2, Math.PI, Math.PI / 2];
+
+// Ambiance de chaque sorte de salle. tint : teinte des parois ; off / on : lumière sans / avec
+// le courant ; neon : plafonnier ; fog : brume.
+const TH = {
+  S: { tint: 0x9a958e, off: 0xff7a48, on: 0xffd0a0, neon: 0xff5a30, fog: 0x070403 },
+  c: { tint: 0x8f8a84, off: 0xff6236, on: 0xffc890, neon: 0xff4a20, fog: 0x070302 },
+  d: { tint: 0x8f8a84, off: 0xff6236, on: 0xffc890, neon: 0xff4a20, fog: 0x070302 },
+  A: { tint: 0x8a8272, off: 0xd8b48a, on: 0xe0b078, neon: 0xc87a38, fog: 0x080604 },
+  R: { tint: 0x8c8678, off: 0xffa468, on: 0xffd0a0, neon: 0xd8803c, fog: 0x070503 },
+  Q: { tint: 0xa08a72, off: 0xff8a58, on: 0xffc080, neon: 0xff9a50, fog: 0x080503 },
+  I: { tint: 0xc8d6e2, off: 0x8fb4ff, on: 0xc4e6ff, neon: 0x8fd0ff, fog: 0x03070c },
+  L: { tint: 0xc4d2cc, off: 0xa8d8c0, on: 0xd0f0e0, neon: 0xa0e0c4, fog: 0x030806 },
+  M: { tint: 0x9a8270, off: 0xff8a3c, on: 0xffa850, neon: 0xff8a30, fog: 0x0b0602 },
+  P: { tint: 0x7f8a99, off: 0x8aa4e0, on: 0xb0c4ff, neon: 0x6f9aff, fog: 0x03050b },
+};
+const TEINTE = { S: 0xffffff, c: 0xffffff, d: 0xf4f4ff, A: 0xc4b8a4, R: 0xe0d8c8, Q: 0xffe6c8, I: 0xd4e8f4, L: 0xd8ece2, M: 0xffdcb8, P: 0xc4d2ec };
+const MURS = { c: ['mur_a', 'mur_b', 'mur_c', 'mur_b', 'mur_c'], d: ['mur_b', 'mur_c'], S: ['mur_a', 'mur_b'], A: ['mur_c', 'mur_d', 'mur_c', 'mur_a'], R: ['mur_c', 'mur_a', 'mur_d'], Q: ['mur_d', 'mur_a', 'mur_d', 'mur_c'], I: ['mur_d', 'mur_d', 'mur_a'], L: ['mur_d', 'mur_a', 'mur_d'], M: ['mur_b', 'mur_c', 'mur_b'], P: ['mur_a', 'mur_d'] };
+// Meubles tirés au hasard le long des murs, chance par mur.
+const POOL = {
+  c: ['case', 'barrel', 'crate'], d: ['case', 'barrel'], S: ['lockers', 'case', 'crate'],
+  A: ['stack', 'crate', 'tendrils', 'eggs', 'stack', 'case', 'cocoon', 'barrel'], R: ['rack', 'stack', 'barrel', 'lockers', 'case'],
+  Q: ['lockers', 'case', 'crate'], I: ['cabinet', 'bed', 'curtain', 'cabinet', 'bed'], L: ['cabinet', 'console', 'case', 'curtain', 'eggs'],
+  M: ['barrel', 'case', 'stack', 'lockers'], P: ['console', 'console', 'lockers'],
+};
+const CH = { c: 0.45, d: 0.4, S: 0.6, A: 0.9, R: 0.9, Q: 0.6, I: 0.8, L: 0.8, M: 0.85, P: 0.5 };
+// Largeur le long du mur, profondeur (au sol) des meubles.
+const WID = { crate: 1, case: 0.9, barrel: 1.25, stack: 1, cabinet: 0.85, bed: 2.1, curtain: 1.4, console: 1.2, lockers: 1.4, rack: 1.4, tendrils: 1.6, eggs: 0.9, cocoon: 1.2 };
+const DEP = { crate: 0.42, case: 0.3, barrel: 0.34, stack: 0.42, cabinet: 0.24, bed: 0.46, console: 0.32, lockers: 0.27, rack: 0.22, cocoon: 0.6 };
+
+// Objets du plan : pièce, distance au centre de la case, nom, verbe.
+const OBJETS = {
+  caisse: { off: 1.3, nom: 'Caisse', verbe: 'Fouiller' },
+  console: { off: 1.4, nom: 'Console de bord', verbe: 'Lire', ecran: [['JOURNAL DE BORD', 'DERNIÈRE ENTRÉE', '', '> lire'], '#ffb347'] },
+  courant: { off: 1.4, nom: 'Disjoncteur principal', verbe: 'Rétablir le courant', ecran: [['DISJONCTEUR', 'ALIM. : 0 %', 'PORTES : VERROU', '> RÉTABLIR'], '#ff6a4a'] },
+  grille: { off: 1.4, nom: 'Grille électrique du plancher', verbe: 'Armer', ecran: [['GRILLE PLANCHER', 'TENSION : 0', '', '> ARMER'], '#6fd6e0'] },
+  purge: { off: 1.45, nom: 'Commande de purge de la soute', verbe: 'Armer', ecran: [['PURGE · SOUTE', 'SAS DE CHARGE', 'ÉTAT : FERMÉ', '> ARMER'], '#ff6a4a'] },
+  sas: { off: 1.4, nom: 'Commande du sas', verbe: 'Quitter l\'épave', ecran: [['SAS', 'VAISSEAU : ARRIMÉ', 'PRESSION : OK', '> SORTIR'], '#7fffa8'] },
+  decorConsole: { off: 1.4, ecran: [['NAVIGATION', 'CAP : ---', 'MOTEURS : 0 %', ''], '#ffb347'] },
+  couchette: { off: 1.45, nom: 'Couchette', verbe: 'Examiner' },
+  cryo: { off: 1.2, nom: 'Caisson cryogénique', verbe: 'Examiner' },
+  moniteur: { off: 1.45, nom: 'Moniteur cardiaque', verbe: 'Examiner' },
+  brancard: { off: 1.25 },
+  generateur: { nom: 'Générateur', verbe: 'Examiner' },
+  fauteuil: { nom: 'Fauteuil de pilotage', verbe: 'Examiner' },
+  drone: { nom: 'Drone de maintenance', verbe: 'Écouter' },
+  cachePanneau: { off: 1.66, y: 1.05, nom: 'Panneau qui sonne creux', verbe: 'Arracher', cache: 'Cavité derrière la cloison' },
+  cacheTrappe: { nom: 'Trappe de maintenance', verbe: 'Ouvrir', cache: 'Cavité sous le plancher' },
+};
+
+export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
+  const { THREE, M, KP, kit, mesh, props, creatures, screenTex, decalTex, starMat, mergeGeometries, emit, SFX } = X;
+  const R = creerAlea(deriver(graine, 70));
+  const world = new THREE.Group();
+  const corbeille = [];                       // géométries, textures et matériaux de cette épave
+  const jeter = (o) => { corbeille.push(o); return o; };
+  const blockers = [], HOT = [], anim = [], swing = [], WALLS = [], LOTS = {}, NEON = {}, FOGC = {}, WM = {};
+  const { lab, portes: DOORS, zones } = N;
+  const edge = regles.arete;
+  for (const t in TH) {
+    FOGC[t] = new THREE.Color(TH[t].fog);
+    WM[t] = M.wall; // parois invisibles (elles arrêtent la lampe et les clics) : le mur vu est dans le kit
+  }
+  for (const id in zones) NEON[id] = jeter(new THREE.MeshStandardMaterial({ color: 0x101010, emissive: TH[zones[id].t].neon, emissiveIntensity: 1.6 }));
+
+  // --- Pièces répétées : dessinées en lots, limitées aux cases proches du joueur ---
+  function kitIn(n, x, y, z, ry, cx, cz, tint = 0xffffff, skip) { const m = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); (LOTS[n] = LOTS[n] || { skip, l: [] }).l.push({ m, cx, cz, c: new THREE.Color(tint) }); }
+  function lotsInit() {
+    for (const n in LOTS) {
+      const L = LOTS[n];
+      L.im = KP[n].filter((q) => q.m.name !== L.skip).map((q) => {
+        const im = jeter(new THREE.InstancedMesh(q.g, q.m, L.l.length));
+        im.frustumCulled = false; im.castShadow = !/sol|plafond/.test(n); im.receiveShadow = true; im.matrixAutoUpdate = false;
+        im.setColorAt(0, L.l[0].c); world.add(im); return im;
+      });
+    }
+  }
+  let lotKey = '';
+  function lotsMaj(x, z) {
+    const k = `${x},${z}`; if (k === lotKey) return; lotKey = k;
+    for (const n in LOTS) {
+      const L = LOTS[n]; let i = 0;
+      for (const q of L.l) { if (Math.hypot(q.cx - x, q.cz - z) > 5.6) continue; for (const im of L.im) { im.setMatrixAt(i, q.m); im.setColorAt(i, q.c); } i++; }
+      for (const im of L.im) { im.count = i; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
+    }
+  }
+
+  // --- Décor fixe, posé dans « deco » puis fondu en un maillage par matériau et par zone de 4 cases ---
+  const deco = new THREE.Group();
+  function dm(g, m, x, y, z, p, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0, ns) { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); if (ns) o.userData.ns = 1; (p || deco).add(o); return o; }
+  const _p = new THREE.Vector3();
+  function bakeDeco() {
+    deco.updateMatrixWorld(true); const by = new Map();
+    deco.traverse((o) => {
+      if (!o.isMesh) return;
+      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
+      g.applyMatrix4(o.matrixWorld); _p.setFromMatrixPosition(o.matrixWorld);
+      const key = `${o.material.uuid}${o.userData.ns ? 'n' : 's'}${Math.floor(_p.x / 16)},${Math.floor(_p.z / 16)}`;
+      if (!by.has(key)) by.set(key, { m: o.material, s: !o.userData.ns, gs: [] });
+      by.get(key).gs.push(g);
+    });
+    for (const { m, s, gs } of by.values()) { const g = jeter(mergeGeometries(gs, false)); gs.forEach((x) => x.dispose()); const me = new THREE.Mesh(g, m); me.castShadow = s; me.receiveShadow = true; me.matrixAutoUpdate = false; me.updateMatrix(); world.add(me); }
+  }
+  const gBox = X.G.box, gCylU = X.G.cylU, gPlaneV = X.G.planeV, gTube = X.G.tube;
+
+  // --- Cases, murs, baies, portes ---
+  const ecrits = new Map(N.ecrits.map((e) => [`${e.x},${e.z},${e.dir}`, e]));
+  const baies = new Set(N.baies.map((b) => b.join(',')));
+  const milieuBaie = {};
+  for (const [x, z] of N.baies) (milieuBaie[lab(x, z)] ||= []).push(x);
+  const cadreGeo = { cote: X.G.cote, lint: X.G.lint, barre: X.G.barre, feuille: X.G.feuille };
+  for (const id in zones) for (const [x, z] of zones[id].cases) {
+    const L = zones[id].t, cx = x * CELL, cz = z * CELL;
+    const alongX = (lab(x - 1, z) !== '.' || lab(x + 1, z) !== '.') && L === 'c', ry = alongX ? Math.PI / 2 : 0;
+    kitIn(L === 'c' || L === 'd' || L === 'S' || (L === 'M' && (x + z) % 2) ? 'sol_grille' : 'sol_tole', cx, 0, cz, ry, x, z, TEINTE[L]);
+    kitIn('plafond', cx, 0, cz, ry, x, z, TEINTE[L], 'neon');
+    for (const k of [-0.12, 0.12]) dm(gTube, NEON[id], cx + (alongX ? 0 : k), 2.785, cz + (alongX ? k : 0), null, 1, 1, 1, 0, ry, 0, 1);
+    for (let d = 0; d < 4; d++) {
+      const [dx, dz] = DIRS[d], e = edge(x, z, x + dx, z + dz);
+      if (e === 'ouvert') continue;
+      const grp = new THREE.Group(); grp.position.set(cx + dx * CELL / 2, 0, cz + dz * CELL / 2); grp.rotation.y = WROT[d]; world.add(grp);
+      const dg = new THREE.Group(); dg.position.copy(grp.position); dg.rotation.y = WROT[d]; deco.add(dg);
+      if (e === 'mur') {
+        const w = mesh(X.G.wall, WM[L], 0, HT / 2, 0, grp); w.visible = false; blockers.push(w);
+        if (d === 0 && baies.has(`${x},${z}`)) {
+          const xs = milieuBaie[id], mil = xs.reduce((n, v) => n + v, 0) / xs.length;
+          const st = new THREE.Mesh(X.G.etoiles, starMat); st.position.set((mil - x) * CELL, HT / 2, -6); grp.add(st);
+          const gl = mesh(X.G.vitre, M.winGlass, 0, 1.65, 0, grp); gl.castShadow = false;
+          kitIn('mur_baie', grp.position.x, 0, grp.position.z, WROT[d], x, z, TEINTE.P);
+          continue;
+        }
+        const ecrit = ecrits.get(`${x},${z},${d}`), pl = MURS[L];
+        kitIn(ecrit ? 'mur_d' : pl[(x * 7 + z * 5 + d * 3) % pl.length], grp.position.x, 0, grp.position.z, WROT[d], x, z, TEINTE[L]);
+        if (ecrit) {
+          const map = jeter(decalTex(ecrit.texte));
+          const o = new THREE.Mesh(X.G.decal, jeter(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false })));
+          o.position.set(0, 1.86, 0.16); grp.add(o);
+        } else WALLS.push({ L, x, z, d, dg });
+      } else {
+        const D = DOORS[cleArete(x, z, x + dx, z + dz)];
+        if (D.a[0] !== x || D.a[1] !== z) continue;
+        const cache = (o) => { o.visible = false; blockers.push(o); };
+        for (const px of [-1.4, 1.4]) cache(mesh(cadreGeo.cote, M.wall, px, HT / 2, 0, grp));
+        cache(mesh(cadreGeo.lint, M.wall, 0, 2.3 + (HT - 2.3) / 2, 0, grp));
+        for (const q of [0, Math.PI]) kitIn('cadre', grp.position.x, 0, grp.position.z, WROT[d] + q, x, z);
+        D.verrou = D.verrou && !courant;
+        const bar = mesh(cadreGeo.barre, D.verrou ? M.redLed : M.amberLed, 0, 2.43, 0, grp); bar.castShadow = false;
+        const feuille = (n, px) => { const h = new THREE.Group(); h.position.x = px; h.add(kit(n)); grp.add(h); const o = mesh(cadreGeo.feuille, M.metal, 0, 1.15, 0, h); o.visible = false; blockers.push(o); return h; };
+        Object.assign(D, { pl: feuille('vantail_g', -0.4), pr: feuille('vantail_d', 0.4), frame: bar, mid: new THREE.Vector3(grp.position.x, 1.2, grp.position.z), open: 0, shut: false });
+      }
+    }
+  }
+
+  // --- Lumières : une par salle, une toutes les trois cases dans une coursive ---
+  const roomCells = {}, roomLights = {}, boites = {}, centres = {};
+  for (const id in zones) {
+    const cs = roomCells[id] = zones[id].cases, c = zones[id].t === 'c';
+    const paquets = c ? cs.reduce((l, v, i) => { if (i % 3 === 0) l.push([]); l.at(-1).push(v); return l; }, []) : [cs];
+    const moy = (l) => l.reduce((a, v) => [a[0] + v[0] / l.length, a[1] + v[1] / l.length], [0, 0]);
+    centres[id] = moy(cs);
+    const xs = cs.map((v) => v[0]), zs = cs.map((v) => v[1]);
+    boites[id] = { x0: Math.min(...xs) * CELL - 2, x1: Math.max(...xs) * CELL + 2, z0: Math.min(...zs) * CELL - 2, z1: Math.max(...zs) * CELL + 2 };
+    roomLights[id] = paquets.map((l) => { const [x, z] = moy(l); return { position: new THREE.Vector3(x * CELL, 2.15, z * CELL), color: new THREE.Color(0xff3018), intensity: 3, distance: 11, base: 5 }; });
+  }
+  function eclairage(power) {
+    for (const id in roomLights) {
+      const t = zones[id].t, th = TH[t];
+      for (const l of roomLights[id]) { l.color.set(power ? th.on : th.off); l.base = power ? (t === 'c' ? 8 : 14) : t === 'c' ? 5 : t === 'A' ? 16 : t === 'S' || t === 'd' ? 8 : 12; l.distance = power ? 15 : 13; }
+      NEON[id].emissive.set(power ? th.on : th.neon); NEON[id].userData.base = power ? 2.4 : 1.6;
+    }
+  }
+
+  // --- Objets du plan ---
+  const poser = (o, x, z, dir, off, dl, y = 0) => {
+    if (dir === undefined) o.position.set(x * CELL + off[0], y, z * CELL + off[1]);
+    else { const a = WROT[dir]; o.position.set(x * CELL + DIRS[dir][0] * off + dl * Math.cos(a), y, z * CELL + DIRS[dir][1] * off - dl * Math.sin(a)); o.rotation.y = a; }
+    world.add(o); return o;
+  };
+  const hot = (pose, o, label, verb) => { o.traverse((m) => { if (m.isMesh) { m.userData.hot = pose.id; m.castShadow = m.receiveShadow = true; } }); const h = { id: pose.id, o, cell: [pose.x, pose.z], zone: lab(pose.x, pose.z), label, verb, done: false, pose }; HOT.push(h); return h; };
+  // Le sas : sa commande, sur un mur libre.
+  { const [sx, sz] = zones.S.cases[0], dir = [3, 0, 2, 1].find((d) => edge(sx, sz, sx + DIRS[d][0], sz + DIRS[d][1]) === 'mur');
+    if (dir !== undefined) N.poses.push({ genre: 'sas', id: 'sas', x: sx, z: sz, dir, dl: 0 }); }
+  for (const p of N.poses) {
+    const D = OBJETS[p.genre];
+    let o, nom = D.nom, verbe = D.verbe;
+    if (p.genre === 'caisse') { o = kit(p.modele); if (p.modele === 'casier') { nom = 'Casier'; verbe = 'Ouvrir'; } if (p.scellee) { nom = 'Caisse scellée'; verbe = 'Forcer (bruyant)'; } }
+    else if (D.ecran) o = props.console(jeter(screenTex(...D.ecran)), jeter);
+    else if (p.genre === 'cachePanneau') { o = kit('panneau'); o.rotation.order = 'YXZ'; }
+    else if (p.genre === 'cacheTrappe') o = kit('trappe');
+    else if (p.genre === 'cryo') o = props.cryo(jeter);
+    else if (p.genre === 'moniteur') o = props.moniteur(anim, jeter);
+    else if (p.genre === 'generateur') o = props.generateur(jeter);
+    else o = kit(p.genre, p.genre === 'drone' ? 1.25 : 1);
+    const off = p.dir === undefined ? p.libre : p.modele === 'casier' ? 1.52 : D.off;
+    poser(o, p.x, p.z, p.dir, off, p.dl || 0, D.y || (p.genre === 'cacheTrappe' ? 0.005 : 0));
+    if (p.genre === 'fauteuil') o.rotation.y = Math.PI;
+    if (!nom) continue;
+    const h = hot(p, o, nom, verbe);
+    if (D.cache) { h.hidden = true; h.secretCell = [p.x, p.z]; h.what = D.cache; }
+    if (p.genre === 'drone') { h.dyn = true; const ax = p.x * CELL + 0.4, az = p.z * CELL + 0.4; let a = 0; anim.push((t, dt) => { a += dt * 0.6; o.position.set(ax + Math.cos(a) * 0.9, 1.4 + Math.sin(t * 2) * 0.05, az + Math.sin(a) * 0.9); o.rotation.y = -a; }); }
+    if (ouverts.has(p.id)) { h.done = true; h.hidden = false; ouvrirVisuel(h); }
+  }
+  // Ce qui a été ouvert reste ouvert.
+  function ouvrirVisuel(h) {
+    const o = h.o, g = h.pose.genre;
+    if (g === 'cachePanneau') { o.rotation.z = 0.9; o.position.y = 0.4; } else if (g === 'cacheTrappe') { o.rotation.x = -1.4; o.position.z -= 0.5; }
+  }
+
+  // --- Créatures ---
+  const MOBS = N.mobs.map((m, n) => creatures.ajouter(world, m, n, ENNEMIS_ABORDAGE[m.e.type].nom));
+
+  // --- Décor au hasard, loin de ce qui se fouille et de ce qui dort ---
+  {
+    const V = (x, y, z) => new THREE.Vector3(x, y, z), occ = [];
+    for (const h of HOT) occ.push([h.o.position.x, h.o.position.z, h.pose.genre === 'generateur' ? 1.3 : 1]);
+    for (const m of MOBS) occ.push([m.home.x, m.home.z, 0.8]);
+    for (const k in DOORS) occ.push([DOORS[k].mid.x, DOORS[k].mid.z, 1.3]);
+    const free = (x, z, r) => { for (const [a, b, rr] of occ) if (Math.hypot(a - x, b - z) < r + rr) return false; return true; };
+    const wp = (w, lx, lz) => { const a = WROT[w.d], gx = w.dg.position.x, gz = w.dg.position.z; return [gx + lx * Math.cos(a) + lz * Math.sin(a), gz - lx * Math.sin(a) + lz * Math.cos(a)]; };
+    const dk3 = (n, p, x = 0, y = 0, z = 0, sc = 1, ry = 0) => { for (const q of KP[n]) dm(q.g, q.m, x, y, z, p, sc, sc, sc, 0, ry, 0); };
+    const P = {
+      crate(p) { dk3('caisse', p, 0, 0, 0, 0.9 + R() * 0.2); },
+      case(p) { dk3('caisse', p, 0, 0, 0, 0.72); if (R() < 0.5) dk3('caisse', p, 0.05, 0.525, 0, 0.55, 0.35); },
+      barrel(p) { const n = R() < 0.5 ? 1 : 2; for (let i = 0; i < n; i++) dk3('fut', p, i * 0.66 - 0.33 * (n - 1), 0, i * 0.05, 1, R() * 6); },
+      stack(p) { dk3('caisse', p); dk3('caisse', p, 0.06, 0.735, 0, 0.8, (R() - 0.5) * 0.5); },
+      cabinet(p) { dk3('casier', p); if (R() < 0.5) dk3('caisse', p, 0.75, 0, 0.05, 0.6, 0.3); },
+      bed(p) { dk3('brancard', p); },
+      curtain(p) { dk3('paravent', p, 0, 0, 0.45); },
+      console(p) { dk3('console', p); dm(gPlaneV, M.screen, 0, 1.08, 0.045, p, 0.85, 0.53, 1, -0.5, 0, 0, 1); },
+      lockers(p) { for (const x of [-0.34, 0.34]) dk3('casier', p, x); },
+      rack(p) { for (const y of [0.5, 1.1, 1.7]) dm(gBox, M.dark, 0, y, 0, p, 1.4, 0.05, 0.4); for (const x of [-0.68, 0.68]) dm(gBox, M.metal, x, 1, 0, p, 0.04, 2, 0.4); for (let k = 0; k < 5; k++) dk3('caisse', p, -0.45 + R() * 0.9, [0.525, 1.125, 1.725][k % 3], 0, 0.3 + R() * 0.12, (R() - 0.5) * 0.6); },
+      tendrils(p) { dk3('racines', p, 0, 0, -0.3); },
+      eggs(p) { dk3('grappe', p, 0, 0, 0, 1); },
+      cocoon(p) { dk3('cocon', p, 0, 0, 0, 0.9 + R() * 0.25, R() * 6); },
+    };
+    for (const w of WALLS) {
+      if (R() > CH[w.L]) continue;
+      const pool = POOL[w.L], kind = pool[Math.floor(R() * pool.length)], wd = WID[kind], dp = DEP[kind] || 0;
+      const lx = (R() - 0.5) * Math.max(0, 3.4 - wd), [wx, wz] = wp(w, lx, dp + 0.2);
+      if (!free(wx, wz, Math.max(0.45, wd / 2))) continue;
+      const pg = new THREE.Group(); pg.position.set(lx, 0, dp ? dp + 0.32 : 0.3); if (dp) pg.rotation.y = (R() - 0.5) * 0.25;
+      w.dg.add(pg); P[kind](pg); occ.push([wx, wz, Math.max(0.45, wd / 2)]);
+    }
+    for (const id in zones) for (const [x, z] of zones[id].cases) {
+      const L = zones[id].t, cx = x * CELL, cz = z * CELL, corr = L === 'c' || L === 'd';
+      // Taches au sol : huile, résine, sang séché, brûlure.
+      const ns = L === 'A' ? 2 : R() < 0.6 ? 1 : 0;
+      for (let i = 0; i < ns; i++) {
+        const q = L === 'A' ? 1 : L === 'I' || L === 'L' ? (R() < 0.5 ? 2 : 0) : [0, 0, 3, 2][Math.floor(R() * 4)], s = 1 + R() * 1.6;
+        dm(X.G.taches[q], M.stain, cx + (R() - 0.5) * 2.4, 0.012 + i * 0.003, cz + (R() - 0.5) * 2.4, null, s, 1, s, 0, R() * 6, 0, 1);
+      }
+      const nd = Math.floor(R() * 3);
+      for (let i = 0; i < nd; i++) { const a = R() * 6.28, rr = 1.25 + R() * 0.5, px = cx + Math.cos(a) * rr, pz = cz + Math.sin(a) * rr; if (!free(px, pz, 0.15)) continue; const s = 0.06 + R() * 0.16; dm(gBox, R() < 0.5 ? M.dark : M.metal, px, s * 0.3, pz, null, s * (1 + R()), s * 0.6, s, 0, R() * 6, R() * 0.4); }
+      // Câbles en guirlande sous le plafond.
+      if (R() < (corr || L === 'M' ? 0.55 : 0.3)) {
+        const ax = R() < 0.5, side = (R() < 0.5 ? -1 : 1) * (1.3 + R() * 0.4), p0 = ax ? V(cx - 2, HT - 0.1, cz + side) : V(cx + side, HT - 0.1, cz - 2), p2 = ax ? V(cx + 2, HT - 0.1, cz + side + (R() - 0.5) * 0.6) : V(cx + side + (R() - 0.5) * 0.6, HT - 0.1, cz + 2);
+        const mid = p0.clone().lerp(p2, 0.5); mid.y -= 0.35 + R() * 0.6;
+        dm(jeter(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(p0, mid, p2), 16, 0.022, 5, false)), R() < 0.3 ? M.cableY : M.cable, 0, 0, 0, null, 1, 1, 1, 0, 0, 0, 1);
+      }
+      // Câbles arrachés (certains se balancent et crachent des étincelles), filaments dans les soutes.
+      if ((corr || L === 'A' || L === 'M' || L === 'S') && R() < (L === 'A' ? 0.7 : 0.35)) {
+        const ox = (R() < 0.5 ? -1 : 1) * (1.15 + R() * 0.5), oz = (R() < 0.5 ? -1 : 1) * (1.15 + R() * 0.5), len = 0.7 + R() * (L === 'A' ? 1.6 : 1.1);
+        const pts = [V(0, 0, 0), V((R() - 0.5) * 0.15, -len * 0.4, (R() - 0.5) * 0.15), V((R() - 0.5) * 0.3, -len * 0.8, (R() - 0.5) * 0.3), V((R() - 0.5) * 0.35, -len, (R() - 0.5) * 0.35)];
+        const g = jeter(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, L === 'A' ? 0.03 : 0.02, 5, false));
+        if (L !== 'A' && swing.length < 6) {
+          const sg = new THREE.Group(); sg.position.set(cx + ox, HT - 0.05, cz + oz); world.add(sg);
+          const m1 = new THREE.Mesh(g, M.cable); m1.castShadow = true; sg.add(m1);
+          const tip = new THREE.Mesh(gCylU, M.copper); tip.scale.set(0.014, 0.09, 0.014); tip.position.copy(pts[3]); sg.add(tip);
+          swing.push({ sg, ph: R() * 6, tip, cd: R() * 4 });
+        } else dm(g, L === 'A' ? M.org : M.cable, cx + ox, HT - 0.05, cz + oz, null, 1, 1, 1, 0, 0, 0, 1);
+      }
+    }
+  }
+  const tmp = new THREE.Vector3();
+  anim.push((t, dt, pos) => {
+    for (const s of swing) {
+      s.sg.rotation.x = Math.sin(t * 0.7 + s.ph) * 0.07; s.sg.rotation.z = Math.cos(t * 0.53 + s.ph * 1.3) * 0.06;
+      s.cd -= dt;
+      if (s.cd <= 0) { s.cd = 2.5 + Math.random() * 6; s.tip.getWorldPosition(tmp); const d = tmp.distanceTo(pos); if (d < 16) emit(tmp.x, tmp.y, tmp.z, 12, 0xffb050, 1.8, 0.55, -7, 1.2); if (d < 6) SFX.buzz(); }
+    }
+  });
+  bakeDeco(); lotsInit(); eclairage(courant);
+
+  return {
+    world, blockers, HOT, MOBS, anim, roomCells, roomLights, boites, centres, NEON, FOGC, lotsMaj, eclairage, ouvrirVisuel,
+    retablir() { for (const k in DOORS) if (DOORS[k].verrou) { DOORS[k].verrou = false; DOORS[k].frame.material = M.amberLed; } eclairage(true); },
+    liberer() { world.removeFromParent(); for (const o of corbeille) o.dispose?.(); world.clear(); },
+  };
+}

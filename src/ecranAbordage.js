@@ -1,4 +1,8 @@
-// Écran de l'abordage (E5) : l'épave vue en coupe, façon Fallout Shelter.
+// Écran de l'abordage (E5). Deux vues de la même épave, des mêmes règles et de la même
+// sauvegarde : la visière (src/visiere.js : 3D, à la première personne, on fouille soi-même)
+// et la vue en coupe d'origine, façon Fallout Shelter, plus légère, où le héros se débrouille.
+// vueEpave() -> 'visiere' | 'coupe' : réglage vueEpave (Options) ; 'auto' prend la visière si
+// l'appareil a une carte graphique. Si la visière ne démarre pas, la vue en coupe la remplace.
 //
 // - nouvelAbordage(p, ex) -> état neuf de ex.abordage pour l'épave p (point d'intérêt), le
 //   héros au sas, lampe pleine ; ex.epaves[graine] est créé au premier abordage (avec la
@@ -24,7 +28,8 @@ import { sonsAbordage } from './sonsJeu.js'; // ES
 import { horloge } from './horloge.js';
 import { partie } from './sauvegarde.js';
 import { fond } from './fond.js';
-import { creerFluidite } from './fluidite.js';
+import { creerFluidite, renduLogiciel } from './fluidite.js';
+import { reglages } from './reglages.js';
 import { genererEpave, segmentEn } from './abordageGen.js';
 import { creerAbordage, butinVide, texteButin } from './abordage.js';
 import { statsHeros, utiliserConsommable, ajouterConsommable, consommable } from './heros.js';
@@ -37,11 +42,21 @@ import { HEROS_PIED, LAMPE, SAUVEGARDE_ABORDAGE_MS } from '../data/abordage.js';
 import { CONTAMINATION } from '../data/galaxies.js';
 import { TEXTES_ABORDAGE as TA, JOURNAUX } from '../data/textesAbordage.js';
 import { TEXTES } from '../data/textes.js';
+import { TAILLES_TEXTE } from '../data/regles.js';
+import { TEXTES_VISIERE as TV, TEMPS_EXPEDITION } from '../data/visiere.js';
 
 const moinsAnim = matchMedia('(prefers-reduced-motion: reduce)');
 const fenetreOuverte = () => Boolean(document.querySelector('dialog[open]'));
 // Un module de l'importmap (contrat : src/heros3d.js d'EV) : chargé seulement s'il existe.
 const moduleConnu = (nom) => Boolean(document.querySelector('script[type="importmap"]')?.textContent.includes(`./src/${nom}.js`));
+
+let visiereEnPanne = false;
+export function vueEpave() {
+  const v = reglages.valeurs.vueEpave;
+  if (visiereEnPanne) return 'coupe';
+  if (v === 'visiere' || v === 'coupe') return v;
+  return renduLogiciel() === false ? 'visiere' : 'coupe';
+}
 
 export function nouvelAbordage(p, ex) {
   const cle = String(p.graine);
@@ -122,10 +137,12 @@ export function creerEcranAbordage({ retour }) {
     el('div', { class: 'ab-bloc metal ab-commandes' }, bStimpak, bReculer, bSortir),
     el('div', { class: 'ab-bloc metal ab-butin' }, el('h3', {}, TA.butin), listeButin, el('p', { class: 'ab-butin-aide' }, TA.butinAide)),
     el('div', { class: 'ab-bloc metal ab-bloc-journal' }, journal));
+  const hoteVisiere = el('div', { class: 'ab-visiere', hidden: true });
   const voileRouge = el('div', { class: 'ab-voile-rouge', 'aria-hidden': 'true' });
-  const element = el('section', { id: 'ecran-abordage', class: 'ecran', 'aria-label': TA.titre }, scene, voileRouge, haut, bas);
+  const element = el('section', { id: 'ecran-abordage', class: 'ecran', 'aria-label': TA.titre }, scene, voileRouge, haut, bas, hoteVisiere);
 
   let rendu = null, chargement = null;
+  let visiere = null, chargementVisiere = null, enVisiere = false;
   let ab = null, ex = null, epave = null, p = null;
   let stop = null, retirerAvant = null, jeton = 0;
   const retraits = [];
@@ -137,8 +154,18 @@ export function creerEcranAbordage({ retour }) {
   let fluiditeAuto = true;
 
   function ligneJournal(texte, genre = 'info') {
+    if (enVisiere) visiere?.journal(texte, genre);
     journal.append(el('li', { class: `ab-ligne ab-ligne-${genre}` }, texte));
     while (journal.children.length > 4) journal.firstElementChild.remove();
+  }
+
+  function preparerVisiere() {
+    chargementVisiere ||= import('./visiere.js').then(({ chargerVisiere }) => chargerVisiere(hoteVisiere, (part) => {
+      const p0 = message.querySelector('.exp-chargement');
+      if (p0) p0.textContent = TV.chargementPc.replace('{n}', Math.round(part * 100));
+    })).then((v) => { visiere = v; return v; });
+    chargementVisiere.catch(() => { chargementVisiere = null; });
+    return chargementVisiere;
   }
 
   function preparerRendu() {
@@ -163,6 +190,7 @@ export function creerEcranAbordage({ retour }) {
     if (!ab || !etat.expedition || etat.expedition !== ex || !ex.abordage) return;
     const { etat: e, persistant } = ab.exporter();
     Object.assign(ex.abordage, e);
+    if (enVisiere) ex.abordage.vis = visiere.position(); else delete ex.abordage.vis;
     ex.epaves[String(p.graine)] = persistant;
   }
 
@@ -179,21 +207,42 @@ export function creerEcranAbordage({ retour }) {
     const multButin = (part.butin || 1) * palier(ex.profondeur).butin * (1 + (ex.contamination / CONTAMINATION.max) * CONTAMINATION.bonusButinMax) * (1 + (m.butin || 0) / 100);
     taux = (CONTAMINATION.parMinute / 60) * palier(ex.profondeur).contamination * Math.max(0, 1 + (m.contamination || 0) / 100);
     journal.replaceChildren();
+    const stats = statsAPied(), rendu3D = !enVisiere;
     ab = creerAbordage({
-      epave, etat: a, persistant, stats: statsAPied(),
+      epave, etat: a, persistant, stats,
       menace: menace(ex.profondeur, persistant.c || 0), multButin,
       hote: sonsAbordage({ // ES : tirs, coups, portes, caisses, consoles, stimpak
         journal: (t, g) => ligneJournal(t, g),
-        chiffre: (x, y, n, genre, o) => rendu.chiffre(genre === 'ennemi' ? x : x - 0.6, y, n, genre, genre === 'ennemi' && o ? (o.type === 'rejeton' ? 1.2 : o.type === 'carcasse' ? 2.1 : 2) : 2.5),
-        tir: (de, vers, genre) => rendu.tir(de, vers, genre),
-        mort: (e) => rendu.mort(e),
+        chiffre: (x, y, n, genre, o) => rendu3D && rendu.chiffre(genre === 'ennemi' ? x : x - 0.6, y, n, genre, genre === 'ennemi' && o ? (o.type === 'rejeton' ? 1.2 : o.type === 'carcasse' ? 2.1 : 2) : 2.5),
+        tir: (de, vers, genre) => rendu3D && rendu.tir(de, vers, genre),
+        mort: (e) => rendu3D && rendu.mort(e),
         entree: () => { aSauver = true; },
-        ouvert: (objet) => rendu.ouvert(objet),
+        ouvert: (objet) => rendu3D && rendu.ouvert(objet),
         chute: () => chute(),
         sas: () => sortieSas(),
         changement: () => { aSauver = true; },
       }, { heros: () => ab?.heros }),
     });
+    if (enVisiere) {
+      hoteVisiere.hidden = false;
+      hoteVisiere.style.setProperty('--tx', String((TAILLES_TEXTE.find((t) => t.id === reglages.valeurs.tailleTexte)?.px || 16) / 16));
+      visiere.charger({
+        epave, ab, stats, reprise: a.vis || (Number.isFinite(a.x) ? '-' : null),
+        commandes: {
+          contamination: () => ex.contamination,
+          stimpaks: () => partie.etat.consommables?.stimpak || 0,
+          batteries: () => partie.etat.consommables?.batterie || 0,
+          stimpak: () => utiliserStimpak(),
+          batterie: () => changerBatterie(Infinity),
+          changement: () => { aSauver = true; },
+        },
+      });
+      retirerAvant = partie.avantEcriture(synchroniser);
+      aSauver = true;
+      partie.sauverMaintenant();
+      stop = horloge.chaqueImage((dt) => imageVisiere(dt));
+      return;
+    }
     const taille = epave.taille;
     nomEpave.textContent = TA.titre;
     infoEpave.textContent = TA.tailleEpave.replace('{taille}', taille.nom).replace('{ponts}', epave.ponts);
@@ -251,25 +300,27 @@ export function creerEcranAbordage({ retour }) {
   let zoneLibre = { h: 0, b: 0 }, tMesure = 0;
 
   function utiliserStimpak() {
-    if (!ab || fenetreOuverte() || ab.finie) return;
+    if (!ab || fenetreOuverte() || ab.finie) return false;
     const c = partie.etat.consommables || {};
-    if (!(c.stimpak > 0)) { ligneJournal(TA.stimpakAucun, 'alerte'); return; }
-    if (ab.heros.pv >= ab.heros.pvMax - 0.5) { ligneJournal(TA.stimpakPlein, 'info'); return; }
+    if (!(c.stimpak > 0)) { ligneJournal(TA.stimpakAucun, 'alerte'); return false; }
+    if (ab.heros.pv >= ab.heros.pvMax - 0.5) { ligneJournal(TA.stimpakPlein, enVisiere ? 'alerte' : 'info'); return false; }
     // Consommable d'E8 (heros.js) : retiré du stock, son effet { soin } est appliqué ici.
     let effet = null;
     partie.modifier((e) => { effet = utiliserConsommable(e, 'stimpak'); });
     if (effet?.soin) ab.soigner(effet.soin / ab.heros.pvMax);
     aSauver = true;
+    return true;
   }
   // Batterie (consommable d'E8) : changée d'elle-même quand la lampe s'éteint, tant qu'il en
   // reste ; le joueur n'a rien à gérer.
   function changerBatterie(dt) {
-    if (ab.finie || ab.heros.batterie > dt) return;
-    if (!(partie.etat.consommables?.batterie > 0)) return;
+    if (ab.finie || ab.heros.batterie > dt || ab.heros.batterie >= ab.heros.batterieMax) return false;
+    if (!(partie.etat.consommables?.batterie > 0)) return false;
     let effet = null;
     partie.modifier((e) => { effet = utiliserConsommable(e, 'batterie'); });
     if (effet?.batterie) ab.recharger(effet.batterie * LAMPE.secondesParCharge);
     aSauver = true;
+    return true;
   }
 
   function image(dt) {
@@ -294,6 +345,19 @@ export function creerEcranAbordage({ retour }) {
     majInterface();
     tSauve += dt * 1000;
     if (tSauve >= SAUVEGARDE_ABORDAGE_MS) { tSauve = 0; if (aSauver || ab.heros.etat === 'marche' || ab.heros.etat === 'fuite') { aSauver = false; partie.programmer(); } }
+  }
+
+  function imageVisiere(dt) {
+    if (!ab || partie.etat?.expedition !== ex) return;
+    const actif = !fenetreOuverte() && !document.hidden;
+    visiere.image(dt, actif);
+    if (!ab) return;
+    if (actif && !ab.finie && visiere.enJeu) {
+      ex.dureeMs += dt * 1000 * TEMPS_EXPEDITION;
+      ex.contamination = Math.min(CONTAMINATION.max, ex.contamination + taux * dt * TEMPS_EXPEDITION);
+    }
+    tSauve += dt * 1000;
+    if (tSauve >= SAUVEGARDE_ABORDAGE_MS) { tSauve = 0; if (aSauver) { aSauver = false; partie.programmer(); } }
   }
 
   function majJauge(j, part, texte, alerte) {
@@ -389,6 +453,7 @@ export function creerEcranAbordage({ retour }) {
   function chute() {
     // Quelques instants pour voir le héros tomber, puis l'écran de chute.
     const butin = ab.exporter().etat.butin;
+    if (enVisiere) visiere.fin();
     setTimeout(() => {
       if (!ab || partie.etat?.expedition !== ex) return;
       const perdu = quitter(false);
@@ -414,6 +479,7 @@ export function creerEcranAbordage({ retour }) {
     if (ab && ex?.abordage && partie.etat?.expedition === ex) partie.sauverMaintenant();
     retirerAvant?.(); retirerAvant = null;
     ab = null;
+    if (enVisiere) { visiere.liberer(); hoteVisiere.hidden = true; }
   }
 
   return {
@@ -425,9 +491,20 @@ export function creerEcranAbordage({ retour }) {
       const j = ++jeton;
       message.hidden = false;
       message.replaceChildren(el('p', { class: 'exp-chargement' }, TA.chargement));
-      preparerRendu().then(() => {
+      const lancer = async () => {
+        enVisiere = vueEpave() === 'visiere';
+        if (enVisiere) {
+          try { await preparerVisiere(); if (j === jeton) demarrer(); return; } catch (e) {
+            console.info('Visière :', e);
+            visiereEnPanne = true; enVisiere = false;
+            if (j === jeton) { hoteVisiere.hidden = true; ecrans.message(TV.echec, 5000); }
+          }
+        }
+        await preparerRendu();
+        if (j === jeton) demarrer();
+      };
+      lancer().then(() => {
         if (j !== jeton) return;
-        demarrer();
         message.hidden = true;
       }, () => {
         if (j !== jeton) return;
@@ -443,6 +520,9 @@ export function creerEcranAbordage({ retour }) {
     // Essais automatiques.
     get pret() { return Boolean(stop); },
     get ab() { return ab; },
+    // En combat : dans la visière, on peut être dans une salle occupée sans être repéré.
+    get enCombat() { return Boolean(enVisiere ? visiere?.enCombat : ab?.enCombat); },
+    get visiere() { return enVisiere ? visiere : null; },
     get epave() { return epave; },
     get rendu() { return rendu; },
     versEcran(x, y, h = 1) {

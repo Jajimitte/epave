@@ -4,7 +4,7 @@
 // Partie : journaux (ids des journaux de bord trouvés), plans (ids des plans de vaisseau
 //   trouvés, pour l'étape des vaisseaux). Les consommables sont validés par heros.js (E8).
 // Expédition : abordage (null, ou l'épave en cours : graine, poi, position x et y du héros,
-//   pv, batterie, butin ramassé, ennemis blessés « id:pv; », salle précédente), epaves
+//   pv, batterie, butin ramassé, ennemis blessés « id:pv; », salle précédente, vis : place dans la vue visière), epaves
 //   ({ graine: { c, v, o, m, f } } : contamination au premier abordage, salles vues, caisses et
 //   consoles ouvertes, ennemis tués, fouillée), pvHeros (santé du héros entre deux
 //   abordages, null = pleine).
@@ -56,6 +56,8 @@ export function validerExpeditionAbordage(x) {
       precedente: Math.floor(n(a.precedente, -1)),
     };
     for (const k of ['x', 'y', 'pv', 'batterie']) if (a[k] !== undefined && a[k] !== null && Number.isFinite(Number(a[k]))) abordage[k] = Math.max(0, Number(a[k]));
+    // Vue visière : « x,z,direction,fusées,leurres » (absent : reprise dans la salle du héros).
+    if (typeof a.vis === 'string' && /^\d{1,3},\d{1,3},[0-3],\d{1,2},\d{1,2}$/.test(a.vis)) abordage.vis = a.vis;
     if (!epaves[String(graine)]) epaves[String(graine)] = { c: Math.floor(n(x.contamination)), v: '', o: '', m: '', f: 0 };
   }
   const pv = x.pvHeros;

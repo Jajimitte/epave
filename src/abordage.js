@@ -20,6 +20,9 @@
 // ab.maj(dt) : une image. ab.exporter() -> { etat, persistant } à recopier dans la sauvegarde.
 // Lampe : la batterie baisse d'une seconde par seconde ; vide, la lampe faiblit et les ennemis
 // frappent DEGATS_SANS_LAMPE fois plus fort. Santé à 0 : hote.chute() (une seule fois).
+// ab.main (vue visière, src/visiere.js) : les mêmes règles, à la main, sans ab.maj() :
+//   arriver(seg), ouvrir(genre, objet) -> butin, noter(id) (objet utilisé, sans butin),
+//   tirer(ennemi, n), subir(n, source), degatsRecus(n) (aperçu), user(dt) (lampe).
 // Positions : x en mètres le long des ponts, y = numéro de pont (fractionnaire dans un puits).
 
 import { creerAlea } from './alea.js';
@@ -186,7 +189,7 @@ export function creerAbordage({ epave, etat, persistant, stats, menace = 1, mult
   function finirTache() {
     const t = h.tache;
     h.tache = null;
-    if (!t || ouverts.has(t.objet.id)) return;
+    if (!t || ouverts.has(t.objet.id)) return null;
     ouverts.add(t.objet.id);
     const r = t.genre === 'caisse' ? ouvrirCaisse(t.objet) : lireConsole(t.objet);
     ajouterButin(r);
@@ -197,6 +200,7 @@ export function creerAbordage({ epave, etat, persistant, stats, menace = 1, mult
     if (r.plans.length) hote.journal(J.plan, 'gain');
     hote.ouvert(t.objet, r, t.genre);
     hote.changement();
+    return r;
   }
   // Prochaine chose à faire dans la salle : la caisse la plus proche, puis la console.
   function prochaineTache() {
@@ -258,10 +262,10 @@ export function creerAbordage({ epave, etat, persistant, stats, menace = 1, mult
   }
 
   // --- Combat ----------------------------------------------------------------------------
+  const degatsRecus = (n) => Math.max(1, Math.round(n * menace * (h.batterie <= 0 ? DEGATS_SANS_LAMPE : 1) * 50 / (50 + (stats.defense || 0))));
   function blesserHeros(n, source) {
     if (finie) return;
-    const lampeVide = h.batterie <= 0;
-    const degats = Math.max(1, Math.round(n * menace * (lampeVide ? DEGATS_SANS_LAMPE : 1) * 50 / (50 + (stats.defense || 0))));
+    const degats = degatsRecus(n);
     h.pv = Math.max(0, h.pv - degats);
     h.touche = 0.25;
     hote.chiffre(h.x, h.y, degats, 'heros', source);
@@ -336,14 +340,44 @@ export function creerAbordage({ epave, etat, persistant, stats, menace = 1, mult
     }
   }
 
+  function userLampe(dt) {
+    h.batterie = Math.max(0, h.batterie - dt);
+    if (alerteLampe < 1 && h.batterie / h.batterieMax <= LAMPE.alerte) { alerteLampe = 1; hote.journal(J.lampeFaible, 'alerte'); }
+    if (alerteLampe < 2 && h.batterie <= 0) { alerteLampe = 2; hote.journal(J.lampeVide, 'alerte'); }
+  }
+
+  // --- À la main (vue visière) --------------------------------------------------------------
+  const main = {
+    degatsRecus,
+    subir: blesserHeros,
+    user: userLampe,
+    arriver(seg) {
+      if (finie || seg < 0 || seg === h.seg) return;
+      h.precedente = h.seg; h.seg = seg; h.x = S[seg].cx; h.y = S[seg].pont;
+      const neuve = !visitees.has(seg);
+      visitees.add(seg);
+      hote.entree(seg, neuve);
+      hote.changement();
+    },
+    ouvrir(genre, objet) {
+      if (finie) return null;
+      h.tache = { genre, objet };
+      return finirTache();
+    },
+    noter(id) { ouverts.add(id); hote.changement(); },
+    tirer(e, n) {
+      if (finie || e.mort) return;
+      e.pv -= n;
+      hote.tir(h, e, 'heros');
+      if (e.pv <= 0) tuer(e); else hote.changement();
+    },
+  };
+
   // --- Image -------------------------------------------------------------------------------
   function maj(dt) {
     h.touche = Math.max(0, h.touche - dt);
     if (finie) { majEnnemis(dt); return; }
-    // Lampe.
-    h.batterie = Math.max(0, h.batterie - dt);
-    if (alerteLampe < 1 && h.batterie / h.batterieMax <= LAMPE.alerte) { alerteLampe = 1; hote.journal(J.lampeFaible, 'alerte'); }
-    if (alerteLampe < 2 && h.batterie <= 0) { alerteLampe = 2; hote.journal(J.lampeVide, 'alerte'); }
+    userLampe(dt);
     const combat = enCombat();
     if (combat) {
       // En combat, il finit son pas jusqu'à l'intérieur de la salle puis tient sa position.
@@ -410,7 +444,7 @@ export function creerAbordage({ epave, etat, persistant, stats, menace = 1, mult
     get fuite() { return fuite; },
     get finie() { return finie; },
     get enCombat() { return enCombat(); },
-    vivantsDans, aller, reculer, sortir, soigner, recharger, maj, exporter, fouillee,
+    main, vivantsDans, aller, reculer, sortir, soigner, recharger, maj, exporter, fouillee,
     // Essais : blesse le héros ou vide la lampe.
     essai: {
       blesser: (n) => { const m = menace; blesserHeros(n / m, null); },
