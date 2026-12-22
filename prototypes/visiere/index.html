@@ -335,7 +335,7 @@ function crateTex(){const[c,g]=cv(256,256);g.fillStyle='#4a3a26';g.fillRect(0,0,
 function organicTex(){const[c,g]=cv(256,256);g.fillStyle='#000';g.fillRect(0,0,256,256);g.strokeStyle='rgba(190,110,255,.9)';
   for(let i=0;i<30;i++){g.lineWidth=Math.random()*2.5+.5;g.beginPath();let x=Math.random()*256,y=Math.random()*256;g.moveTo(x,y);for(let k=0;k<6;k++){x+=(Math.random()-.5)*60;y+=(Math.random()-.5)*60;g.lineTo(x,y)}g.stroke()}return c}
 function chitinTex(){const[c,g]=cv(256,256);g.fillStyle='#16101c';g.fillRect(0,0,256,256);for(let i=0;i<60;i++){g.fillStyle=`rgba(${60+Math.random()*40},${30+Math.random()*20},${70+Math.random()*40},.5)`;g.beginPath();g.ellipse(Math.random()*256,Math.random()*256,10+Math.random()*30,6+Math.random()*12,Math.random()*3,0,7);g.fill()}noise(g,256,256,4000,.35,'0,0,0');return c}
-function creepTex(){const[c,g]=cv(512,512);const gr=g.createRadialGradient(256,256,20,256,256,250);gr.addColorStop(0,'rgba(40,10,50,.95)');gr.addColorStop(.7,'rgba(30,8,40,.6)');gr.addColorStop(1,'rgba(30,8,40,0)');g.fillStyle=gr;g.fillRect(0,0,512,512);
+function creepTex(){const[c,g]=cv(512,512);const gr=g.createRadialGradient(256,256,20,256,256,250);gr.addColorStop(0,'rgba(30,16,11,.95)');gr.addColorStop(.7,'rgba(24,13,9,.6)');gr.addColorStop(1,'rgba(24,13,9,0)');g.fillStyle=gr;g.fillRect(0,0,512,512);
   g.strokeStyle='rgba(16,8,6,.8)';for(let i=0;i<40;i++){g.lineWidth=Math.random()*3;g.beginPath();let x=256,y=256,a=Math.random()*7;g.moveTo(x,y);for(let k=0;k<8;k++){a+=(Math.random()-.5);x+=Math.cos(a)*30;y+=Math.sin(a)*30;g.lineTo(x,y)}g.stroke()}return c}
 function screenTex(lines,col='#ffb347',bg='#0b0703'){const[c,g]=cv(256,160);g.fillStyle=bg;g.fillRect(0,0,256,160);g.fillStyle=col;g.font='bold 15px monospace';
   lines.forEach((l,i)=>g.fillText(l,12,26+i*20));for(let y=0;y<160;y+=3){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,y,256,1)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
@@ -419,7 +419,7 @@ function ceilTex2(){const W=256,[c,g]=cv(W,W);g.fillStyle='#141210';g.fillRect(0
 function stainTex(){const W=512,[c,g]=cv(W,W);
   const blob=(cx,cy,r,col,n)=>{for(let i=0;i<n;i++){const a=Math.random()*7,d=Math.random()*r*.6,x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d,rr=r*(.15+Math.random()*.4);const gr=g.createRadialGradient(x,y,0,x,y,rr);gr.addColorStop(0,col);gr.addColorStop(1,col.replace(/[\d.]+\)$/,'0)'));g.fillStyle=gr;g.fillRect(x-rr,y-rr,rr*2,rr*2)}};
   blob(128,128,110,'rgba(12,9,6,.5)',40);                         // huile
-  blob(384,128,100,'rgba(120,40,190,.5)',30);blob(384,128,60,'rgba(40,8,60,.6)',20); // ichor
+  blob(384,128,100,'rgba(52,30,16,.45)',30);blob(384,128,60,'rgba(14,8,5,.7)',20); // ichor
   blob(128,384,70,'rgba(70,8,6,.6)',26);for(let i=0;i<16;i++){const a=Math.random()*7,d=60+Math.random()*50;blob(128+Math.cos(a)*d,384+Math.sin(a)*d,10,'rgba(70,8,6,.6)',3)} // sang séché
   blob(384,384,115,'rgba(4,3,2,.6)',40);                          // brûlure
   return tex(c)}
@@ -476,7 +476,7 @@ const TH={
  S:{tint:0x9a958e,off:0xff7a48,on:0xffd0a0,neon:0xff5a30,fog:0x070403},
  c:{tint:0x8f8a84,off:0xff6236,on:0xffc890,neon:0xff4a20,fog:0x070302},
  d:{tint:0x8f8a84,off:0xff6236,on:0xffc890,neon:0xff4a20,fog:0x070302},
- A:{tint:0x7a6a8a,off:0xa884d8,on:0x9a7bd0,neon:0xa060ff,fog:0x0b0414},
+ A:{tint:0x7a6a8a,off:0xb9a6c8,on:0x9a7bd0,neon:0xa060ff,fog:0x0b0414},
  Q:{tint:0xa08a72,off:0xff8a58,on:0xffc080,neon:0xff9a50,fog:0x080503},
  I:{tint:0xc8d6e2,off:0x8fb4ff,on:0xc4e6ff,neon:0x8fd0ff,fog:0x03070c},
  M:{tint:0x9a8270,off:0xff8a3c,on:0xffa850,neon:0xff8a30,fog:0x0b0602},
@@ -495,10 +495,12 @@ const blockers=[];
 const KP={},KM={};
 $('load').textContent='Chargement de l\'épave…';
 {const base=new URL('../../assets/modeles/decor/',location.href).href,ld=new GLTFLoader();
+ // page publiée hors du site : images lues par <img> (fetch de blob: y est interdit)
+ const cib=self.createImageBitmap;if(window.KIT_BASE)self.createImageBitmap=undefined;
  await Promise.all(['murs','baies','sols','portes','objets','arme','essaim','nid','equipement'].map(async f=>{const g=await ld.loadAsync((window.KIT_BASE||base)+f+'.glb');
   for(const o of g.scene.children.slice()){const parts=[];o.updateMatrixWorld(true);o.traverse(m=>{if(!m.isMesh)return;const k=m.material.name;
     if(!KM[k]){const a=KM[k]=m.material;if(a.roughnessMap){a.aoMap=a.roughnessMap;for(const t of[a.map,a.normalMap,a.roughnessMap])if(t)t.anisotropy=4}}
-    parts.push({g:m.geometry,m:KM[k]})});KP[o.name]=parts}}))}
+    parts.push({g:m.geometry,m:KM[k]})});KP[o.name]=parts}}));self.createImageBitmap=cib}
 KM.temoin.color.set(0x140a02);KM.temoin.emissive.set(0xffa030);KM.temoin.emissiveIntensity=1.6;
 KM.neon.color.set(0x140a02);KM.oeil.color.set(0x140a02);KM.oeil.emissive.set(0xffb060);KM.oeil.emissiveIntensity=5;
 function kit(n,sc=1){const g=new THREE.Group();for(const q of KP[n]){const o=new THREE.Mesh(q.g,q.m);o.castShadow=o.receiveShadow=true;o.scale.setScalar(sc);g.add(o)}return g}
@@ -719,7 +721,7 @@ const MOBS=[];
 const CG={sph:new THREE.SphereGeometry(1,16,12),sphL:new THREE.SphereGeometry(1,9,7),cone:new THREE.ConeGeometry(1,1,7),cap:new THREE.CapsuleGeometry(1,1.9,5,10),box:new THREE.BoxGeometry(1,1,1),tor:new THREE.TorusGeometry(1,.1,5,14,Math.PI)};
 M.sac=new THREE.MeshStandardMaterial({color:0x2a0a3a,roughness:.2,metalness:0,emissive:0xc070ff,emissiveIntensity:2.2});
 M.claw=new THREE.MeshStandardMaterial({color:0xcfc2b0,roughness:.35,metalness:.1});
-M.flesh=new THREE.MeshStandardMaterial({color:0x3a0f16,roughness:.45,metalness:0,emissive:0x8a30c0,emissiveMap:T.org,emissiveIntensity:.7,bumpMap:T.chit,bumpScale:1.5});
+M.flesh=new THREE.MeshStandardMaterial({color:0x3a0f16,roughness:.45,metalness:0,emissive:0x8a3a18,emissiveMap:T.org,emissiveIntensity:.35,bumpMap:T.chit,bumpScale:1.5});
 M.csuit=new THREE.MeshStandardMaterial({map:T.chit,color:0x8a7a60,roughness:.95,metalness:.05,bumpMap:tPanelB,bumpScale:1.2});
 M.bone=new THREE.MeshStandardMaterial({color:0xb8ab98,roughness:.6,metalness:0});
 const DEAD=new Map();
@@ -1331,7 +1333,7 @@ const _md=new THREE.Vector3(),_ml=new THREE.Vector3();
 /* V3 : les rejetons bondissent d'une case à l'autre, les carcasses titubent ; un tir les fait reculer ;
    à la mort, sursaut, chute, flaque d'ichor qui s'étale et matériaux qui s'éteignent. */
 const gSplat=new THREE.CircleGeometry(1,20).rotateX(-Math.PI/2);
-const splatMat=new THREE.MeshStandardMaterial({color:0x1a0626,emissive:0x8a30e0,emissiveIntensity:.6,roughness:.15,metalness:.1,transparent:true,opacity:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+const splatMat=new THREE.MeshStandardMaterial({color:0x140b07,emissive:0x5a2408,emissiveIntensity:.12,roughness:.15,metalness:.1,transparent:true,opacity:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
 function mobVis(m,dt,t){const g=m.mk.g;
   if(m.state==='mort'){deathAnim(m,dt,t);return}
   const d=_md.copy(m.tpos).sub(m.pos),dl=d.length(),mv=dl>.05;
