@@ -165,13 +165,13 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
     el('div', { class: 'option' },
       el('div', { class: 'option-nom', id: 'opt-taille' }, T.tailleTexte),
       tailles),
+    // Compteur d'images par seconde (E2e). E2e.1 : une seule qualité graphique, plus de choix.
+    // Vue des épaves (VV) dans le même bloc : la grille des Options (css/son.css) compte les blocs.
     el('div', { class: 'option' },
       el('div', { class: 'option-tete' },
         el('label', { for: 'opt-visiere', class: 'option-nom' }, TEXTES_VISIERE.optionNom),
         el('div', { class: 'option-commande' }, etatVue, interVue)),
-      el('p', { id: 'opt-visiere-aide', class: 'option-aide' }, TEXTES_VISIERE.optionAide)),
-    // Compteur d'images par seconde (E2e). E2e.1 : une seule qualité graphique, plus de choix.
-    el('div', { class: 'option' },
+      el('p', { id: 'opt-visiere-aide', class: 'option-aide' }, TEXTES_VISIERE.optionAide),
       el('div', { class: 'option-tete' },
         el('label', { for: 'opt-ips', class: 'option-nom' }, T.ips),
         el('div', { class: 'option-commande' }, etatIps, interIps)),

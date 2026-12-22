@@ -42,7 +42,7 @@ export const TEXTES_VISIERE = {
   objectifFini: 'Tout est fouillé : revenir au sas',
   aide: 'Z/↑ avancer · S/↓ reculer · Q/← et D/→ tourner · clic : fouiller ou tirer · R résonance · L lampe · 1 stimpak · 2 batterie',
   optionNom: 'Épaves en vue visière',
-  optionAide: 'Aborder une épave dans la peau de Kael, en 3D. Désactivé : l\'ancienne vue en coupe, plus légère, où Kael se débrouille seul.',
+  optionAide: 'En 3D, dans le casque. Sinon : vue en coupe, plus légère.',
   salles: {
     S: ['Le sas tient. Derrière, plus rien ne répond.'],
     c: ['Les néons d\'urgence battent encore. Personne ne les regarde depuis longtemps.', 'Une coursive. Mes pas reviennent avec un temps de retard.'],
