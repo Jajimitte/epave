@@ -210,7 +210,7 @@ async function faireObjectif(page, o) {
   await dl.saveAs(chemin);
   ok(/^epave-\d{4}-\d{2}-\d{2}-\d{2}h\d{2}\.epave$/.test(dl.suggestedFilename()) && readFileSync(chemin, 'utf8').trim().length > 100, `export : fichier ${dl.suggestedFilename()}`);
   // Les 3 copies, restaurables.
-  ok((await page.locator('dialog[open] .copie-secours').count()) === 3, 'fenêtre « Fichier et copies » : les 3 copies de secours');
+  ok((await page.locator('dialog[open] ul.copies-secours').first().locator('.copie-secours').count()) === 3, 'fenêtre « Fichier et copies » : les 3 copies de secours');
   ok(await sansDefilement(page), 'fenêtre « Fichier et copies » : rien ne défile (1366 x 768)');
   await page.screenshot({ path: `${dossier}/ec-copies-1366.png` });
   // On change la partie, puis on importe le fichier : la partie exportée revient.

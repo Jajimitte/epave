@@ -97,5 +97,26 @@ await essai('M1', () => {
   ok(noms.every((n) => src.includes(`'${n}'`) && SONS[n]), 'M1 : les trois sons du chapitre existent');
 });
 
+// Relecture de la vue visière (docs/revue-visiere.md).
+const { validerExpeditionAbordage } = await import('../src/sauvegardeAbordage.js');
+const { creerAbordage, butinVide } = await import('../src/abordage.js');
+const { genererEpave } = await import('../src/abordageGen.js');
+
+await essai('visière M1 M2', () => {
+  const memo = (m) => validerExpeditionAbordage({ abordage: { graine: 5, butin: butinVide(), memo: m } }).abordage.memo;
+  for (const m of ['|||0', 'r3|S,c0.1,d4|r5|1', '|r1|r5,r6|0']) ok(memo(m) === m, `M1, M2 : mémoire gardée (${m})`);
+  for (const m of ['<b>|||0', 'r3', 42, null, '|r1||7']) ok(memo(m) === undefined, `M1, M2 : mémoire abîmée écartée (${m})`);
+});
+
+await essai('visière M6', () => {
+  const epave = genererEpave(39595, 3), sas = epave.segments[epave.sas];
+  let sorti = 0;
+  const rien = () => {};
+  const ab = creerAbordage({ epave, etat: { x: sas.cx + 1.2, y: sas.pont, pv: 50 }, persistant: { c: 0, v: '', o: '', m: '' }, stats: { pvMax: 100, batteries: 100, degats: 10, defense: 0 }, menace: 1, multButin: 1,
+    hote: { journal: rien, chiffre: rien, tir: rien, mort: rien, entree: rien, ouvert: rien, chute: rien, changement: rien, sas: () => { sorti++; } } });
+  ab.main.arriver(epave.sas); ab.sortir();
+  ok(sorti === 1, 'M6 : sortir par le sas marche même loin du centre');
+});
+
 console.log(echecs ? `\n${echecs} échec(s)` : '\nTout est bon');
 process.exit(echecs ? 1 : 0);

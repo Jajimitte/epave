@@ -28,7 +28,7 @@ Relecture seule : aucun fichier du jeu ni des essais n'a été modifié.
 
 ## IMPORTANT
 
-**Suite (22 décembre) :** I1 à I4 sont corrigés sur la branche `correction-revue-vague3`. Les points mineurs restent ouverts.
+**Suite (22 décembre) :** I1 à I4 sont corrigés sur la branche `correction-revue-vague3`. M1 à M11, H2 et H3 aussi. Restent ouvertes : H1 et H4.
 
 ### I1. Changer de vue en pleine épave peut enfermer le héros derrière une porte verrouillée
 
