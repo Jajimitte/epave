@@ -77,9 +77,10 @@ function jouer(graine, prof, { prudent, stats }) {
       const st = R.simuler(c);
       for (const m of mobs) { const n = m.pv - st.pv[m.id]; if (n > 0) ab.main.tirer(m.e, n); }
       sac.fusee = c.fusees = st.fusees; c.fermees = st.fermees; c.heros = [st.px, st.pz];
+      const cognees = new Set();
       for (const I of st.intentions) {
         [I.m.x, I.m.z] = I.path.at(-1);
-        if (I.bang) { c.resiste[I.bang] = (c.resiste[I.bang] ?? COMBAT.porteTient) - 1; if (c.resiste[I.bang] <= 0) R.portes[I.bang].casse = true; }
+        if (I.bang && !cognees.has(I.bang)) { cognees.add(I.bang); c.resiste[I.bang] = (c.resiste[I.bang] ?? COMBAT.porteTient) - 1; if (c.resiste[I.bang] <= 0) R.portes[I.bang].casse = true; }
         if (I.atk) ab.main.subir(ENNEMIS_ABORDAGE[I.m.type].degats * COMBAT.degatsTour, null);
       }
       mobs = c.mobs = mobs.filter((m) => !m.e.mort);

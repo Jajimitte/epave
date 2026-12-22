@@ -20,6 +20,7 @@
 
 import { audio } from './audio.js';
 import { entree } from './entree.js';
+import { surveillerContexte } from './contexte3d.js';
 import { segmentEn } from './abordageGen.js';
 import { creerNiveau, DIRS, cleArete } from './visiereNiveau.js';
 import { creerRegles } from './visiereRegles.js';
@@ -74,7 +75,7 @@ THREE.ShaderChunk.bumpmap_pars_fragment=THREE.ShaderChunk.bumpmap_pars_fragment
  .replace('vec3 vSigmaY = normalize( dFdy( surf_pos.xyz ) );','vec3 vSigmaY = dFdy( surf_pos.xyz ); vSigmaY *= inversesqrt( max( dot( vSigmaY, vSigmaY ), 1e-20 ) );')
  .replace('return normalize( abs( fDet ) * surf_norm - vGrad );','vec3 nB = abs( fDet ) * surf_norm - vGrad; return dot( nB, nB ) > 1e-12 ? normalize( nB ) : surf_norm;');
   const canvas = $('gl');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});surveillerContexte(canvas);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -664,12 +665,13 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
       if (a.t === 'sas') { finCombat(); quitter(); return; }
     }
     updInv(); CB.aveugles = new Set();
+    const cognees = new Set(); // une porte perd un tour de résistance par tour, pas un par créature
     for (const I of st.intentions) {
       const m = I.m; if (m.state !== 'combat') continue; if (S.dead) return;
       for (let i = 1; i < I.path.length; i++) { const [x, z] = I.path[i], prev = I.path[i - 1]; m.x = x; m.z = z; m.tpos = cellPos(m, x, z, prev); if (i === I.path.length - 1) lookAt(m.tpos); SFX.step(); await wait(m.type === 'rejeton' ? 300 : 520); }
       if (I.bang) {
-        const D = DOORS[I.bang]; lookAt(D.mid); m.lunge = 0.35; SFX.hit(); S.shake = 0.2; CB.resiste[I.bang] = (CB.resiste[I.bang] ?? COMBAT.porteTient) - 1; await wait(350);
-        if (CB.resiste[I.bang] <= 0) { D.casse = true; D.shut = false; CB.fermees.delete(I.bang); nz(0.6, 500, 1, 0.5, 'lowpass', 100); toast('La porte cède'); } await wait(200);
+        const D = DOORS[I.bang]; lookAt(D.mid); m.lunge = 0.35; SFX.hit(); S.shake = 0.2; if (!cognees.has(I.bang)) { cognees.add(I.bang); CB.resiste[I.bang] = (CB.resiste[I.bang] ?? COMBAT.porteTient) - 1; } await wait(350);
+        if (CB.resiste[I.bang] <= 0 && !D.casse) { D.casse = true; D.shut = false; CB.fermees.delete(I.bang); nz(0.6, 500, 1, 0.5, 'lowpass', 100); toast('La porte cède'); } await wait(200);
       }
       if (I.atk) {
         lookAt(m.pos); await wait(200); m.lunge = 0.35; await wait(150);
@@ -799,6 +801,9 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
       const v = /^(\d+),(\d+),([0-3]),(\d+),(\d+)$/.exec(reprise || '')?.slice(1).map(Number);
       let { x, z, dir } = N.depart;
       if (v && lab(v[0], v[1]) !== '.') [x, z, dir] = v; else { const i = segmentEn(ep, a.heros.x, a.heros.y); if (i >= 0 && i !== ep.sas) { [x, z] = N.caseDe(i); dir = 2; } }
+      // La vue en coupe ignore les verrous : repris derrière la porte sans courant, le héros serait
+      // enfermé. Il repart du sas.
+      if (!courant && lab(x, z) === N.verrou) { ({ x, z, dir } = N.depart); a.main.arriver(ep.sas); }
       const pos = W2(x, z);
       Object.assign(S, { x, z, dir, yaw: -dir * Math.PI / 2, yawT: -dir * Math.PI / 2, pos, from: pos.clone(), to: pos.clone(), mt: 1, look: null, lamp: a.heros.batterie > 0, fusees: v ? v[3] : EQUIPEMENT_SORTIE.fusee, leurres: v ? v[4] : EQUIPEMENT_SORTIE.leurre,
         flags: {}, visited: new Set([`${x},${z}`]), seenRooms: new Set([lab(x, z)]), scanned: {}, grilles: new Set(), purge: false, path: [], shake: 0, doc: false, dead: false, fini: false, sortie: false, zone: lab(x, z), eclaire, redim: true });

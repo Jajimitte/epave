@@ -398,6 +398,25 @@ export function creerEcranAbordage({ retour }) {
   }
 
   // --- Fins de l'abordage ------------------------------------------------------------------
+  function verserButin(etat, butin) {
+    const x = etat.expedition;
+    for (const id of ['ferraille', 'echantillons', 'donnees']) x.cargaison[id] = (x.cargaison[id] || 0) + (butin[id] || 0);
+    if (butin.stimpak) ajouterConsommable(etat, 'stimpak', butin.stimpak); // E8 : plafonné
+    etat.journaux = [...new Set([...(etat.journaux || []), ...butin.journaux])];
+    etat.plans = [...new Set([...(etat.plans || []), ...butin.plans])];
+  }
+  // Aucune des deux vues n'a pu se charger : on sort avec ce qui est déjà ramassé.
+  function sortirSansVue() {
+    partie.modifier((etat) => {
+      const x = etat.expedition, a = x?.abordage;
+      if (!a) return;
+      verserButin(etat, { ...butinVide(), ...a.butin });
+      if (a.pv > 0) x.pvHeros = a.pv;
+      x.abordage = null;
+    });
+    partie.sauverMaintenant();
+    retour();
+  }
   function quitter(gagne) {
     const exp = partie.etat?.expedition;
     if (!exp || exp !== ex || !exp.abordage) return null;
@@ -407,10 +426,7 @@ export function creerEcranAbordage({ retour }) {
       const x = etat.expedition;
       x.epaves[String(p.graine)] = persistant;
       if (gagne) {
-        for (const id of ['ferraille', 'echantillons', 'donnees']) x.cargaison[id] = (x.cargaison[id] || 0) + (butin[id] || 0);
-        if (butin.stimpak) ajouterConsommable(etat, 'stimpak', butin.stimpak); // E8 : plafonné
-        etat.journaux = [...new Set([...(etat.journaux || []), ...butin.journaux])];
-        etat.plans = [...new Set([...(etat.plans || []), ...butin.plans])];
+        verserButin(etat, butin);
         x.pvHeros = e.pv >= ab.heros.pvMax ? null : e.pv;
       } else {
         x.pvHeros = Math.max(1, Math.round(ab.heros.pvMax * HEROS_PIED.blesseApresChute));
@@ -508,8 +524,9 @@ export function creerEcranAbordage({ retour }) {
         message.hidden = true;
       }, () => {
         if (j !== jeton) return;
-        message.replaceChildren(el('h2', {}, TEXTES.console.webglTitre), el('p', {}, TEXTES.console.chargementEchec),
-          el('button', { class: 'bouton', type: 'button', onclick: () => { partie.modifier((e) => { if (e.expedition) e.expedition.abordage = null; }); retour(); } }, TA.sortir));
+        message.replaceChildren(el('h2', {}, TEXTES.console.webglTitre), el('p', {}, TA.chargementEchec),
+          el('button', { class: 'bouton bouton-principal', type: 'button', onclick: () => location.reload() }, TA.recharger),
+          el('button', { class: 'bouton', type: 'button', onclick: sortirSansVue }, TA.sortir));
       });
     },
     sortir() {

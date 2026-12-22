@@ -23,6 +23,8 @@ export const TEXTES_ABORDAGE = {
   reculerAide: 'Revenir dans la salle précédente',
   reculerRien: 'Aucune salle où reculer.',
   sortir: 'Sortir par le sas',
+  chargementEchec: "L'épave n'a pas pu s'afficher (connexion coupée ?). Votre butin est gardé : rechargez la page pour réessayer, ou sortez avec ce que vous avez ramassé.",
+  recharger: 'Recharger la page',
   sortirAide: 'Le héros retourne au sas et rejoint le vaisseau',
   butin: 'Ramassé',
   butinVide: 'Rien pour l\'instant.',

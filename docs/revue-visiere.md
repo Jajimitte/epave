@@ -28,6 +28,8 @@ Relecture seule : aucun fichier du jeu ni des essais n'a été modifié.
 
 ## IMPORTANT
 
+**Suite (22 décembre) :** I1 à I4 sont corrigés sur la branche `correction-revue-vague3`. Les points mineurs restent ouverts.
+
 ### I1. Changer de vue en pleine épave peut enfermer le héros derrière une porte verrouillée
 
 **Où.** `src/visiere.js:801` (choix de la case de reprise), `src/visiereNiveau.js:180` (`caseDe`), `src/visiereMonde.js:160` (verrou).

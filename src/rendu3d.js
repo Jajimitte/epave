@@ -73,6 +73,7 @@
 //   à chaque image) ; étiquettes DOM touchées seulement quand elles changent et cachées hors
 //   de l'écran.
 
+import { surveillerContexte } from './contexte3d.js';
 import { creerObjets } from './objets3d.js';
 import { creerEffetsSaut } from './saut3d.js';
 import { creerEffets3D } from './effets3d.js';
@@ -99,6 +100,7 @@ const LUMIERES = 3;
 export function creerRendu3D(THREE, extras, { canvas, etiquettes, modele = null }) {
   const Q = RENDU;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  surveillerContexte(canvas);
   renderer.setPixelRatio(1); // le canvas est dimensionné à la main (densité de l'allègement)
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
