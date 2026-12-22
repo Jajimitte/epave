@@ -65,7 +65,7 @@ function situationDuJeu(t) {
     else if (t - dernierCombat < DETECTION.combatMaintien) liste.add('combat');
     liste.add(DETECTION.criseEnExpedition && criseActive(etat) ? 'crise' : 'exploration');
   } else if (ecran === 'abordage') {
-    if (abordage?.ab?.enCombat) dernierCombat = t;
+    if (abordage?.enCombat) dernierCombat = t;
     if (t - dernierCombat < DETECTION.combatMaintien) liste.add('combat');
     liste.add('abordage');
   } else {

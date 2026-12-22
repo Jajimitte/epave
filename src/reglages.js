@@ -72,6 +72,7 @@ function lire() {
     if (typeof d.muet === 'boolean') v.muet = d.muet;
     if (Number.isFinite(d.champ)) v.champ = Math.min(CAMERA.champMax, Math.max(CAMERA.champMin, d.champ));
     if (typeof d.ips === 'boolean') v.ips = d.ips;
+    if (['auto', 'visiere', 'coupe'].includes(d.vueEpave)) v.vueEpave = d.vueEpave;
     // Touches : migrées depuis la version enregistrée (1 si absente : E2d ou avant).
     const version = Number.isInteger(d.version) ? d.version : 1;
     let lues = d.touches && typeof d.touches === 'object' ? d.touches : {};

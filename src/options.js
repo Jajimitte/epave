@@ -4,6 +4,8 @@
 
 import { el, texteVersion } from './outils.js';
 import { ecrans } from './ecrans.js';
+import { TEXTES_VISIERE } from '../data/visiere.js';
+import { vueEpave } from './ecranAbordage.js';
 import { reglages } from './reglages.js';
 import { partie } from './sauvegarde.js';
 import { ouvrirCommandes } from './commandes.js';
@@ -52,6 +54,19 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
       reglages.changer('ips', n);
       interIps.setAttribute('aria-checked', String(n));
       etatIps.textContent = n ? 'Activé' : 'Désactivé';
+    },
+  }, el('span', { class: 'interrupteur-piste', 'aria-hidden': 'true' }, el('span', { class: 'interrupteur-bouton' })));
+
+  // Vue des épaves : visière (3D) ou en coupe ; prend effet au prochain abordage.
+  const etatVue = el('span', { class: 'option-etat' }, vueEpave() === 'visiere' ? 'Activé' : 'Désactivé');
+  const interVue = el('button', {
+    class: 'interrupteur', type: 'button', role: 'switch', id: 'opt-visiere',
+    'aria-checked': String(vueEpave() === 'visiere'), 'aria-describedby': 'opt-visiere-aide',
+    onclick: () => {
+      const n = vueEpave() !== 'visiere';
+      reglages.changer('vueEpave', n ? 'visiere' : 'coupe');
+      interVue.setAttribute('aria-checked', String(n));
+      etatVue.textContent = n ? 'Activé' : 'Désactivé';
     },
   }, el('span', { class: 'interrupteur-piste', 'aria-hidden': 'true' }, el('span', { class: 'interrupteur-bouton' })));
 
@@ -150,6 +165,11 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
     el('div', { class: 'option' },
       el('div', { class: 'option-nom', id: 'opt-taille' }, T.tailleTexte),
       tailles),
+    el('div', { class: 'option' },
+      el('div', { class: 'option-tete' },
+        el('label', { for: 'opt-visiere', class: 'option-nom' }, TEXTES_VISIERE.optionNom),
+        el('div', { class: 'option-commande' }, etatVue, interVue)),
+      el('p', { id: 'opt-visiere-aide', class: 'option-aide' }, TEXTES_VISIERE.optionAide)),
     // Compteur d'images par seconde (E2e). E2e.1 : une seule qualité graphique, plus de choix.
     el('div', { class: 'option' },
       el('div', { class: 'option-tete' },
