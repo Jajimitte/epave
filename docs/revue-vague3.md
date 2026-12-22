@@ -6,6 +6,8 @@ Relecteur extérieur : je n'ai pas participé au développement. Lecture seule :
 
 **État de `main`.** `main` est à `c0c6722` (fusion de la PR Jajimitte/epave#31, une première relecture). Depuis, aucun commit n'a touché au code. Les points de cette première relecture sont donc toujours valables. Ce fichier la remplace. Il reprend ces points quand je les ai vérifiés moi-même et ajoute six points nouveaux, marqués **[nouveau]**.
 
+**Suite (22 décembre, branche `correction-revue-vague3`).** Corrigés : I1 à I6, M1, M2, M3 et M5. Le sacrifice de l'IA parasite (I2) coûte désormais la moitié des données, au lieu d'une balise. M4 et M6 restent ouverts. Essai sans navigateur : `node tests/revue-vague3.mjs`.
+
 **Comment lire les preuves.**
 - **Vérifié (exécuté)** : je l'ai reproduit avec Node sur le code de `main`.
 - **Vérifié (lecture)** : je l'ai suivi dans le code, ligne par ligne, sans le lancer dans un navigateur.

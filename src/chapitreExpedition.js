@@ -52,6 +52,7 @@ export function creerChapitreExpedition(hote) {
 
   // Récompense : ressources dans la cargaison, noyaux tout de suite aux réserves du Phare.
   function verser(res) {
+    if (!hote.expedition()) return { faits: {}, noyaux: 0 }; // plus d'expédition : plus de soute
     const cargo = {}, noyaux = res.noyaux || 0;
     for (const [id, q] of Object.entries(res)) if (id !== 'noyaux') cargo[id] = q;
     const faits = hote.api.ajouterCargaison(cargo);
@@ -60,8 +61,9 @@ export function creerChapitreExpedition(hote) {
   }
 
   // Un objectif est atteint : indice compté (permanent, même si le vaisseau tombe ensuite),
-  // récompense versée, annonces. Renvoie ce qui a été versé.
-  function atteindre(objId) {
+  // récompense versée, annonces. Renvoie ce qui a été versé. attente : ms avant les annonces
+  // et leurs sons (la victoire sur un nid-mère passe d'abord) ; l'indice, lui, compte tout de suite.
+  function atteindre(objId, attente = 0) {
     if (fait(objId)) return null;
     let r = null;
     partie.modifier((e) => { r = completer(e, objId); });
@@ -69,19 +71,20 @@ export function creerChapitreExpedition(hote) {
     const o = objectif(objId);
     const verse = verser(recompense(objId));
     partie.sauverMaintenant();
-    jouer('indice');
+    const plusTard = (ms, fn) => { if (attente + ms > 0) setTimeout(fn, attente + ms); else fn(); };
+    plusTard(0, () => { if (hote.expedition()) jouer(r.revele ? 'revelation' : 'indice'); });
     const reste = Math.max(0, r.requis - r.indices);
     hote.journal(`${T.fait} : ${o.titre} (${r.indices}/${r.requis}).`, 'gain');
     if (r.revele) {
-      hote.annoncer(T.revelationTitre, T.revelationTexte.replace('{nom}', lieu(S.repaire.id).nom), 7000);
-      jouer('revelation');
+      const nom = lieu(S.repaire.id).nom;
+      plusTard(0, () => hote.annoncer(T.revelationTitre, T.revelationTexte.replace('{nom}', nom), 7000));
     } else {
-      hote.annoncer(T.indiceTitre.replace('{n}', r.indices).replace('{requis}', r.requis),
-        (reste ? T.indiceTexte.replace('{reste}', reste) : T.indiceTexteAssez).replace('{titre}', o.titre), 5000);
+      plusTard(0, () => hote.annoncer(T.indiceTitre.replace('{n}', r.indices).replace('{requis}', r.requis),
+        (reste ? T.indiceTexte.replace('{reste}', reste) : T.indiceTexteAssez).replace('{titre}', o.titre), 5000));
     }
     for (const id of r.secrets) {
       const x = lieu(id);
-      setTimeout(() => hote.annoncer(T.secretTitre, T.secretTexte.replace('{nom}', x.nom).replace('{hote}', lieu(x.hote).nom), 6500), r.revele ? 7200 : 5200);
+      plusTard(r.revele ? 7200 : 5200, () => hote.annoncer(T.secretTitre, T.secretTexte.replace('{nom}', x.nom).replace('{hote}', lieu(x.hote).nom), 6500));
       hote.journal(T.secretTexte.replace('{nom}', x.nom).replace('{hote}', lieu(x.hote).nom), 'sortie');
     }
     // Phare vivant : un survivant monte à bord, un plan est retrouvé ; ils arrivent au Phare au retour.
@@ -90,12 +93,12 @@ export function creerChapitreExpedition(hote) {
     if (sv) {
       const t = (sv.genre === 'f' ? TPV.aBord : TPV.aBordM).replace('{nom}', sv.nom);
       hote.journal(t, 'gain');
-      setTimeout(() => hote.annoncer(TPV.aBordTitre, t, 6000), tard);
+      plusTard(tard, () => hote.annoncer(TPV.aBordTitre, t, 6000));
     }
     if (pl) {
       const t = TPV.planExpedition.replace('{nom}', pl.nom);
       hote.journal(t, 'gain');
-      setTimeout(() => hote.annoncer(TPV.planTitre, t, 6000), sv ? tard + 6200 : tard);
+      plusTard(sv ? tard + 6200 : tard, () => hote.annoncer(TPV.planTitre, t, 6000));
     }
     majCible(true);
     return verse;
@@ -260,7 +263,7 @@ export function creerChapitreExpedition(hote) {
     bossVaincu(b) {
       if (!L) return null;
       if (b.type === 'nidmere') {
-        if (b.p?.objectif) setTimeout(() => atteindre(b.p.objectif), 4500); // après la victoire
+        if (b.p?.objectif) atteindre(b.p.objectif, 4500); // annoncé après la victoire
         return null;
       }
       if (L.genre !== 'repaire') return null;

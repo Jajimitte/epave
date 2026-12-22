@@ -250,7 +250,7 @@ export function creerEffets3D(THREE, { scene, camMonde, bruit, materiaux }) {
       const largeur = (5 + boost * 5) / Math.max(0.05, zoom) * 0.9;
       for (let i = 0; i < POINTS; i++) {
         const b = (m * POINTS + i) * 2;
-        if (i >= H.n || H.n < 2) { for (const j of [b, b + 1]) { posT[j * 3] = posT[j * 3 + 1] = posT[j * 3 + 2] = 0; alphaT[j] = 0; } continue; }
+        if (i >= H.n || H.n < 2) { for (let j = b; j <= b + 1; j++) { posT[j * 3] = posT[j * 3 + 1] = posT[j * 3 + 2] = 0; alphaT[j] = 0; } continue; }
         const P0 = H.pts[(H.tete - i + POINTS) % POINTS], P1 = H.pts[(H.tete - Math.min(H.n - 1, i + 1) + POINTS) % POINTS];
         let dx = P0.x - P1.x, dy = P0.y - P1.y;
         const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;

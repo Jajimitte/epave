@@ -95,7 +95,7 @@ horloge.surRattrapage((ms, raison) => {
   if (raison === 'retour') partie.programmer();
 });
 
-partie.surErreurEcriture(() => ecrans.message(TEXTES.general.sauvegardeImpossible, 5000));
+partie.surErreurEcriture((e) => ecrans.message(e?.plusRecente ? e.message : TEXTES.general.sauvegardeImpossible, 5000));
 
 ecrans.afficher('titre');
 document.documentElement.classList.add('pret');

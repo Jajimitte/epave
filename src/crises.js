@@ -173,8 +173,7 @@ export function manqueRessources(ressources, cout) {
   return m;
 }
 
-// Pertes du sacrifice : [{ genre: 'niveau', id, de, a } | { genre: 'balise', n } |
-// { genre: 'ressource', id, n }].
+// Pertes du sacrifice : [{ genre: 'niveau', id, de, a } | { genre: 'ressource', id, n }].
 export function apercuSacrifice(etat = lireEtat()) {
   const c = criseActive(etat);
   if (!c) return [];
@@ -189,10 +188,6 @@ export function apercuSacrifice(etat = lireEtat()) {
   if (p.niveau) {
     const de = Math.min(NIVEAU_MAX, Math.max(1, Math.floor(Number(etat.vaisseau?.niveaux?.[p.niveau]) || 1)));
     if (de > 1) pertes.push({ genre: 'niveau', id: p.niveau, de, a: de - 1 });
-    else sinon();
-  } else if (p.balise) {
-    const b = etat.descente?.balises || [];
-    if (b.length) pertes.push({ genre: 'balise', n: b[b.length - 1] });
     else sinon();
   } else if (p.part) {
     for (const id of p.ressources) {
@@ -238,10 +233,6 @@ export function choisir(etat, choix, { enExpedition = false } = {}) {
     for (const p of pertes) {
       if (p.genre === 'niveau') etat.vaisseau.niveaux[p.id] = p.a;
       else if (p.genre === 'ressource') etat.ressources[p.id] = Math.max(0, (etat.ressources[p.id] || 0) - p.n);
-      else if (p.genre === 'balise') {
-        etat.descente.balises = etat.descente.balises.filter((b) => b !== p.n);
-        if (etat.depart === p.n) etat.depart = 1;
-      }
     }
     terminer(etat, 'sacrifice');
     return { ok: true, pertes };

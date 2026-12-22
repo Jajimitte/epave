@@ -7,6 +7,7 @@
 //   avec « Restaurer » (confirmation).
 // - proposerRestauration({ apresRestauration, options }) : écran titre, sauvegarde illisible :
 //   fenêtre qui propose la copie la plus récente en un clic (et les autres).
+// - avertirPlusRecente() : la partie vient d'une version plus récente du jeu : recharger la page.
 // - dateCopie(ms) : « 8 déc., 14:32 ».
 
 import { el, svg } from './outils.js';
@@ -118,6 +119,13 @@ export function creerSauvegardeOptions({ fermer, apresImport }) {
 }
 
 // Écran titre : la sauvegarde principale (et celle d'avant) ne se lit plus.
+export function avertirPlusRecente() {
+  return ecrans.fenetre({
+    titre: T.plusRecenteTitre, contenu: [el('p', {}, T.plusRecenteTexte), el('p', { class: 'texte-secondaire' }, T.plusRecenteAide)], classe: 'fenetre-plus-recente',
+    actions: [{ texte: T.illisiblePlusTard }, { texte: T.plusRecenteRecharger, principal: true, action: () => location.reload() }],
+  });
+}
+
 export function proposerRestauration({ apresRestauration, options }) {
   const copies = partie.copies().filter((c) => c.lisible);
   const contenu = el('div', { class: 'restauration' },

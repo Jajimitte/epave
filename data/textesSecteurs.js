@@ -31,6 +31,11 @@ export const TEXTES_SECTEURS = {
     illisibleSansCopie: 'Aucune copie de secours n\'est disponible. Si vous avez un fichier ou un code de sauvegarde, chargez-le depuis les Options.',
     illisiblePlusTard: 'Plus tard',
     illisibleOptions: 'Ouvrir les Options',
+    // Écran titre : partie enregistrée par une version plus récente (page restée ouverte).
+    plusRecenteTitre: 'Le jeu a été mis à jour',
+    plusRecenteTexte: 'Votre partie est intacte, mais elle a été enregistrée par une version plus récente du jeu. Rechargez la page pour la retrouver.',
+    plusRecenteAide: 'Si ce message revient, attendez quelques minutes puis rechargez. En attendant, rien ne sera écrasé.',
+    plusRecenteRecharger: 'Recharger la page',
   },
   // Types d'objectifs : nom court, verbe du bouton, aide.
   objectifs: {

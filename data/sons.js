@@ -71,6 +71,11 @@ export const SONS = {
   'greffe-offre': { bus: 'interface', gain: -14, variantes: 1, duree: 1.8, voix: 1, ecart: 1, esquive: -3 },
   greffe: { bus: 'interface', gain: -13, variantes: 1, duree: 1.2, voix: 1, ecart: 0.3 },
   crise: { bus: 'interface', gain: -12, variantes: 1, duree: 2.2, voix: 1, ecart: 2, esquive: -5 },
+
+  // Chapitre (EC) : indice trouvé, gardien localisé, secteur repris.
+  indice: { bus: 'interface', gain: -14, variantes: 1, duree: 2.6, voix: 1, ecart: 0.5, esquive: -2 },
+  revelation: { bus: 'interface', gain: -12, variantes: 1, duree: 4.5, voix: 1, ecart: 1, esquive: -5 },
+  faisceau: { bus: 'interface', gain: -11, variantes: 1, duree: 6, voix: 1, ecart: 1, esquive: -6 },
 };
 
 // Sons continus (sonContinu(nom)) : construits en direct, réglés à chaque instant par le jeu

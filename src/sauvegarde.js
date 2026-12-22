@@ -15,7 +15,9 @@
 // « Importer un fichier »). Copies de secours (CLE_COPIES) : les COPIES_MAX dernières, une à
 // chaque retour au Phare (partie.copieDeSecours(), appelée par main.js) ; partie.copies()
 // les liste (la plus récente d'abord), partie.restaurerCopie(i) en recharge une d'un clic ;
-// partie.etatStockage() dit si la sauvegarde principale est illisible (écran titre).
+// partie.etatStockage() dit si la sauvegarde principale est illisible (écran titre), ou
+// 'plus-recente' : écrite par une version plus récente du jeu (onglet resté ouvert pendant une
+// mise à jour). Elle est saine : cette page n'écrit plus rien tant qu'elle n'est pas rechargée.
 
 import { RESSOURCES_DEPART, SAUVEGARDE } from '../data/regles.js';
 import { MODULES } from '../data/modules.js';
@@ -347,10 +349,17 @@ function resume(d) {
     secteur: d.secteurs?.gardiens ? Math.min(4, (d.secteurs.gardiens.length || 0) + 1) : 1, tempsJeuMs: d.tempsJeuMs || 0 };
 }
 
+// La sauvegarde de l'appareil vient-elle d'une version plus récente du jeu ?
+function plusRecente(cle) {
+  try { return Number(JSON.parse(localStorage.getItem(cle) || 'null')?.version) > VERSION_SAUVEGARDE; } catch { return false; }
+}
+const ERREUR_PLUS_RECENTE = "Une version plus récente du jeu a enregistré cette partie. Rechargez la page.";
+
 const avantEcriture = new Set();
 
 function ecrire() {
   if (!partie.etat) return false;
+  if (plusRecente(CLE)) { surErreur(Object.assign(new Error(ERREUR_PLUS_RECENTE), { plusRecente: true })); return false; }
   for (const fn of [...avantEcriture]) fn(partie.etat);
   partie.etat.derniereHeure = horloge.maintenant();
   try {
@@ -408,12 +417,14 @@ export const partie = {
   },
 
   charger() {
+    if (plusRecente(CLE)) return null; // jamais l'écriture d'avant à la place d'une partie plus récente
     partie.etat = lire(CLE) || lire(CLE_SECOURS);
     if (partie.etat) signaler();
     return partie.etat;
   },
 
   nouvelle() {
+    if (plusRecente(CLE)) return null;
     partie.etat = nouvelEtat();
     localStorage.removeItem(CLE_SECOURS);
     ecrire();
@@ -467,6 +478,7 @@ export const partie = {
     const propre = String(code || '').replace(/\s+/g, '');
     const m = /^EPAVE(\d+)-([A-Za-z0-9_-]+)-([0-9a-f]{6})$/.exec(propre);
     if (!m) return { ok: false, erreur: "Ce texte n'est pas un code de sauvegarde d'Épave." };
+    if (plusRecente(CLE)) return { ok: false, erreur: ERREUR_PLUS_RECENTE };
     let json;
     try { json = depuisBase64(m[2]); } catch { return { ok: false, erreur: 'Code abîmé : impossible de le lire.' }; }
     if (sommeControle(json) !== m[3]) return { ok: false, erreur: 'Code incomplet ou modifié. Vérifiez la copie.' };
@@ -505,6 +517,7 @@ export const partie = {
 
   // Recharge la copie i (indice donné par copies()) : { ok } ou { ok: false, erreur }.
   restaurerCopie(i) {
+    if (plusRecente(CLE)) return { ok: false, erreur: ERREUR_PLUS_RECENTE };
     const c = lireCopies()[i];
     const d = c && lireJson(c.json);
     if (!d) return { ok: false, erreur: 'Cette copie est illisible.' };
@@ -514,11 +527,11 @@ export const partie = {
     return { ok: true };
   },
 
-  // État du stockage : principale 'absente' | 'ok' | 'illisible' (secours : la copie de
+  // État du stockage : principale 'absente' | 'ok' | 'plus-recente' | 'illisible' (secours : la copie de
   // l'écriture précédente, relue d'office si la principale est illisible).
   etatStockage() {
     const brut = (cle) => { try { return localStorage.getItem(cle); } catch { return null; } };
-    const etat = (cle) => (!brut(cle) ? 'absente' : lire(cle) ? 'ok' : 'illisible');
+    const etat = (cle) => (!brut(cle) ? 'absente' : plusRecente(cle) ? 'plus-recente' : lire(cle) ? 'ok' : 'illisible');
     return { principale: etat(CLE), secours: etat(CLE_SECOURS), copies: partie.copies() };
   },
 
@@ -540,6 +553,7 @@ export const partie = {
     } catch { return []; }
   },
   restaurerAvantMigration(i) {
+    if (plusRecente(CLE)) return { ok: false, erreur: ERREUR_PLUS_RECENTE };
     let c = null;
     try { c = JSON.parse(localStorage.getItem(CLE_AVANT_MIGRATION) || '[]')[i]; } catch { /* illisible */ }
     const d = c && lireJson(c.json);

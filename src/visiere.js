@@ -547,7 +547,8 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;const[nx,n
       if (sl.length) {
         SFX.alarm(); plusTard(() => nz(2.2, 300, 1, 0.4, 'lowpass', 2000), 300); soufflePurge();
         for (const m of sl) { m.tpos.z -= 6; ab.main.tirer(m.e, m.e.pv); tomber(m); }
-        toast(`Soute purgée · ${sl.length} chose${sl.length > 1 ? 's' : ''} aspirée${sl.length > 1 ? 's' : ''} dans le vide`); S.scanned[N.purge] = { k: 'vide', t: 'Silence', d: 'rien ne respire' };
+        const nb = sl.length + purgerRenforts();
+        toast(`Soute purgée · ${nb} chose${nb > 1 ? 's' : ''} aspirée${nb > 1 ? 's' : ''} dans le vide`); S.scanned[N.purge] = { k: 'vide', t: 'Silence', d: 'rien ne respire' };
       } else { toast('Purge armée · utilisable en cas d\'embuscade'); if (first) say(K, 'Si ça tourne mal, je pourrai vider la soute dans le vide. À condition de ne pas être dedans.'); }
       return;
     }
@@ -566,6 +567,8 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;const[nx,n
     if (h !== bagH) { bagH = h; $('bag').innerHTML = h; }
   }
   function raise(zone, txt) { if (CB.on || !dormeurs(zone).length) return; plusTard(() => { if (CB.on || S.dead || S.fini) return; const l = dormeurs(zone); if (!l.length) return; say(K, txt); startCombat('reveil', l); }, 1200); }
+  // Les suivants de la soute (renforts, pas encore visibles) partent dans le vide avec les autres.
+  function purgerRenforts() { let n = 0; N.renforts = N.renforts.filter((r) => { if (r.zone !== N.purge) return true; ab.main.tirer(r.e, r.e.pv); n++; return false; }); return n; }
   function soufflePurge() { PURGE.t = 1.6; PURGE.b = monde.boites[N.purge]; }
   function tomber(m) { m.state = 'mort'; m.dieT = 0; SFX.die(); }
 
@@ -652,7 +655,7 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
       if (a.t === 'recul') { S.from = S.pos.clone(); S.to = W2(a.x, a.z); S.mt = 0; S.x = a.x; S.z = a.z; SFX.step(); await wait(560); }
       if (a.t === 'fusee') { S.fusees--; flareL.color.set(0xfff4d0); flareL.position.set(S.pos.x, 1.5, S.pos.z); flareL.intensity = 24; throwFlare(); nz(0.8, 3000, 1, 0.3, 'highpass', 600); await wait(400); }
       if (a.t === 'leurre') { S.leurres--; const v = W2(a.x, a.z); flareL.position.set(v.x, 0.5, v.z); emit(v.x, 0.4, v.z, 30, 0x6fd6e0, 2.6, 0.9, 0, 2); tone(1200, 0.3, 'square', 0.05); plusTard(() => tone(1200, 0.3, 'square', 0.05), 350); await wait(400); }
-      if (a.t === 'purge') { SFX.alarm(); await wait(300); nz(2, 300, 1, 0.45, 'lowpass', 2500); soufflePurge(); flash(0.25, 0xff3020); for (const m of alive()) if (lab(m.x, m.z) === N.purge) { m.tpos.z -= 8; toucher(m, m.e.pv); } await wait(800); }
+      if (a.t === 'purge') { SFX.alarm(); await wait(300); nz(2, 300, 1, 0.45, 'lowpass', 2500); soufflePurge(); flash(0.25, 0xff3020); for (const m of alive()) if (lab(m.x, m.z) === N.purge) { m.tpos.z -= 8; toucher(m, m.e.pv); } purgerRenforts(); await wait(800); }
       if (a.t === 'arc') {
         const B = monde.boites[a.zone], tg = alive().filter((m) => lab(m.x, m.z) === a.zone);
         for (let i = 0; i < 5; i++) { flareL.color.set(0x88ccff); flareL.position.set((B.x0 + B.x1) / 2, 0.5, (B.z0 + B.z1) / 2); flareL.intensity = 24; boltGen(tg, B); bolts.material.opacity = 1; flash(0.3, 0x8ccfff); for (const m of tg) emit(m.pos.x, 0.4, m.pos.z, 12, 0x9fe0ff, 3, 0.4, -6, 2); nz(0.12, 5000, 2, 0.3, 'highpass'); await wait(90); flareL.intensity = 0; bolts.material.opacity = 0; await wait(60); }
