@@ -6,12 +6,10 @@
 // utilisables) seulement quand le plan ou le survol change.
 
 import { DIRS } from './visiereNiveau.js';
-import { COMBAT } from '../data/visiere.js';
 
 const CS = 56, CO = 20, VUE = 10; // taille d'une case, marge, cases montrées en largeur
 // Couleurs des salles (r,v,b).
 const RT = { S: '255,150,90', c: '255,130,70', d: '255,130,70', A: '216,176,110', R: '224,160,100', Q: '255,175,110', I: '120,190,255', L: '150,220,190', M: '255,150,60', P: '130,160,255' };
-const VIVANT = '#c3cf86';
 
 export function creerTactique(cc, X) {
   cc.width = cc.height = 1200;
@@ -27,11 +25,10 @@ export function creerTactique(cc, X) {
   const PLACE = [[-12, -10], [12, 10], [12, -12], [-12, 12], [0, 0]];
   function mobDot(m) { const [x, y] = cpos(m.x, m.z), o = PLACE[m.n % 5]; return [x + o[0], y + o[1]]; }
   function doorMid(D) { const a = cpos(...D.a), b = cpos(...D.b); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
-const cbBg=(()=>{const[c,g]=cv(1200,1200);g.scale(2,2);const gr=g.createRadialGradient(300,300,30,300,300,430);gr.addColorStop(0,'#0e1a25');gr.addColorStop(1,'#03070b');g.fillStyle=gr;g.fillRect(0,0,600,600);
+const cbBg=(()=>{const c=document.createElement('canvas');c.width=c.height=1200;const g=c.getContext('2d');g.scale(2,2);const gr=g.createRadialGradient(300,300,30,300,300,430);gr.addColorStop(0,'#0e1a25');gr.addColorStop(1,'#03070b');g.fillStyle=gr;g.fillRect(0,0,600,600);
   g.lineWidth=1;for(let i=6;i<=600;i+=14){g.strokeStyle='rgba(120,190,255,.05)';g.beginPath();g.moveTo(i,0);g.lineTo(i,600);g.moveTo(0,i);g.lineTo(600,i);g.stroke()}
   for(let i=CO;i<=600;i+=CS){g.strokeStyle='rgba(120,190,255,.1)';g.beginPath();g.moveTo(i,0);g.lineTo(i,600);g.moveTo(0,i);g.lineTo(600,i);g.stroke()}
   for(let y=0;y<600;y+=3){g.fillStyle='rgba(0,0,0,.18)';g.fillRect(0,y,600,1)}return c})();
-  const libre = () => X.CB.phase === 'plan' && !X.CB.mode;
   function cbtCache() {
     const { N, R, CB, S } = X;
     const key = `${CB.round}|${CB.plan.length}|${CB.mode}|${CB.hk || ''}|${CB.pa}|${CB.mobs.length}`;

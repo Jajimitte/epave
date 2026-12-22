@@ -1,7 +1,9 @@
-// Essai de l'étape VV (épaves en vue visière) : node tests/vv.mjs [dossier-captures]
+// Essai de l'étape VV (épaves en vue visière) : node tests/vv.mjs [dossier-captures] [partie]
+// partie : 1 (une épave de bout en bout), 2 (autres épaves, chute, mémoire), 3 (téléphone,
+// bascule en coupe) ; sans elle, les trois à la suite.
 // Une épave abordée depuis son panneau, comme un joueur, vue visière choisie dans les options :
-// 1. entrée au sas, déplacement au clavier, résonateur, minicarte ; 2. fouille d'une caisse au
-// clic (butin des règles communes) ; 3. rechargement au milieu : même place, même butin ;
+// 1. entrée au sas, déplacement au clavier, résonateur, minicarte ; 2. fouille d'une caisse
+// avec E (butin des règles communes) ; 3. rechargement au milieu : même place, même butin ;
 // 4. embuscade : le temps se fige (rien n'avance), plan, exécution, visière fendue ou ennemis
 // touchés ; 5. attaque par surprise après écoute ; 6. courant rétabli ; 7. sortie par le sas :
 // butin dans la cargaison ; 8. chute : butin perdu, retour au vaisseau ; 9. mémoire rendue ;
@@ -13,7 +15,8 @@ import { lancerNavigateur } from './navigateur.mjs';
 
 const dossier = process.argv[2] || 'captures';
 mkdirSync(dossier, { recursive: true });
-const PORT = 8811, ADRESSE = `http://localhost:${PORT}/`, VITRINE = 1063;
+const PARTIE = process.argv[3] || '123';
+const PORT = 8811 + (Number(PARTIE) % 10), ADRESSE = `http://localhost:${PORT}/`, VITRINE = 1063;
 const serveur = await demarrerServeur(PORT), navigateur = await lancerNavigateur();
 let echecs = 0;
 const ok = (c, m) => { console.log(`${c ? 'OK  ' : 'ÉCHEC'} ${m}`); if (!c) echecs++; };
@@ -51,11 +54,10 @@ const net = async (page, nom) => { await page.evaluate(() => { window.EPAVE.abor
 const E = (page, fn, a) => page.evaluate(`(${fn})(window.EPAVE.abordage.visiere.essai, window.EPAVE.abordage.ab, ${JSON.stringify(a ?? null)})`);
 const enPlan = (page) => page.waitForFunction(() => window.EPAVE.abordage.visiere.essai.CB.phase === 'plan', null, { timeout: 30000 });
 
-try {
+if (PARTIE.includes('1')) try {
   const { ctx, page } = await ouvrir();
   await partir(page);
   const liste = await epaves(page);
-  let p0 = null;
   await aborder(page, liste[0]); await leger(page);
   let s = await E(page, (v, ab) => ({ x: v.S.x, z: v.S.z, d: v.N.depart, mobs: v.mobs.length, zones: Object.values(v.N.zones).map((z) => z.t).join(''), obj: v.objets.length, pv: ab.heros.pv, L: v.N.L, H: v.N.H }));
   ok(s.x === s.d.x && s.z === s.d.z, `entrée au sas (${s.L} × ${s.H} cases, ${s.zones}, ${s.mobs} créatures, ${s.obj} objets)`);
@@ -73,11 +75,11 @@ try {
   const caisse = await E(page, (v) => { const occ = new Set(v.mobs.map((m) => m.zone)); const h = v.objets.find((o) => o.pose.genre === 'caisse' && !occ.has(o.zone) && v.R.chemin(v.S.x, v.S.z, ...o.cell)); if (!h) return null; v.regarder(...h.cell, h.pose.dir); return { id: h.id, zone: h.zone }; });
   if (caisse) {
     await page.waitForTimeout(1200);
-    const c = await page.evaluate((id) => { const v = window.EPAVE.abordage.visiere.essai, h = v.objets.find((o) => o.id === id); const e = [...v.racine.querySelectorAll('.mk')].filter((m) => m.style.display === 'block').map((m) => [parseFloat(m.style.left), parseFloat(m.style.top)]); return { e, n: h.label }; }, caisse.id);
+    ok(await page.evaluate(() => window.EPAVE.abordage.visiere.essai.racine.getElementById('bUse').classList.contains('on')), 'le bouton propose ce qui est devant soi');
     await net(page, 'vv-3-caisse');
-    for (const [x, y] of c.e) { await page.mouse.click(x, y); await page.waitForTimeout(500); }
+    await page.keyboard.press('KeyE'); await page.waitForTimeout(500);
     const r = await E(page, (v, ab, id) => ({ o: ab.ouverts.has(id), b: ab.butin.ferraille }), caisse.id);
-    ok(r.o && r.b > 0, `caisse fouillée au clic : ${r.b} ferraille`);
+    ok(r.o && r.b > 0, `caisse fouillée (touche E) : ${r.b} ferraille`);
     if (!r.o) await E(page, (v, ab, id) => v.agir(id), caisse.id);
   } else ok(false, 'aucune caisse atteignable');
 
@@ -126,6 +128,14 @@ try {
   const ap2 = await page.evaluate(() => ({ c: window.EPAVE.partie.etat.expedition.cargaison, a: window.EPAVE.partie.etat.expedition.abordage }));
   ok(ap2.a === null && ap2.c.ferraille === (av2.c.ferraille || 0) + av2.b, `sorti par le sas : +${av2.b} ferraille dans la cargaison`);
 
+  ok(page.erreurs.length === 0, `aucune erreur dans la console${page.erreurs.length ? ` : ${page.erreurs.slice(0, 4).join(' | ')}` : ''}`);
+  await ctx.close();
+} catch (e) { ok(false, `essai interrompu : ${e.stack}`); }
+
+if (PARTIE.includes('2')) try {
+  const { ctx, page } = await ouvrir();
+  await partir(page);
+  const liste = await epaves(page);
   // Autres épaves : surprise, courant, captures, mémoire, chute.
   const mem = []; let surprise = false, retabli = false, chute = false;
   for (const p of liste.slice(1, 5)) {
@@ -171,7 +181,7 @@ try {
 } catch (e) { ok(false, `essai interrompu : ${e.stack}`); }
 
 // Téléphone couché, puis bascule en coupe au milieu.
-try {
+if (PARTIE.includes('3')) try {
   const { ctx, page } = await ouvrir({ largeur: 844, hauteur: 390, tactile: true });
   await partir(page);
   const liste = await epaves(page);

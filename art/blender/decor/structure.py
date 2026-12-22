@@ -220,7 +220,7 @@ def plafond(nom):
 
 def porte(verrou=0):
     P = Pochoir(-2, 0, 2, 3); P.danger(-1.02, .18, -.86, 2.2, .16); P.danger(.86, .18, 1.02, 2.2, .16)
-    P.texte('SAS', 1.52, 1.85, .19, 'noir'); P.texte('02', 1.52, 1.62, .19, 'noir'); P.texte('ARKHAL', -1.5, 1.80, .10, 'noir'); P.texte('OPALE', 0, 2.62, .17, 'blanc'); 
+    P.texte('SAS', 1.52, 1.85, .19, 'noir'); P.texte('02', 1.52, 1.62, .19, 'noir'); P.texte('ARKHAL', -1.5, 1.80, .10, 'noir'); P.texte('ARKHAL', 0, 2.62, .15, 'blanc'); 
     matiere('cadre', ROUILLE, usure=.62, pochoir=P, graine=51); matiere('joue', IVOIRE, usure=.6, pochoir=P, graine=54); matiere('bande', (.05, .045, .04), usure=.55, pochoir=P, graine=57)
     for s in (-1, 1):
         x = lambda *v: sorted(s * q for q in v)

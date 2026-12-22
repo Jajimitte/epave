@@ -14,9 +14,6 @@ export function creerCreatures(X) {
   // Sentinelle : l'œil et le phare rouges, éteints à sa mort.
   const oeilS = KM.oeil.clone(); oeilS.emissive.set(0xff3a18); oeilS.emissiveIntensity = 5; { const d = oeilS.clone(); d.emissiveIntensity = 0; DEAD.set(oeilS, d); }
   const gBox = new THREE.BoxGeometry(1, 1, 1), gCyl = new THREE.CylinderGeometry(1, 1, 1, 10).rotateX(Math.PI / 2);
-  const gSplat = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
-  const splatMat = new THREE.MeshStandardMaterial({ color: 0x140b07, emissive: 0x5a2408, emissiveIntensity: 0.12, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-  const huileMat = splatMat.clone(); huileMat.emissiveIntensity = 0; huileMat.color.set(0x060504);
 
 function makeRejeton(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const E=(n,p)=>{const o=kit(n,.4);p.add(o);return o},Gr=(p,x,y,z,sx=1)=>{const o=new THREE.Group();o.position.set(x,y,z);o.scale.x=sx;p.add(o);return o};
   // V4 : il se blinde avec la tôle du vaisseau (art/blender/decor/essaim.py)
@@ -101,10 +98,10 @@ function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
     if (!m.dim) {
       m.dim = 1; g.traverse((o) => { if (o.isMesh && DEAD.has(o.material)) o.material = DEAD.get(o.material); });
       emit(m.pos.x, hauteur(m), m.pos.z, 40, m.type === 'sentinelle' ? 0xffb050 : 0xb05a20, 3.2, 0.9, -7, 1.8);
-      const sp = new THREE.Mesh(gSplat, m.type === 'sentinelle' ? huileMat : splatMat); sp.position.set(m.pos.x, 0.015, m.pos.z); sp.scale.setScalar(0.01); sp.rotation.y = Math.random() * 6; m.world.add(sp); m.splat = sp;
+      const sp = new THREE.Mesh(X.G.taches[m.type === 'sentinelle' ? 0 : 1], X.M.stain); sp.position.set(m.pos.x, 0.015, m.pos.z); sp.scale.setScalar(0.01); sp.rotation.y = Math.random() * 6; m.world.add(sp); m.splat = sp;
     }
     const e1 = 1 - (1 - Math.min(1, m.dieT / 0.7)) ** 3;
-    { const s = (m.type === 'carcasse' ? 1.2 : 0.9) * (1 - (1 - Math.min(1, m.dieT / 1.4)) ** 2); m.splat.scale.set(s, 1, s * (0.8 + 0.2 * Math.sin(m.n))); m.splat.position.x = m.pos.x; m.splat.position.z = m.pos.z; }
+    { const s = (m.type === 'carcasse' ? 2.9 : 2.2) * (1 - (1 - Math.min(1, m.dieT / 1.4)) ** 2); m.splat.scale.set(s, 1, s * (0.8 + 0.2 * Math.sin(m.n))); m.splat.position.x = m.pos.x; m.splat.position.z = m.pos.z; }
     if (m.type === 'sentinelle') { // il décroche, tombe et finit couché sur un canon
       const k1 = Math.min(1, m.dieT / 0.55), y = 1.45 - 1.2 * k1 * k1 + (k1 >= 1 ? Math.max(0, Math.sin((m.dieT - 0.55) * 9)) * 0.12 * Math.max(0, 1 - (m.dieT - 0.55) * 1.5) : 0);
       g.position.set(m.pos.x, 0, m.pos.z); k.b.position.y = y; k.b.rotation.set(k1 * 0.5, 0, k1 * 1.1);

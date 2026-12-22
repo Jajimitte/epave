@@ -27,7 +27,7 @@ svg#helmet{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #compass::after{content:'';position:absolute;left:50%;bottom:0;border:5px solid transparent;border-bottom-color:var(--amb);transform:translateX(-50%)}
 #obj{margin-top:6px;font-size:calc(15px*var(--tx));color:var(--amb2);font-weight:600}
 #room{font-size:calc(13px*var(--tx));color:var(--mute);letter-spacing:.02em}
-#stats{position:absolute;top:7%;left:5%;width:200px;font-size:calc(14px*var(--tx))}
+#stats{position:absolute;top:7%;left:5%;width:200px;isolation:isolate;font-size:calc(14px*var(--tx))}
 .st{margin-bottom:9px}
 .st b{display:flex;justify-content:space-between;font-weight:600}
 .bar{height:6px;background:rgba(255,179,71,.15);border:1px solid rgba(255,179,71,.35);margin-top:3px;clip-path:polygon(0 0,100% 0,96% 100%,0 100%)}
@@ -56,7 +56,7 @@ button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
 #acts button{font-size:calc(14px*var(--tx));min-width:44px}
 #acts button small{color:var(--mute);font-weight:500;margin-left:4px}
 #acts button.on{border-color:var(--amb);box-shadow:0 0 10px rgba(255,179,71,.35) inset}
-#scanp{position:absolute;right:5%;top:calc(6% + 230px);bottom:150px;overflow:hidden;width:280px;display:none}
+#scanp{position:absolute;right:5%;top:calc(6% + 226px);bottom:calc(5% + 210px);overflow:hidden;width:280px;display:none}
 .sr{background:rgba(10,6,2,.75);border:1px solid rgba(255,179,71,.3);border-radius:4px;padding:6px 9px;margin-bottom:6px;font-size:calc(13px*var(--tx));text-shadow:none}
 .sr b{display:block;font-size:calc(14px*var(--tx))}
 .sr canvas{display:block;width:100%;height:22px;margin-top:3px}
@@ -124,6 +124,11 @@ button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
 @media (max-width:900px) and (min-height:521px){.cwrap{flex-direction:column;overflow:auto}#cmap{width:min(90vw,60vh);height:min(90vw,60vh)}#cpanel{width:min(90vw,520px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #cpanel .go.haut{margin-top:8px;position:sticky;top:-14px;z-index:1;padding:6px 0;background:rgba(24,15,7,.96)}
+/* Un voile sombre derrière les textes : lisibles même devant un néon. */
+#stats::before,#top::before{content:'';position:absolute;z-index:-1;inset:-14px -26px;background:radial-gradient(closest-side,rgba(8,5,2,.72),rgba(8,5,2,.5) 60%,transparent);pointer-events:none}
+#top{isolation:isolate}
+#bUse{position:absolute;left:50%;bottom:calc(5.5% + 124px);transform:translateX(-50%);max-width:min(420px,60%);min-height:46px;padding:0 18px;font-size:calc(16px*var(--tx));border-color:var(--amb);background:rgba(58,34,8,.9);display:none}
+#bUse.on{display:block}#bUse.mob{border-color:var(--red);background:rgba(70,16,8,.9)}#bUse small{color:var(--mute);margin-left:8px}
 #acts button.sortie{border-color:rgba(143,224,176,.6);color:#cfeeda}
 /* Téléphone couché : tout se resserre, rien ne se chevauche. */
 @media (pointer:coarse){#help{display:none}}
@@ -132,6 +137,7 @@ button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
  #stats{top:5%;left:4%;width:132px;font-size:calc(11px*var(--tx))}.st{margin-bottom:4px}.bar{height:4px;margin-top:1px}
  #bag{top:calc(5% + 92px);left:4%;width:150px;font-size:calc(11px*var(--tx));padding:3px 7px}
  #map{width:112px;height:112px}#mapw{right:4%;top:4%}#maphint{display:none}#scanp{right:calc(4% + 122px);top:18%;width:180px;bottom:110px}.sr{padding:3px 7px;font-size:11px}.sr b{font-size:12px}.sr canvas{height:12px}
+ #bUse{bottom:calc(4% + 84px);min-height:42px;font-size:calc(13px*var(--tx))}#bUse small{display:none}
  #pad{left:4%;transform:none;bottom:4%}#radio{left:30%;bottom:4%;width:36%;padding:6px 10px}#radio .txt{font-size:calc(13px*var(--tx));line-height:1.35}
  #acts{right:4%;bottom:4%;gap:4px}#acts button{font-size:calc(12px*var(--tx));padding:0 8px;min-height:40px}#acts button small{display:none}
  #cmap{width:min(86vh,46vw);height:min(86vh,46vw)}.clegend{display:none}.ctitle{font-size:11px;margin-bottom:3px}.cwrap{gap:10px;flex-direction:row}#cpanel{width:min(46vw,360px);padding:8px 12px}#cpanel h2{font-size:17px}
@@ -174,13 +180,14 @@ export const HTML = `<div id="app" tabindex="0" role="application" aria-label="A
       <span class="sp"></span><button id="bF" title="Avancer (Z / W / ↑)" aria-label="Avancer">▲</button><span class="sp"></span>
       <button id="bL" title="Tourner à gauche (Q / A / ←)" aria-label="Tourner à gauche">↶</button><button id="bB" title="Reculer (S / ↓)" aria-label="Reculer">▼</button><button id="bR" title="Tourner à droite (D / →)" aria-label="Tourner à droite">↷</button>
     </div>
+    <button id="bUse" class="pe"></button>
     <div id="acts" class="pe">
       <div class="row"><button id="bScan">Résonance<small>R</small></button><button id="bLamp" class="on">Lampe<small>L</small></button></div>
       <div class="row"><button id="i1">Stimpak ×<span id="n1">0</span><small>1</small></button><button id="i2">Batterie ×<span id="n2">0</span><small>2</small></button></div>
       <div class="row"><button id="if" title="S'utilise pendant une embuscade">Fusée ×<span id="nf">0</span></button><button id="il" title="S'utilise pendant une embuscade">Leurre ×<span id="nl">0</span></button></div>
       <div class="row"><button id="bExit" class="sortie">Sortir par le sas</button></div>
     </div>
-    <div id="help">Z/↑ avancer · S/↓ reculer · Q/← et D/→ tourner · souris : regarder · clic : fouiller, attaquer · R résonance · L lampe · 1 stimpak · 2 batterie</div>
+    <div id="help">Z/↑ avancer · S/↓ reculer · Q/← et D/→ tourner · souris : regarder · clic ou E : fouiller, attaquer · R résonance · L lampe · 1 stimpak · 2 batterie</div>
   </div>
 
   <div id="cbt"><div class="cwrap"><div class="cmapw"><div class="ctitle">Assistance tactique · le temps est figé</div><canvas id="cmap" width="600" height="600"></canvas><div class="clegend"><span><i style="background:#c3cf86"></i>déplacement</span><span><i style="background:#ff4a3a"></i>attaque</span><span><i style="background:#6fd6e0"></i>leurre</span><span><i style="background:#ffcf8a"></i>porte à fermer</span><span><i style="background:#8fe0b0"></i>aperçu</span></div></div><div id="cpanel"></div></div></div>

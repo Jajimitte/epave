@@ -36,7 +36,6 @@ import { JOURNAUX } from '../data/textesAbordage.js';
 const K = 'KAEL';
 const FICHIERS = ['murs', 'baies', 'sols', 'portes', 'objets', 'arme', 'essaim', 'nid', 'equipement'];
 const fenetreOuverte = () => Boolean(document.querySelector('dialog[open]'));
-const moinsAnim = matchMedia('(prefers-reduced-motion: reduce)');
 
 export async function chargerVisiere(hote, progres = () => {}) {
   const [THREE, { EffectComposer }, { RenderPass }, { GLTFLoader }, { UnrealBloomPass }, { OutputPass }, { ShaderPass }, { mergeGeometries }] = await Promise.all([
@@ -117,7 +116,6 @@ const visorPass=new ShaderPass(VISOR);composer.addPass(visorPass);const VU=visor
 function flash(v,col){VU.uFlash.value=Math.max(VU.uFlash.value,v);VU.uFlashCol.value.set(col)}
 
 /* -------- textures en code -------- */
-function cv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]}
   const { T, M, G, cv, screenTex, decalTex, starMat } = creerMatieres(THREE);
 // ce que l'acier nu reflète : une petite boîte sombre avec quelques sources
 {const e=new THREE.Scene(),b=(x,y,z,sx,sy,sz,col,i)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(i),side:THREE.DoubleSide}));m.position.set(x,y,z);e.add(m)};
@@ -180,7 +178,7 @@ function partTick(dt){if(!pLive)return;let any=0;for(let i=0;i<PN;i++){if(pLife[
 const trPool=[];let trN=0;for(let i=0;i<4;i++){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
   const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xffd08a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));l.frustumCulled=false;scene.add(l);trPool.push({tl:l,a:0})}
 const flareS=new THREE.Sprite(new THREE.SpriteMaterial({map:T.glow,color:0xfff0d0,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));scene.add(flareS);
-const FL={t:-1,from:new THREE.Vector3(),to:new THREE.Vector3()},PURGE={t:0},tmpF=new THREE.Vector3(),tmpS=new THREE.Vector3();
+const FL={t:-1,from:new THREE.Vector3(),to:new THREE.Vector3()},PURGE={t:0},tmpF=new THREE.Vector3();
 const BN=7,BS=9,bPos=new Float32Array(BN*BS*2*3),bG=new THREE.BufferGeometry();bG.setAttribute('position',new THREE.BufferAttribute(bPos,3));
 const bolts=new THREE.LineSegments(bG,new THREE.LineBasicMaterial({color:0xa8e4ff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));bolts.frustumCulled=false;scene.add(bolts);
   function boltGen(targets, B) {
@@ -370,11 +368,12 @@ const scanSph=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),new THREE.MeshBas
     if (gele() || CB.on) return;
     if (ab.heros.batterie < SONDE.cout) { toast('Batterie trop faible pour le résonateur'); return; }
     ab.main.user(SONDE.cout); SFX.scan(); scanT = 0;
-    const res = [], p = $('scanp');
-    for (const id in monde.roomCells) { const d = Math.min(...monde.roomCells[id].map(([x, z]) => Math.hypot(x - S.x, z - S.z))); if (d <= SONDE.portee) { const r = reading(id); S.scanned[id] = r; res.push([zoneDe(id).nom, r, d]); } }
+    const res = [], muets = [], p = $('scanp');
+    for (const id in monde.roomCells) { const d = Math.min(...monde.roomCells[id].map(([x, z]) => Math.hypot(x - S.x, z - S.z))); if (d <= SONDE.portee) { const r = reading(id); S.scanned[id] = r; if (r.k === 'vide') muets.push(zoneDe(id).nom); else res.push([zoneDe(id).nom, r, d]); } }
     res.sort((a, b) => (b[1].danger ? 1 : 0) - (a[1].danger ? 1 : 0) || a[2] - b[2]);
     const fiche = (classe, titre, detail, onde) => { const d = document.createElement('div'); d.className = `sr ${classe}`; d.innerHTML = '<b></b><span></span><canvas width="260" height="22"></canvas>'; d.querySelector('b').textContent = titre; d.querySelector('span').textContent = detail; wave(d.querySelector('canvas'), onde); return d; };
     const fiches = res.map(([nom, r]) => fiche(r.k + (r.danger ? ' danger' : ''), `${nom} · ${r.t}`, r.d, r.k));
+    if (muets.length) fiches.push(fiche('vide', 'Silence', muets.join(', '), 'vide'));
     for (const h of HOT) if (h.hidden && h.secretCell && Math.hypot(h.secretCell[0] - S.x, h.secretCell[1] - S.z) <= SONDE.portee) { h.hidden = false; fiches.unshift(fiche('secret', `${zoneDe(h.zone).nom} · ${h.what}`, 'quelque chose est caché ici · va voir', 'meca')); toast('Ça sonne creux : une cache'); }
     p.replaceChildren(...fiches); p.style.display = 'block'; scanPanelT = 9;
     setObj();
@@ -453,7 +452,7 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;const[nx,n
     const a = direction(c);
     if (a) { e.preventDefault(); S.path = []; S.sortie = false; if (a === 'f') tryStep(false); if (a === 'b') tryStep(true); if (!e.repeat) { if (a === 'l') turn(-1); if (a === 'r') turn(1); } return; }
     if (e.repeat) return;
-    if (c === 'KeyR') scan(); else if (c === 'KeyL') toggleLamp(); else if (c === 'Digit1') useItem(1); else if (c === 'Digit2') useItem(2);
+    if (c === entree.touche('interagir')) $('bUse').click(); else if (c === 'KeyR') scan(); else if (c === 'KeyL') toggleLamp(); else if (c === 'Digit1') useItem(1); else if (c === 'Digit2') useItem(2);
     else if (c === 'Space' && RC) { e.preventDefault(); $('radio').click(); }
   });
   const bouger = (fn) => () => { S.path = []; S.sortie = false; fn(); };
@@ -478,6 +477,36 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;const[nx,n
     agir(p.hot);
   });
   const dormeurs = (zone) => MOBS.filter((m) => m.state === 'dort' && m.zone === zone);
+
+  // Ce qu'on peut faire ici, sans viser : l'objet utile (ou la créature endormie) le plus proche
+  // devant soi. Le regard s'incline vers lui et un bouton le propose (touche « Interagir »).
+  let cible = null, tCible = 0, penche = 0;
+  const utile = (h) => !h.hidden && !(h.done && ouvrable(h)) && !(h.done && ['grille', 'purge'].includes(h.pose.genre)) && (ouvrable(h) || ['sas', 'grille', 'purge'].includes(h.pose.genre));
+  function visee(dt) {
+    tCible -= dt;
+    if (tCible <= 0) {
+      tCible = 0.15; let mieux = null, score = 1e9; const fx = -Math.sin(S.yawT), fz = -Math.cos(S.yawT);
+      const voir = (c, max, o) => {
+        const dx = c.x - S.pos.x, dz = c.z - S.pos.z, d = Math.hypot(dx, dz); if (d > max || (dx * fx + dz * fz) < d * 0.5) return;
+        const n = d * (1.6 - (dx * fx + dz * fz) / (d || 1)); if (n >= score) return;
+        tmpD.set(dx, c.y - 1.62, dz); const l = tmpD.length(); ray.set(tmpC.set(S.pos.x, 1.62, S.pos.z), tmpD.normalize()); ray.far = l - 0.3; occHits.length = 0;
+        if (ray.intersectObjects(blockers, false, occHits).length) return; score = n; mieux = o;
+      };
+      if (S.mt >= 1 && !CB.on && !gele()) {
+        for (const h of HOT) if (utile(h)) voir(hotCenter(h), 3.3, { h });
+        if (!mieux) for (const m of MOBS) if (m.state === 'dort') voir(tmpV.copy(m.pos).setY(0.8), 7, { m });
+      }
+      const b = $('bUse'), cle = mieux ? (mieux.h ? mieux.h.id : `m${mieux.m.n}`) : '';
+      if (b.dataset.c !== cle) {
+        b.dataset.c = cle; b.classList.toggle('on', Boolean(mieux)); b.classList.toggle('mob', Boolean(mieux?.m));
+        if (mieux) { const t = document.createElement('small'); t.textContent = entree.nomTouche?.('interagir') || 'E'; b.replaceChildren(mieux.h ? `${mieux.h.verb} · ${mieux.h.label}` : `Frapper le premier · ${mieux.m.nom}`, t); }
+      }
+      cible = mieux;
+    }
+    let a = 0; if (cible?.h) { const c = hotCenter(cible.h); a = Math.max(-0.55, Math.min(0.15, Math.atan2(c.y - 1.62, Math.hypot(c.x - S.pos.x, c.z - S.pos.z)) * 0.75)); }
+    penche += (a - penche) * Math.min(1, dt * 4);
+  }
+  $('bUse').onclick = () => { if (gele() || CB.on || !cible) return; tCible = 0; if (cible.m) startCombat('surprise', dormeurs(cible.m.zone)); else agir(cible.h); };
 
   // --- Fouille ---------------------------------------------------------------------------------------
   const ouvrable = (h) => Boolean(h.pose.objet) || h.pose.genre === 'courant'; // ne sert qu'une fois
@@ -504,6 +533,7 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;const[nx,n
     if (g === 'sas') { quitter(); return; }
     if (g === 'courant') {
       courant = true; ab.main.noter(h.id); monde.retablir(); lumiereCommune(); SFX.power();
+      const ecran = h.o.userData.screen; if (ecran) { const t = screenTex(['DISJONCTEUR', 'ALIM. : 100 %', 'PORTES : OK', '> EN SERVICE'], '#8fe0b0'); h.tex?.dispose(); h.tex = t; ecran.emissiveMap = t; ecran.needsUpdate = true; }
       for (const o of HOT) if (o.o.userData.rings) { o.o.userData.rings.emissive.set(0xffa040); o.o.userData.rings.emissiveIntensity = 2.5; }
       toast('Courant rétabli · les portes sont ouvertes'); say(K, 'Les plafonniers claquent un par un. Le vaisseau respire de nouveau.'); setObj();
       raise(h.zone, 'Le vacarme résonne dans toute la salle. Quelque chose l\'a entendu aussi.'); return;
@@ -692,9 +722,10 @@ function update(dt,t){
   if(S.mt<1){S.mt=Math.min(1,S.mt+dt/.5);const k=S.mt<.5?2*S.mt*S.mt:1-(-2*S.mt+2)**2/2;S.pos.lerpVectors(S.from,S.to,k);if(S.mt>=1)arrive()}
   S.yaw+=((S.look??S.yawT)-S.yaw)*Math.min(1,dt*(S.look!=null?6:9));if(S.look==null&&!CB.on&&Math.abs(S.yawT-S.yaw)>Math.PI){S.yaw=S.yawT}
   if(!ab)return;followPath();
+  visee(dt);
   const bob=S.mt<1?Math.sin(S.mt*Math.PI)*.05:Math.sin(t*1.4)*.008;S.shake=Math.max(0,S.shake-dt);const sh=S.shake*.12;
   camera.position.set(S.pos.x+(Math.random()-.5)*sh,1.62+bob+(Math.random()-.5)*sh,S.pos.z);
-  camera.rotation.set((.5-my)*.5+(S.mt<1?-.02:0),S.yaw+(.5-mx)*.45,0,'YXZ');
+  camera.rotation.set((.5-my)*.5+(S.mt<1?-.02:0)+penche,S.yaw+(.5-mx)*.45,0,'YXZ');
   for(const k in DOORS){const D=DOORS[k];if(!D.pl)continue;const near=!D.verrou&&Math.hypot(D.mid.x-S.pos.x,D.mid.z-S.pos.z)<3.3;const tg=D.casse?1:D.shut?0:near?1:(CB.on?D.open>.5?1:0:0);if(Math.abs(D.open-tg)>.01){if(D.open<.02&&tg===1)SFX.door();D.open+=(tg-D.open)*Math.min(1,dt*6);D.pl.position.x=-.4-D.open*.78;D.pr.position.x=.4+D.open*.78}}
   monde.lotsMaj(S.x,S.z);const curL=lab(S.x,S.z);buzzT-=dt;
   for(const id in monde.roomLights){let r=1;const ty=zoneDe(id).t;monde.roomLights[id].forEach((l,i)=>{let b=l.base;if(!S.eclaire&&(ty==='c'||ty==='d'||ty==='S')){const n=Math.sin(t*13+i*7+l.position.x)*Math.sin(t*3.1+i);if(n>.85)b*=.1}if(PURGE.t>0&&id===N.purge)b*=1.4+Math.sin(t*22)*.6;l.intensity=b;if(i===0)r=b/l.base});
@@ -717,7 +748,7 @@ function update(dt,t){
   if(scanPanelT>0){scanPanelT-=dt;if(scanPanelT<=0)$('scanp').style.display='none'}
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
   // survol
-  const p=pick(),hv=$('hov'),tp=$('tip');hovered=p;
+  const p=pick(),hv=$('hov'),tp=$('tip');
   if(p&&(p.hot||p.mob)){const o=p.hot?p.hot.o:p.mob.mk.g;const bx=tmpBox.setFromObject(o);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
     for(let i=0;i<8;i++){tmpV.set(i&1?bx.max.x:bx.min.x,i&2?bx.max.y:bx.min.y,i&4?bx.max.z:bx.min.z).project(camera);const sx=(tmpV.x+1)/2*L.w,sy=(1-tmpV.y)/2*L.h;x0=Math.min(x0,sx);y0=Math.min(y0,sy);x1=Math.max(x1,sx);y1=Math.max(y1,sy)}
     x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(L.w,x1);y1=Math.min(L.h,y1);
@@ -789,7 +820,7 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
     position: () => `${S.x},${S.z},${S.dir},${S.fusees},${S.leurres}`,
     fin() { S.dead = true; $('hud').classList.add('dead'); $('cbt').classList.remove('on'); $('app').classList.remove('frozen'); },
     journal(texte, genre) { if (genre === 'alerte' && ab) toast(texte); },
-    liberer() { jeton++; respirer(false); monde?.liberer(); monde = null; ab = null; HOT = []; MOBS = []; blockers = []; TOUTES = []; closeDoc(); },
+    liberer() { jeton++; respirer(false); for (const h of HOT) h.tex?.dispose(); cible = null; penche = 0; monde?.liberer(); monde = null; ab = null; HOT = []; MOBS = []; blockers = []; TOUTES = []; closeDoc(); },
     essai: {
       get S() { return S; }, get CB() { return CB; }, get N() { return N; }, get R() { return R; }, get mobs() { return MOBS; }, get objets() { return HOT; }, get memoire() { return renderer.info.memory; }, racine,
       agir: (id) => agir(HOT.find((h) => h.id === id)), scan, allerCase, addAct, execute, sim, combat: (kind, zone) => startCombat(kind, dormeurs(zone)),

@@ -13,7 +13,7 @@ def oct_xy(x, y, c): return [(-x + c, -y), (x - c, -y), (x, -y + c), (x, y - c),
 
 
 def caisse():
-    P = Pochoir(-.5, 0, .5, .8); P.texte('OPALE', -.02, .43, .15, 'blanc'); P.texte('ARKHAL P9 · 240 KG', -.02, .31, .042, 'blanc', 'chakra'); P.danger(-.36, .15, .36, .20, .07)
+    P = Pochoir(-.5, 0, .5, .8); P.texte('FRET', -.02, .43, .15, 'blanc'); P.texte('ARKHAL · 240 KG', -.02, .31, .042, 'blanc', 'chakra'); P.danger(-.36, .15, .36, .20, .07)
     matiere('caisse', VERT, usure=.68, pochoir=P, graine=71)
     dalle(oct_xy(.45, .33, .07), .06, .60, 'caisse', .014)
     for x in (-.28, .28): bloc(x, 0, .035, .12, .62, .07, 'sombre', .01)

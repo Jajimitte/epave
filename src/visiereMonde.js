@@ -62,14 +62,13 @@ const OBJETS = {
 };
 
 export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
-  const { THREE, M, T, KP, KM, kit, mesh, props, creatures, screenTex, decalTex, starMat, tPanel, tPanelB, tTile, tTileB, mergeGeometries, emit, SFX } = X;
+  const { THREE, M, KP, kit, mesh, props, creatures, screenTex, decalTex, starMat, mergeGeometries, emit, SFX } = X;
   const R = creerAlea(deriver(graine, 70));
   const world = new THREE.Group();
   const corbeille = [];                       // géométries, textures et matériaux de cette épave
   const jeter = (o) => { corbeille.push(o); return o; };
-  const blockers = [], HOT = [], anim = [], swing = [], WALLS = [], LOTS = {}, NEON = {}, FOGC = {}, NM = {}, WM = {};
+  const blockers = [], HOT = [], anim = [], swing = [], WALLS = [], LOTS = {}, NEON = {}, FOGC = {}, WM = {};
   const { lab, portes: DOORS, zones } = N;
-  const type = (x, z) => zones[lab(x, z)]?.t;
   const edge = regles.arete;
   for (const t in TH) {
     FOGC[t] = new THREE.Color(TH[t].fog);
@@ -116,7 +115,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     });
     for (const { m, s, gs } of by.values()) { const g = jeter(mergeGeometries(gs, false)); gs.forEach((x) => x.dispose()); const me = new THREE.Mesh(g, m); me.castShadow = s; me.receiveShadow = true; me.matrixAutoUpdate = false; me.updateMatrix(); world.add(me); }
   }
-  const gBox = X.G.box, gCylU = X.G.cylU, gTor = X.G.tor, gPlaneF = X.G.planeF, gPlaneV = X.G.planeV, gTube = X.G.tube;
+  const gBox = X.G.box, gCylU = X.G.cylU, gPlaneV = X.G.planeV, gTube = X.G.tube;
 
   // --- Cases, murs, baies, portes ---
   const ecrits = new Map(N.ecrits.map((e) => [`${e.x},${e.z},${e.dir}`, e]));
