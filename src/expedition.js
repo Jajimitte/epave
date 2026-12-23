@@ -219,6 +219,8 @@ export function creerExpedition({ terminer }) {
   const E = ihm.el;
   herosExp = creerHerosExpedition({
     ihm, profondeur: () => g?.profondeur || 1, enPause: () => fenetreOuverte() || !g || chuteEnCours,
+    // Le portrait est sous le bouton « Sauter » : un clic de trop pendant le saut n'ouvre pas la fiche.
+    enSaut: () => Boolean(saut),
     reparer: (part) => { const n = combat.reparer(part); aSauver = true; return n; },
     coqueIntacte: () => combat.coque >= combat.max().coque - 0.5,
   });

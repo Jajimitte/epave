@@ -21,7 +21,7 @@ import { TEXTES } from '../data/textes.js';
 const remplir = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const KIT = '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M12 10v7M8.5 13.5h7"/></g>';
 
-export function creerHerosExpedition({ ihm, profondeur, reparer, coqueIntacte, enPause }) {
+export function creerHerosExpedition({ ihm, profondeur, reparer, coqueIntacte, enPause, enSaut }) {
   const E = ihm.el;
   // Barre d'XP sous « Récupérateur · Niveau n ».
   const rempli = el('span', { class: 'hr-xp-rempli' });
@@ -36,7 +36,7 @@ export function creerHerosExpedition({ ihm, profondeur, reparer, coqueIntacte, e
     portrait.setAttribute('aria-label', T.ficheAide);
     portrait.title = T.ficheAide;
     const ouvrir = () => { if (!enPause()) ouvrirFicheHeros(); };
-    portrait.addEventListener('click', ouvrir);
+    portrait.addEventListener('click', () => { if (!enSaut?.()) ouvrir(); });
     portrait.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrir(); } });
   }
   // Kit de réparation (en vol), dans le coin du panneau du héros (rien ne grandit en haut à droite).
