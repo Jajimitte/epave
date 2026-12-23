@@ -236,11 +236,11 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
       b.classList.toggle('module-crise', Boolean(tenu));
       b.classList.toggle('module-construit', construit);
       b.classList.toggle('module-echafaudage', !construit);
-      b._etat.replaceChildren(tenu ? el('span', { class: 'module-bloque' }, TEXTES_CRISES.etiquetteBloque) : occupe
+      b._etat.replaceChildren(tenu ? el('span', { class: 'module-bloque' }, TEXTES_CRISES.etiquetteBloque) : occupe && construit
         ? el('span', { class: 'module-occupant' }, occupe)
         : construit
         ? T.enService
-        : el('span', { class: 'cout' }, el('span', { class: 'cout-mot' }, `${T.echafaudage} · `), icone('noyaux'), pluriel(m.cout, 'noyau', 'noyaux')));
+        : el('span', { class: 'cout' }, el('span', { class: 'cout-mot' }, `${occupe ? occupe.split(' · ')[0] : T.echafaudage} · `), icone('noyaux'), pluriel(m.cout, 'noyau', 'noyaux')));
       b.setAttribute('aria-label', `${m.nom}, ${occupe ? `${occupe}, ` : ''}${construit ? T.enService : `${T.echafaudage}, ${pluriel(m.cout, 'noyau', 'noyaux')}`}`);
     }
     bPhareVivant.maj(etat);

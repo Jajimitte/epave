@@ -19,6 +19,7 @@ import { partie } from './sauvegarde.js';
 import { ICONES } from './icones.js';
 import { creerAlea } from './alea.js';
 import { garderModule } from './crisesEcran.js';
+import { bloque } from './crises.js';
 import { SECTEURS_LISTE, progression, departsPossibles, lieuDepart, lieuParGraine, lieu, secteur, recompense, sortiesLieu, secretConnu } from './secteurs.js';
 import { TAILLES, PARTICULARITES } from '../data/galaxies.js';
 import { RESSOURCES } from '../data/ressources.js';
@@ -202,6 +203,8 @@ export function ouvrirCartographie({ actuelle = null, secteurVu = null } = {}) {
     const infoL = [...prog.galaxies, prog.repaire, ...prog.secrets].find((x) => x.id === choix);
     const inconnu = !prog.ouvert || (L.genre === 'secret' && !infoL.connu) || (L.genre === 'repaire' && !prog.gardienRevele);
     const peutPartir = departs.includes(L.id);
+    // Ouverte en vol malgré le Passager : on consulte la carte, on ne change pas le départ.
+    const tenue = bloque('module:cartographie', etat);
     const taille = TAILLES.find((t) => t.id === L.taille)?.nom, part = PARTICULARITES.find((t) => t.id === L.particularite)?.nom;
     const genreTxt = L.genre === 'principale' ? C.principale : L.genre === 'secret' ? C.secrete : L.source ? C.source : C.repaire;
     const objectifs = infoL.objectifs.map((o) => el('li', { class: `objectif-ligne${o.fait ? ' fait' : ''}` },
@@ -215,7 +218,8 @@ export function ouvrirCartographie({ actuelle = null, secteurVu = null } = {}) {
       el('div', { class: 'detail-defile' }, el('p', { class: 'detail-recit' }, inconnu ? (L.genre === 'repaire' ? C.repaireInconnu.replace('{n}', prog.indices).replace('{requis}', prog.requis) : !prog.ouvert ? C.fermeAide : secretAide(L)) : L.recit),
       !inconnu && infoL.objectifs.length ? el('ul', { class: 'objectifs-liste' }, objectifs) : null),
       el('div', { class: 'detail-actions' },
-        peutPartir
+        peutPartir && tenue ? el('p', { class: 'texte-secondaire', 'data-id': 'depart-bloque' }, tenue)
+          : peutPartir
           ? el('button', { class: `bouton ${depart === L.id ? '' : 'bouton-principal'} carto-partir`, type: 'button', 'data-id': 'partir-ici', 'aria-pressed': String(depart === L.id),
             title: etat?.expedition ? C.enExpedition : undefined, // en expédition : vaut pour le prochain départ
             onclick: () => { partie.modifier((e) => { e.secteurs.depart = L.id; }); partie.sauverMaintenant(); dessiner(); corps.querySelector('[data-id="partir-ici"]')?.focus({ preventScroll: true }); } },

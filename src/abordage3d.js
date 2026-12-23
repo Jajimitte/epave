@@ -23,6 +23,7 @@
 import { CASE, PONT, LAMPE, ORGANIQUE } from '../data/abordage.js';
 import { ENNEMIS_ABORDAGE } from '../data/ennemisAbordage.js';
 import { creerAlea, deriver } from './alea.js';
+import { surveillerContexte } from './contexte3d.js';
 
 const PROF = 3;          // profondeur d'une salle
 const DALLE = 0.32;      // épaisseur du plancher entre deux ponts
@@ -208,6 +209,7 @@ export function creerRenduAbordage(THREE, { canvas, calque, mergeGeometries, cre
   // Comme l'exploration : sans multi-échantillonnage, au plus 1,5 pixel de rendu par pixel CSS ;
   // r.alleger(part) baisse la définition si l'appareil peine (ecranAbordage.js, fluidite.js).
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  surveillerContexte(canvas);
   const densiteMax = Math.min(window.devicePixelRatio || 1, 1.5);
   let densite = densiteMax;
   renderer.setPixelRatio(densite);

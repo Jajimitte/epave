@@ -5,7 +5,7 @@
 import { el, texteVersion } from './outils.js';
 import { ecrans } from './ecrans.js';
 import { TEXTES_VISIERE } from '../data/visiere.js';
-import { vueEpave } from './ecranAbordage.js';
+import { vueChoisie, visiereIndisponible } from './ecranAbordage.js';
 import { reglages } from './reglages.js';
 import { partie } from './sauvegarde.js';
 import { ouvrirCommandes } from './commandes.js';
@@ -58,12 +58,12 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
   }, el('span', { class: 'interrupteur-piste', 'aria-hidden': 'true' }, el('span', { class: 'interrupteur-bouton' })));
 
   // Vue des épaves : visière (3D) ou en coupe ; prend effet au prochain abordage.
-  const etatVue = el('span', { class: 'option-etat' }, vueEpave() === 'visiere' ? 'Activé' : 'Désactivé');
+  const etatVue = el('span', { class: 'option-etat' }, vueChoisie() === 'visiere' ? 'Activé' : 'Désactivé');
   const interVue = el('button', {
     class: 'interrupteur', type: 'button', role: 'switch', id: 'opt-visiere',
-    'aria-checked': String(vueEpave() === 'visiere'), 'aria-describedby': 'opt-visiere-aide',
+    'aria-checked': String(vueChoisie() === 'visiere'), 'aria-describedby': 'opt-visiere-aide',
     onclick: () => {
-      const n = vueEpave() !== 'visiere';
+      const n = vueChoisie() !== 'visiere';
       reglages.changer('vueEpave', n ? 'visiere' : 'coupe');
       interVue.setAttribute('aria-checked', String(n));
       etatVue.textContent = n ? 'Activé' : 'Désactivé';
@@ -171,7 +171,7 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
       el('div', { class: 'option-tete' },
         el('label', { for: 'opt-visiere', class: 'option-nom' }, TEXTES_VISIERE.optionNom),
         el('div', { class: 'option-commande' }, etatVue, interVue)),
-      el('p', { id: 'opt-visiere-aide', class: 'option-aide' }, TEXTES_VISIERE.optionAide),
+      el('p', { id: 'opt-visiere-aide', class: 'option-aide' }, visiereIndisponible() ? TEXTES_VISIERE.optionPanne : TEXTES_VISIERE.optionAide),
       el('div', { class: 'option-tete' },
         el('label', { for: 'opt-ips', class: 'option-nom' }, T.ips),
         el('div', { class: 'option-commande' }, etatIps, interIps)),

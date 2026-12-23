@@ -15,7 +15,7 @@ import { ouvrirOptions } from './options.js';
 import { TEXTES } from '../data/textes.js';
 import { metaGalaxie } from './galaxie.js';
 import { renduLogiciel } from './fluidite.js';
-import { proposerRestauration } from './sauvegardeOptions.js'; // EC : sauvegarde illisible
+import { proposerRestauration, avertirPlusRecente } from './sauvegardeOptions.js'; // EC : sauvegarde illisible
 
 const T = TEXTES.titre;
 const AVIS_RENDU = 'epave.avis-rendu';
@@ -34,10 +34,12 @@ function avisRendu() {
 }
 
 export function creerTitre({ commencer, continuer }) {
+  const plusRecente = () => partie.etatStockage().principale === 'plus-recente';
   const infoContinuer = el('span', { class: 'bouton-detail' });
-  const bContinuer = el('button', { class: 'bouton bouton-principal bouton-titre', type: 'button', onclick: continuer },
+  const bContinuer = el('button', { class: 'bouton bouton-principal bouton-titre', type: 'button', onclick: () => (plusRecente() ? avertirPlusRecente() : continuer()) },
     el('span', {}, T.continuer), infoContinuer);
   const bNouvelle = el('button', { class: 'bouton bouton-titre', type: 'button', onclick: () => {
+    if (plusRecente()) return avertirPlusRecente();
     if (!partie.existe()) return commencer();
     ecrans.fenetre({
       titre: T.ecraserTitre,
@@ -108,7 +110,9 @@ export function creerTitre({ commencer, continuer }) {
       fond.mode('titre'); rafraichir(); avisRendu(); requestAnimationFrame(dessinerHeros);
       // EC : la sauvegarde (et celle d'avant) ne se lit plus : une copie de secours en un clic.
       const s = partie.etatStockage();
-      if (s.principale === 'illisible' && s.secours !== 'ok' && !document.querySelector('dialog[open]')) {
+      if (s.principale === 'plus-recente') {
+        if (!document.querySelector('dialog[open]')) avertirPlusRecente();
+      } else if (s.principale === 'illisible' && s.secours !== 'ok' && !document.querySelector('dialog[open]')) {
         proposerRestauration({ apresRestauration: () => rafraichir(), options: () => ouvrirOptions({ apresImport: () => rafraichir() }) });
       }
     },

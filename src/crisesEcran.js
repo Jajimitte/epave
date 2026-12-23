@@ -39,7 +39,7 @@ export function textePertes(pertes) {
   if (!pertes.length) return T.rien;
   return pertes.map((p) => (p.genre === 'niveau'
     ? T.perteNiveau.replace('{module}', nomModuleVaisseau(p.id)).replace('{de}', p.de).replace('{a}', p.a)
-    : p.genre === 'balise' ? T.perteBalise.replace('{n}', p.n) : nomRes(p.id, p.n))).join(', ');
+    : nomRes(p.id, p.n))).join(', ');
 }
 
 // Triangle d'alerte (traits).

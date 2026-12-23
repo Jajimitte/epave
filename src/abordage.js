@@ -352,7 +352,8 @@ export function creerAbordage({ epave, etat, persistant, stats, menace = 1, mult
     subir: blesserHeros,
     user: userLampe,
     arriver(seg) {
-      if (finie || seg < 0 || seg === h.seg) return;
+      if (finie || seg < 0) return;
+      if (seg === h.seg) { h.x = S[seg].cx; h.y = S[seg].pont; return; }
       h.precedente = h.seg; h.seg = seg; h.x = S[seg].cx; h.y = S[seg].pont;
       const neuve = !visitees.has(seg);
       visitees.add(seg);

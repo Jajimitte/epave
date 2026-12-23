@@ -7,6 +7,7 @@
 //   avec « Restaurer » (confirmation).
 // - proposerRestauration({ apresRestauration, options }) : écran titre, sauvegarde illisible :
 //   fenêtre qui propose la copie la plus récente en un clic (et les autres).
+// - avertirPlusRecente() : la partie vient d'une version plus récente du jeu : recharger la page.
 // - dateCopie(ms) : « 8 déc., 14:32 ».
 
 import { el, svg } from './outils.js';
@@ -39,11 +40,11 @@ function telecharger(nom, texte) {
 }
 
 // Ligne d'une copie : date, résumé, bouton Restaurer.
-function ligneCopie(c, restaurer) {
+function ligneCopie(c, restaurer, resume = texteResume(c.resume)) {
   return el('li', { class: `copie-secours${c.lisible ? '' : ' illisible'}`, 'data-copie': String(c.i) },
     el('span', { class: 'copie-textes' },
       el('strong', {}, T.copie.replace('{date}', dateCopie(c.le))),
-      el('span', { class: 'texte-secondaire' }, texteResume(c.resume))),
+      el('span', { class: 'texte-secondaire' }, resume)),
     el('button', { class: 'bouton', type: 'button', disabled: !c.lisible, onclick: () => restaurer(c) }, T.restaurer));
 }
 
@@ -74,7 +75,7 @@ export function creerSauvegardeOptions({ fermer, apresImport }) {
   const bImporter = el('button', { class: 'bouton', type: 'button', 'data-id': 'fichier-importer', onclick: () => { erreur.textContent = ''; entreeFichier.click(); } }, T.fichierImporter);
 
   // Copies de secours : une petite fenêtre à part (la fenêtre Options tient dans l'écran).
-  function restaurer(c, fermerListe) {
+  function restaurer(c, fermerListe, appliquer = (i) => partie.restaurerCopie(i)) {
     const date = dateCopie(c.le);
     ecrans.fenetre({
       titre: T.restaurerTitre,
@@ -83,7 +84,7 @@ export function creerSauvegardeOptions({ fermer, apresImport }) {
         { texte: T.annuler, principal: true },
         { texte: T.restaurerOui, action: (f) => {
           f();
-          const r = partie.restaurerCopie(c.i);
+          const r = appliquer(c.i);
           if (!r.ok) { erreur.textContent = r.erreur; return; }
           fermerListe();
           fermer();
@@ -98,6 +99,8 @@ export function creerSauvegardeOptions({ fermer, apresImport }) {
   function ouvrirCopies() {
     const copies = partie.copies();
     const liste = el('ul', { class: 'copies-secours' });
+    const avant = partie.copiesAvantMigration();
+    const listeAvant = el('ul', { class: 'copies-secours' });
     const f = ecrans.fenetre({
       titre: T.fichierEtCopies, classe: 'fenetre-copies',
       contenu: el('div', { class: 'sauvegarde-blindee' },
@@ -105,10 +108,13 @@ export function creerSauvegardeOptions({ fermer, apresImport }) {
         el('div', { class: 'rangee' }, bExporter, bImporter, entreeFichier),
         erreur,
         el('h3', { class: 'copies-titre' }, T.copies),
-        el('p', { class: 'texte-secondaire' }, T.copiesAide), liste),
+        el('p', { class: 'texte-secondaire' }, T.copiesAide), liste,
+        avant.length ? [el('h3', { class: 'copies-titre' }, T.avantMaj), el('p', { class: 'texte-secondaire' }, T.avantMajAide), listeAvant] : null),
       actions: [{ texte: T.fermer, principal: true }],
     });
     fermerFenetre = f;
+    listeAvant.replaceChildren(...avant.map((c) => ligneCopie(c, (x) => restaurer(x, f, (i) => partie.restaurerAvantMigration(i)),
+      c.lisible ? T.avantMajResume.replace('{de}', c.de).replace('{vers}', c.vers) : T.copieIllisible)));
     liste.replaceChildren(...(copies.length ? copies.map((c) => ligneCopie(c, (x) => restaurer(x, f))) : [el('li', { class: 'texte-secondaire' }, T.copiesAucune)]));
   }
   const n = partie.copies().length;
@@ -118,6 +124,13 @@ export function creerSauvegardeOptions({ fermer, apresImport }) {
 }
 
 // Écran titre : la sauvegarde principale (et celle d'avant) ne se lit plus.
+export function avertirPlusRecente() {
+  return ecrans.fenetre({
+    titre: T.plusRecenteTitre, contenu: [el('p', {}, T.plusRecenteTexte), el('p', { class: 'texte-secondaire' }, T.plusRecenteAide)], classe: 'fenetre-plus-recente',
+    actions: [{ texte: T.illisiblePlusTard }, { texte: T.plusRecenteRecharger, principal: true, action: () => location.reload() }],
+  });
+}
+
 export function proposerRestauration({ apresRestauration, options }) {
   const copies = partie.copies().filter((c) => c.lisible);
   const contenu = el('div', { class: 'restauration' },

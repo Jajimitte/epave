@@ -20,6 +20,7 @@
 
 import { audio } from './audio.js';
 import { entree } from './entree.js';
+import { surveillerContexte } from './contexte3d.js';
 import { segmentEn } from './abordageGen.js';
 import { creerNiveau, DIRS, cleArete } from './visiereNiveau.js';
 import { creerRegles } from './visiereRegles.js';
@@ -74,7 +75,7 @@ THREE.ShaderChunk.bumpmap_pars_fragment=THREE.ShaderChunk.bumpmap_pars_fragment
  .replace('vec3 vSigmaY = normalize( dFdy( surf_pos.xyz ) );','vec3 vSigmaY = dFdy( surf_pos.xyz ); vSigmaY *= inversesqrt( max( dot( vSigmaY, vSigmaY ), 1e-20 ) );')
  .replace('return normalize( abs( fDet ) * surf_norm - vGrad );','vec3 nB = abs( fDet ) * surf_norm - vGrad; return dot( nB, nB ) > 1e-12 ? normalize( nB ) : surf_norm;');
   const canvas = $('gl');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});surveillerContexte(canvas);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -448,7 +449,11 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;const[nx,n
     if (!ab || e.ctrlKey || e.metaKey || e.altKey || fenetreOuverte()) return;
     const c = e.code;
     if (S.doc) { if (['Escape', 'Enter', 'Space'].includes(c)) { e.preventDefault(); closeDoc(); } return; }
-    if (CB.on) { if (CB.phase !== 'plan') return; if (c === 'Enter') { e.preventDefault(); execute(); } if (c === 'Backspace' || c === 'Escape') { e.preventDefault(); undo(); } return; }
+    if (CB.on) { if (CB.phase !== 'plan') return; if (c === 'Enter') {
+      // Un autre bouton du panneau a le focus : Entrée l'actionne, sans lancer le tour.
+      const f = racine.activeElement; if (!e.repeat && f?.tagName === 'BUTTON' && f.id !== 'cGo' && $('cpanel').contains(f)) return;
+      e.preventDefault(); if (!e.repeat) execute();
+    } if (c === 'Backspace' || c === 'Escape') { e.preventDefault(); undo(); } return; }
     const a = direction(c);
     if (a) { e.preventDefault(); S.path = []; S.sortie = false; if (a === 'f') tryStep(false); if (a === 'b') tryStep(true); if (!e.repeat) { if (a === 'l') turn(-1); if (a === 'r') turn(1); } return; }
     if (e.repeat) return;
@@ -547,7 +552,8 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;const[nx,n
       if (sl.length) {
         SFX.alarm(); plusTard(() => nz(2.2, 300, 1, 0.4, 'lowpass', 2000), 300); soufflePurge();
         for (const m of sl) { m.tpos.z -= 6; ab.main.tirer(m.e, m.e.pv); tomber(m); }
-        toast(`Soute purgée · ${sl.length} chose${sl.length > 1 ? 's' : ''} aspirée${sl.length > 1 ? 's' : ''} dans le vide`); S.scanned[N.purge] = { k: 'vide', t: 'Silence', d: 'rien ne respire' };
+        const nb = sl.length + purgerRenforts();
+        toast(`Soute purgée · ${nb} chose${nb > 1 ? 's' : ''} aspirée${nb > 1 ? 's' : ''} dans le vide`); S.scanned[N.purge] = { k: 'vide', t: 'Silence', d: 'rien ne respire' };
       } else { toast('Purge armée · utilisable en cas d\'embuscade'); if (first) say(K, 'Si ça tourne mal, je pourrai vider la soute dans le vide. À condition de ne pas être dedans.'); }
       return;
     }
@@ -566,6 +572,8 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;const[nx,n
     if (h !== bagH) { bagH = h; $('bag').innerHTML = h; }
   }
   function raise(zone, txt) { if (CB.on || !dormeurs(zone).length) return; plusTard(() => { if (CB.on || S.dead || S.fini) return; const l = dormeurs(zone); if (!l.length) return; say(K, txt); startCombat('reveil', l); }, 1200); }
+  // Les suivants de la soute (renforts, pas encore visibles) partent dans le vide avec les autres.
+  function purgerRenforts() { let n = 0; N.renforts = N.renforts.filter((r) => { if (r.zone !== N.purge) return true; ab.main.tirer(r.e, r.e.pv); n++; return false; }); return n; }
   function soufflePurge() { PURGE.t = 1.6; PURGE.b = monde.boites[N.purge]; }
   function tomber(m) { m.state = 'mort'; m.dieT = 0; SFX.die(); }
 
@@ -591,7 +599,7 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
     plusTard(() => { if (!CB.on) return; $('cbtbar').classList.remove('on'); CB.phase = 'plan'; showCombat(); }, 1300);
   }
   function showCombat() { preparer(); tactique.cadrer(); $('cbt').classList.add('on'); $('app').classList.add('frozen'); if (VU.uRipple.value < 0) VU.uRipple.value = 0; CB.mode = null; renderPanel(); tactique.dessiner(); }
-  function addAct(a) { const st = sim(); if (st.pa < a.cost) { toast('Plus assez de points d\'action'); SFX.bump(); return; } CB.plan.push(a); SFX.blip(); CB.mode = null; renderPanel(); }
+  function addAct(a) { const st = sim(); if (st.sortie) { toast('Tu quittes déjà l\'épave · annule d\'abord la fuite'); SFX.bump(); return; } if (st.pa < a.cost) { toast('Plus assez de points d\'action'); SFX.bump(); return; } CB.plan.push(a); SFX.blip(); CB.mode = null; renderPanel(); }
   function renderPanel() {
     const st = sim(), P = $('cpanel'), pv = ab.heros.pv, max = ab.heros.pvMax, pct = (v) => Math.round(v / max * 100);
     const title = CB.round > 1 ? 'Combat' : CB.kind === 'embuscade' ? 'Embuscade' : CB.kind === 'surprise' ? 'Attaque par surprise' : 'Ils se réveillent';
@@ -652,7 +660,7 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
       if (a.t === 'recul') { S.from = S.pos.clone(); S.to = W2(a.x, a.z); S.mt = 0; S.x = a.x; S.z = a.z; SFX.step(); await wait(560); }
       if (a.t === 'fusee') { S.fusees--; flareL.color.set(0xfff4d0); flareL.position.set(S.pos.x, 1.5, S.pos.z); flareL.intensity = 24; throwFlare(); nz(0.8, 3000, 1, 0.3, 'highpass', 600); await wait(400); }
       if (a.t === 'leurre') { S.leurres--; const v = W2(a.x, a.z); flareL.position.set(v.x, 0.5, v.z); emit(v.x, 0.4, v.z, 30, 0x6fd6e0, 2.6, 0.9, 0, 2); tone(1200, 0.3, 'square', 0.05); plusTard(() => tone(1200, 0.3, 'square', 0.05), 350); await wait(400); }
-      if (a.t === 'purge') { SFX.alarm(); await wait(300); nz(2, 300, 1, 0.45, 'lowpass', 2500); soufflePurge(); flash(0.25, 0xff3020); for (const m of alive()) if (lab(m.x, m.z) === N.purge) { m.tpos.z -= 8; toucher(m, m.e.pv); } await wait(800); }
+      if (a.t === 'purge') { SFX.alarm(); await wait(300); nz(2, 300, 1, 0.45, 'lowpass', 2500); soufflePurge(); flash(0.25, 0xff3020); for (const m of alive()) if (lab(m.x, m.z) === N.purge) { m.tpos.z -= 8; toucher(m, m.e.pv); } purgerRenforts(); await wait(800); }
       if (a.t === 'arc') {
         const B = monde.boites[a.zone], tg = alive().filter((m) => lab(m.x, m.z) === a.zone);
         for (let i = 0; i < 5; i++) { flareL.color.set(0x88ccff); flareL.position.set((B.x0 + B.x1) / 2, 0.5, (B.z0 + B.z1) / 2); flareL.intensity = 24; boltGen(tg, B); bolts.material.opacity = 1; flash(0.3, 0x8ccfff); for (const m of tg) emit(m.pos.x, 0.4, m.pos.z, 12, 0x9fe0ff, 3, 0.4, -6, 2); nz(0.12, 5000, 2, 0.3, 'highpass'); await wait(90); flareL.intensity = 0; bolts.material.opacity = 0; await wait(60); }
@@ -661,12 +669,13 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
       if (a.t === 'sas') { finCombat(); quitter(); return; }
     }
     updInv(); CB.aveugles = new Set();
+    const cognees = new Set(); // une porte perd un tour de résistance par tour, pas un par créature
     for (const I of st.intentions) {
       const m = I.m; if (m.state !== 'combat') continue; if (S.dead) return;
       for (let i = 1; i < I.path.length; i++) { const [x, z] = I.path[i], prev = I.path[i - 1]; m.x = x; m.z = z; m.tpos = cellPos(m, x, z, prev); if (i === I.path.length - 1) lookAt(m.tpos); SFX.step(); await wait(m.type === 'rejeton' ? 300 : 520); }
       if (I.bang) {
-        const D = DOORS[I.bang]; lookAt(D.mid); m.lunge = 0.35; SFX.hit(); S.shake = 0.2; CB.resiste[I.bang] = (CB.resiste[I.bang] ?? COMBAT.porteTient) - 1; await wait(350);
-        if (CB.resiste[I.bang] <= 0) { D.casse = true; D.shut = false; CB.fermees.delete(I.bang); nz(0.6, 500, 1, 0.5, 'lowpass', 100); toast('La porte cède'); } await wait(200);
+        const D = DOORS[I.bang]; lookAt(D.mid); m.lunge = 0.35; SFX.hit(); S.shake = 0.2; if (!cognees.has(I.bang)) { cognees.add(I.bang); CB.resiste[I.bang] = (CB.resiste[I.bang] ?? COMBAT.porteTient) - 1; } await wait(350);
+        if (CB.resiste[I.bang] <= 0 && !D.casse) { D.casse = true; D.shut = false; CB.fermees.delete(I.bang); nz(0.6, 500, 1, 0.5, 'lowpass', 100); toast('La porte cède'); } await wait(200);
       }
       if (I.atk) {
         lookAt(m.pos); await wait(200); m.lunge = 0.35; await wait(150);
@@ -683,15 +692,19 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
   // Une salle très peuplée : les suivants arrivent quand il y a de la place.
   function renfort() {
     const i = N.renforts.findIndex((r) => r.zone === CB.zone); if (i < 0 || alive().length >= COMBAT.maxParSalle) return;
-    const r = N.renforts.splice(i, 1)[0], m = creatures.ajouter(monde.world, r, MOBS.length, ENNEMIS_ABORDAGE[r.e.type].nom);
-    m.state = 'combat'; m.lettre = 'ABCDEFGH'[MOBS.filter((v) => v.lettre && v.zone === CB.zone).length % 8]; MOBS.push(m); toast('Un autre sort de l\'ombre');
+    const m = paraitre(i);
+    m.state = 'combat'; m.lettre = 'ABCDEFGH'[MOBS.filter((v) => v.lettre && v.zone === CB.zone).length % 8]; toast('Un autre sort de l\'ombre');
   }
+  function paraitre(i) { const r = N.renforts.splice(i, 1)[0], m = creatures.ajouter(monde.world, r, MOBS.length, ENNEMIS_ABORDAGE[r.e.type].nom); MOBS.push(m); return m; }
   function finCombat() { $('app').classList.remove('frozen'); CB.on = false; CB.phase = ''; S.look = null; $('cbt').classList.remove('on'); for (const k of CB.fermees) DOORS[k].shut = false; CB.fermees = new Set(); }
   function endCombat(k) {
     if (k === 'victoire' && N.renforts.some((r) => r.zone === CB.zone)) { renfort(); preparer(); CB.round++; CB.pa = COMBAT.pa; CB.phase = 'plan'; showCombat(); return; }
     finCombat(); VU.uRipple.value = 0; banner(k === 'victoire' ? 'MENACE ÉCARTÉE' : 'SEMÉS', 'retour au temps réel');
     if (k === 'victoire') S.scanned[CB.zone] = { k: 'vide', t: 'Silence', d: 'rien ne respire' };
-    else { for (const m of alive()) { m.state = 'dort'; m.zone = lab(m.x, m.z); S.scanned[m.zone] = reading(m.zone); } toast('Tu les as semés · ils se rendorment'); }
+    else { for (const m of alive()) { m.state = 'dort'; m.zone = lab(m.x, m.z); S.scanned[m.zone] = reading(m.zone); }
+      // Ceux qui attendaient leur tour prennent la place, endormis, dans la salle d'origine.
+      for (let i; dormeurs(CB.zone).length < COMBAT.maxParSalle && (i = N.renforts.findIndex((r) => r.zone === CB.zone)) >= 0;) paraitre(i);
+      S.scanned[CB.zone] = reading(CB.zone); toast('Tu les as semés · ils se rendorment'); }
     const l = dormeurs(lab(S.x, S.z)); if (l.length) startCombat('reveil', l); // une autre salle s'est mêlée au combat
   }
   function hurt(m) {
@@ -738,7 +751,7 @@ function update(dt,t){
    for(const h of HOT)if(!h.hidden)pres(hotCenter(h));for(const m of MOBS)if(m.state!=='mort')pres(m.mk.g.position);
    const k=Math.min(1,Math.max(.07,(d-1)/4.4));lampK+=(k-lampK)*Math.min(1,dt*7)}
   lampL.intensity=S.lamp?(ab.heros.batterie/ab.heros.batterieMax<.1?16*(Math.random()<.1?.2:1):16)*lampK:0;lumieres();
-  if(S.lamp){ab.main.user(dt*LAMPE_ALLUMEE);if(ab.heros.batterie<=0){if(cmd.batteries()>0&&cmd.batterie())toast('Batterie changée');else{S.lamp=false;$('bLamp').classList.remove('on');toast('Batterie vide · dans le noir, ils frappent plus fort')}updInv()}}
+  if(S.lamp&&!CB.on){ab.main.user(dt*LAMPE_ALLUMEE);if(ab.heros.batterie<=0){if(cmd.batteries()>0&&cmd.batterie())toast('Batterie changée');else{S.lamp=false;$('bLamp').classList.remove('on');toast('Batterie vide · dans le noir, ils frappent plus fort')}updInv()}}
   muzzle.intensity*=.75;flashSprite.material.opacity*=.7;gun.position.z+=(-.5-gun.position.z)*Math.min(1,dt*12);
   gun.position.y=-.215+bob*.4;gun.rotation.z=S.mt<1?Math.sin(S.mt*Math.PI*2)*.03:0;
   for(const m of MOBS)creatures.animer(m,dt,t,S.pos);
@@ -784,7 +797,7 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
   }
 
   const visiere = {
-    charger({ epave: ep, ab: a, stats: s, reprise, commandes }) {
+    charger({ epave: ep, ab: a, stats: s, reprise, memo, commandes }) {
       visiere.liberer(); jeton++; sonPret(); respirer(true);
       epave = ep; ab = a; stats = s; cmd = commandes; alea = creerAlea(deriver(ep.graine, 71, Date.now() & 0xffff));
       N = creerNiveau(ep, a.ennemis); R = creerRegles(N); lab = N.lab; DOORS = N.portes;
@@ -796,10 +809,20 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
       const v = /^(\d+),(\d+),([0-3]),(\d+),(\d+)$/.exec(reprise || '')?.slice(1).map(Number);
       let { x, z, dir } = N.depart;
       if (v && lab(v[0], v[1]) !== '.') [x, z, dir] = v; else { const i = segmentEn(ep, a.heros.x, a.heros.y); if (i >= 0 && i !== ep.sas) { [x, z] = N.caseDe(i); dir = 2; } }
+      // La vue en coupe ignore les verrous : repris derrière la porte sans courant, le héros serait
+      // enfermé. Il repart du sas.
+      if (!courant && lab(x, z) === N.verrou) { ({ x, z, dir } = N.depart); a.main.arriver(ep.sas); }
       const pos = W2(x, z);
       Object.assign(S, { x, z, dir, yaw: -dir * Math.PI / 2, yawT: -dir * Math.PI / 2, pos, from: pos.clone(), to: pos.clone(), mt: 1, look: null, lamp: a.heros.batterie > 0, fusees: v ? v[3] : EQUIPEMENT_SORTIE.fusee, leurres: v ? v[4] : EQUIPEMENT_SORTIE.leurre,
         flags: {}, visited: new Set([`${x},${z}`]), seenRooms: new Set([lab(x, z)]), scanned: {}, grilles: new Set(), purge: false, path: [], shake: 0, doc: false, dead: false, fini: false, sortie: false, zone: lab(x, z), eclaire, redim: true });
       for (const id in N.zones) for (const [cx, cz] of N.zones[id].cases) { const i = N.segDe(cx, cz); if (i >= 0 && a.visitees.has(i)) { S.visited.add(`${cx},${cz}`); S.seenRooms.add(id); if (!dormeurs(id).length) S.flags[`t${N.zones[id].t}`] = 1; } }
+      // Devant une salle, la coursive n'est à aucun segment : vue si la salle l'est.
+      for (const k in DOORS) { const c = [lab(...DOORS[k].a), lab(...DOORS[k].b)]; for (const [i, j] of [[0, 1], [1, 0]]) if (N.zones[c[i]]?.t === 'c' && c[j][0] === 'r' && S.seenRooms.has(c[j])) S.seenRooms.add(c[i]); }
+      // Ce qui était écouté et armé, et la salle d'un combat interrompu.
+      const [combat = '', ecoutees = '', grilles = '', purge = ''] = (memo || '').split('|');
+      for (const id of ecoutees.split(',')) if (N.zones[id]) S.scanned[id] = reading(id);
+      for (const id of grilles.split(',')) if (N.zones[id]) S.grilles.add(id);
+      S.purge = purge === '1';
       // Reprise dans une salle encore occupée : on savait qu'ils étaient là.
       if (dormeurs(S.zone).length) S.scanned[S.zone] = reading(S.zone);
       Object.assign(CB, { on: false, phase: '', plan: [], fermees: new Set(), mobs: [], hover: null, hk: null, hc: null }); tactique.oublier();
@@ -810,6 +833,8 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
       camera.position.set(pos.x, 1.62, pos.z); resize(); hud();
       if (!reprise) { say(K, TV.salles.S[0]); plusTard(() => { if (!CB.on) toast('Avant d\'ouvrir une porte, écoute : Résonance (R)'); }, 2500); }
       cmd.changement(); $('app').focus({ preventScroll: true });
+      // Recharger la page ne rendort personne.
+      if (combat) { const l = dormeurs(combat); startCombat('reveil', l.length ? l : dormeurs(S.zone)); }
     },
     image(dt, actif = true) {
       if (!ab) return; resize(); if (actif) qualite(); sonPret(); if (!souffle) respirer(true);
@@ -818,6 +843,7 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
     get enJeu() { return Boolean(ab) && !gele() && !CB.on; },
     get enCombat() { return CB.on; },
     position: () => `${S.x},${S.z},${S.dir},${S.fusees},${S.leurres}`,
+    memoire() { const eveil = new Set(CB.on ? alive().map((m) => m.zone) : []); return `${eveil.size ? CB.zone : ''}|${Object.keys(S.scanned).filter((id) => !eveil.has(id)).join(',')}|${[...S.grilles].join(',')}|${S.purge ? 1 : 0}`; },
     fin() { S.dead = true; $('hud').classList.add('dead'); $('cbt').classList.remove('on'); $('app').classList.remove('frozen'); },
     journal(texte, genre) { if (genre === 'alerte' && ab) toast(texte); },
     liberer() { jeton++; respirer(false); for (const h of HOT) h.tex?.dispose(); cible = null; penche = 0; monde?.liberer(); monde = null; ab = null; HOT = []; MOBS = []; blockers = []; TOUTES = []; closeDoc(); },

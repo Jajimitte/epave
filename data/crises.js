@@ -31,8 +31,7 @@
 //   sacrifice : fin immédiate de la crise, contre une perte définitive :
 //     perte.niveau : un module du vaisseau perd un niveau (s'il est au-dessus de 1),
 //     sinon perte.sinon (ressources du Phare, jamais sous 0) ;
-//     perte.part : part retirée de chaque ressource listée dans perte.ressources ;
-//     perte.balise : la balise posée la plus profonde est perdue (sinon perte.sinon).
+//     perte.part : part retirée de chaque ressource listée dans perte.ressources.
 
 export const REGLES_CRISES = {
   expeditionMin: 3,
@@ -111,7 +110,7 @@ export const CRISES = [
     texte: "Des traces sur la poussière des coursives. Des réserves entamées, proprement. La nuit, au Phare, quelque chose gratte derrière les cloisons de la Cartographie.",
     declencheur: { type: 'epaves', seuil: 3 },
     gene: {
-      bloque: { 'module:cartographie': 'Le Passager a fait son nid dans la Cartographie : impossible de choisir une balise.' },
+      bloque: { 'module:cartographie': 'Le Passager a fait son nid dans la Cartographie : impossible de choisir la galaxie de départ.' },
       modificateurs: { butin: -20 },
       resume: 'Cartographie inaccessible, butin rongé.',
     },
@@ -163,8 +162,8 @@ export const CRISES = [
     },
     sacrifice: {
       titre: 'Effacer la mémoire',
-      texte: "Remettre le Phare à zéro. L'IA disparaîtra, avec la balise la plus profonde que vous aviez posée.",
-      perte: { balise: true, sinon: { donnees: 6 } },
+      texte: "Remettre le Phare à zéro. L'IA disparaîtra, avec la moitié de vos données.",
+      perte: { part: 0.5, ressources: ['donnees'] },
     },
   },
   {
@@ -251,7 +250,6 @@ export const TEXTES_CRISES = {
   sacrificeTitre: '{nom} : terminée',
   sacrificeFait: 'Sacrifice fait : {liste}.',
   perteNiveau: '{module} niveau {de} → {a}',
-  perteBalise: 'balise de la profondeur {n} perdue',
   rien: 'rien',
   moduleBloque: 'Module bloqué',
   voirCrise: 'Voir la crise',

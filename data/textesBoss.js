@@ -60,6 +60,8 @@ export const TEXTES_BOSS = {
   gardienTitre: '{nom} abattu',
   gardienTexte: 'La voie est libre. Balise posée : vous pourrez repartir de la profondeur {n} depuis la Cartographie du Phare.',
   gardienTexteDeja: 'La voie est libre. La balise de la profondeur {n} était déjà posée.',
+  gardienTexteSecteur: 'Le repaire est de nouveau silencieux.',
+  journalGardienSecteur: 'Gardien abattu de nouveau.',
   journalGardien: 'Gardien abattu. Balise posée à la profondeur {n}.',
   // Arrivée dans la galaxie d'un gardien (remplace la balise posée à l'arrivée d'E3).
   arriveeGardienTitre: 'Profondeur {n} · un gardien',

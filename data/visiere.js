@@ -43,6 +43,7 @@ export const TEXTES_VISIERE = {
   aide: 'Z/↑ avancer · S/↓ reculer · Q/← et D/→ tourner · clic : fouiller ou tirer · R résonance · L lampe · 1 stimpak · 2 batterie',
   optionNom: 'Épaves en vue visière',
   optionAide: 'En 3D, dans le casque. Sinon : vue en coupe, plus légère.',
+  optionPanne: 'La vue visière n\'a pas pu démarrer : vue en coupe jusqu\'au prochain chargement de la page.',
   salles: {
     S: ['Le sas tient. Derrière, plus rien ne répond.'],
     c: ['Les néons d\'urgence battent encore. Personne ne les regarde depuis longtemps.', 'Une coursive. Mes pas reviennent avec un temps de retard.'],

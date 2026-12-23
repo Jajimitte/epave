@@ -73,7 +73,7 @@ const MIN = 60000;
   e.vaisseau.niveaux.soute = 1;
   choisir(e, 'sacrifice');
   ok(e.ressources.ferraille === 28 && e.ressources.minerai === 4, `sacrifice au niveau 1 : ressources à la place (ferraille ${e.ressources.ferraille}, minerai ${e.ressources.minerai})`);
-  // Passager (épaves, au Phare) puis IA (temps de jeu) et sacrifice de balise.
+  // Passager (épaves, au Phare) puis IA (temps de jeu) et son sacrifice (données).
   e = base();
   for (let k = 0; k < 3; k++) compterEpave(e);
   ok(verifier(e, { enExpedition: false })?.id === 'passager' && bloque('module:cartographie', e), 'trois épaves visitées : Passager, Cartographie tenue');
@@ -82,7 +82,7 @@ const MIN = 60000;
   e = base({ tempsJeuMs: 80 * MIN });
   ok(verifier(e, { enExpedition: false })?.id === 'ia' && bloque('module:chantier', e), '80 min de jeu : IA parasite, Chantier tenu');
   choisir(e, 'sacrifice');
-  ok(!e.descente.balises.length && e.depart === 1, 'sacrifice de l\'IA : balise la plus profonde perdue, départ remis à 1');
+  ok(e.ressources.donnees === 5 && e.descente.balises.length === 1, 'sacrifice de l\'IA : moitié des données perdue, balises gardées');
   ok(verifier(base(), { enExpedition: false, contamination: 99, profondeur: 9 }) === null, 'hors expédition, ni contamination ni profondeur');
   // Remède : quêtes.
   const g = genererGalaxie(VITRINE, 1);

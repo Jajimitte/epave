@@ -1588,8 +1588,10 @@ export function creerExpedition({ terminer }) {
           ds.record = Math.max(ds.record || 1, n);
         });
         const ch = chapitreExp.bossVaincu(b); // EC : le gardien du secteur libère le secteur
-        hudBoss.victoire({ titre: (ch?.titre || TB.gardienTitre).replace('{nom}', nom), texte: ch ? ch.texte : (deja ? TB.gardienTexteDeja : TB.gardienTexte).replace('{n}', n), gain: d?.butin || '', genre: 'gardien' });
-        ihm.journal(TB.journalGardien.replace('{n}', n), 'gain');
+        hudBoss.victoire({ titre: (ch?.titre || TB.gardienTitre).replace('{nom}', nom), texte: ch ? ch.texte : chapitreExp.lieu ? TB.gardienTexteSecteur : (deja ? TB.gardienTexteDeja : TB.gardienTexte).replace('{n}', n), gain: d?.butin || '', genre: 'gardien' });
+        // Dans un secteur (EC), la profondeur n'est plus montrée ; sa libération a sa propre ligne.
+        if (!chapitreExp.lieu) ihm.journal(TB.journalGardien.replace('{n}', n), 'gain');
+        else if (!ch) ihm.journal(TB.journalGardienSecteur, 'gain');
       }
       aSauver = true;
       partie.sauverMaintenant();

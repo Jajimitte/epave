@@ -126,6 +126,10 @@ export function marquerObjectifs(pois, L, { depart, rayon, graine }) {
 }
 
 // --- État de la partie --------------------------------------------------------------------
+// Les secteurs se libèrent dans l'ordre : un gardien abattu suppose les précédents. Une vieille
+// partie peut avoir un trou (balise 10 sans la 5) : on le comble, sans rien retirer.
+const sansTrou = (gardiens) => SECTEURS.map((S) => S.id).filter((id) => id <= Math.max(0, ...gardiens));
+
 export function secteursDepart() {
   return { depart: SECTEURS[0].galaxies[0].id, visites: [], objectifs: [], secrets: [], gardiens: [], faisceaux: [], annonce: null };
 }
@@ -139,7 +143,7 @@ export function validerSecteurs(x) {
     visites: ids(x.visites, (v) => Boolean(lieu(v))),
     objectifs: ids(x.objectifs, (v) => Boolean(objectif(v))),
     secrets: ids(x.secrets, (v) => lieu(v)?.genre === 'secret'),
-    gardiens: ids(x.gardiens, (v) => Boolean(secteur(v))).map(Number).sort((a, b) => a - b),
+    gardiens: sansTrou(ids(x.gardiens, (v) => Boolean(secteur(v))).map(Number)),
     faisceaux: ids(x.faisceaux, (v) => Boolean(secteur(v))).map(Number).sort((a, b) => a - b),
     annonce: x.annonce && typeof x.annonce === 'object'
       ? { record: Math.max(1, Math.floor(Number(x.annonce.record) || 1)), gardiens: ids(x.annonce.gardiens, (v) => Boolean(secteur(v))).map(Number), visites: Math.max(0, Math.floor(Number(x.annonce.visites) || 0)) }
@@ -157,6 +161,7 @@ export function migrerSecteurs(descente) {
   const record = Math.max(1, Math.floor(Number(descente?.record) || 1));
   const balises = Array.isArray(descente?.balises) ? descente.balises.map(Number) : [];
   for (const S of SECTEURS) if (balises.includes(S.repaire.profondeur) && !S.repaire.source) s.gardiens.push(S.id);
+  s.gardiens = sansTrou(s.gardiens);
   const ouvertM = (sid) => sid === 1 || s.gardiens.includes(sid - 1);
   for (const L of LIEUX.values()) {
     if (L.genre === 'secret' || !ouvertM(L.secteur)) continue;

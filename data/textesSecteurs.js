@@ -18,6 +18,9 @@ export const TEXTES_SECTEURS = {
     copie: 'Copie du {date}',
     copieResume: '{expeditions} expédition{s} · Kael niv. {niveau} · secteur {secteur}',
     copieIllisible: 'Copie illisible',
+    avantMaj: 'Avant une mise à jour du jeu',
+    avantMajAide: 'La partie telle qu\'elle était juste avant d\'être adaptée à une nouvelle version.',
+    avantMajResume: 'Sauvegarde de version {de}, adaptée ensuite à la version {vers}',
     restaurer: 'Restaurer',
     restaurerTitre: 'Restaurer une copie ?',
     restaurerTexte: 'La partie actuelle sera remplacée par la copie du {date}. Ce qui s\'est passé depuis sera perdu.',
@@ -31,6 +34,11 @@ export const TEXTES_SECTEURS = {
     illisibleSansCopie: 'Aucune copie de secours n\'est disponible. Si vous avez un fichier ou un code de sauvegarde, chargez-le depuis les Options.',
     illisiblePlusTard: 'Plus tard',
     illisibleOptions: 'Ouvrir les Options',
+    // Écran titre : partie enregistrée par une version plus récente (page restée ouverte).
+    plusRecenteTitre: 'Le jeu a été mis à jour',
+    plusRecenteTexte: 'Votre partie est intacte, mais elle a été enregistrée par une version plus récente du jeu. Rechargez la page pour la retrouver.',
+    plusRecenteAide: 'Si ce message revient, attendez quelques minutes puis rechargez. En attendant, rien ne sera écrasé.',
+    plusRecenteRecharger: 'Recharger la page',
   },
   // Types d'objectifs : nom court, verbe du bouton, aide.
   objectifs: {

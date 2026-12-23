@@ -51,9 +51,11 @@ const fenetreOuverte = () => Boolean(document.querySelector('dialog[open]'));
 const moduleConnu = (nom) => Boolean(document.querySelector('script[type="importmap"]')?.textContent.includes(`./src/${nom}.js`));
 
 let visiereEnPanne = false;
-export function vueEpave() {
+export const visiereIndisponible = () => visiereEnPanne;
+export const vueEpave = () => (visiereEnPanne ? 'coupe' : vueChoisie());
+// Le choix des Options, même si la visière est en panne jusqu'au prochain chargement.
+export function vueChoisie() {
   const v = reglages.valeurs.vueEpave;
-  if (visiereEnPanne) return 'coupe';
   if (v === 'visiere' || v === 'coupe') return v;
   return renduLogiciel() === false ? 'visiere' : 'coupe';
 }
@@ -190,7 +192,7 @@ export function creerEcranAbordage({ retour }) {
     if (!ab || !etat.expedition || etat.expedition !== ex || !ex.abordage) return;
     const { etat: e, persistant } = ab.exporter();
     Object.assign(ex.abordage, e);
-    if (enVisiere) ex.abordage.vis = visiere.position(); else delete ex.abordage.vis;
+    if (enVisiere) { ex.abordage.vis = visiere.position(); ex.abordage.memo = visiere.memoire(); } else { delete ex.abordage.vis; delete ex.abordage.memo; }
     ex.epaves[String(p.graine)] = persistant;
   }
 
@@ -227,7 +229,7 @@ export function creerEcranAbordage({ retour }) {
       hoteVisiere.hidden = false;
       hoteVisiere.style.setProperty('--tx', String((TAILLES_TEXTE.find((t) => t.id === reglages.valeurs.tailleTexte)?.px || 16) / 16));
       visiere.charger({
-        epave, ab, stats, reprise: a.vis || (Number.isFinite(a.x) ? '-' : null),
+        epave, ab, stats, reprise: a.vis || (Number.isFinite(a.x) ? '-' : null), memo: a.memo,
         commandes: {
           contamination: () => ex.contamination,
           stimpaks: () => partie.etat.consommables?.stimpak || 0,
@@ -398,6 +400,25 @@ export function creerEcranAbordage({ retour }) {
   }
 
   // --- Fins de l'abordage ------------------------------------------------------------------
+  function verserButin(etat, butin) {
+    const x = etat.expedition;
+    for (const id of ['ferraille', 'echantillons', 'donnees']) x.cargaison[id] = (x.cargaison[id] || 0) + (butin[id] || 0);
+    if (butin.stimpak) ajouterConsommable(etat, 'stimpak', butin.stimpak); // E8 : plafonné
+    etat.journaux = [...new Set([...(etat.journaux || []), ...butin.journaux])];
+    etat.plans = [...new Set([...(etat.plans || []), ...butin.plans])];
+  }
+  // Aucune des deux vues n'a pu se charger : on sort avec ce qui est déjà ramassé.
+  function sortirSansVue() {
+    partie.modifier((etat) => {
+      const x = etat.expedition, a = x?.abordage;
+      if (!a) return;
+      verserButin(etat, { ...butinVide(), ...a.butin });
+      if (a.pv > 0) x.pvHeros = a.pv;
+      x.abordage = null;
+    });
+    partie.sauverMaintenant();
+    retour();
+  }
   function quitter(gagne) {
     const exp = partie.etat?.expedition;
     if (!exp || exp !== ex || !exp.abordage) return null;
@@ -407,10 +428,7 @@ export function creerEcranAbordage({ retour }) {
       const x = etat.expedition;
       x.epaves[String(p.graine)] = persistant;
       if (gagne) {
-        for (const id of ['ferraille', 'echantillons', 'donnees']) x.cargaison[id] = (x.cargaison[id] || 0) + (butin[id] || 0);
-        if (butin.stimpak) ajouterConsommable(etat, 'stimpak', butin.stimpak); // E8 : plafonné
-        etat.journaux = [...new Set([...(etat.journaux || []), ...butin.journaux])];
-        etat.plans = [...new Set([...(etat.plans || []), ...butin.plans])];
+        verserButin(etat, butin);
         x.pvHeros = e.pv >= ab.heros.pvMax ? null : e.pv;
       } else {
         x.pvHeros = Math.max(1, Math.round(ab.heros.pvMax * HEROS_PIED.blesseApresChute));
@@ -451,13 +469,13 @@ export function creerEcranAbordage({ retour }) {
     dlg?.addEventListener('close', () => { if (ecrans.actuel === 'abordage') retour(); }, { once: true });
   }
   function chute() {
-    // Quelques instants pour voir le héros tomber, puis l'écran de chute.
-    const butin = ab.exporter().etat.butin;
+    // La chute compte tout de suite (recharger la page ne l'évite pas) ; quelques instants pour
+    // voir le héros tomber, puis l'écran de chute.
+    const butin = quitter(false);
+    if (!butin) return;
     if (enVisiere) visiere.fin();
     setTimeout(() => {
       if (!ab || partie.etat?.expedition !== ex) return;
-      const perdu = quitter(false);
-      if (!perdu) return;
       const lignes = listeRapport(butin, '−').map((li) => { li.className = 'effet-perte'; return li; });
       ecrans.fenetre({
         titre: TA.chute.titre,
@@ -479,7 +497,7 @@ export function creerEcranAbordage({ retour }) {
     if (ab && ex?.abordage && partie.etat?.expedition === ex) partie.sauverMaintenant();
     retirerAvant?.(); retirerAvant = null;
     ab = null;
-    if (enVisiere) { visiere.liberer(); hoteVisiere.hidden = true; }
+    if (enVisiere) { visiere?.liberer(); hoteVisiere.hidden = true; }
   }
 
   return {
@@ -496,7 +514,7 @@ export function creerEcranAbordage({ retour }) {
         if (enVisiere) {
           try { await preparerVisiere(); if (j === jeton) demarrer(); return; } catch (e) {
             console.info('Visière :', e);
-            visiereEnPanne = true; enVisiere = false;
+            visiereEnPanne = true; enVisiere = false; visiere?.liberer();
             if (j === jeton) { hoteVisiere.hidden = true; ecrans.message(TV.echec, 5000); }
           }
         }
@@ -508,8 +526,9 @@ export function creerEcranAbordage({ retour }) {
         message.hidden = true;
       }, () => {
         if (j !== jeton) return;
-        message.replaceChildren(el('h2', {}, TEXTES.console.webglTitre), el('p', {}, TEXTES.console.chargementEchec),
-          el('button', { class: 'bouton', type: 'button', onclick: () => { partie.modifier((e) => { if (e.expedition) e.expedition.abordage = null; }); retour(); } }, TA.sortir));
+        message.replaceChildren(el('h2', {}, TEXTES.console.webglTitre), el('p', {}, TA.chargementEchec),
+          el('button', { class: 'bouton bouton-principal', type: 'button', onclick: () => location.reload() }, TA.recharger),
+          el('button', { class: 'bouton', type: 'button', onclick: sortirSansVue }, TA.sortir));
       });
     },
     sortir() {

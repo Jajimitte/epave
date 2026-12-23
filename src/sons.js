@@ -366,6 +366,26 @@ const R = {
     k.souffle({ gain: 0.4, att: 0.01, tau: 0.1, type: 'bandpass', f: 700, f2: 300, glisse: 0.3, q: 2 });
     k.ton({ f: 330, f2: 660, glisse: 0.5, gain: 0.2, att: 0.1, tau: 0.25 });
   },
+  // Chapitre : indice trouvé (deux notes claires), gardien localisé (accord qui s'ouvre sur un
+  // grondement), faisceau rallumé (montée grave puis accord large).
+  indice(k) {
+    k.ton({ f: 392, onde: 'triangle', gain: 0.3, att: 0.012, tau: 0.3 });
+    k.ton({ t: 0.16, f: 587, onde: 'triangle', gain: 0.32, att: 0.012, tau: 0.45 });
+    k.ton({ t: 0.16, f: 1174, gain: 0.06, att: 0.02, tau: 0.35 });
+    k.ton({ f: 98, gain: 0.3, att: 0.03, tau: 0.35 });
+  },
+  revelation(k) {
+    k.ton({ f: 55, f2: 73, glisse: 1.2, gain: 0.6, att: 0.35, tau: 0.6 });
+    k.ton({ f: 110, onde: 'sawtooth', gain: 0.2, att: 0.5, tau: 0.6, filtre: ['lowpass', 480, 1] });
+    [[0.25, 294], [0.5, 349], [0.75, 440]].forEach(([t, f]) => k.ton({ t, f, onde: 'triangle', gain: 0.22, att: 0.03, tau: 0.55 }));
+    k.souffle({ gain: 0.12, att: 0.5, tau: 0.4, type: 'bandpass', f: 400, f2: 1500, glisse: 1.2, q: 1 });
+  },
+  faisceau(k) {
+    k.ton({ f: 49, f2: 98, glisse: 1.1, gain: 0.7, att: 0.6, tau: 0.8 });
+    k.souffle({ gain: 0.25, att: 0.9, tau: 0.5, type: 'bandpass', f: 250, f2: 1900, glisse: 1.2, q: 0.9 });
+    [196, 294, 392, 494].forEach((f, i) => k.ton({ t: 0.95 + i * 0.05, f, onde: 'triangle', gain: 0.2, att: 0.04, tau: 0.75 }));
+    k.ton({ t: 0.95, f: 98, gain: 0.35, att: 0.03, tau: 0.8 });
+  },
   crise(k) {
     for (let i = 0; i < 3; i++) {
       const t = i * 0.55;
@@ -643,7 +663,9 @@ audio.surPret((ctx) => {
 });
 
 export function jouerSon(nom, options) {
-  if (!moteur) return null;
+  // Contexte en pause (son coupé, onglet caché) : son temps est figé, tout ce qu'on lancerait
+  // partirait d'un coup à la reprise.
+  if (!moteur || audio.contexte?.state !== 'running') return null;
   const d0 = performance.now();
   const r = moteur.jouer(nom, options);
   const d = performance.now() - d0;

@@ -66,7 +66,7 @@ Une ligne sèche et sombre par événement, horodatée, les 40 dernières gardé
 ## Sauvegarde : version 15
 
 - Migration 14 → 15 : nouveau champ `phare` ; idempotente (un champ `phare` déjà présent est validé et gardé). Rien n'est inventé pendant une expédition : survivants et plans des objectifs déjà faits arrivent au prochain passage au Phare, exactement comme en jeu. Une expédition ou un abordage en cours continuent tels quels.
-- Copie de secours automatique avant toute migration : la sauvegarde brute, telle qu'elle était, est copiée dans `epave.partie.avant-migration` (les 3 dernières différentes, jamais effacées par le jeu) avant d'être migrée. `partie.copiesAvantMigration()` et `partie.restaurerAvantMigration(i)` permettent de la relire (pas encore de bouton dans les Options).
+- Copie de secours automatique avant toute migration : la sauvegarde brute, telle qu'elle était, est copiée dans `epave.partie.avant-migration` (les 3 dernières différentes, jamais effacées par le jeu) avant d'être migrée. `partie.copiesAvantMigration()` et `partie.restaurerAvantMigration(i)` permettent de la relire (bouton « Fichier et copies » des Options).
 - Validation : survivants et plans inconnus ignorés, un plan « bientôt » ne peut pas être « construit », journal borné.
 
 ## Essais
