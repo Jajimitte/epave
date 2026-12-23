@@ -1,6 +1,6 @@
 # Épave
 
-Exploration spatiale sombre, jouable dans le navigateur (téléphone et PC).
+Exploration spatiale sombre, jouable dans le navigateur (PC uniquement).
 
 **Jouer : https://jajimitte.github.io/epave/**
 
