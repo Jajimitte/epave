@@ -1,0 +1,34 @@
+<!doctype html><meta charset="utf-8"><title>Maquettes</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>body{margin:0;background:#000}canvas{display:block}</style><body><script type="module">
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { creerObjets } from '../src/objets3d.js';
+import { creerMaquettes } from './modeles.js';
+import { creerCombat3D } from '../src/combat3d.js';
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(r.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, 0.1, 400);
+scene.add(new THREE.HemisphereLight(0x6a7aa0, 0x3a0610, 0.45));
+const cle = new THREE.DirectionalLight(0xfff1e0, 3.6); cle.position.set(-6, 8, 5); scene.add(cle);
+const ctr = new THREE.DirectionalLight(0xff5a48, 2.2); ctr.position.set(5, 1, -10); scene.add(ctr);
+const s2 = new THREE.Scene(); s2.add(new THREE.Mesh(new THREE.SphereGeometry(10, 16, 8), new THREE.MeshBasicMaterial({ color: 0x272c36, side: THREE.BackSide })));
+const h = new THREE.Mesh(new THREE.PlaneGeometry(7, 7), new THREE.MeshBasicMaterial({ color: 0xffffff })); h.position.y = 9; h.rotation.x = Math.PI / 2; s2.add(h);
+scene.environment = new THREE.PMREMGenerator(r).fromScene(s2, 0.04).texture;
+const o = creerObjets(THREE, { fusion: mergeGeometries }), K = creerMaquettes(THREE, o);
+// Rejeton actuel : pris dans la vraie couche du combat.
+let rej; { const sc = new THREE.Scene(); try { creerCombat3D({ interne: { THREE, scene: sc, camMonde: { x: 0, y: 0 }, objets3d: o, vaisseau: new THREE.Group(), etiquettes: document.createElement('div'), fusion: mergeGeometries, elevation: 0.93, zoom: 1, echelle: 1 } }, { projectiles: [], ennemis: [] }); } catch (e) { console.log(e.message); } const q = sc.children.filter((c) => c.isInstancedMesh); rej = [q[0], q[1]].map((x) => { const g = new THREE.Group(); g.add(new THREE.Mesh(x.geometry, x.material)); return g; }); }
+// Fond : ciel de nébuleuse sombre et étoiles, comme en jeu.
+{ const c = document.createElement('canvas'); c.width = 1600; c.height = 1000; const x = c.getContext('2d'); x.fillStyle = '#04070c'; x.fillRect(0, 0, 1600, 1000); let s = 7; const a = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 70; i++) { const X = a() * 1600, Y = 300 + (X - 800) * 0.25 + a() * 500, R = 80 + a() * 260, q = x.createRadialGradient(X, Y, 0, X, Y, R); q.addColorStop(0, ['rgba(40,52,84,.16)', 'rgba(70,34,40,.12)', 'rgba(24,60,66,.14)'][i % 3]); q.addColorStop(1, 'transparent'); x.fillStyle = q; x.fillRect(0, 0, 1600, 1000); }
+  for (let i = 0; i < 420; i++) { x.fillStyle = `rgba(220,228,240,${a() * 0.7})`; const t = a() < 0.05 ? 2 : 1; x.fillRect(a() * 1600, a() * 1000, t, t); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; window.ciel = t; }
+const F = { actuel: () => o.vaisseau('canonniere'), rejeton: () => rej[0], ...K.V, ...K.E };
+window.photo = (nom, { l = 900, h = 640, az = 0.7, el = 0.6, d = 26, exp = 1.1, faisceau = true, fond = true, cible = [0, 0, 0] } = {}) => {
+  const g = F[nom](); g.traverse((x) => { if (x.userData.faisceau) x.visible = faisceau; });
+  r.setSize(l, h, false); r.toneMappingExposure = exp; cam.aspect = l / h; cam.updateProjectionMatrix();
+  cam.position.set(cible[0] + Math.cos(az) * Math.cos(el) * d, cible[1] + Math.sin(el) * d, cible[2] + Math.sin(az) * Math.cos(el) * d); cam.lookAt(...cible);
+  scene.background = fond ? window.ciel : null; scene.add(g); r.render(scene, cam); scene.remove(g); return r.domElement.toDataURL('image/png');
+};
+window.pret = true;
+</script>

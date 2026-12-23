@@ -862,6 +862,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
 
   return {
     temps,
+    outils: { plaque, boite, cylindreX, glow, m, matiereMetal, uvModele, chair }, // maquettes (maquettes/)
     bruit,
     glow,
     materiaux: m,
