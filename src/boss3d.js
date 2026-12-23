@@ -22,9 +22,9 @@
 
 const MAX_LUEURS = 360;
 const COULEURS_PROJ = {
-  nidmere: [2.3, 0.45, 0.38], ruche: [2.5, 0.95, 0.3], croiseur: [2.6, 1.9, 0.85], echo: [1.1, 0.95, 2.8],
+  nidmere: [2.3, 0.45, 0.38], ruche: [2.5, 0.95, 0.3], croiseur: [2.6, 1.9, 0.85], echo: [1.1, 0.95, 2.8], source: [2.5, 1.35, 0.5],
 };
-const COULEUR_ALERTE = { nidmere: [2.6, 0.35, 0.25], ruche: [2.8, 0.7, 0.2], croiseur: [2.8, 1.6, 0.5], echo: [1.2, 1, 2.8] };
+const COULEUR_ALERTE = { nidmere: [2.6, 0.35, 0.25], ruche: [2.8, 0.7, 0.2], croiseur: [2.8, 1.6, 0.5], echo: [1.2, 1, 2.8], source: [2.6, 1.3, 0.45] };
 
 export function creerBoss3D(rendu, combat) {
   const I = rendu.interne;
@@ -173,7 +173,48 @@ export function creerBoss3D(rendu, combat) {
     return { g, mat, noyau, anneaux, matAnneau, eclats, matEclat, haut: 120 };
   }
 
-  const FABRIQUES = { nidmere, ruche, croiseur, echo };
+  // La Source (E11) : une couronne de chair d'où partent de longues racines ; quatre valves se
+  // referment sur une lanterne de phare (verre, montants, feu ambré qui tourne).
+  function source() {
+    const g = new THREE.Group();
+    const mat = chair();
+    const socle = new THREE.Mesh(deformer(new THREE.TorusGeometry(175, 78, 9, 30), (v) => {
+      v.multiplyScalar(1 + bosse(v, 0.03, 0.7) * 0.13); v.z *= 0.55;
+    }), mat);
+    socle.rotation.x = -Math.PI / 2; g.add(socle);
+    const racines = [];
+    const geoR = deformer(new THREE.CylinderGeometry(4, 34, 420, 7, 9), (v) => { const k = (v.y + 210) / 420; v.x += Math.sin(k * 5) * 26; v.z += Math.cos(k * 4) * 16; });
+    geoR.translate(0, 210, 0); geoR.rotateZ(-Math.PI / 2);
+    for (let k = 0; k < 13; k++) {
+      const r = new THREE.Mesh(geoR, k % 3 ? mat : os);
+      const ang = (k / 13) * Math.PI * 2 + (k % 2) * 0.12;
+      r.position.set(Math.cos(ang) * 205, -14, Math.sin(ang) * 205);
+      r.scale.setScalar(0.8 + (k % 4) * 0.13); r.rotation.y = -ang; r.userData.ang = ang;
+      g.add(r); racines.push(r);
+    }
+    // Lanterne : socle d'acier, huit montants, coupole, feu.
+    const lanterne = new THREE.Group(); lanterne.position.y = 16; g.add(lanterne);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(74, 84, 26, 8), sombre); lanterne.add(base);
+    const geoM = new THREE.BoxGeometry(6, 92, 6);
+    for (let k = 0; k < 8; k++) { const m = new THREE.Mesh(geoM, acier), a = (k / 8) * Math.PI * 2; m.position.set(Math.cos(a) * 64, 56, Math.sin(a) * 64); lanterne.add(m); }
+    const anneau = new THREE.Mesh(new THREE.TorusGeometry(64, 6, 6, 8), acier); anneau.rotation.x = Math.PI / 2; anneau.position.y = 102; lanterne.add(anneau);
+    const matVerre = additif([0.9, 0.5, 0.16], 0.3);
+    const verre = new THREE.Mesh(new THREE.CylinderGeometry(60, 60, 90, 8, 1, true), matVerre); verre.position.y = 56; lanterne.add(verre);
+    const matCoeur = new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 1.2, 0.4) });
+    const coeur = new THREE.Mesh(new THREE.OctahedronGeometry(34, 1), matCoeur); coeur.position.y = 62; lanterne.add(coeur);
+    // Valves de chair et d'os, fermées sur la lanterne ; elles s'écartent phase après phase.
+    const geoV = deformer(new THREE.SphereGeometry(150, 12, 8, 0, Math.PI / 2, 0, Math.PI / 2), (v) => { v.multiplyScalar(1 + bosse(v, 0.05, 2.2) * 0.1); v.y *= 0.95; });
+    const matValve = mat.clone(); matValve.side = THREE.DoubleSide;
+    const valves = [0, 1, 2, 3].map((k) => {
+      const pivot = new THREE.Group(); pivot.rotation.y = (k / 4) * Math.PI * 2; g.add(pivot);
+      const v = new THREE.Mesh(geoV, matValve); pivot.add(v);
+      const dent = new THREE.Mesh(new THREE.ConeGeometry(15, 90, 5), os); dent.position.set(-88, 112, 88); dent.rotation.set(-0.5, 0, -0.5); pivot.add(dent);
+      return { v, dent };
+    });
+    return { g, mat, matValve, racines, lanterne, matCoeur, matVerre, valves, ouvert: 0, haut: 150 };
+  }
+
+  const FABRIQUES = { nidmere, ruche, croiseur, echo, source };
   const modeles = new Map(); // i -> { b, m }
 
   // --- Lueurs (yeux, évents, projectiles, éclairs) : un maillage instancié ----------------
@@ -316,6 +357,33 @@ export function creerBoss3D(rendu, combat) {
           if (!mort && sa > 0) lueur(tmp.x + camMonde.x + Math.cos(vise) * 44 * e, tmp.z + camMonde.y + Math.sin(vise) * 44 * e, 24, (14 + sa * 30) * e, 2.8, 1.6, 0.6);
         }
         if (!mort) lueur(b.x, b.y, 30, (90 + ouvert * 120 + ry * 140) * e * (0.85 + 0.2 * pouls), 0.9 + ry, 1.2 + ry, 1.5 + ry);
+      } else if (b.type === 'source') {
+        // Trois éclats, une pause : le rythme de la lanterne du Phare. Éteinte une fois abattue.
+        const c3 = (t * (combat ? 1.1 : 0.7)) % 4, eclat = mort || c3 > 3 ? 0 : Math.max(0, Math.sin((c3 % 1) * Math.PI)) ** 2;
+        const voulu = mort ? 1 : b.phase / 2;
+        m.ouvert += (voulu - m.ouvert) * Math.min(1, dt * 1.4);
+        const ouv = m.ouvert;
+        m.mat.emissiveIntensity = mort ? 0.02 : 0.35 + 0.35 * pouls + fl * 1.1 + ex * 0.6;
+        m.matValve.emissiveIntensity = m.mat.emissiveIntensity;
+        m.mat.color.setHex(mort ? 0x2a2a2c : 0x4a1826); m.matValve.color.copy(m.mat.color);
+        for (const q of m.valves) {
+          const e2 = ouv * 95; // chaque quart s'écarte et s'affaisse vers l'extérieur
+          q.v.position.set(-e2, -ouv * 62, e2); q.v.rotation.set(ouv * 0.55, 0, ouv * 0.55);
+          q.dent.position.set(-88 - e2 * 1.25, 112 - ouv * 88, 88 + e2 * 1.25);
+        }
+        m.racines.forEach((r, j) => {
+          const coup = al && al.genre === 'zone' ? al.prog : 0;
+          r.rotation.z = mort ? -0.12 : Math.sin(t * 0.8 + j * 1.3) * 0.07 + coup * 0.28 * (j % 2);
+          r.rotation.y = -r.userData.ang + (mort ? 0 : Math.sin(t * 0.5 + j) * 0.08);
+        });
+        m.lanterne.rotation.y += mort ? 0 : dt * (0.5 + b.phase * 0.5);
+        const kl = mort ? 0.05 : 0.35 + eclat * 1.6 + ex * 0.5;
+        m.matCoeur.color.setRGB(2 * kl, 1.2 * kl, 0.4 * kl); m.matVerre.opacity = mort ? 0.04 : 0.12 + eclat * 0.35;
+        if (!mort) {
+          const ch = al ? al.prog : 0;
+          lueur(b.x, b.y, 26, (150 + ouv * 170 + ch * 60) * e * (0.8 + 0.3 * eclat), (0.35 + ouv * 0.4) * (0.4 + 0.6 * eclat) + ch * 0.3, (0.18 + ouv * 0.22) * (0.4 + 0.6 * eclat) + ch * 0.14, 0.04 + ouv * 0.05);
+          for (let j = 0; j < 6; j++) { const a = (j / 6) * Math.PI * 2 - b.angle; lueur(b.x + Math.cos(a) * 190 * e, b.y + Math.sin(a) * 190 * e, 12, (30 + ch * 60) * e, ca[0] * (0.2 + ch), ca[1] * (0.2 + ch) * 0.6, ca[2] * (0.2 + ch)); }
+        }
       } else {
         // Écho : s'efface pendant un clignement, anneaux qui tournent, éclats en orbite.
         const fond = b.att?.A.type === 'clignement' && b.att.etape === 'alerte' ? b.att.t / b.att.A.alerte : 0;

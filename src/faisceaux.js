@@ -17,8 +17,11 @@
 import { el } from './outils.js';
 import { ecrans } from './ecrans.js';
 import { partie } from './sauvegarde.js';
-import { secteur, secteurCourant, progression, lieuDepart } from './secteurs.js';
+import { secteur, secteurCourant, progression, lieuDepart, tousObjectifs, LIEUX_LISTE } from './secteurs.js';
 import { ouvrirCartographie } from './cartographie.js';
+import { quais } from './tracteur.js';
+import { LISTE_SURVIVANTS, etatSurvivant } from './phareVivant.js';
+import { LEGENDES } from '../data/tracteur.js';
 import { TEXTES_SECTEURS } from '../data/textesSecteurs.js';
 
 const T = TEXTES_SECTEURS.phare;
@@ -108,6 +111,20 @@ function apresFermeture(contenu, fn) {
   obs.observe(document.body, { childList: true });
 }
 
+// E11 : le voyage en quelques chiffres, sous la réponse à la dernière question.
+function bilanFin(etat) {
+  const min = Math.floor((etat.tempsJeuMs || 0) / 60000), h = Math.floor(min / 60);
+  const cas = (nom, val) => el('li', {}, el('span', { class: 'bilan-titre' }, nom), el('strong', {}, val));
+  return el('div', { class: 'secteurs-fin' }, el('span', { class: 'bilan-titre' }, T.finBilan),
+    el('ul', {},
+      cas(T.finTemps, h ? `${h} h ${String(min % 60).padStart(2, '0')}` : `${min} min`),
+      cas(T.finExpeditions, String(etat.expeditions || 0)),
+      cas(T.finGalaxies, `${etat.secteurs.visites.length} / ${LIEUX_LISTE.length}`),
+      cas(T.finSurvivants, `${LISTE_SURVIVANTS.filter((s) => etatSurvivant(etat, s.id) !== 'inconnu').length} / ${LISTE_SURVIVANTS.length}`),
+      cas(T.finIndices, `${etat.secteurs.objectifs.length} / ${tousObjectifs().length}`),
+      cas(T.finEpaves, `${quais(etat).length} / ${LEGENDES.length}`)));
+}
+
 export function fenetresSecteurs({ faisceaux, apres = () => {} }) {
   const s = partie.etat?.secteurs;
   if (!s || (!s.annonce && !s.gardiens.some((g) => !s.faisceaux.includes(g)))) return false;
@@ -141,16 +158,18 @@ export function fenetresSecteurs({ faisceaux, apres = () => {} }) {
   partie.modifier((e) => { e.secteurs.faisceaux.push(sid); });
   partie.sauverMaintenant();
   faisceaux.allumer(sid);
+  const fin = S.repaire.source ? bilanFin(partie.etat) : null; // E11
   const contenu = el('div', { class: 'secteurs-faisceau', style: `--secteur:${S.couleur}` },
-    el('p', { class: 'faisceau-texte' }, T.faisceauTexte.replace('{nom}', S.nom).replace('{couleur}', T.couleurs[sid] || '')),
+    el('p', { class: 'faisceau-texte' }, (S.repaire.source ? T.finTexte : T.faisceauTexte).replace('{nom}', S.nom).replace('{couleur}', T.couleurs[sid] || '')),
     el('div', { class: 'faisceau-question' },
       el('span', { class: 'bilan-titre' }, T.question),
       el('strong', {}, S.question.texte),
       el('span', { class: 'bilan-titre' }, T.reponseProvisoire),
       el('p', {}, S.question.reponse)),
+    fin,
     el('p', { class: 'faisceau-suivant' }, suivant
       ? T.suivant.replace('{nom}', suivant.nom).replace('{entree}', suivant.galaxies[0].nom) : T.dernier));
-  ecrans.fenetre({ titre: T.faisceauTitre, contenu, classe: 'fenetre-faisceau', actions: [
+  ecrans.fenetre({ titre: fin ? T.finTitre : T.faisceauTitre, contenu, classe: 'fenetre-faisceau', actions: [
     { texte: T.continuer },
     { texte: T.voirCarto, principal: true, action: (f) => { f(); ouvrirCartographie({ secteurVu: suivant?.id || sid }); } }] });
   ensuite(contenu); // un autre faisceau (ou la crise) après celui-ci

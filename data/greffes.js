@@ -198,6 +198,8 @@ export const TEXTES_GREFFES = {
   annonceComboTitre: 'Combo : {nom}',
   bilanTitre: 'Greffes perdues',
   bilanAucune: 'Aucune greffe pendant cette sortie.',
-  bilanNote: 'Les greffes ne survivent pas au retour. Le Labo saura un jour en garder une.',
+  bilanNote: 'Les greffes ne survivent pas au retour. Au Labo, quelqu\'un saurait en garder une.',
+  bilanTitreVasko: 'Greffes rapportées',
+  bilanNoteVasko: 'Vasko peut en garder une pour le prochain départ.',
   labo: 'Plus tard, le Labo permettra de garder une greffe au retour d\'expédition.',
 };

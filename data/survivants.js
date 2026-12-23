@@ -14,7 +14,8 @@
 // - service : { id, nom, texte } ; id lu par le code :
 //   'archives' (lire les journaux de bord trouvés), 'troc' (échanges de TROC),
 //   'mecanique' (remise sur les niveaux du Chantier, REMISE_MECANIQUE),
-//   'soins' (un stimpak par retour, contre SOINS.cout), 'releves' (bonus de modificateurs).
+//   'soins' (un stimpak par retour, contre SOINS.cout), 'releves' (bonus de modificateurs),
+//   'greffon' (une greffe gardée d'une sortie à l'autre), 'escorte' (ESCORTE de data/baie.js).
 // - bonus : bonus de modificateurs (src/modificateurs.js, source « phare ») une fois installé.
 // - arrivee : la ligne du journal du Phare quand il franchit le sas.
 
@@ -64,6 +65,24 @@ export const SURVIVANTS = [
     emplacement: 'poste-mecanique',
     service: { id: 'mecanique', nom: 'Mécanique', texte: 'Orvel travaille au Chantier : les niveaux du vaisseau coûtent 15 % de moins.' },
     arrivee: "Orvel pose la main sur la coque du vaisseau amarré, longtemps. Puis il demande où sont les outils.",
+  },
+  {
+    id: 'vasko', nom: 'Vasko', metier: 'Greffeur défroqué', genre: 'm',
+    objectif: 's3c-survivant',
+    histoire: "Il recousait les pilotes avec ce que l'essaim laissait derrière lui. Ça tenait. Un jour, une greffe lui a répondu, et il est parti vivre seul sur une planète noire. Il a connu la mère de quelqu'un, ici. Il dit qu'elle posait les bonnes questions. Il ne dit pas de qui il parle.",
+    indice: "Un vieil homme vit seul sur une planète noire, dans Les Voix basses.",
+    emplacement: 'labo',
+    service: { id: 'greffon', nom: 'Greffe gardée', texte: 'À chaque retour, Vasko garde une greffe en vie dans un bocal, au choix. Elle attend au prochain départ. Si le vaisseau tombe, elle est perdue avec lui.' },
+    arrivee: "Vasko a demandé qu'on éteigne les cuves avant d'entrer. Puis il les a rallumées lui-même, une par une, en leur parlant.",
+  },
+  {
+    id: 'rhea', nom: 'Rhéa', metier: "Pilote d'escorte", genre: 'f',
+    objectif: 's4b-survivant',
+    histoire: "Dernière pilote de la dernière flotte. Elle est restée des mois dans son cockpit, moteurs coupés, à regarder les autres s'éteindre à la radio. Elle connaît encore leurs indicatifs. Elle ne laisse plus personne partir seul.",
+    indice: "Une pilote tient encore dans son cockpit, dans la Gorge Ardente.",
+    emplacement: 'escorte',
+    service: { id: 'escorte', nom: 'Escorte', texte: "Rhéa vole avec les récupérateurs de la Baie : ils sont bien moins souvent blessés et rapportent 20 % de plus." },
+    arrivee: "Rhéa a fait trois fois le tour du Phare avant de se poser. Elle comptait les vaisseaux. Il n'y en a qu'un.",
   },
 ];
 

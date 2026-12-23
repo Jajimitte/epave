@@ -42,6 +42,7 @@ export function appliquerSaut(etat, s, graineCourante) {
     graine: dest.graine, profondeur: dest.profondeur,
     x: g.depart.x, y: g.depart.y, angle: Math.atan2(-g.depart.y, -g.depart.x),
     brouillard: '', pois: '', sorties: '', rochers: '',
+    tracteur: null, debris: '', // RT : une épave lâchée reste dans la galaxie quittée
     cargaison,
     carburant: ex.carburant - (cout.carburant || 0),
     galaxies: (ex.galaxies || 1) + 1,

@@ -74,7 +74,7 @@ export function ouvrirJournal({ secteurVu = null } = {}) {
     };
 
     const crans = Array.from({ length: p.requis }, (_, k) => el('i', { class: k < p.indices ? 'plein' : '' }));
-    const gardienTxt = p.libere ? T.gardienAbattu : p.gardienRevele ? (S.repaire.source ? T.source : T.gardienRevele).replace('{nom}', S.repaire.nom) : T.gardienInconnu;
+    const gardienTxt = p.libere ? (S.repaire.source ? T.sourceTue : T.gardienAbattu) : p.gardienRevele ? (S.repaire.source ? T.source : T.gardienRevele).replace('{nom}', S.repaire.nom) : T.gardienInconnu;
     const reponses = SECTEURS_LISTE.filter((X) => X.id <= Math.max(sid, ...partie.etat.secteurs.gardiens, 1)).map((X) => {
       const libre = gardienBattu(partie.etat, X.id);
       // Les réponses des secteurs déjà repris se replient (un clic les relit) ; celle du

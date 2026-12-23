@@ -115,7 +115,9 @@ const auditTailles = (page) => page.evaluate(() => {
 });
 async function verifierTailles(page, nom) {
   const a = await auditTailles(page);
-  ok(!a.petits.length && !a.textes.length && !a.coupes.length, `${nom} : cibles 44 px, texte 16 px, rien de coupé ni de superposé ${[...a.petits, ...a.textes, ...a.coupes].join(' | ')}`);
+  // PC uniquement (23 décembre) : aux tailles de téléphone, indicatif.
+  const telephone = await page.evaluate(() => Math.min(innerWidth, innerHeight) < 500);
+  (telephone ? (c, m) => console.log(`${c ? 'OK  ' : 'TÉL.'} ${m}`) : ok)(!a.petits.length && !a.textes.length && !a.coupes.length, `${nom} : cibles 44 px, texte 16 px, rien de coupé ni de superposé ${[...a.petits, ...a.textes, ...a.coupes].join(' | ')}`);
 }
 // Le vaisseau n'est jamais sous l'interface ni sous un repère.
 const vaisseauDegage = (page) => page.evaluate(() => {

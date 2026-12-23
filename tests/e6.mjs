@@ -443,7 +443,7 @@ for (const [largeur, hauteur] of [[1366, 768], [1920, 1080]]) {
   await page.locator('.module[data-id="labo"]').click().catch(() => {});
   await page.waitForTimeout(300);
   const labo = await page.locator('dialog[open]').textContent().catch(() => '');
-  ok(/garder une greffe au retour/.test(labo), `${nom} : le Labo annonce qu'il permettra de garder une greffe`);
+  ok(/garder une greffe/.test(labo), `${nom} : le Labo dit à quoi il sert : garder une greffe`);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
   await partir(page, false);

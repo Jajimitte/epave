@@ -50,7 +50,7 @@
 .pv-e-occupe .pv-emplacement-nom, .pv-e-rouvert .pv-emplacement-nom { color: var(--console); }
 .pv-e-attente, .pv-e-plan { border-color: var(--lampe); }
 .pv-e-attente .pv-emplacement-nom, .pv-e-plan .pv-emplacement-nom { color: var(--lampe); }
-.pv-e-vide, .pv-e-ferme, .pv-e-desactive, .pv-e-abord { border-style: dashed; }
+.pv-e-vide, .pv-e-ferme, .pv-e-abord { border-style: dashed; }
 .pv-indice { font-style: italic; }
 .pv-action { justify-self: start; min-height: 44px; }
 .pv-pied { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
@@ -79,3 +79,46 @@
 .pv-sauvetage-plusieurs { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); align-items: start; }
 .pv-rescape { display: grid; gap: .45rem; }
 .pv-rescape p { margin: 0; }
+
+/* Quai des épaves (RT) : silhouettes amarrées de part et d'autre de la lanterne (dans la zone de
+   la station, sans prendre de place aux modules), liste du quai, fenêtre d'arrivée. */
+.quais { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; column-gap: clamp(9rem, 22vh, 13rem); align-items: center; contain: layout; }
+.quais[hidden] { display: none; }
+.quai-epave { position: relative; display: grid; justify-items: center; pointer-events: auto; min-width: 0; }
+.quai-epave:nth-child(odd) { justify-self: end; }
+.quai-epave:nth-child(even) { justify-self: start; }
+.quai-epave:nth-child(even) .quai-silhouette { transform: scaleX(-1); }
+.quai-epave::after { content: ''; position: absolute; top: 38%; width: 2.6rem; height: 3px; background: linear-gradient(180deg, #6a747c, #20262b); }
+.quai-epave:nth-child(odd)::after { left: 100%; }
+.quai-epave:nth-child(even)::after { right: 100%; }
+.quai-silhouette { width: clamp(6.5rem, 14vw, 10.5rem); height: auto; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--feu) 45%, transparent)); }
+.quai-nom { font: 600 .9rem/1 var(--police-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--texte-2); }
+@media (max-width: 760px), (max-height: 560px) { .quais { display: none; } }
+.quai-liste { display: grid; gap: .3rem; }
+.quai-liste ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.quai-liste li { display: grid; gap: .15rem .6rem; align-items: center; padding: .3rem .5rem; border-left: 3px solid var(--feu); }
+.quai-liste li.quai-la { grid-template-columns: auto 1fr; }
+.quai-liste li.quai-vide { border-left-color: var(--ligne); }
+.quai-liste .quai-silhouette { width: 5.5rem; }
+.pv-emplacement[data-emplacement="quai"][data-etat="rouvert"] { grid-column: 1 / -1; }
+.quai-arrivee { display: grid; gap: 1.2rem; }
+.quai-carte { display: grid; gap: .55rem; }
+.quai-carte p { margin: 0; }
+.quai-grande { width: min(100%, 24rem); height: auto; justify-self: center; filter: drop-shadow(0 0 12px color-mix(in srgb, var(--feu) 45%, transparent)); }
+
+/* Remorquage en expédition : encart ambre à la place du suivi de crise, ou juste dessous. */
+.suivi-tracteur { cursor: default; position: absolute; right: max(10px, env(safe-area-inset-right)); top: calc(max(10px, env(safe-area-inset-top)) + 54px + 64px); width: 26rem; max-width: calc(100% - 24px); pointer-events: auto; }
+.suivi-tracteur .suivi-crise-voir { background: none; border-color: #8a6a30; color: #ffe2b0; font: 600 1rem/1.2 var(--police-ui); min-height: var(--cible); cursor: pointer; }
+.suivi-tracteur .suivi-crise-voir:hover { border-color: var(--lampe); }
+.suivi-crise-exp:not([hidden]) ~ .suivi-tracteur { margin-top: 5rem; }
+
+/* Vasko : la greffe gardée d'une sortie à l'autre (Labo, fenêtre du retour). */
+.fenetre-bocal { width: min(44rem, calc(100vw - 24px)); }
+.pv-bocal { display: grid; gap: .7rem; }
+.pv-bocal p { margin: 0; }
+.pv-greffes { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.pv-greffes li { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: .8rem; padding: .5rem .7rem; border: 1px solid #3a3128; border-radius: 4px; background: rgba(10, 8, 6, .55); }
+.pv-greffes li.gardee { border-color: #ffb347; background: rgba(70, 44, 14, .5); }
+.pv-greffes svg { width: 36px; height: 36px; }
+.fenetre-bocal:has(.pv-greffes li:nth-child(6)) { width: min(68rem, calc(100vw - 24px)); }
+.fenetre-bocal .pv-greffes:has(li:nth-child(6)) { grid-template-columns: 1fr 1fr; }

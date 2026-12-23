@@ -36,9 +36,10 @@ import { creerAlea, deriver } from './alea.js';
 
 const MARQUES_MAX = 16;
 
-// Type de boss d'un point d'intérêt : 'nidmere', le gardien du palier, ou null.
+// Type de boss d'un point d'intérêt : 'nidmere', 'source', le gardien du palier, ou null.
 export function typeBoss(p, profondeur) {
   if (p.type === 'nidmere') return 'nidmere';
+  if (p.type === 'source') return 'source'; // E11
   if (p.type !== 'gardien') return null;
   if (GARDIENS[profondeur]) return GARDIENS[profondeur];
   const t = Object.values(GARDIENS);

@@ -79,3 +79,6 @@
   .boss-barre.expose .boss-rempli { animation: none; }
   .boss-trace { transition: none; }
 }
+
+/* E11 : la Source. */
+.boss-barre[data-type="source"] .boss-rempli { background: linear-gradient(180deg, #ffd99a 0%, #c0642a 45%, #5a1d3a 100%); }

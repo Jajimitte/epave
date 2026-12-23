@@ -26,8 +26,11 @@
 // nom, taille et particularité imposés, poids des points d'intérêt multipliés par la menace
 // du secteur, sorties vers les autres galaxies du secteur (sortie.vers : id du lieu) et
 // points des objectifs marqués (p.objectif : id de l'objectif).
+// RT : une épave de certaines galaxies est légendaire (p.legende : id, src/tracteur.js) ; elle
+// garde sa place et son rang dans la liste.
 
 import { creerAlea, deriver } from './alea.js';
+import { marquerLegende, legende } from './tracteur.js'; // RT : épaves légendaires
 import { palier, profondeurMax, estGardien, estSource } from './profondeur.js';
 import { lieuParGraine, lieu, sortiesLieu, poidsMenace, marquerObjectifs } from './secteurs.js';
 import { TAILLES, PARTICULARITES, TYPES_POI, GENERATION, SORTIES, NOMS, SCANNER, FIN_GALAXIE } from '../data/galaxies.js';
@@ -240,12 +243,12 @@ export function genererGalaxie(graine, profondeur = 1) {
     }
   }
   // EC : les objectifs du chapitre sont posés sur des points (avant que les noms ne soient donnés).
-  if (L) marquerObjectifs(pois, L, { depart, rayon: R, graine });
+  if (L) { marquerObjectifs(pois, L, { depart, rayon: R, graine }); marquerLegende(pois, L, { depart, rayon: R, graine }); }
   let lettre = 0;
   pois.forEach((p, i) => {
     p.i = i;
     p.graine = deriver(graine, 200, i);
-    p.nom = TYPES_POI[p.type].nom;
+    p.nom = p.legende ? legende(p.legende).nom : TYPES_POI[p.type].nom;
     if (p.type === 'planete') p.nom = `${meta.nom} ${String.fromCharCode(98 + (lettre % 25))}${lettre >= 25 ? Math.floor(lettre / 25) + 1 : ''}`, lettre++;
   });
 

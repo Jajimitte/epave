@@ -30,6 +30,8 @@ import {
   estimation, niveauRisque, prochaineFin, accorder, nomTrait, traitDe, dureeDe, objetDe,
 } from './baieEtat.js';
 import { BAIE, OBJETS_BAIE, TEXTES_BAIE as T } from '../data/baie.js';
+import { serviceActif } from './phareVivant.js'; // Rhéa
+import { TEXTES_PHARE_VIVANT } from '../data/phareVivant.js';
 import { RESSOURCES } from '../data/ressources.js';
 
 const RES = ['ferraille', 'minerai', 'echantillons', 'donnees'];
@@ -479,7 +481,7 @@ export function creerBaie({ retour }) {
       }
       for (const b of objets) b.setAttribute('aria-pressed', String((b.dataset.objet === 'rien' ? null : b.dataset.objet) === reg.objet));
       effetObjet.textContent = reg.objet ? objetDe(reg.objet).effet : T.aucunEffet;
-      const est = estimation(r, reg, t);
+      const est = estimation(r, { ...reg, escorte: serviceActif(partie.etat, 'escorte') }, t);
       const nr = niveauRisque(est.risque);
       risqueNom.textContent = `${nr.nom} · ${Math.round(est.risque * 100)} %`;
       risqueNom.className = `ba-risque-nom ba-r-${nr.classe}`;
@@ -511,6 +513,7 @@ export function creerBaie({ retour }) {
     detail.replaceChildren(
       entete(r),
       el('h4', { class: 'ch-sous-titre ba-section' }, T.preparer),
+      serviceActif(partie.etat, 'escorte') ? el('p', { class: 'ba-escorte texte-secondaire' }, TEXTES_PHARE_VIVANT.escorteBaie) : null,
       el('div', { class: 'ba-form' },
         el('div', { class: 'ba-champ ba-champ-prof' },
           el('span', { class: 'ba-libelle' }, T.profondeur),

@@ -19,8 +19,11 @@ import { ICONES } from './icones.js';
 import {
   synchroniser, sauvetageVu, installer, construirePlan, emplacementsEtat, faisceauxEtat, occupant,
   occupes, aFaire, troquer, soigner, etatSoins, coutSoins, survivant, emplacement, LISTE_TROC, LISTE_EMPLACEMENTS,
-  remiseMecanique, manqueReserves, LISTE_PLANS,
+  remiseMecanique, manqueReserves, LISTE_PLANS, bocal, garderGreffe,
 } from './phareVivant.js';
+import { iconeGreffe } from './greffesExpedition.js';
+import { greffe } from './greffes.js';
+import { fenetreQuais, listeQuais } from './quais.js'; // RT
 import { TEXTES_PHARE_VIVANT as T } from '../data/phareVivant.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { JOURNAUX } from '../data/textesAbordage.js';
@@ -93,9 +96,6 @@ function carteEmplacement(x, etat, redessiner) {
       el('span', { class: 'texte-secondaire' }, S.service.texte));
   } else if (x.etat === 'ferme') {
     ligne = el('p', { class: 'texte-secondaire' }, remplir(T.attendPlan, { nom: P.nom.toLowerCase() }), ' ', el('span', { class: 'pv-indice' }, P.indice));
-  } else if (x.etat === 'desactive') {
-    ligne = el('p', { class: 'texte-secondaire' }, T.quaiFerme, x.plan && etat.phare?.plans?.[P.id] ? ` ${remplir(T.planTrouve, { nom: P.nom })}` : '');
-    action = el('span', { class: 'etiquette etiquette-verrou' }, T.bientot);
   } else if (x.etat === 'plan') {
     ligne = el('p', {}, el('strong', {}, remplir(T.planTrouve, { nom: P.nom })), ' ', el('span', { class: 'texte-secondaire' }, P.effet));
     const refus = el('span', { class: 'pv-refus', role: 'status' });
@@ -107,6 +107,7 @@ function carteEmplacement(x, etat, redessiner) {
       } }, T.construire), refus);
   } else { // rouvert
     ligne = el('p', {}, el('strong', {}, `${T.construit} : ${P.nom}.`), ' ', el('span', { class: 'texte-secondaire' }, P.effet));
+    if (E.id === 'quai') action = listeQuais(etat); // RT : les épaves légendaires, ici ou à trouver
   }
   return el('li', { class: `pv-emplacement pv-e-${x.etat}`, 'data-emplacement': E.id, 'data-etat': x.etat },
     el('span', { class: 'pv-emplacement-nom' }, E.nom), ligne, action);
@@ -130,7 +131,7 @@ export function ouvrirPhareVivant() {
             el('i', { class: `pv-voyant pv-${x.etat}`, 'aria-hidden': 'true' }),
             el('span', { class: 'pv-faisceau-nom' }, x.nom),
             el('strong', { class: 'pv-faisceau-etat' }, T.etatsFaisceau[x.etat]),
-            el('span', { class: 'pv-faisceau-aide texte-secondaire' }, x.source && x.etat !== 'vacillant' ? T.aideFaisceau.source : T.aideFaisceau[x.etat])))),
+            el('span', { class: 'pv-faisceau-aide texte-secondaire' }, x.source && x.etat === 'eteint' ? T.aideFaisceau.source : T.aideFaisceau[x.source && x.etat === 'allume' ? 'sourceAllume' : x.etat])))),
           el('h3', { class: 'ch-sous-titre' }, T.journalTitre),
           journal.length
             ? el('ul', { class: 'pv-journal' }, journal.map((l) => el('li', {}, el('span', { class: 'pv-journal-date' }, FMT.format(new Date(l.le))), ' ', l.t)))
@@ -159,14 +160,21 @@ export function entreePhare({ apres = () => {} } = {}) {
     if (r.recolte) ecrans.message(remplir(T.recolteMessage, { n: r.recolte.echantillons || 0 }), 4000);
     for (const id of r.plans) ecrans.message(remplir(T.planTrouve, { nom: planNom(id) }), 4500);
   }
+  // RT : une épave légendaire vient d'arriver à quai (sa fenêtre d'abord, les survivants après).
+  const suite = () => setTimeout(() => { if (ecrans.actuel === 'phare' && !entreePhare({ apres })) apres(); }, 400);
+  if (Object.values(partie.etat.phare?.quais || {}).includes('arrivee')) {
+    if (document.querySelector('dialog[open]')) suite(); else fenetreQuais(suite);
+    return true;
+  }
   // Tous les survivants ramenés par ce retour, dans une seule fenêtre, un seul bouton.
   const ids = Object.entries(partie.etat.phare?.survivants || {}).filter(([, v]) => v === 'sauve').map(([id]) => id);
-  if (!ids.length) return false;
+  if (!ids.length && !bocalAMontrer()) return false;
   // Une fenêtre est déjà ouverte (bilan, faisceau) : on attend qu'elle se ferme.
   if (document.querySelector('dialog[open]')) {
     setTimeout(() => { if (ecrans.actuel === 'phare' && !entreePhare({ apres })) apres(); }, 500);
     return true;
   }
+  if (!ids.length) { fenetreBocal(suite); return true; }
   partie.modifier((e) => { for (const id of ids) sauvetageVu(e, id); });
   partie.sauverMaintenant();
   const liste = ids.map(survivant);
@@ -190,6 +198,32 @@ export function entreePhare({ apres = () => {} } = {}) {
 }
 
 const planNom = (id) => LISTE_PLANS.find((p) => p.id === id)?.nom || id;
+
+// --- Vasko : la greffe gardée -------------------------------------------------------------------
+const bocalAMontrer = () => { const b = bocal(partie.etat); return b.offre.length > 0 && !b.vu; };
+
+// Les greffes rapportées, une ligne chacune ; apres(id) une fois le choix fait.
+function choixGreffes(apres) {
+  const b = bocal(partie.etat);
+  return el('ul', { class: 'pv-greffes' }, b.offre.map(greffe).filter(Boolean).map((g) => el('li', { class: `rarete-${g.rarete}${b.garde === g.id ? ' gardee' : ''}` },
+    iconeGreffe(g), el('span', {}, el('strong', {}, g.nom), el('br'), el('span', { class: 'texte-secondaire' }, g.effet)),
+    el('button', { class: `bouton pv-action${b.garde === g.id ? '' : ' bouton-principal'}`, type: 'button', 'data-greffe': g.id, 'aria-pressed': String(b.garde === g.id),
+      'aria-label': `${b.garde === g.id ? T.bocalGardee : T.bocalGarder} : ${g.nom}`, onclick: () => {
+        partie.modifier((e) => garderGreffe(e, g.id));
+        partie.sauverMaintenant();
+        ecrans.message(remplir(T.bocalFait, { nom: g.nom }));
+        apres(g.id);
+      } }, b.garde === g.id ? T.bocalGardee : T.bocalGarder))));
+}
+
+function fenetreBocal(suite) {
+  let fermer = null;
+  partie.modifier((e) => { bocal(e).vu = true; });
+  partie.sauverMaintenant();
+  const contenu = el('div', { class: 'pv-bocal' }, el('p', {}, T.bocalTexte), choixGreffes(() => fermer()));
+  fermer = ecrans.fenetre({ titre: T.bocalTitre, contenu, classe: 'fenetre-bocal', actions: [{ texte: T.bocalAucune }] });
+  apresFermeture(contenu, suite);
+}
 
 // --- Services, dans la fenêtre des modules ----------------------------------------------------
 export function etiquetteModule(etat, moduleId) {
@@ -233,6 +267,8 @@ export function blocService(moduleId) {
         ? el('div', { class: 'pv-archives' }, el('h3', { class: 'ch-sous-titre' }, `${T.archivesTitre} (${lus.length})`),
           el('ul', {}, lus.map((j) => el('li', {}, el('strong', {}, j.titre), el('br'), el('span', { class: 'texte-secondaire' }, j.texte)))))
         : el('p', { class: 'texte-secondaire' }, T.archivesVides);
+    } else if (S.service.id === 'greffon') {
+      corps = bocal(e).offre.length ? choixGreffes(dessiner) : el('p', { class: 'texte-secondaire' }, T.bocalVide);
     } else if (S.service.id === 'mecanique') {
       corps = el('p', { class: 'texte-secondaire' }, remplir(T.remise, { n: remiseMecanique() }));
     }

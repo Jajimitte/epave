@@ -28,6 +28,7 @@ const CAS = [
   { nom: 'croiseur relevé, palier 10, coque 3 bouclier 3', type: 'gardien', profondeur: 10, niveaux: { coque: 3, bouclier: 3 }, armes: ['canon', 'laser'] },
   { nom: 'entité d\'écho, palier 15, coque 4 bouclier 4', type: 'gardien', profondeur: 15, niveaux: { coque: 4, bouclier: 4 }, armes: ['canon', 'laser'] },
   { nom: 'nid-mère, palier 19, coque 5 bouclier 5', type: 'nidmere', profondeur: 19, niveaux: { coque: 5, bouclier: 5 }, armes: ['canon', 'laser'] },
+  { nom: 'la Source, palier 20, coque 5 bouclier 5', type: 'source', profondeur: 20, niveaux: { coque: 5, bouclier: 5 }, armes: ['canon', 'laser'] },
 ];
 
 function simuler(cas, joueur, graine) {

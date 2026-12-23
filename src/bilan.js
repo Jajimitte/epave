@@ -76,8 +76,8 @@ export function creerBilan({ continuer }) {
           : el('p', { class: 'texte-secondaire' }, T.aucun)),
         // E6 : greffes de la sortie, perdues au retour comme à la chute (combos rappelés) ; au-delà
         // de 5, les noms restent dans les infobulles (et pour les lecteurs d'écran).
-        b.greffes ? bloc(`${TG.bilanTitre} (${b.greffes.length})`, b.greffes.length
-          ? el('div', { class: `bilan-greffes${b.greffes.length > 5 ? ' nombreuses' : ''}`, title: TG.bilanNote },
+        b.greffes ? bloc(`${b.vasko ? TG.bilanTitreVasko : TG.bilanTitre} (${b.greffes.length})`, b.greffes.length
+          ? el('div', { class: `bilan-greffes${b.greffes.length > 5 ? ' nombreuses' : ''}`, title: b.vasko ? TG.bilanNoteVasko : TG.bilanNote },
             el('ul', { class: 'bilan-greffes-icones' }, b.greffes.map(greffe).filter(Boolean).map((g) => el('li', { class: `rarete-${g.rarete}`, title: `${g.nom} : ${g.effet}` }, iconeGreffe(g)))),
             synergies(b.greffes).map((s) => el('span', { class: 'greffes-combo' }, s.nom)),
             el('p', { class: 'bilan-greffes-noms' }, b.greffes.map((id) => greffe(id)?.nom).filter(Boolean).join(' · ')))

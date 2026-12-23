@@ -44,6 +44,9 @@ export const BAIE = {
   signauxMax: 50, // notes gardées dans les Archives
 };
 
+// Escorte de Rhéa (survivante du Phare, data/survivants.js) : multiplicateurs, comme un trait.
+export const ESCORTE = { risque: 0.6, butin: 1.2 };
+
 // Traits : un par récupérateur. Multiplicateurs (absents = 1). ressources : multiplie une ressource.
 export const TRAITS = [
   { id: 'prudent', nom: { f: 'Prudente', m: 'Prudent' }, description: 'Revient rarement blessé, mais rapporte un peu moins.', risque: 0.6, butin: 0.9 },

@@ -14,7 +14,7 @@
 // - galaxies : 3 ou 4 galaxies principales, faisables dans l'ordre qu'on veut. La première
 //   est l'entrée du secteur (départ possible dès que le secteur s'ouvre).
 // - repaire : la galaxie du gardien (profondeur d'un gardien d'E9 : 5, 10, 15) ; au
-//   secteur 4, la galaxie de la Source (profondeur 20, panneau « bientôt »).
+//   secteur 4, la galaxie de la Source (profondeur 20, boss final, E11).
 // - secrets : 1 ou 2 galaxies secrètes. revele : 'porte' (une porte ancienne d'une galaxie
 //   hôte y mène, on la trouve en explorant), 'objectif' (un objectif d'une galaxie
 //   principale donne ses coordonnées : champ revele de l'objectif), 'baie' (un signal
@@ -216,7 +216,7 @@ export const SECTEURS = [
     recompense: 2.2,
     question: {
       texte: 'Qu\'y a-t-il au fond ?',
-      reponse: 'La Source attend. Son histoire reste à écrire.',
+      reponse: 'Une lanterne. La même que la nôtre, tournant au même rythme, prise dans la chair. Autour, quarante couchettes, faites au carré. L\'équipage du Phare la gardait allumée. L\'essaim n\'a jamais attaqué : il rentrait à la maison, et suivait la lumière. Cette nuit, au Phare, la lanterne a eu un éclat de trop.',
     },
     galaxies: [
       {

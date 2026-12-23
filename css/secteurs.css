@@ -242,3 +242,9 @@
 .faisceau-question strong { font-family: var(--police-ui); font-weight: 600; font-size: 1.1rem; }
 .faisceau-suivant { color: var(--lampe); }
 .fenetre-annonce-secteurs { width: min(38rem, calc(100vw - 24px)); }
+
+/* E11 : le voyage en quelques chiffres (fenêtre de la Source). */
+.secteurs-fin { display: grid; gap: .4rem; }
+.secteurs-fin ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.secteurs-fin li { display: grid; gap: .15rem; padding: .5rem .7rem; border: 1px solid #3a3128; border-radius: 4px; background: rgba(10, 8, 6, .5); }
+.secteurs-fin strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }

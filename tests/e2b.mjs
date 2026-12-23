@@ -128,6 +128,7 @@ async function verifierTailles(page, nom, telephone = false) {
   const a = await auditTailles(page);
   // E2f.2 : PC seulement pour le moment (demande d'Andreas) ; les défauts au téléphone sont
   // affichés sans compter comme échecs.
+  telephone ||= await page.evaluate(() => Math.min(innerWidth, innerHeight) < 500);
   (telephone ? (c, m) => console.log(`${c ? 'OK  ' : 'TÉL.'} ${m}`) : ok)(!a.petits.length && !a.textes.length && !a.coupes.length, `${nom} : cibles 44 px, texte 16 px, rien de coupé ${[...a.petits, ...a.textes, ...a.coupes].join(' | ')}`);
 }
 // Le vaisseau n'est jamais sous l'interface ni sous un repère.

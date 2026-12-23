@@ -414,13 +414,13 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
   await finSaut(page);
   const e = await etat(page);
   ok(e.profondeur === 20 && !e.sorties.length, `palier 20 : aucune sortie au-delà (${e.sorties.length})`);
-  ok((await page.locator('.exp-bandeau').textContent()).includes('E11'), `palier 20 : « ${await page.locator('.exp-bandeau').textContent()} »`);
+  ok((await page.locator('.exp-bandeau').textContent()).includes('Quelque chose bat, au fond'), `palier 20 : « ${await page.locator('.exp-bandeau').textContent()} »`);
   const src = e.pois.find((p) => p.type === 'source');
   await page.evaluate((p) => window.EPAVE.expedition.teleporter(p.x + 60, p.y), src);
   await page.waitForFunction((i) => window.EPAVE.expedition.etat.proche === `poi${i}`, src.i);
   await page.keyboard.press('KeyE');
   await page.locator('dialog[open]').waitFor();
-  ok((await page.locator('dialog[open]').textContent()).includes("La Source arrive à l'étape E11"), 'panneau de la Source : « La Source arrive à l\'étape E11 »');
+  ok((await page.locator('dialog[open]').textContent()).includes('Affronter'), 'panneau de la Source : on peut l\'affronter');
   await page.keyboard.press('Escape');
   await page.evaluate((p) => window.EPAVE.expedition.teleporter(p.x + 900, p.y + 300), src);
   await page.waitForTimeout(500);

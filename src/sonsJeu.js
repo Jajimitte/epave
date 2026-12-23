@@ -110,14 +110,14 @@ export function brancherSons({ expedition, abordage }) {
     const voir = () => { if (musique.etat().pret || performance.now() - t0 > 10000) fin(); else setTimeout(voir, 150); };
     voir();
   }));
-  const reacteur = sonContinu('reacteur'), distorsion = sonContinu('distorsion'), laser = sonContinu('laser');
+  const reacteur = sonContinu('reacteur'), distorsion = sonContinu('distorsion'), laser = sonContinu('laser'), tracteur = sonContinu('tracteur');
   const station = sonContinu('station'), epave = sonContinu('epave');
   let etatDist = 'arret', boostAvant = false, sautVu = null, projectiles = 0;
   let prochainTic = 0, prochainGrincement = 0, prochaineGoutte = 0, tPas = 0, posPas = null;
 
   function expeditionSons(t, pause) {
     const s = expedition.sonore;
-    if (!s) { reacteur.arreter(); distorsion.arreter(); laser.arreter(); return; }
+    if (!s) { reacteur.arreter(); distorsion.arreter(); laser.arreter(); tracteur.arreter(); return; }
     const vit = Math.hypot(s.v.vx, s.v.vy), ref = VAISSEAU.vitesseMax;
     const k = pause ? 0.25 : 1;
     // Réacteur : il suit la vitesse ; sous la distorsion, il se retire derrière elle.
@@ -136,6 +136,7 @@ export function brancherSons({ expedition, abordage }) {
     // Laser minier : rayon continu ; sur un astéroïde, le grain du minage.
     const lc = s.laser;
     laser.regler({ niveau: lc && !pause ? 1 : 0, grain: lc?.rocher ? 1 : 0, pan: lc?.x != null ? panEcran(lc.x) : 0 });
+    tracteur.regler({ niveau: k * (s.tracteur || 0) }); // RT : épave ou débris au bout du rayon
     // Tirs des Sentinelles : un projectile de plus en vol.
     if (s.projectiles > projectiles) jouerSon('tir-sentinelle', { pan: s.tirPan ?? 0 });
     projectiles = s.projectiles;
@@ -167,7 +168,7 @@ export function brancherSons({ expedition, abordage }) {
     const ecran = ecrans.actuel, pause = fenetreOuverte() || document.hidden;
     try {
       if (ecran === 'expedition' && partie.etat?.expedition) expeditionSons(t, pause);
-      else { reacteur.arreter(); distorsion.arreter(); laser.arreter(); etatDist = 'arret'; sautVu = null; }
+      else { reacteur.arreter(); distorsion.arreter(); laser.arreter(); tracteur.arreter(); etatDist = 'arret'; sautVu = null; }
       if (ecran === 'abordage') abordageSons(t, dt, pause);
       else { epave.arreter(); prochainGrincement = 0; prochaineGoutte = 0; posPas = null; }
       // Le Phare et ses écrans : la station respire, des bruits lointains de temps en temps.

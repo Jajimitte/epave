@@ -86,6 +86,7 @@ export const CONTINUS = {
   reacteur: { bus: 'effets', gain: -23, lissage: 0.25, repos: 1.5, grondement: 40, souffle: [140, 900], boost: 1700 },
   distorsion: { bus: 'effets', gain: -19, lissage: 0.35, repos: 1.5, grave: 52, air: [700, 2600] },
   laser: { bus: 'effets', gain: -21, lissage: 0.06, repos: 0.6, note: 196, filtre: 1500, grain: 1400 },
+  tracteur: { bus: 'effets', gain: -24, lissage: 0.3, repos: 1, note: 58, bat: 3.1 }, // RT : bourdon du rayon tracteur
   station: { bus: 'ambiance', gain: -25, lissage: 1.2, repos: 3, bourdon: 50, vent: 650, souffle: 0.07 },
   epave: { bus: 'ambiance', gain: -24, lissage: 1.2, repos: 3, bourdon: 37, vent: 380, souffle: 0.05 },
 };

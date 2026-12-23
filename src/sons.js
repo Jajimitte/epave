@@ -554,6 +554,15 @@ export function creerMoteurSons(ctx, sorties, { cache = null, apres = null } = {
         lp.frequency.setTargetAtTime(D.filtre * (1 - 0.3 * gr), t, tau);
       };
     },
+    // RT : deux notes graves qui battent l'une contre l'autre, sous un filtre qui respire.
+    tracteur(n, D) {
+      const lp = n.filtre('lowpass', 420, 2), g = n.gain(0.6);
+      for (const o of [n.osc('triangle', D.note), n.osc('triangle', D.note * 1.5 + D.bat), n.osc('sawtooth', D.note + 0.7)]) o.connect(lp);
+      const lfo = n.osc('sine', D.bat / 4), prof = n.gain(130);
+      lfo.connect(prof).connect(lp.frequency);
+      lp.connect(g).connect(n.sortie);
+      return () => {};
+    },
     station: (n, D) => ambianceTenue(n, D),
     epave: (n, D) => ambianceTenue(n, D),
   };

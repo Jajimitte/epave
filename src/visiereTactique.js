@@ -19,7 +19,8 @@ export function creerTactique(cc, X) {
   // Cadre : tout le vaisseau s'il tient, sinon autour du héros et de ses adversaires.
   function cadrer() {
     const { N, CB, S } = X, l = [[S.x, S.z], ...CB.mobs.map((m) => [m.x, m.z])];
-    const axe = (i, n) => { if (n <= VUE) return -Math.floor((VUE - n) / 2); const v = l.map((c) => c[i]), mil = (Math.min(...v) + Math.max(...v)) / 2; return Math.max(0, Math.min(n - VUE, Math.round(mil - (VUE - 1) / 2))); };
+    const axe = (i, n) => { if (n <= VUE) return -Math.floor((VUE - n) / 2); const v = l.map((c) => c[i]), mil = (Math.min(...v) + Math.max(...v)) / 2; const h = l[0][i], deb = Math.max(h - VUE + 2, Math.min(h - 1, Math.round(mil - (VUE - 1) / 2))); // H4 : le héros reste toujours dans le cadre
+      return Math.max(0, Math.min(n - VUE, deb)); };
     vx = axe(0, N.L); vz = axe(1, N.H); CC = { key: '' };
   }
   const PLACE = [[-12, -10], [12, 10], [12, -12], [-12, 12], [0, 0]];

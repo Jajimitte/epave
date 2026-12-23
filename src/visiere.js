@@ -118,10 +118,12 @@ function flash(v,col){VU.uFlash.value=Math.max(VU.uFlash.value,v);VU.uFlashCol.v
 
 /* -------- textures en code -------- */
   const { T, M, G, cv, screenTex, decalTex, starMat } = creerMatieres(THREE);
-// ce que l'acier nu reflète : une petite boîte sombre avec quelques sources
-{const e=new THREE.Scene(),b=(x,y,z,sx,sy,sz,col,i)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(i),side:THREE.DoubleSide}));m.position.set(x,y,z);e.add(m)};
+// ce que l'acier nu reflète : une petite boîte sombre avec quelques sources (H1 : refait si la
+// carte graphique a perdu le contexte, sinon l'acier resterait noir)
+function reflets(){const e=new THREE.Scene(),b=(x,y,z,sx,sy,sz,col,i)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(i),side:THREE.DoubleSide}));m.position.set(x,y,z);e.add(m)};
  b(0,0,0,12,8,30,0x1c1613,.55);for(const z of[-9,0,9])b(0,3.6,z,1.6,.1,4,0xffc890,6);b(5.5,0,4,.1,2,3,0x5a86a0,1.4);b(-5.5,0,-5,.1,2,3,0xff5a20,1.2);
- const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(e,.03).texture;pm.dispose()}
+ const pm=new THREE.PMREMGenerator(renderer);const r=pm.fromScene(e,.03),avant=scene.environment;scene.environment=r.texture;avant?.dispose();pm.dispose()}
+reflets();canvas.addEventListener('webglcontextrestored',reflets);
   const W2 = (x, z) => new THREE.Vector3(x * CELL, 0, z * CELL);
   function mesh(g, m, x = 0, y = 0, z = 0, p = scene) { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; p.add(o); return o; }
   function kit(n, sc = 1) { const g = new THREE.Group(); for (const q of KP[n]) { const o = new THREE.Mesh(q.g, q.m); o.castShadow = o.receiveShadow = true; o.scale.setScalar(sc); g.add(o); } return g; }

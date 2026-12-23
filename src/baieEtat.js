@@ -8,7 +8,7 @@
 //   recrue = { id, nom, genre ('f'|'m'), trait, graine (portrait), sorties, reposJusqua,
 //     blesse, sortie: null | sortie, derniere: null | sortie terminée (+ finLe) }
 //   sortie = { graine, profondeur, duree ('30m'|'2h'|'8h'), objet (null|'stimpak'|'batterie'|
-//     'kit'), departLe, rappelLe (null ou heure du rappel) }
+//     'kit'), departLe, rappelLe (null ou heure du rappel), escorte (true si Rhéa l'accompagne) }
 //
 // API :
 // - baieDepart(graine), validerBaie(b) : sauvegarde.
@@ -29,7 +29,8 @@
 import { creerAlea, deriver } from './alea.js';
 import { palier, profondeurMax, descente } from './profondeur.js';
 import { ajouterConsommable } from './heros.js';
-import { BAIE, TRAITS, OBJETS_BAIE, NOMS_BAIE } from '../data/baie.js';
+import { serviceActif } from './phareVivant.js'; // Rhéa
+import { BAIE, ESCORTE, TRAITS, OBJETS_BAIE, NOMS_BAIE } from '../data/baie.js';
 import { JOURNAL_BAIE } from '../data/journalBaie.js';
 
 const RES = Object.keys(BAIE.valeur);
@@ -68,6 +69,7 @@ function validerSortie(s, avecFin = false) {
     objet: objetDe(s.objet) ? s.objet : null,
     departLe,
     rappelLe,
+    ...(s.escorte === true ? { escorte: true } : {}),
   };
   return avecFin ? { ...sortie, finLe: finSortie(sortie) } : sortie;
 }
@@ -145,11 +147,11 @@ export function phase(recrue, t) {
 
 // --- Chances --------------------------------------------------------------------------
 function chances(recrue, s) {
-  const d = dureeDe(s.duree), tr = traitDe(recrue.trait), ob = objetDe(s.objet);
+  const d = dureeDe(s.duree), tr = traitDe(recrue.trait), ob = objetDe(s.objet), es = s.escorte ? ESCORTE : null; // Rhéa
   const p = s.profondeur;
-  const risque = Math.min(BAIE.risque.max, (BAIE.risque.base + BAIE.risque.parProfondeur * (p - 1)) * d.risque * mult(tr, 'risque') * mult(ob, 'risque'));
+  const risque = Math.min(BAIE.risque.max, (BAIE.risque.base + BAIE.risque.parProfondeur * (p - 1)) * d.risque * mult(tr, 'risque') * mult(ob, 'risque') * mult(es, 'risque'));
   const signal = Math.min(BAIE.signal.max, (BAIE.signal.base + BAIE.signal.parProfondeur * (p - 1)) * d.signal * mult(tr, 'signal') * mult(ob, 'signal'));
-  const points = BAIE.butin.parHeure * (d.ms / 3600000) * d.butin * (1 + BAIE.butin.parProfondeur * (p - 1)) * mult(tr, 'butin') * mult(ob, 'butin');
+  const points = BAIE.butin.parHeure * (d.ms / 3600000) * d.butin * (1 + BAIE.butin.parProfondeur * (p - 1)) * mult(tr, 'butin') * mult(ob, 'butin') * mult(es, 'butin');
   const k = (p - 1) / Math.max(1, profondeurMax() - 1);
   const parts = RES.map((id) => ({ id, poids: (BAIE.partsHaut[id] * (1 - k) + BAIE.partsBas[id] * k) * (tr.ressources?.[id] || 1) }));
   return { risque, signal, points, parts };
@@ -168,7 +170,7 @@ function tirer(a, cat, utilises) {
 
 const caches = new Map();
 function plan(recrue, s) {
-  const cle = `${recrue.id}|${recrue.trait}|${s.graine}|${s.profondeur}|${s.duree}|${s.objet}|${s.departLe}`;
+  const cle = `${recrue.id}|${recrue.trait}|${s.graine}|${s.profondeur}|${s.duree}|${s.objet}|${s.departLe}|${s.escorte ? 1 : 0}`;
   if (caches.has(cle)) return caches.get(cle);
   const a = creerAlea(s.graine >>> 0);
   const d = dureeDe(s.duree);
@@ -280,7 +282,7 @@ export function envoyer(etat, id, { profondeur, duree, objet = null }, t, graine
     if (!(etat.consommables?.[objet] > 0)) return { ok: false, raison: 'objet' };
     etat.consommables[objet] -= 1;
   }
-  r.sortie = { graine: (graine >>> 0) || 1, profondeur: p, duree: d.id, objet: objet || null, departLe: t, rappelLe: null };
+  r.sortie = { graine: (graine >>> 0) || 1, profondeur: p, duree: d.id, objet: objet || null, departLe: t, rappelLe: null, ...(serviceActif(etat, 'escorte') ? { escorte: true } : {}) };
   r.blesse = false;
   return { ok: true };
 }
@@ -328,8 +330,8 @@ export function prochaineFin(etat) {
   return m;
 }
 
-export function estimation(recrue, { profondeur, duree, objet }, t) {
-  const s = { profondeur, duree, objet, departLe: t, rappelLe: null };
+export function estimation(recrue, { profondeur, duree, objet, escorte = false }, t) {
+  const s = { profondeur, duree, objet, escorte, departLe: t, rappelLe: null };
   const c = chances(recrue, s);
   const total = c.parts.reduce((x, p) => x + p.poids, 0);
   const butin = {};
