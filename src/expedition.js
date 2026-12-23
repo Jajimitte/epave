@@ -1886,7 +1886,7 @@ export function creerExpedition({ terminer }) {
         casesVues: brouillard.vues,
         contamination: ex.contamination, cargaison: { ...ex.cargaison }, carburant: ex.carburant, capacite: capaciteSoute(),
         proche: proche ? `${proche.genre}${proche.ref.i}` : null,
-        saut: saut ? { phase: saut.anim.phase, type: saut.sortie.type, charge: saut.charge } : null,
+        saut: saut ? { phase: saut.anim.phase, t: saut.anim.t, type: saut.sortie.type, charge: saut.charge } : null,
         quete: crisesExp.cible ? { ...crisesExp.cible } : null, // E10 : cible d'une quête de crise
         galaxies: ex.galaxies, plusProfond: ex.plusProfond,
         tir: { actif: tirActif, cible: combat.cible && !combat.cible.genre ? { id: combat.cible.id, x: combat.cible.x, y: combat.cible.y, s: combat.cible.s } : null, detruits: rochersDetruits.size, laser: combat.laser.actif },

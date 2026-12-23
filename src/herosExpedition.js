@@ -36,7 +36,14 @@ export function creerHerosExpedition({ ihm, profondeur, reparer, coqueIntacte, e
     portrait.setAttribute('aria-label', T.ficheAide);
     portrait.title = T.ficheAide;
     const ouvrir = () => { if (!enPause()) ouvrirFicheHeros(); };
-    portrait.addEventListener('click', () => { if (!enSaut?.()) ouvrir(); });
+    // Clics répétés sur « Sauter » (le portrait est dessous) : tant que la série dure, pendant le
+    // saut et juste après, aucun n'ouvre la fiche.
+    let serie = 0;
+    portrait.addEventListener('click', () => {
+      const n = performance.now();
+      if (enSaut?.() || n < serie) { serie = n + 700; return; }
+      ouvrir();
+    });
     portrait.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrir(); } });
   }
   // Kit de réparation (en vol), dans le coin du panneau du héros (rien ne grandit en haut à droite).

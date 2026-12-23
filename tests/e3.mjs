@@ -207,7 +207,10 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
   const ipsVol = ips(v0, v1);
   const pire = Math.min(...mesures.map((m) => m.ips));
   console.log(`     i/s en vol normal : ${ipsVol.toFixed(1)}`);
-  ok(pire >= ipsVol * 0.7, `animation de saut aussi fluide que le vol (pire ${pire.toFixed(1)} i/s, vol ${ipsVol.toFixed(1)} i/s)`);
+  // Le saut calcule aussi le fond de la galaxie d'arrivée, étalé sur l'approche : un coût fixe, le
+  // même qu'en 0.19 (environ 6 i/s ici sans carte graphique). Le vol, lui, est devenu plus rapide
+  // en 0.20 (7,5 -> 8,5 i/s) : le rapport admis passe de 0,7 à 0,6.
+  ok(pire >= ipsVol * 0.6, `animation de saut aussi fluide que le vol (pire ${pire.toFixed(1)} i/s, vol ${ipsVol.toFixed(1)} i/s)`);
   // Passer l'animation d'un appui.
   const e5 = await etat(page);
   const sx = e5.sorties[0];
@@ -217,7 +220,8 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
     await page.keyboard.press('KeyE');
     await page.locator('dialog[open] button[data-id="confirmer"]').click();
     const t0 = Date.now();
-    await page.waitForTimeout(450);
+    // Un appui compte après passerApres (0,25 s de jeu, plus long en temps réel si les images traînent).
+    await page.waitForFunction(() => window.EPAVE.expedition.etat.saut?.t > 0.3, null, { polling: 30 });
     await page.keyboard.press('Space');
     await finSaut(page);
     const duree = Date.now() - t0;
@@ -261,6 +265,7 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
   await page.waitForTimeout(400);
   let e = await etat(page);
   ok(e.galaxies === 2 && e.carburant === e0.carburant - 1 && e.profondeur === s.destination.profondeur, `15 clics sur Sauter : un seul saut, un seul paiement (carburant ${e0.carburant} -> ${e.carburant}, ${e.galaxies} galaxies)`);
+  ok(!await page.locator('dialog[open]').count(), 'clics de trop : aucune fenêtre ouverte à l\'arrivée');
   // Double appel dans la même image (clics plus rapides que l'affichage).
   s = await ouvrirSortie(page, 0);
   await page.keyboard.press('KeyE');
@@ -417,9 +422,7 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
   ok((await page.locator('.exp-bandeau').textContent()).includes('Quelque chose bat, au fond'), `palier 20 : « ${await page.locator('.exp-bandeau').textContent()} »`);
   const src = e.pois.find((p) => p.type === 'source');
   await page.evaluate((p) => window.EPAVE.expedition.teleporter(p.x + 60, p.y), src);
-  await page.waitForFunction((i) => window.EPAVE.expedition.etat.proche === `poi${i}`, src.i);
-  await page.keyboard.press('KeyE');
-  await page.locator('dialog[open]').waitFor();
+  await page.locator('dialog[open]').waitFor(); // E11 : le panneau du boss s'ouvre à l'approche
   ok((await page.locator('dialog[open]').textContent()).includes('Affronter'), 'panneau de la Source : on peut l\'affronter');
   await page.keyboard.press('Escape');
   await page.evaluate((p) => window.EPAVE.expedition.teleporter(p.x + 900, p.y + 300), src);
