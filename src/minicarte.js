@@ -8,7 +8,7 @@
 // m.galaxie(g, brouillard, peinture) ; m.dessiner(etat) avec etat = { x, y, angle,
 //   pois: [{ p, etat, visite }], sorties: [{ s, etat }], reperes: [ref], echos: [ref],
 //   empreinte: [{ x, y } x 4], zoneMorte, quete: { x, y } | null (E10 : cible d'une quête
-//   de crise) } ; m.basculer() change d'échelle ; m.vue.
+//   de crise), faisceau: { x, y } | null (RT : où mener l'épave remorquée) } ; m.basculer() change d'échelle ; m.vue.
 
 import { MINICARTE } from '../data/rendu3d.js';
 
@@ -125,6 +125,15 @@ export function creerMinicarte(canvas, { designer }) {
         ctx.strokeStyle = '#b9bdf0';
         ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(px, py, 4, a + Math.PI / 2, a - Math.PI / 2, true); ctx.stroke();
+      }
+      // RT : faisceau du Phare qui attend l'épave remorquée (cercle ambre, au bord s'il est loin).
+      if (e.faisceau) {
+        let [px, py] = versCarte(e.faisceau.x, e.faisceau.y);
+        px = Math.min(L - 7, Math.max(7, px)); py = Math.min(H - 7, Math.max(7, py));
+        ctx.strokeStyle = '#ffd99a';
+        ctx.fillStyle = 'rgba(255,217,154,.4)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
       // E10 : cible d'une quête de crise (losange rouge cerclé ; au bord si elle est hors champ).
       if (e.quete) {

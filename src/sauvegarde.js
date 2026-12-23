@@ -35,8 +35,9 @@ import { nouvelleGraine } from './alea.js';
 import { validerGreffes } from './greffes.js';
 import { secteursDepart, validerSecteurs, migrerSecteurs } from './secteurs.js'; // EC
 import { phareDepart, validerPhare } from './phareVivant.js'; // Phare vivant
+import { validerTracteur } from './tracteur.js'; // RT
 
-export const VERSION_SAUVEGARDE = 15;
+export const VERSION_SAUVEGARDE = 16;
 const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
 const CLE_COPIES = 'epave.partie.copies'; // EC : copies de secours
@@ -96,6 +97,9 @@ const MIGRATION_COPIES_MAX = 3;
 //   ici : ils arrivent au prochain passage au Phare (synchroniser), comme en jeu ; une
 //   expédition ou un abordage en cours continuent tels quels. Une copie brute de la
 //   sauvegarde est gardée avant (CLE_AVANT_MIGRATION).
+// v15 (Phare vivant) -> v16 (RT) : épaves légendaires à quai (phare.quais, vide) ; une expédition
+//   en cours gagne tracteur (aucune épave en remorque) et debris (aucun ramassé). Rien d'autre
+//   ne bouge : un plan de rayon tracteur déjà retrouvé devient simplement constructible.
 // Capacité de la soute d'une ancienne sauvegarde : celle du niveau 1.
 const capaciteSoute = () => statsVaisseau(null).soute;
 const MIGRATIONS = {
@@ -151,6 +155,7 @@ const MIGRATIONS = {
   12: (d) => ({ ...d, expedition: d.expedition && typeof d.expedition === 'object' ? { ...d.expedition, greffes: [], greffesEtat: { n: 0, attente: [], epaves: [] } } : null }),
   13: (d) => ({ ...d, secteurs: migrerSecteurs(d.descente) }),
   14: (d) => ({ ...d, phare: d.phare && typeof d.phare === 'object' ? validerPhare(d.phare) : phareDepart() }),
+  15: (d) => ({ ...d, phare: validerPhare(d.phare), expedition: d.expedition && typeof d.expedition === 'object' ? { ...d.expedition, ...validerTracteur(d.expedition) } : null }),
 };
 
 // Descente (E3) : record de profondeur (au moins 1) et balises posées (paliers des gardiens).
@@ -301,6 +306,7 @@ function validerExpedition(x, capacite = capaciteSoute()) {
     ...(x.note === 'migreeE2' || x.note === 'migreeE2b' || x.note === 'arrivee' ? { note: x.note } : {}),
     ...validerExpeditionAbordage(x), // E5 : abordage, epaves, pvHeros
     ...validerGreffes(x), // E6 : greffes, greffesEtat
+    ...validerTracteur(x), // RT : tracteur, debris
   };
 }
 

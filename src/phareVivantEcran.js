@@ -21,6 +21,7 @@ import {
   occupes, aFaire, troquer, soigner, etatSoins, coutSoins, survivant, emplacement, LISTE_TROC, LISTE_EMPLACEMENTS,
   remiseMecanique, manqueReserves, LISTE_PLANS,
 } from './phareVivant.js';
+import { fenetreQuais, listeQuais } from './quais.js'; // RT
 import { TEXTES_PHARE_VIVANT as T } from '../data/phareVivant.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { JOURNAUX } from '../data/textesAbordage.js';
@@ -93,9 +94,6 @@ function carteEmplacement(x, etat, redessiner) {
       el('span', { class: 'texte-secondaire' }, S.service.texte));
   } else if (x.etat === 'ferme') {
     ligne = el('p', { class: 'texte-secondaire' }, remplir(T.attendPlan, { nom: P.nom.toLowerCase() }), ' ', el('span', { class: 'pv-indice' }, P.indice));
-  } else if (x.etat === 'desactive') {
-    ligne = el('p', { class: 'texte-secondaire' }, T.quaiFerme, x.plan && etat.phare?.plans?.[P.id] ? ` ${remplir(T.planTrouve, { nom: P.nom })}` : '');
-    action = el('span', { class: 'etiquette etiquette-verrou' }, T.bientot);
   } else if (x.etat === 'plan') {
     ligne = el('p', {}, el('strong', {}, remplir(T.planTrouve, { nom: P.nom })), ' ', el('span', { class: 'texte-secondaire' }, P.effet));
     const refus = el('span', { class: 'pv-refus', role: 'status' });
@@ -107,6 +105,7 @@ function carteEmplacement(x, etat, redessiner) {
       } }, T.construire), refus);
   } else { // rouvert
     ligne = el('p', {}, el('strong', {}, `${T.construit} : ${P.nom}.`), ' ', el('span', { class: 'texte-secondaire' }, P.effet));
+    if (E.id === 'quai') action = listeQuais(etat); // RT : les épaves légendaires, ici ou à trouver
   }
   return el('li', { class: `pv-emplacement pv-e-${x.etat}`, 'data-emplacement': E.id, 'data-etat': x.etat },
     el('span', { class: 'pv-emplacement-nom' }, E.nom), ligne, action);
@@ -158,6 +157,12 @@ export function entreePhare({ apres = () => {} } = {}) {
     if (r.arrivees.length || r.plans.length || r.faisceaux.length || r.recolte) partie.sauverMaintenant();
     if (r.recolte) ecrans.message(remplir(T.recolteMessage, { n: r.recolte.echantillons || 0 }), 4000);
     for (const id of r.plans) ecrans.message(remplir(T.planTrouve, { nom: planNom(id) }), 4500);
+  }
+  // RT : une épave légendaire vient d'arriver à quai (sa fenêtre d'abord, les survivants après).
+  const suite = () => setTimeout(() => { if (ecrans.actuel === 'phare' && !entreePhare({ apres })) apres(); }, 400);
+  if (Object.values(partie.etat.phare?.quais || {}).includes('arrivee')) {
+    if (document.querySelector('dialog[open]')) suite(); else fenetreQuais(suite);
+    return true;
   }
   // Tous les survivants ramenés par ce retour, dans une seule fenêtre, un seul bouton.
   const ids = Object.entries(partie.etat.phare?.survivants || {}).filter(([, v]) => v === 'sauve').map(([id]) => id);

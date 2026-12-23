@@ -22,7 +22,8 @@
 //   faisceaux: secteurs dont le faisceau rallumé est noté au journal,
 //   journal: [{ le, t }] (les JOURNAL_PHARE_MAX derniers),
 //   soins: numéro de l'expédition après laquelle Hesse a préparé son dernier stimpak (-1),
-//   recolte: numéro de l'expédition de la dernière récolte de la serre }.
+//   recolte: numéro de l'expédition de la dernière récolte de la serre,
+//   quais: épaves légendaires repérées ou ramenées (src/tracteur.js) }.
 //
 // - phareDepart(), validerPhare(x) : sauvegarde.
 // - survivant(id), plan(id), emplacement(id), survivantDeObjectif(o), planDeObjectif(o)
@@ -41,6 +42,8 @@ import { EMPLACEMENTS_PHARE, JOURNAL_PHARE_MAX, TEXTES_PHARE_VIVANT as T } from 
 import { CONSOMMABLES } from '../data/heros.js';
 import { SECTEURS_LISTE, gardienBattu, gardienRevele } from './secteurs.js';
 import { enregistrerSource } from './modificateurs.js';
+import { validerQuais, quais } from './tracteur.js'; // RT
+import { LEGENDES } from '../data/tracteur.js';
 
 export const LISTE_SURVIVANTS = SURVIVANTS;
 export const LISTE_PLANS = PLANS;
@@ -55,7 +58,7 @@ const remplir = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => (v[k] ?? m));
 
 // --- Sauvegarde ------------------------------------------------------------------------------
 export function phareDepart() {
-  return { survivants: {}, plans: {}, faisceaux: [], journal: [], soins: -1, recolte: 0 };
+  return { survivants: {}, plans: {}, faisceaux: [], journal: [], soins: -1, recolte: 0, quais: {} };
 }
 
 export function validerPhare(x) {
@@ -65,9 +68,7 @@ export function validerPhare(x) {
   for (const [id, v] of Object.entries(x.survivants || {})) if (survivant(id) && ['sauve', 'attend', 'installe'].includes(v)) survivants[id] = v;
   const plans = {};
   for (const [id, v] of Object.entries(x.plans || {})) {
-    const P = plan(id);
-    if (P && (v === 'trouve' || (v === 'construit' && !P.bientot))) plans[id] = v;
-    else if (P && v === 'construit') plans[id] = 'trouve'; // un plan « bientôt » ne peut pas être construit
+    if (plan(id) && ['trouve', 'construit'].includes(v)) plans[id] = v;
   }
   const faisceaux = Array.isArray(x.faisceaux)
     ? [...new Set(x.faisceaux.map(Number).filter((s) => SECTEURS_LISTE.some((S) => S.id === s)))].sort((a, b) => a - b) : [];
@@ -75,7 +76,7 @@ export function validerPhare(x) {
     ? x.journal.filter((l) => l && typeof l.t === 'string' && l.t.length <= 400).slice(-JOURNAL_PHARE_MAX)
       .map((l) => ({ le: Math.max(0, Math.floor(Number(l.le) || 0)), t: l.t })) : [];
   const entier = (v, d) => (Number.isFinite(Number(v)) ? Math.floor(Number(v)) : d);
-  return { survivants, plans, faisceaux, journal, soins: Math.max(-1, entier(x.soins, -1)), recolte: Math.max(0, entier(x.recolte, 0)) };
+  return { survivants, plans, faisceaux, journal, soins: Math.max(-1, entier(x.soins, -1)), recolte: Math.max(0, entier(x.recolte, 0)), quais: validerQuais(x.quais) };
 }
 
 const ph = (etat) => etat.phare || (etat.phare = phareDepart());
@@ -172,7 +173,6 @@ function payer(etat, cout) { for (const [id, q] of Object.entries(cout)) etat.re
 export function construirePlan(etat, id, maintenant = Date.now()) {
   const P = plan(id);
   if (!P) return { ok: false, raison: 'inconnu' };
-  if (P.bientot) return { ok: false, raison: 'bientot' };
   const p = ph(etat);
   if (p.plans[id] === 'construit') return { ok: false, raison: 'deja' };
   if (p.plans[id] !== 'trouve') return { ok: false, raison: 'absent' };
@@ -242,7 +242,7 @@ export const remiseMecanique = () => REMISE_MECANIQUE;
 // Chaque emplacement : { E, etat, survivant, plan } ; etat : 'vide' (attend un survivant pas
 // encore trouvé), 'abord' (survivant à bord, en route), 'attente' (survivant au Phare, à
 // installer), 'occupe', 'ferme' (attend un plan pas encore trouvé), 'plan' (plan retrouvé, à
-// construire), 'rouvert', 'desactive' (le quai).
+// construire), 'rouvert'.
 export function emplacementsEtat(etat) {
   return EMPLACEMENTS_PHARE.map((E) => {
     if (E.attend.survivant) {
@@ -253,8 +253,7 @@ export function emplacementsEtat(etat) {
     }
     const P = plan(E.attend.plan);
     const v = etatPlan(etat, P.id);
-    let e = v === 'construit' ? 'rouvert' : v === 'trouve' ? 'plan' : 'ferme';
-    if (E.desactive && e !== 'rouvert') e = 'desactive';
+    const e = v === 'construit' ? 'rouvert' : v === 'trouve' ? 'plan' : 'ferme';
     return { E, etat: e, survivant: null, plan: P };
   });
 }
@@ -262,7 +261,7 @@ export const occupes = (etat) => emplacementsEtat(etat).filter((x) => x.etat ===
 
 // Ce qui attend le joueur au Phare : survivants à installer, plans constructibles retrouvés.
 export function aFaire(etat) {
-  return emplacementsEtat(etat).filter((x) => x.etat === 'attente' || (x.etat === 'plan' && !x.plan.bientot)).length;
+  return emplacementsEtat(etat).filter((x) => x.etat === 'attente' || x.etat === 'plan').length;
 }
 
 // Faisceaux du Phare, un par secteur : 'eteint' (gardien vivant et caché), 'vacillant'
@@ -276,7 +275,7 @@ export function faisceauxEtat(etat) {
   });
 }
 
-// --- Modificateurs (source « phare ») : survivants installés et salles rouvertes. Même objet
+// --- Modificateurs (source « phare ») : survivants installés, salles rouvertes, épaves à quai. Même objet
 // renvoyé tant que rien ne change (modificateurs.js ne recalcule alors rien).
 let cleBonus = '', dernierBonus = null;
 enregistrerSource('phare', (etat) => {
@@ -285,6 +284,7 @@ enregistrerSource('phare', (etat) => {
   let cle = '';
   for (const S of SURVIVANTS) if (S.bonus && p.survivants[S.id] === 'installe') cle += `s${S.id};`;
   for (const P of PLANS) if (P.bonus && p.plans[P.id] === 'construit') cle += `p${P.id};`;
+  for (const D of LEGENDES) if (p.quais?.[D.id] && p.quais[D.id] !== 'vue') cle += `q${D.id};`; // RT : épaves à quai
   if (cle === cleBonus) return dernierBonus;
   cleBonus = cle;
   if (!cle) { dernierBonus = null; return null; }
@@ -292,6 +292,7 @@ enregistrerSource('phare', (etat) => {
   const ajouter = (x) => { for (const [k, v] of Object.entries(x)) b[k] = (b[k] || 0) + v; };
   for (const S of SURVIVANTS) if (S.bonus && p.survivants[S.id] === 'installe') ajouter(S.bonus);
   for (const P of PLANS) if (P.bonus && p.plans[P.id] === 'construit') ajouter(P.bonus);
+  for (const D of quais(etat)) ajouter(D.bonus);
   dernierBonus = Object.freeze(b);
   return dernierBonus;
 });

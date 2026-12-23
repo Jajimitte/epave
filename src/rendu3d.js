@@ -86,6 +86,8 @@ import { TYPES_POI, SORTIES, FIN_GALAXIE, TIR } from '../data/galaxies.js';
 import { RENDU, ALLEGEMENT, FOND, CAMERA_3D, OBJETS, AMBIANCES, VOILE, MATIERES } from '../data/rendu3d.js';
 
 const echelleType = (type) => OBJETS.echelles[type] ?? OBJETS.poi;
+// RT : une épave légendaire est plus grande ; emportée par le faisceau, elle rapetisse (ref.part).
+const echelleObjet = (ref) => echelleType(ref?.type) * (ref?.legende ? OBJETS.legende * (ref.part ?? 1) : 1);
 
 const CASE_ROCHERS = 1200;
 const ROCHERS_MAX = 700;
@@ -937,7 +939,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     et.l = et.racine.offsetWidth; et.h = et.racine.offsetHeight + 4;
     if (et.barre) { et.bl = et.barre.offsetWidth; et.bh = et.barre.offsetHeight; }
   }
-  const nomObjet = (genre, ref) => (genre === 'sortie' ? SORTIES.types[ref.type].nom : ref.type === 'planete' ? ref.nom : TYPES_POI[ref.type].nom);
+  const nomObjet = (genre, ref) => (genre === 'sortie' ? SORTIES.types[ref.type].nom : ref.type === 'planete' || ref.legende ? ref.nom : TYPES_POI[ref.type].nom);
   const VIE = { nid: 12, nidmere: 20, gardien: 30 }; // E3 : le gardien (la Source n'a pas de barre)
   // Combat (E4) : vie des points d'intérêt (part de 0 à 1) et nids éteints (détruits).
   const viesObjets = new Map(), eteints = new Set(), couches = [], masques = new Map();
@@ -992,6 +994,8 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     renderer.setRenderTarget(avant);
     scene.environment = envRT.texture;
   }
+  // H1 : contexte perdu puis rendu : fond et reflets, calculés une fois par galaxie, sont refaits.
+  canvas.addEventListener('webglcontextrestored', () => { cuisson = null; if (g) appliquerAmbiance(); });
 
   // --- Calculs de vue ------------------------------------------------------------------
   const ndc = new THREE.Vector3(), rayon = new THREE.Ray(), solPlan = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), touche = new THREE.Vector3();
@@ -1337,8 +1341,8 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       if (e.etiquette.visite !== Boolean(visite)) { e.etiquette.visite = Boolean(visite); e.etiquette.racine.classList.toggle('visite', e.etiquette.visite); }
       const gr = e.groupe;
       // Échelle propre au type ; le haut du modèle reste sous le plan du vaisseau.
-      const ep = echelleType(ref.type) * echelle;
-      const hPoi = OBJETS.profondeur * echelle - (gr.userData.haut || 0) * ep;
+      const ep = echelleObjet(ref) * echelle;
+      const hPoi = OBJETS.profondeur * echelle - (gr.userData.haut || 0) * ep + (ref.leve || 0) * echelle;
       placer(gr, ref.x, ref.y, hPoi);
       gr.scale.setScalar(ep);
       const u = gr.userData;
@@ -1379,7 +1383,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     crans.visible = Boolean(sc.survol);
     if (sc.survol) {
       const e = objets.get(`${'saut' in sc.survol ? 'sortie' : 'poi'}${sc.survol.i}`);
-      const r = Math.max(30 / zoomCourant, ((e?.groupe?.userData.rayon || 12) * echelleType(sc.survol.type) * echelle) * 1.15);
+      const r = Math.max(30 / zoomCourant, ((e?.groupe?.userData.rayon || 12) * echelleObjet(sc.survol) * echelle) * 1.15);
       placer(crans, sc.survol.x, sc.survol.y, 4);
       crans.scale.setScalar(r * (1 + 0.04 * Math.sin(t * 4)));
       crans.rotation.y = t * 0.4;
@@ -1630,7 +1634,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     rayonEcran(genre, ref) {
       const e = ref && objets.get(`${genre}${ref.i}`);
       const r = e?.groupe?.userData.rayon || (genre === 'sortie' ? 18 : 12);
-      return r * 0.75 * echelleType(ref?.type) * echelle * zoomCourant;
+      return r * 0.75 * echelleObjet(ref) * echelle * zoomCourant;
     },
     marquerClic(x, y) { clic.x = x; clic.y = y; tMarqueur = 0; marqueur.visible = true; },
     // Combat (E4).

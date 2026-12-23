@@ -8,7 +8,7 @@
 //    stimpak de Hesse (une fois par retour), relevés d'Aron (scanner), journaux d'Ilse.
 // 4. Plan construit : un plan retrouvé apparaît au Phare, la construction refusée dit ce qui
 //    manque, puis rouvre la serre (récolte au retour, une seule fois) ; le rayon tracteur
-//    reste « bientôt » et le quai fermé.
+//    rouvre le quai (la suite dans tests/rt.mjs).
 // 5. Faisceaux : éteint, vacillant quand le gardien est repéré, allumé quand il tombe (avec la
 //    fenêtre d'EC « Le Phare rallume un faisceau ») ; secteur 4 jamais allumé.
 // 6. Migration d'une vraie sauvegarde de main (v14, tests/donnees/sauvegarde-main-v14.json :
@@ -156,7 +156,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
     && /Archiviste du Phare/.test(await page.locator('[data-emplacement="archives"]').textContent()), 'emplacements : comptoir occupé ; les archives vides disent ce qu\'elles attendent');
   const nbEmpl = await page.locator('dialog[open] li.pv-emplacement').count();
   ok(nbEmpl === EMPLACEMENTS_PHARE.length && EMPLACEMENTS_PHARE.length === 10, `emplacements : nombre fixe (${nbEmpl} sur 10)`);
-  ok(await page.locator('[data-emplacement="quai"]').getAttribute('data-etat') === 'desactive', 'emplacements : le quai est préparé, fermé');
+  ok(await page.locator('[data-emplacement="quai"]').getAttribute('data-etat') === 'ferme', 'emplacements : le quai attend son plan');
   await page.screenshot({ path: `${dossier}/pv-phare-1366.png` });
   await fermerFenetres(page);
   await continuer(page);
@@ -268,21 +268,16 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   ok((await partie(page)).ressources.echantillons === 4, 'serre : 4 échantillons au retour');
   await continuer(page);
   ok((await partie(page)).ressources.echantillons === 4, 'serre : une seule récolte par retour');
-  // Rayon tracteur : retrouvé, mais « bientôt » ; le quai reste fermé.
+  // Rayon tracteur (constructible depuis RT, essai complet dans tests/rt.mjs) : le quai rouvre.
   await modifier(page, (e) => { e.secteurs.objectifs.push('s4a-epave'); e.ressources = { ferraille: 999, minerai: 999, echantillons: 99, donnees: 99, noyaux: 9 }; });
   await continuer(page);
-  const rt = await page.evaluate(async () => {
-    const m = await import('./src/phareVivant.js');
-    let r = null;
-    window.EPAVE.partie.modifier((e) => { r = m.construirePlan(e, 'rayon-tracteur'); });
-    return r;
-  });
-  e = await partie(page);
-  ok(e.phare.plans['rayon-tracteur'] === 'trouve' && rt.raison === 'bientot' && e.ressources.ferraille === 999, 'rayon tracteur : retrouvé, pas constructible, rien payé');
   await page.locator('[data-id="phare-vivant"]').click();
   await page.waitForSelector('dialog.fenetre-phare-vivant[open]');
   const quai = page.locator('[data-emplacement="quai"]');
-  ok(await quai.getAttribute('data-etat') === 'desactive' && !(await quai.locator('[data-construire]').count()) && /Bientôt/i.test(await quai.textContent()), 'quai : fermé, « bientôt », aucun bouton');
+  ok(await quai.getAttribute('data-etat') === 'plan' && await quai.locator('[data-construire]').count() === 1, 'rayon tracteur : retrouvé, constructible');
+  await quai.locator('[data-construire]').click();
+  e = await partie(page);
+  ok(e.phare.plans['rayon-tracteur'] === 'construit' && e.ressources.ferraille === 849 && await quai.getAttribute('data-etat') === 'rouvert' && await quai.locator('.quai-liste li').count() === 4, 'quai : rouvert, quatre places');
   await fermerFenetres(page);
   ok(!page.erreurs.length, `plans : console sans erreur ${page.erreurs.join(' | ')}`);
   await ctx.close();

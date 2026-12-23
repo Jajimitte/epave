@@ -39,6 +39,7 @@ export const CAMERA_3D = { fov: 38, elevation: 53.5 };
 export const OBJETS = {
   echelleExposant: 0.6, echelleMin: 0.8, echelleMax: 2,
   vaisseau: 9.5,          // facteur du modèle du vaisseau (son modèle mesure environ 12,5 x 15)
+  legende: 1.45,          // RT : une épave légendaire, par rapport à une épave ordinaire
   poi: 4,                 // facteur par défaut des modèles des points d'intérêt
   echelles: {
     epave: 7.5,           // coque d'environ 62 unités de modèle (465 du monde, 3,9 vaisseaux), poupe arrachée comprise : 5,5 vaisseaux

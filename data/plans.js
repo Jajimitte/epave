@@ -10,8 +10,6 @@
 // - cout : ressources des réserves du Phare (ferraille, minerai, echantillons, donnees, noyaux).
 // - effet : ce que la salle rouvre, en clair. bonus : modificateurs (source « phare ») ;
 //   recolte : ressources versées aux réserves à chaque retour au Phare.
-// - bientot : true = affiché, mais pas encore constructible (le rayon tracteur viendra avec
-//   l'étape des quais).
 // - journal : la ligne du journal du Phare quand la salle est rouverte.
 
 export const PLANS = [
@@ -61,8 +59,7 @@ export const PLANS = [
     indice: "Dans le vaisseau amiral de la flotte de l'aube, au Dernier Feu.",
     emplacement: 'quai',
     cout: { ferraille: 150, minerai: 120, donnees: 15, noyaux: 2 },
-    effet: 'Remorquer une épave légendaire jusqu\'au quai du Phare.',
-    bientot: true,
+    effet: 'Le vaisseau peut remorquer les épaves légendaires. Son grappin porte plus loin.',
     journal: 'Le rayon tracteur est monté. Le quai attend.',
   },
 ];

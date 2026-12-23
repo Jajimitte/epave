@@ -22,6 +22,8 @@
 // c.maj(dt, { peutTirer, ennemisActifs, tirActif, tirAuto, t }) : une image.
 // c.cible (objet visé : ennemi, nid ou rocher, avec x, y, h, s), c.laser ({ actif, cible }),
 // c.ennemis (ennemis présents), c.projectiles (pool fixe), c.coque, c.bouclier, c.max().
+// c.renfort(k, n, d) (RT) : la vague k qui suit une épave remorquée : n Rejetons (multipliés par
+// le nombre de danger()) déjà agressifs, à la distance d du vaisseau ; ids « t<k>.<m> ».
 // c.essai (essais automatiques seulement) : ajouter(type, x, y, n, agressif) -> ids,
 // blesser(n, idSource), reparer(), vider(), invulnerable (secondes, lecture et écriture),
 // frapper(id, n) et tMinage (E6).
@@ -570,6 +572,15 @@ export function creerCombat(hote) {
     attaquerNid(i) { nidForce = i; cible = null; },
     // E8 : kit de réparation : rend part (0 à 1) de la coque maximale ; renvoie ce qui est rendu.
     reparer(part) { if (tombe) return 0; const M = max(); const avant = coque; coque = Math.min(M.coque, coque + M.coque * part); return coque - avant; },
+    renfort(k, n, d) {
+      const v = hote.vaisseau, a = creerAlea(deriver(g.graine, 4460, k));
+      const ang = a() * Math.PI * 2, x = v.x + Math.cos(ang) * d, y = v.y + Math.sin(ang) * d;
+      const total = Math.max(1, Math.round(n * danger(g.profondeur).nombre));
+      for (let m = 0; m < total; m++) {
+        const b = (m / total) * Math.PI * 2;
+        creerEnnemi('rejeton', `t${k}.${m}`, x + Math.cos(b) * 70, y + Math.sin(b) * 70, v.x, v.y, { groupe: `t${k}`, agressif: true });
+      }
+    },
     tirBascule() { sansLaserSignale = false; tRecherche = 0; if (cible?.genre !== 'ennemi') cible = null; },
     charger(galaxie, c) {
       g = galaxie;

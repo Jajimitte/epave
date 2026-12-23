@@ -51,6 +51,9 @@
 // vite plus profond ; l'onglet « Secteur » (EC) montre le secteur et ses indices et ouvre la
 // Cartographie des secteurs (cartographie.js), l'onglet « Journal » le journal du chapitre. Gardien (paliers 5, 10, 15) et Source (palier 20) : identifiés dès
 // l'arrivée, avec un repère au bord de l'écran tant qu'ils ne sont pas visités.
+// Rayon tracteur (RT, tracteurExpedition.js, tracteur3d.js) : le grappin de bord ramasse seul
+// les débris près des épaves ; une épave légendaire se remorque jusqu'au faisceau du Phare
+// (vitesse réduite, ni croisière, ni distorsion, ni saut). État dans ex.tracteur et ex.debris.
 // Combat (E4, combat.js, combat3d.js, combatHud.js) : le tir devient celui des armes montées
 // (partie.etat.vaisseau.armes). Le tir automatique (option, activé par défaut) vise et tire
 // seul sur les ennemis agressifs ; le Tir (G) garde son rôle pour les cibles passives (nids,
@@ -107,6 +110,9 @@ import { palier, estGardien, estSource, profondeurMax } from './profondeur.js';
 import { ouvrirCartographie } from './cartographie.js'; // EC : la carte des secteurs remplace La descente
 import { ouvrirJournal } from './journalChapitre.js'; // EC : journal du chapitre (touche J)
 import { creerChapitreExpedition } from './chapitreExpedition.js'; // EC : objectifs, indices, gardien
+import { creerTracteurExpedition } from './tracteurExpedition.js'; // RT
+import { creerTracteur3D } from './tracteur3d.js';
+import { TEXTES_TRACTEUR, REMORQUAGE } from '../data/tracteur.js';
 import { TEXTES_PROFONDEUR } from '../data/textesProfondeur.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TEXTES } from '../data/textes.js';
@@ -341,6 +347,7 @@ export function creerExpedition({ terminer }) {
     ex.sorties = Array.from(etatsSorties).join('');
     ex.rochers = Array.from(rochersDetruits).join(';');
     ex.combat = combat.exporter();
+    tracteurExp.exporter(ex); // RT
   }
 
   // E7a : rayon du scanner et vitesse selon les modules achetés au Chantier (et, E6, les
@@ -384,6 +391,7 @@ export function creerExpedition({ terminer }) {
     minicarte.galaxie(g, brouillard, rendu?.peinture);
     nomGalaxie.textContent = g.nom;
     chapitreExp.arrivee(); // EC : galaxie du secteur visitée, objectifs marqués
+    tracteurExp.arrivee(); // RT : débris, épave légendaire (là où on l'a laissée)
     metaGalaxie.textContent = chapitreExp.meta() || `${T.profondeur} ${g.profondeur} · ${g.taille.nom} · ${g.particularite.nom}`;
     bGalaxie.setAttribute('aria-label', `${g.nom}, ${metaGalaxie.textContent}. ${T.infosGalaxie}`);
     afficheContamination = -1;
@@ -444,6 +452,7 @@ export function creerExpedition({ terminer }) {
     if (saut || !g || !ex || partie.etat?.expedition !== ex || !g.sorties.includes(s)) return false;
     if (crisesExp.bloque('saut')) return false; // E10 : la Nécrose bloque le saut
     if (chapitreExp.verrou(s)) return false; // EC : gardien pas localisé, secret inconnu
+    if (tracteurExp.bloque('saut')) return false; // RT : une épave en remorque
     let r = null;
     synchroniser(partie.etat);
     ex.combat = combat.exporter(); // coque et bouclier du moment, gardés par le saut
@@ -558,7 +567,7 @@ export function creerExpedition({ terminer }) {
       partie.sauverMaintenant();
       ecrans.afficher('abordage');
     },
-    bloqueSaut: (s) => crisesExp.bloque('saut') || chapitreExp.verrou(s), // E10 ; EC : sortie verrouillée
+    bloqueSaut: (s) => crisesExp.bloque('saut') || chapitreExp.verrou(s) || tracteurExp.bloque('saut'), // E10 ; EC : sortie verrouillée ; RT
     nomDestination: (s) => chapitreExp.nomDestination(s), // EC : « Galaxie inconnue »
     capaciteSoute,
     // E9 : boss (panneauxBoss.js).
@@ -884,22 +893,26 @@ export function creerExpedition({ terminer }) {
     // E10 : sinon, la cible d'une quête de crise (point ou sortie marqué), repère rouge « Quête ».
     const q = !p && !zoneMorte && !saut ? crisesExp.cible : null;
     if (q) p = q.genre === 'poi' ? g.pois[q.i] : g.sorties[q.i];
+    // RT : l'épave remorquée d'abord (vers le faisceau), sinon l'épave légendaire à remorquer.
+    const rt = zoneMorte || saut ? null : tracteurExp.cible;
+    if (rt && (tracteurExp.enRemorque || !p)) p = rt.ref;
     // EC : sinon, l'objectif du chapitre le plus proche, repère ambre « Indice ».
     const ind = !p && !zoneMorte && !saut ? chapitreExp.cible : null;
     if (ind) p = ind;
     if (!p) { if (repereSpecial) { repereSpecial.bouton.remove(); repereSpecial = null; } return; }
-    const nom = q ? TEXTES_CRISES.repere : ind ? TP.descente.repereIndice : TYPES_POI[p.type].nom;
+    const remorque = Boolean(rt) && p === rt.ref;
+    const nom = remorque ? rt.nom : q ? TEXTES_CRISES.repere : ind ? TP.descente.repereIndice : TYPES_POI[p.type].nom;
     if (!repereSpecial || repereSpecial.ref !== p) {
       repereSpecial?.bouton.remove();
-      repereSpecial = creerRepere('radar', q?.genre === 'sortie' ? 'sortie' : 'poi', p);
+      repereSpecial = creerRepere('radar', !remorque && q?.genre === 'sortie' ? 'sortie' : 'poi', p);
       repereSpecial.aria = `${nom}, {d}. Toucher pour y aller.`;
-      repereSpecial.bouton.classList.toggle('repere-quete', Boolean(q));
-      repereSpecial.bouton.classList.toggle('repere-indice', Boolean(ind));
+      repereSpecial.bouton.classList.toggle('repere-quete', Boolean(q) && !remorque);
+      repereSpecial.bouton.classList.toggle('repere-indice', Boolean(ind) || remorque);
     }
     const e = rendu.versEcran(p.x, p.y), z = zoneLibre;
     const dedans = e.x > z.g + 40 && e.x < z.d - 40 && e.y > z.h + 40 && e.y < z.b - 40;
     if (repereSpecial.bouton.hidden !== dedans) repereSpecial.bouton.hidden = dedans;
-    if (!dedans) placerRepere(repereSpecial, p.x, p.y, nom, Math.hypot(p.x - v.x, p.y - v.y), q?.genre === 'sortie' ? 'sortie' : p.type);
+    if (!dedans) placerRepere(repereSpecial, p.x, p.y, nom, Math.hypot(p.x - v.x, p.y - v.y), remorque ? rt.type : q?.genre === 'sortie' ? 'sortie' : p.type);
   }
 
   // --- Zone morte -------------------------------------------------------------------
@@ -957,7 +970,7 @@ export function creerExpedition({ terminer }) {
       if (d < dm) { dm = d; meilleur = { genre, ref }; }
     };
     for (const s of g.sorties) tester('sortie', s, etatsSorties[s.i]);
-    for (const q of g.pois) tester('poi', q, etatsPois[q.i]);
+    for (const q of g.pois) if (!q.absente && !q.emportee) tester('poi', q, etatsPois[q.i]);
     if (meilleur) { cible = { x: meilleur.ref.x, y: meilleur.ref.y, objet: meilleur }; distorsionAuto(); return; }
     const m = rendu.versMonde(p.x, p.y);
     cible = { x: m.x, y: m.y, objet: null };
@@ -998,7 +1011,7 @@ export function creerExpedition({ terminer }) {
   }
 
   function lancerDistorsion() {
-    const bloqueCrise = crisesExp.bloque('distorsion'); // E10 : la Brèche bloque la distorsion
+    const bloqueCrise = crisesExp.bloque('distorsion') || tracteurExp.bloque('distorsion'); // E10 : la Brèche bloque la distorsion ; RT : la remorque aussi
     if (bloqueCrise) { if (performance.now() - distorsionRefusee > 4000) { distorsionRefusee = performance.now(); ihm.journal(bloqueCrise, 'alerte'); } return; }
     if (!dist.lancer()) return;
     ihm.journal(TEXTES.console.distorsionEngagee, 'info');
@@ -1104,9 +1117,10 @@ export function creerExpedition({ terminer }) {
       const ecart = capRef === null ? Infinity : Math.abs(Math.atan2(Math.sin(cap - capRef), Math.cos(cap - capRef)));
       if (ecart > C.toleranceCap) { capRef = cap; tCap = 0; } else tCap += dt;
     } else { capRef = null; tCap = 0; }
-    const monte = capRef !== null && tCap > C.attente && reste > C.approche;
+    const remorque = tracteurExp.enRemorque; // RT : plus lent, sans croisière
+    const monte = !remorque && capRef !== null && tCap > C.attente && reste > C.approche;
     croisiere = monte ? Math.min(1, croisiere + dt / C.montee) : Math.max(0, croisiere - dt / C.descente);
-    const vMax = vitesseBase * (1 + croisiere * croisiere * (C.multiplicateur - 1) + (boostVoulu ? V.boost.multiplicateur - 1 : 0));
+    const vMax = vitesseBase * tracteurExp.vitesse * (1 + croisiere * croisiere * (C.multiplicateur - 1) + (boostVoulu ? (remorque ? REMORQUAGE.boost : V.boost.multiplicateur) - 1 : 0));
     let vx = 0, vy = 0; // vitesse voulue
     if (voulu > 0) {
       // Arrivée en douceur : vitesse limitée pour pouvoir freiner à temps.
@@ -1185,7 +1199,7 @@ export function creerExpedition({ terminer }) {
     // Examiner, Boost).
     const obstacles = [];
     let hautMessages = haut; // le bandeau passe aussi sous la cargaison
-    for (const n of [E.cote, cargo, bAction, E.bBoost]) {
+    for (const n of [E.cote, cargo, bAction, E.bBoost, tracteurExp.element]) { // RT : encart de remorque
       if (n.hidden) continue;
       const r = n.getBoundingClientRect();
       if (r.width && r.bottom - rc.top > haut + 1 && r.top - rc.top < bas - 1) obstacles.push({ x0: r.left - rc.left - 6, x1: r.right - rc.left + 6, y0: r.top - rc.top - 6, y1: r.bottom - rc.top + 6 });
@@ -1244,7 +1258,7 @@ export function creerExpedition({ terminer }) {
   function majProximite() {
     let meilleur = null, dm = VAISSEAU.porteeExamen;
     for (const p of g.pois) {
-      if (etatsPois[p.i] < 2) continue;
+      if (etatsPois[p.i] < 2 || p.absente || p.emportee) continue;
       const d = Math.hypot(p.x - v.x, p.y - v.y);
       if (d < dm) { dm = d; meilleur = { genre: 'poi', ref: p }; }
     }
@@ -1272,7 +1286,7 @@ export function creerExpedition({ terminer }) {
   }
 
   function nomPoi(p) {
-    return p.type === 'planete' ? p.nom : TYPES_POI[p.type].nom;
+    return p.type === 'planete' || p.legende ? p.nom : TYPES_POI[p.type].nom;
   }
 
   function examinerProche() {
@@ -1286,7 +1300,7 @@ export function creerExpedition({ terminer }) {
       if (etatsPois[objet.ref.i] < 2) { etatsPois[objet.ref.i] = 2; aSauver = true; }
       if (combat.boss.etat(objet.ref.i)) ouvrirPanneauBoss(objet.ref, api); // E9
       else if (SPECIAUX.includes(objet.ref.type)) ouvrirPanneauProfondeur(objet.ref, api);
-      else if (!chapitreExp.ouvrir(objet.ref)) ouvrirPanneauPoi(objet.ref, api); // EC : objectif du chapitre
+      else if (!chapitreExp.ouvrir(objet.ref) && !tracteurExp.ouvrir(objet.ref)) ouvrirPanneauPoi(objet.ref, api); // EC : objectif du chapitre ; RT : épave légendaire
       crisesExp.ouvert(objet.ref); // E10 : cible d'une quête de remède atteinte
     } else {
       etatsSorties[objet.ref.i] = 2;
@@ -1346,7 +1360,8 @@ export function creerExpedition({ terminer }) {
     if (fenetreOuverte() || !ex || chuteEnCours) return;
     ecrans.fenetre({
       titre: T.retourTitre,
-      contenu: el('p', {}, T.retourTexte),
+      contenu: el('div', { class: 'fiche-galaxie' }, el('p', {}, T.retourTexte),
+        tracteurExp.enRemorque ? el('p', {}, el('strong', {}, TEXTES_TRACTEUR.retour.replace('{nom}', tracteurExp.nom))) : null),
       actions: [
         { texte: T.rester },
         { texte: T.rentrer, principal: true, action: (fermer) => { fermer(); rentrer(); } },
@@ -1359,7 +1374,7 @@ export function creerExpedition({ terminer }) {
   // visites : galaxies déjà quittées (ex.visites, gardé par le saut) plus celle-ci.
   function visitesIci(base = {}) {
     const visites = { ...base };
-    g.pois.forEach((p) => { if (etatsPois[p.i] === 3) visites[p.type] = (visites[p.type] || 0) + 1; });
+    g.pois.forEach((p) => { if (etatsPois[p.i] === 3 && p.absente !== 'avant') visites[p.type] = (visites[p.type] || 0) + 1; });
     return visites;
   }
   function faireBilan() {
@@ -1483,6 +1498,18 @@ export function creerExpedition({ terminer }) {
     },
   }, { ecran: (x, y) => rendu?.versEcran(x, y), vaisseau: () => v, combat: () => combat }));
   // E10 : crises de campagne (crisesExpedition.js) ; encart de suivi sous la contamination.
+  // RT : débris, épaves légendaires et remorquage (tracteurExpedition.js).
+  const tracteurExp = creerTracteurExpedition({
+    galaxie: () => g, expedition: () => ex, vaisseau: () => v, api,
+    etatPoi: (i) => etatsPois[i],
+    journal: (t, genre) => ihm.journal(t, genre),
+    annoncer: (titre, texte, ms, danger) => annoncer(titre, texte, ms, danger),
+    viser: (x, y) => { cible = { x, y, objet: null }; },
+    arreterDistorsion: () => { if (dist.etat !== 'arret') dist.arreter(); croisiere = 0; },
+    renfort: (k, n, d) => combat.renfort(k, n, d),
+    encartChange: () => mesurerZoneLibre(),
+  });
+  ihm.hud.append(tracteurExp.element);
   const crisesExp = creerCrisesExpedition({
     galaxie: () => g, expedition: () => ex, vaisseau: () => v,
     etatPoi: (i) => etatsPois[i], nidDetruit: (i) => combat.nidDetruitId(i),
@@ -1675,6 +1702,7 @@ export function creerExpedition({ terminer }) {
     ex.contamination = Math.min(CONTAMINATION.max, ex.contamination + tauxContamination * crisesExp.facteurContamination * dt); // E10 ; E8 : le bonus du héros passe par modificateurs()
     crisesExp.maj(dt); // E10
     greffesExp.maj(dt); // E6
+    tracteurExp.maj(dt, { distorsion: dist.engagee }); // RT
     rafraichirContamination();
     tRadar += dt;
     if (tRadar >= (dist.engagee ? RADAR.intervalleDistorsion : RADAR.intervalle)) { tRadar = 0; balayer(); }
@@ -1709,7 +1737,7 @@ export function creerExpedition({ terminer }) {
       tSauvegarde = 0;
       if (aSauver || Math.hypot(v.x - ex.x, v.y - ex.y) > 1) { aSauver = false; partie.programmer(); }
     }
-    for (const o of scenePois) { const e = etatsPois[o.p.i]; o.etat = Math.min(2, e); o.visite = e === 3; }
+    for (const o of scenePois) { const e = o.p.absente ? 0 : etatsPois[o.p.i]; o.etat = Math.min(2, e); o.visite = e === 3; }
     for (const o of sceneSorties) o.etat = etatsSorties[o.s.i];
     // Panneau central : réécrit seulement quand l'état ou la vitesse affichée change.
     const etatTexte = etatVaisseau(), vit10 = Math.round(Math.hypot(v.vx, v.vy) / 10) * 10;
@@ -1724,7 +1752,7 @@ export function creerExpedition({ terminer }) {
       tMinicarte = 0;
       refsReperes.length = 0; for (const r of reperes) refsReperes.push(r.ref);
       refsEchos.length = 0; for (const r of echos) refsEchos.push(r.ref);
-      minicarte.dessiner({ x: v.x, y: v.y, angle: v.angle, pois: scenePois, sorties: sceneSorties, reperes: refsReperes, echos: refsEchos, empreinte: rendu.empreinte(), zoneMorte, quete: crisesExp.cible });
+      minicarte.dessiner({ x: v.x, y: v.y, angle: v.angle, pois: scenePois, sorties: sceneSorties, reperes: refsReperes, echos: refsEchos, empreinte: rendu.empreinte(), zoneMorte, quete: crisesExp.cible, faisceau: tracteurExp.scene.faisceau });
     }
     const s = sceneRendu, ma = moinsAnim.matches;
     s.saut = enSaut ? saut.anim.rendu : null;
@@ -1805,6 +1833,7 @@ export function creerExpedition({ terminer }) {
         });
         combat3d = creerCombat3D(rendu, combat);
         boss3d = creerBoss3D(rendu, combat);
+        creerTracteur3D(rendu, tracteurExp.scene); // RT
         return rendu;
       })();
       chargementRendu.catch(() => { chargementRendu = null; });
@@ -1851,6 +1880,7 @@ export function creerExpedition({ terminer }) {
         },
         // E9 : boss de la galaxie, barre affichée, galaxie éteinte.
         boss: combat.boss.liste.map((b) => ({ i: b.i, type: b.type, etat: b.etat, pv: b.pv, pvMax: b.pvMax, phase: b.phase, phases: b.D.phases.length, expose: b.expose, x: b.x, y: b.y, rayon: b.D.rayon, attaque: b.att ? b.att.nom : null })),
+        tracteur: tracteurExp.etatEssai, // RT
         barreBoss: hudBoss.visible, eteinte: combat.boss.eteinte,
       };
     },
@@ -1917,6 +1947,8 @@ export function creerExpedition({ terminer }) {
     get combat() { return combat; },
     get greffes() { return greffesExp; }, // E6 (essais)
     get chapitre() { return chapitreExp; }, // EC (essais)
+    get tracteur() { return tracteurExp; }, // RT (essais)
+    sauter: (i) => sauter(g.sorties[i]), // RT (essais) : comme « Sauter » dans le panneau d'une sortie
     // E12 : la musique passe au saut pendant l'animation.
     get enSaut() { return Boolean(saut); },
     // ES : ce que les bruitages suivent (src/sonsJeu.js), lu dix fois par seconde.
@@ -1925,7 +1957,7 @@ export function creerExpedition({ terminer }) {
       const lc = combat.laser.actif && combat.laser.cible ? combat.laser.cible : null, el = lc && rendu?.versEcran(lc.x, lc.y);
       let n = 0, tirPan = 0;
       for (const p of combat.projectiles) if (p.actif) { n++; if (p.age < 0.15) tirPan = ((rendu?.versEcran(p.x, p.y).x ?? innerWidth / 2) / innerWidth - 0.5) * 1.5; }
-      return { v, dist, boost: boostVoulu, chute: chuteEnCours, saut: saut && !saut.charge ? saut.sortie.type : null, laser: lc ? { x: el?.x, rocher: !lc.genre } : null, projectiles: n, tirPan };
+      return { v, dist, boost: boostVoulu, chute: chuteEnCours, saut: saut && !saut.charge ? saut.sortie.type : null, laser: lc ? { x: el?.x, rocher: !lc.genre } : null, projectiles: n, tirPan, tracteur: tracteurExp.enRemorque ? 1 : tracteurExp.scene.tenus.some((s) => s.d) ? 0.5 : 0 };
     },
     basculerTir() { basculerTir(); },
     sortir() {

@@ -1,6 +1,6 @@
 # Le Phare vivant : première tranche (21 décembre 2026)
 
-Décision d'Andreas : le Phare ne se construit pas librement. Il se reconstruit par l'aventure, et chaque chose importante laisse une trace visible au Phare. Cette tranche pose les survivants, les plans, les faisceaux, les emplacements fixes et le journal du Phare. Le rayon tracteur (et le quai des épaves légendaires) viendra dans une étape suivante : rien n'est implémenté dessus, seul son emplacement est préparé, fermé.
+Décision d'Andreas : le Phare ne se construit pas librement. Il se reconstruit par l'aventure, et chaque chose importante laisse une trace visible au Phare. Cette tranche pose les survivants, les plans, les faisceaux, les emplacements fixes et le journal du Phare. Le rayon tracteur et le quai des épaves légendaires sont venus à l'étape suivante : voir docs/rayon-tracteur.md.
 
 DESIGN.md n'est pas modifié : ce document décrit la tranche.
 
@@ -35,13 +35,13 @@ Cycle : objectif fait (permanent, même si le vaisseau tombe ensuite) → « à 
 | Bloc médical | navette du capitaine, Quais noyés (`s2b-epave`) | 60 ferraille, 40 minerai, 10 échantillons, 4 données | Bloc médical | points de vie de Kael +10 % |
 | Générateur auxiliaire | frégate Sans-Nom, Drahn-9 (`s2c-epave`) | 80 ferraille, 60 minerai, 6 données | Salle du générateur | bouclier +10 % |
 | Lentille de lanterne | chasseur de primes, Hélice-Grise (`s3b-epave`) | 100 ferraille, 80 minerai, 10 données | Salle de la lanterne | radar +20 % |
-| Rayon tracteur | flotte de l'aube, Le Dernier Feu (`s4a-epave`) | 150 ferraille, 120 minerai, 15 données, 2 noyaux | Quai des épaves | « bientôt » : jamais constructible dans cette tranche |
+| Rayon tracteur | flotte de l'aube, Le Dernier Feu (`s4a-epave`) | 150 ferraille, 120 minerai, 15 données, 2 noyaux | Quai des épaves | remorquer les épaves légendaires (docs/rayon-tracteur.md) |
 
 Un plan retrouvé apparaît au Phare au retour (message, journal, point ambré sur le bouton du Phare). « Construire » dans la fenêtre du Phare : refusé, il dit exactement ce qui manque sans rien retirer ; accepté, il paie et rouvre l'emplacement. Ces plans sont distincts des plans de vaisseau d'EV (`etat.plans`).
 
 ## Emplacements (data/phareVivant.js)
 
-Dix emplacements, fixes : cinq pour les survivants (chacun lié au module qui accueille son service), quatre salles rouvertes par un plan, et le quai des épaves (désactivé, préparé pour le rayon tracteur). Chacun attend une seule chose ; vide, il dit laquelle et où chercher (une ligne d'indice). États : vide, à bord, en attente d'installation, occupé, fermé (plan pas trouvé), plan à construire, rouvert, désactivé.
+Dix emplacements, fixes : cinq pour les survivants (chacun lié au module qui accueille son service), quatre salles rouvertes par un plan, et le quai des épaves (rouvert par le rayon tracteur). Chacun attend une seule chose ; vide, il dit laquelle et où chercher (une ligne d'indice). États : vide, à bord, en attente d'installation, occupé, fermé (plan pas trouvé), plan à construire, rouvert.
 
 ## Faisceaux
 
@@ -67,7 +67,7 @@ Une ligne sèche et sombre par événement, horodatée, les 40 dernières gardé
 
 - Migration 14 → 15 : nouveau champ `phare` ; idempotente (un champ `phare` déjà présent est validé et gardé). Rien n'est inventé pendant une expédition : survivants et plans des objectifs déjà faits arrivent au prochain passage au Phare, exactement comme en jeu. Une expédition ou un abordage en cours continuent tels quels.
 - Copie de secours automatique avant toute migration : la sauvegarde brute, telle qu'elle était, est copiée dans `epave.partie.avant-migration` (les 3 dernières différentes, jamais effacées par le jeu) avant d'être migrée. `partie.copiesAvantMigration()` et `partie.restaurerAvantMigration(i)` permettent de la relire (bouton « Fichier et copies » des Options).
-- Validation : survivants et plans inconnus ignorés, un plan « bientôt » ne peut pas être « construit », journal borné.
+- Validation : survivants et plans inconnus ignorés, journal borné.
 
 ## Essais
 
@@ -75,7 +75,7 @@ Une ligne sèche et sombre par événement, horodatée, les 40 dernières gardé
 1. sauvetage joué comme un joueur (Orra Brisée, panneau du survivant, « à bord », retour, fenêtre de sauvetage) ;
 2. installation (module, journal, compteur, rechargement) ;
 3. services : troc refusé puis fait, remise d'Orvel payée au Chantier, stimpak de Hesse une fois par retour, scanner d'Aron mesuré, journaux d'Ilse ;
-4. plan : retrouvé, refusé (ce qui manque), construit, récolte une seule fois par retour, rayon tracteur « bientôt », quai fermé ;
+4. plan : retrouvé, refusé (ce qui manque), construit, récolte une seule fois par retour, rayon tracteur construit, quai rouvert ;
 5. faisceaux : éteint, vacillant, allumé avec la fenêtre d'EC, journal, la Source jamais allumée ;
 6. migration d'une vraie sauvegarde de main (v14, `tests/donnees/sauvegarde-main-v14.json`, faite par le code de main avec une expédition et un abordage en cours) : copie brute avant, tout gardé, abordage repris, idempotente, survivants et plan au retour ;
 7. migration d'une très ancienne sauvegarde (E2f.3, v4, `tests/donnees/sauvegarde-e2f3-v4.json`) et d'une v1 ;
@@ -83,7 +83,6 @@ plus des captures en 1366 × 768 et 1920 × 1080, et zéro erreur de console.
 
 ## Ce qui reste
 
-- Le rayon tracteur, le quai et les épaves légendaires (étape suivante).
 - Un bouton dans les Options pour relire les copies d'avant migration.
 - Le Labo et la Baie n'ont pas de survivant : une prochaine tranche pourra leur en donner un (la pilote d'escorte de Gorge Ardente, l'ermite des Voix basses, le camp de Lisse).
 - Les textes sont provisoires, comme ceux d'EC.
