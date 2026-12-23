@@ -1208,7 +1208,10 @@ export function creerExpedition({ terminer }) {
       if (r.width && r.bottom - rc.top > haut + 1 && r.top - rc.top < bas - 1) obstacles.push({ x0: r.left - rc.left - 6, x1: r.right - rc.left + 6, y0: r.top - rc.top - 6, y1: r.bottom - rc.top + 6 });
       if (n === cargo && r.height && r.bottom - rc.top < rc.height / 2) hautMessages = Math.max(haut, r.bottom - rc.top);
     }
-    zoneLibre = { g: 8, d: rc.width - 8, h: haut + 8, b: bas - 8, obstacles };
+    // Console forgée : ses plaques dépassent d'une quarantaine de pixels, les cornes du portrait un peu plus.
+    const forgee = !!E.consoleBas.dataset.forge;
+    if (forgee) { const r = E.portrait.getBoundingClientRect(); obstacles.push({ x0: r.left - rc.left - 22, x1: r.right - rc.left + 22, y0: r.top - rc.top - 46, y1: rc.height }); }
+    zoneLibre = { g: 8, d: rc.width - 8, h: haut + 8, b: bas - (forgee ? 44 : 8), obstacles };
     // E9 : la barre du boss, en haut au centre, repousse les repères et l'annonce plus bas.
     hudBoss.placer(hautMessages + 10);
     if (hudBoss.visible) { hautMessages += hudBoss.hauteur + 12; zoneLibre.h = Math.max(zoneLibre.h, hautMessages + 4); }

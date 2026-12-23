@@ -79,7 +79,7 @@ const audit = (page) => page.evaluate(() => {
   // Repères, noms des objets, panneaux de l'interface : aucun chevauchement entre eux.
   const visibles = (sel) => [...document.querySelectorAll(sel)].filter((n) => getComputedStyle(n).visibility !== 'hidden' && !n.closest('[hidden]'))
     .map((n) => [n, n.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
-  const plaques = [...visibles('.exp-repere'), ...visibles('.etiquette-3d .etiquette-nom'), ...visibles('.exp-hud > *:not(.exp-journal):not(.exp-console)'), ...visibles('.exp-console > *')];
+  const plaques = [...visibles('.exp-repere'), ...visibles('.etiquette-3d .etiquette-nom'), ...visibles('.exp-hud > *:not(.exp-journal):not(.exp-console)'), ...visibles('.exp-console > *:not(.forge-image)')];
   for (let i = 0; i < plaques.length; i++) for (let j = i + 1; j < plaques.length; j++) {
     const [a, ra] = plaques[i], [b, rb] = plaques[j];
     if (a.contains(b) || b.contains(a)) continue;
