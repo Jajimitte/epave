@@ -108,7 +108,7 @@
 
 /* Remorquage en expédition : encart ambre à la place du suivi de crise, ou juste dessous. */
 .suivi-tracteur { cursor: default; }
-.suivi-tracteur .suivi-crise-voir { background: none; border-color: #8a6a30; color: #ffe2b0; font: 600 1rem/1.2 var(--police-ui); min-height: 40px; cursor: pointer; }
+.suivi-tracteur .suivi-crise-voir { background: none; border-color: #8a6a30; color: #ffe2b0; font: 600 1rem/1.2 var(--police-ui); min-height: var(--cible); cursor: pointer; }
 .suivi-tracteur .suivi-crise-voir:hover { border-color: var(--lampe); }
 .suivi-crise-exp:not(.suivi-tracteur):not([hidden]) ~ .suivi-tracteur { margin-top: 5rem; }
 .suivi-tracteur:not([hidden]) ~ .suivi-crise-exp:not([hidden]) { margin-top: 5rem; }
