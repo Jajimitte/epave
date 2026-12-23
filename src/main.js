@@ -22,6 +22,9 @@ import { creerBaie, baieEssais } from './baie.js';
 import { garderModule } from './crisesEcran.js';
 import { profondeurDepart } from './profondeur.js';
 import { lieuDepart } from './secteurs.js'; // EC
+import { sortirGreffe } from './phareVivant.js';
+import { greffe } from './greffes.js';
+import { TEXTES_PHARE_VIVANT } from '../data/phareVivant.js';
 import { TEXTES } from '../data/textes.js';
 import { HORLOGE } from '../data/regles.js';
 
@@ -47,8 +50,15 @@ function partir(graine = null, profondeur = null) {
     const l = lieuDepart(partie.etat);
     const gr = graine ?? l.graine;
     const p = graine === null ? l.profondeur : profondeur ?? profondeurDepart(partie.etat);
-    partie.modifier((e) => { e.expeditions += 1; e.expedition = nouvelleExpedition(gr, p); });
+    let gardee = null; // la greffe gardée par Vasko (Labo) part avec le vaisseau
+    partie.modifier((e) => {
+      e.expeditions += 1;
+      e.expedition = nouvelleExpedition(gr, p);
+      gardee = sortirGreffe(e);
+      if (gardee) e.expedition.greffes = [gardee];
+    });
     partie.sauverMaintenant();
+    if (gardee) ecrans.message(TEXTES_PHARE_VIVANT.bocalDepart.replace('{nom}', greffe(gardee).nom), 5000);
   }
   ecrans.afficher('expedition');
 }

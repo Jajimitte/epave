@@ -34,6 +34,8 @@ import { notesArchives } from './baie.js';
 import { infirmerieConstruite } from './baieEtat.js';
 import { TEXTES_BAIE } from '../data/baie.js';
 import { creerBoutonPhare, creerVoyantsFaisceaux, entreePhare, blocService, etiquetteModule } from './phareVivantEcran.js'; // Phare vivant
+import { attenduAu } from './phareVivant.js';
+import { TEXTES_PHARE_VIVANT } from '../data/phareVivant.js';
 import { creerQuais } from './quais.js'; // RT
 
 const T = TEXTES.phare;
@@ -169,6 +171,7 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
     const construit = partie.etat?.modules[m.id]?.construit || (!m.constructible && Boolean(etiquetteModule(partie.etat, m.id)));
     if (m.id === 'baie' && construit && baie) { baie(); return; } // E7b : écran de la Baie
     const noyaux = partie.etat?.ressources.noyaux ?? 0;
+    const attente = attenduAu(m.id); // le survivant que ce module attend
     const contenu = el('div', { class: 'fiche-module' },
       el('div', { class: 'fiche-tete' },
         el('span', { class: 'fiche-icone' }, icone(m.id)),
@@ -178,12 +181,14 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
         : construit
         ? el('div', { class: 'encart' }, m.effet
           ? el('p', {}, el('strong', {}, `${T.enService} : `), m.effet)
+          : attente ? el('p', {}, `${TEXTES_PHARE_VIVANT.attendSurvivant.replace('{metier}', attente.metier)} ${attente.indice}`)
           : el('p', {}, el('strong', {}, `${T.arriveBientot} : `), m.bientot.toLowerCase() + '.'))
         : el('div', { class: 'encart' },
           el('p', {}, el('strong', {}, `${T.construction} : `), pluriel(m.cout, 'noyau', 'noyaux'),
             ` (vous en avez ${nombre(noyaux)}).`),
           el('p', { class: 'texte-secondaire' }, m.constructible
             ? `${TEXTES_BAIE.apresConstruction} : ${m.bientot.toLowerCase()}.`
+            : attente ? `${TEXTES_PHARE_VIVANT.attendSurvivant.replace('{metier}', attente.metier)} ${attente.indice}`
             : `${T.arriveBientot} : la construction, puis ${m.bientot.toLowerCase()}.`)),
       m.id === 'archives' ? notesArchives(partie.etat) : null, // E7b : signaux captés par la Baie
       blocService(m.id)); // Phare vivant : le service du survivant installé ici

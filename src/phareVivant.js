@@ -23,6 +23,7 @@
 //   journal: [{ le, t }] (les JOURNAL_PHARE_MAX derniers),
 //   soins: numéro de l'expédition après laquelle Hesse a préparé son dernier stimpak (-1),
 //   recolte: numéro de l'expédition de la dernière récolte de la serre,
+//   bocal: greffe gardée par Vasko { offre, garde, vu },
 //   quais: épaves légendaires repérées ou ramenées (src/tracteur.js) }.
 //
 // - phareDepart(), validerPhare(x) : sauvegarde.
@@ -43,6 +44,7 @@ import { CONSOMMABLES } from '../data/heros.js';
 import { SECTEURS_LISTE, gardienBattu, gardienRevele } from './secteurs.js';
 import { enregistrerSource } from './modificateurs.js';
 import { validerQuais, quais } from './tracteur.js'; // RT
+import { GREFFES_PAR_ID } from './greffes.js';
 import { LEGENDES } from '../data/tracteur.js';
 
 export const LISTE_SURVIVANTS = SURVIVANTS;
@@ -57,8 +59,15 @@ export const planDeObjectif = (objId) => PLANS.find((p) => p.objectif === objId)
 const remplir = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => (v[k] ?? m));
 
 // --- Sauvegarde ------------------------------------------------------------------------------
+// Bocal de Vasko : offre (greffes rapportées au dernier retour), garde (celle qu'on garde, ou
+// null), vu (la fenêtre de choix a été montrée).
+const bocalVide = () => ({ offre: [], garde: null, vu: false });
+function validerBocal(b) {
+  const offre = Array.isArray(b?.offre) ? [...new Set(b.offre.filter((id) => GREFFES_PAR_ID.has(id)))] : [];
+  return { offre, garde: offre.includes(b?.garde) ? b.garde : null, vu: b?.vu === true };
+}
 export function phareDepart() {
-  return { survivants: {}, plans: {}, faisceaux: [], journal: [], soins: -1, recolte: 0, quais: {} };
+  return { survivants: {}, plans: {}, faisceaux: [], journal: [], soins: -1, recolte: 0, quais: {}, bocal: bocalVide() };
 }
 
 export function validerPhare(x) {
@@ -76,7 +85,7 @@ export function validerPhare(x) {
     ? x.journal.filter((l) => l && typeof l.t === 'string' && l.t.length <= 400).slice(-JOURNAL_PHARE_MAX)
       .map((l) => ({ le: Math.max(0, Math.floor(Number(l.le) || 0)), t: l.t })) : [];
   const entier = (v, d) => (Number.isFinite(Number(v)) ? Math.floor(Number(v)) : d);
-  return { survivants, plans, faisceaux, journal, soins: Math.max(-1, entier(x.soins, -1)), recolte: Math.max(0, entier(x.recolte, 0)), quais: validerQuais(x.quais) };
+  return { survivants, plans, faisceaux, journal, soins: Math.max(-1, entier(x.soins, -1)), recolte: Math.max(0, entier(x.recolte, 0)), quais: validerQuais(x.quais), bocal: validerBocal(x.bocal) };
 }
 
 const ph = (etat) => etat.phare || (etat.phare = phareDepart());
@@ -197,6 +206,12 @@ export function occupant(etat, moduleId) {
   return null;
 }
 
+// Le survivant prévu pour ce module du Phare, ou null.
+export function attenduAu(moduleId) {
+  const E = EMPLACEMENTS_PHARE.find((x) => x.module === moduleId && x.attend.survivant);
+  return E ? survivant(E.attend.survivant) : null;
+}
+
 // --- Services --------------------------------------------------------------------------------
 export const LISTE_TROC = TROC;
 
@@ -227,6 +242,26 @@ export function soigner(etat) {
   etat.consommables[SOINS.consommable] = (etat.consommables[SOINS.consommable] || 0) + 1;
   ph(etat).soins = Math.floor(Number(etat.expeditions) || 0);
   return { ok: true };
+}
+// Vasko (Labo) : une greffe gardée d'une sortie à l'autre. proposerGreffes au retour (jamais à
+// la chute), garderGreffe au Phare (null : aucune ; on peut changer d'avis jusqu'au départ),
+// sortirGreffe au départ : rend la greffe gardée (ou null) et vide le bocal.
+export const bocal = (etat) => ph(etat).bocal || (ph(etat).bocal = bocalVide());
+export function proposerGreffes(etat, liste) {
+  if (!serviceActif(etat, 'greffon')) return false;
+  ph(etat).bocal = { ...bocalVide(), offre: [...new Set(liste || [])].filter((id) => GREFFES_PAR_ID.has(id)) };
+  return ph(etat).bocal.offre.length > 0;
+}
+export function garderGreffe(etat, id) {
+  const b = bocal(etat);
+  if (!serviceActif(etat, 'greffon') || (id !== null && !b.offre.includes(id))) return { ok: false };
+  b.garde = id; b.vu = true;
+  return { ok: true };
+}
+export function sortirGreffe(etat) {
+  const id = bocal(etat).garde;
+  ph(etat).bocal = bocalVide();
+  return id;
 }
 export const coutSoins = () => SOINS.cout;
 

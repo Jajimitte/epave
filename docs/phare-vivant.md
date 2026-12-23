@@ -9,7 +9,7 @@ DESIGN.md n'est pas modifié : ce document décrit la tranche.
 - Rien de nouveau à apprendre : on joue les chapitres comme avant. Certains objectifs des secteurs cachent un survivant ou un plan.
 - En expédition, quand un objectif ramène quelqu'un : « Maren est à bord. Elle rentrera au Phare avec vous. » (journal et annonce). Un plan retrouvé : « Plan retrouvé : Serre hydroponique. Il attend au Phare. »
 - Au retour au Phare, une fenêtre « Sauvetage » présente chaque survivant (son histoire, son service) avec un gros bouton « Installer au Phare ». « Plus tard » est possible : il attend alors dans la fenêtre du Phare.
-- Sous les réserves, un bouton « Le Phare n/10 » (un point ambré quand quelque chose attend) ouvre la fenêtre du Phare : les quatre faisceaux, les dix emplacements, le journal du Phare.
+- Sous les réserves, un bouton « Le Phare n/12 » (un point ambré quand quelque chose attend) ouvre la fenêtre du Phare : les quatre faisceaux, les douze emplacements, le journal du Phare.
 - Sous la lanterne, quatre petits voyants aux couleurs des secteurs : éteint, vacillant (le gardien est repéré), allumé (le gardien est abattu).
 - Un module du Phare qui accueille un survivant affiche son nom et son service (« Maren · Troc ») ; son service est dans la fenêtre du module (ou dans l'écran du Chantier pour Orvel).
 
@@ -22,6 +22,10 @@ DESIGN.md n'est pas modifié : ce document décrit la tranche.
 | Aron | Navigateur du Veilleur | débris du Halo de Tessk (`s1c-debris`) | Table des cartes (module Cartographie) | Relevés : scanner +15 % (modificateurs, source « phare ») |
 | Hesse | Médecin de l'Isonde | épave clé de Vesper-Ossuaire, le transport Isonde (`s2a-epave`) | Poste de l'infirmerie (module Infirmerie) | Soins : un stimpak par retour au Phare, contre 3 échantillons |
 | Orvel | Mécanicien des quais | survivant des Quais noyés (`s2b-survivant`) | Poste du Chantier (module Chantier) | Mécanique : niveaux du vaisseau 15 % moins chers (arrondi au-dessus), affiché sur chaque carte du Chantier |
+| Vasko | Greffeur défroqué | l'ermite des Voix basses (`s3c-survivant`) | Paillasse du Labo (module Labo) | Greffe gardée : au retour, une greffe au choix est gardée pour le prochain départ ; perdue si le vaisseau tombe |
+| Rhéa | Pilote d'escorte | la pilote de la Gorge Ardente (`s4b-survivant`) | Poste d'escorte (module Baie) | Escorte : récupérateurs de la Baie, risque de blessure x 0,6 et butin x 1,2 (`ESCORTE`, data/baie.js) |
+
+Vasko et Rhéa ont été ajoutés le 23 décembre (essai : `tests/vr.mjs`). La greffe gardée est dans `phare.bocal` (`offre` : greffes rapportées, `garde`, `vu`) ; elle est proposée au retour, jamais à la chute, on peut changer d'avis au Labo jusqu'au départ, et le bocal se vide au départ. L'escorte est écrite dans la sortie au moment du départ : une sortie déjà en cours n'est pas recalculée.
 
 Les noms Orvel et « la mineuse de Sel-4 » existaient déjà dans les objectifs d'EC : les survivants les prolongent, sans rien changer à data/secteurs.js. Trois survivants sont dans le secteur 1, pour que le Phare vive dès le premier chapitre.
 
@@ -41,7 +45,7 @@ Un plan retrouvé apparaît au Phare au retour (message, journal, point ambré s
 
 ## Emplacements (data/phareVivant.js)
 
-Dix emplacements, fixes : cinq pour les survivants (chacun lié au module qui accueille son service), quatre salles rouvertes par un plan, et le quai des épaves (rouvert par le rayon tracteur). Chacun attend une seule chose ; vide, il dit laquelle et où chercher (une ligne d'indice). États : vide, à bord, en attente d'installation, occupé, fermé (plan pas trouvé), plan à construire, rouvert.
+Douze emplacements, fixes : sept pour les survivants (chacun lié au module qui accueille son service), quatre salles rouvertes par un plan, et le quai des épaves (rouvert par le rayon tracteur). Chacun attend une seule chose ; vide, il dit laquelle et où chercher (une ligne d'indice). États : vide, à bord, en attente d'installation, occupé, fermé (plan pas trouvé), plan à construire, rouvert.
 
 ## Faisceaux
 

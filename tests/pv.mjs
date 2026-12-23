@@ -114,7 +114,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   const { ctx, page } = await ouvrir();
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
   await page.waitForTimeout(300);
-  ok(await page.locator('[data-id="phare-vivant"]').isVisible() && /0\/10/.test(await page.locator('[data-id="phare-vivant"]').textContent()), 'Phare : bouton « Le Phare 0/10 » sous les réserves');
+  ok(await page.locator('[data-id="phare-vivant"]').isVisible() && /0\/12/.test(await page.locator('[data-id="phare-vivant"]').textContent()), 'Phare : bouton « Le Phare 0/12 » sous les réserves');
   ok(await page.locator('.pv-voyants .pv-voyant').count() === 4, 'Phare : quatre voyants de faisceaux sous la lanterne');
   // Départ d'Orra Brisée (visitée), comme choisi à la Cartographie.
   await modifier(page, (e) => { e.secteurs.visites.push('s1b'); e.secteurs.depart = 's1b'; });
@@ -148,14 +148,14 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   ok(e.phare.survivants.maren === 'installe', 'installation : Maren installée');
   ok(/Maren · Troc/.test(await etatModule(page, 'marche')), `installation : le Marché affiche « Maren · Troc » (${await etatModule(page, 'marche')})`);
   ok(e.phare.journal.some((l) => /Maren s'installe \(comptoir du marché\)\. Troc : ouvert\./.test(l.t)), 'installation : ligne du journal du Phare');
-  ok(/1\/10/.test(await page.locator('[data-id="phare-vivant"]').textContent()), 'installation : « Le Phare 1/10 »');
+  ok(/1\/12/.test(await page.locator('[data-id="phare-vivant"]').textContent()), 'installation : « Le Phare 1/12 »');
   await page.locator('[data-id="phare-vivant"]').click();
   await page.waitForSelector('dialog.fenetre-phare-vivant[open]');
   ok(await page.locator('[data-emplacement="comptoir"]').getAttribute('data-etat') === 'occupe'
     && await page.locator('[data-emplacement="archives"]').getAttribute('data-etat') === 'vide'
     && /Archiviste du Phare/.test(await page.locator('[data-emplacement="archives"]').textContent()), 'emplacements : comptoir occupé ; les archives vides disent ce qu\'elles attendent');
   const nbEmpl = await page.locator('dialog[open] li.pv-emplacement').count();
-  ok(nbEmpl === EMPLACEMENTS_PHARE.length && EMPLACEMENTS_PHARE.length === 10, `emplacements : nombre fixe (${nbEmpl} sur 10)`);
+  ok(nbEmpl === EMPLACEMENTS_PHARE.length && EMPLACEMENTS_PHARE.length === 12, `emplacements : nombre fixe (${nbEmpl} sur 12)`);
   ok(await page.locator('[data-emplacement="quai"]').getAttribute('data-etat') === 'ferme', 'emplacements : le quai attend son plan');
   await page.screenshot({ path: `${dossier}/pv-phare-1366.png` });
   await fermerFenetres(page);
@@ -187,7 +187,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   await page.screenshot({ path: `${dossier}/pv-sauvetage-plusieurs.png` });
   const n = await installerArrivees(page);
   e = await partie(page);
-  ok(n === 4 && page.fenetresSauvetage === 1 && SURVIVANTS.every((s) => e.phare.survivants[s.id] === 'installe'), `installation : quatre survivants dans une seule fenêtre de sauvetage, tous installés (${n})`);
+  ok(n === 4 && page.fenetresSauvetage === 1 && ['ilse', 'maren', 'aron', 'hesse', 'orvel'].every((id) => e.phare.survivants[id] === 'installe'), `installation : quatre survivants dans une seule fenêtre de sauvetage, tous installés (${n})`);
   await page.screenshot({ path: `${dossier}/pv-installes.png` });
   // Orvel : remise au Chantier.
   await modifier(page, (e) => { e.ressources.ferraille = 500; e.ressources.minerai = 500; e.ressources.donnees = 50; });
@@ -397,7 +397,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
     `migration v4 -> v${e.version} : expédition en cours, cargaison et réserves gardées, Phare vivant neuf`);
   await rentrer(page);
   await page.waitForTimeout(600);
-  ok(!(await page.locator('dialog.fenetre-sauvetage[open]').count()) && /0\/10/.test(await page.locator('[data-id="phare-vivant"]').textContent()), 'migration v4 : retour au Phare, aucun survivant inventé');
+  ok(!(await page.locator('dialog.fenetre-sauvetage[open]').count()) && /0\/12/.test(await page.locator('[data-id="phare-vivant"]').textContent()), 'migration v4 : retour au Phare, aucun survivant inventé');
   // E1 (v1) : la toute première sauvegarde.
   const v1 = JSON.stringify({ version: 1, creeLe: 1764800000000, derniereHeure: 1764800000000, tempsJeuMs: 120000, ressources: { ferraille: 7, carburant: 3, echantillons: 1, donnees: 0, noyaux: 0 }, modules: { chantier: { construit: true } }, expeditions: 2 });
   await poser(page, v1);

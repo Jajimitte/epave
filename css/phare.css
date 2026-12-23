@@ -111,3 +111,14 @@
 .suivi-tracteur .suivi-crise-voir { background: none; border-color: #8a6a30; color: #ffe2b0; font: 600 1rem/1.2 var(--police-ui); min-height: var(--cible); cursor: pointer; }
 .suivi-tracteur .suivi-crise-voir:hover { border-color: var(--lampe); }
 .suivi-crise-exp:not([hidden]) ~ .suivi-tracteur { margin-top: 5rem; }
+
+/* Vasko : la greffe gardée d'une sortie à l'autre (Labo, fenêtre du retour). */
+.fenetre-bocal { width: min(44rem, calc(100vw - 24px)); }
+.pv-bocal { display: grid; gap: .7rem; }
+.pv-bocal p { margin: 0; }
+.pv-greffes { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.pv-greffes li { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: .8rem; padding: .5rem .7rem; border: 1px solid #3a3128; border-radius: 4px; background: rgba(10, 8, 6, .55); }
+.pv-greffes li.gardee { border-color: #ffb347; background: rgba(70, 44, 14, .5); }
+.pv-greffes svg { width: 36px; height: 36px; }
+.fenetre-bocal:has(.pv-greffes li:nth-child(6)) { width: min(68rem, calc(100vw - 24px)); }
+.fenetre-bocal .pv-greffes:has(li:nth-child(6)) { grid-template-columns: 1fr 1fr; }

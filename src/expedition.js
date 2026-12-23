@@ -133,6 +133,7 @@ import { ETEINTE, BOSS } from '../data/boss.js';
 import { creerHerosExpedition } from './herosExpedition.js';
 import { modificateurs } from './modificateurs.js';
 import { creerCrisesExpedition } from './crisesExpedition.js'; // E10 : crises de campagne
+import { proposerGreffes } from './phareVivant.js';
 import { creerGreffesExpedition } from './greffesExpedition.js'; // E6 : greffes
 import { TEXTES_CRISES } from '../data/crises.js';
 
@@ -1397,6 +1398,7 @@ export function creerExpedition({ terminer }) {
     bilan.coqueReparee = combat.coque < combat.max().coque - 0.5; // E4 : réparée au Phare, gratuitement
     partie.modifier((e) => {
       for (const [id, q] of Object.entries(bilan.cargaison)) if (id in e.ressources) e.ressources[id] += q;
+      bilan.vasko = proposerGreffes(e, bilan.greffes); // Vasko peut en garder une
       e.expedition = null; // la contamination retombe à 0 avec elle ; la soute n'est pas gardée
     });
     partie.sauverMaintenant();

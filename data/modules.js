@@ -18,8 +18,8 @@ export const MODULES = [
   },
   {
     id: 'labo', role: 'Remèdes et greffes', nom: 'Labo', colonne: 'gauche', rang: 2, cout: 0,
-    description: "Paillasses, cuves et échantillons sous verre. On y préparera les remèdes. Plus tard, le Labo permettra de garder une greffe au retour d'expédition : une seule, choisie avant de débarquer.",
-    bientot: 'Les remèdes, et garder une greffe au retour d\'expédition', // E6
+    description: "Paillasses, cuves et échantillons sous verre. On peut y garder une greffe en vie d'une expédition à l'autre, si quelqu'un sait s'en occuper.",
+    bientot: 'Garder une greffe au retour d\'expédition', // E6
   },
   {
     id: 'marche', role: 'Commerce', nom: 'Marché', colonne: 'gauche', rang: 3, cout: 2,
