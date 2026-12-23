@@ -33,8 +33,9 @@ function brancher(E) {
   partie.surChangement(() => redessiner(false));
   let attente = 0;
   window.addEventListener('resize', () => {
-    if (attente) return;
-    attente = requestAnimationFrame(() => { attente = 0; forger(E, b).then(() => redessiner(false)); });
+    // Le cadre se refait quand la fenêtre a fini de changer de taille.
+    clearTimeout(attente);
+    attente = setTimeout(() => forger(E, b).then(() => redessiner(false)), 180);
   });
   branches.set(E, b);
   return b;
