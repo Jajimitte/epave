@@ -96,3 +96,6 @@
 .plaques .repere-galaxie { --trait: #ffb347; }
 .plaques .repere-nom { font-weight: 700; }
 .plaques .etiquette-3d .etiquette-nom { border: none; border-left: 2px solid var(--type, var(--console)); border-radius: 0; background: linear-gradient(90deg, rgba(2, 5, 5, .9), rgba(2, 5, 5, .55) 75%, transparent); padding-right: .9rem; }
+
+/* Annonce : une plaque basse, le ciel reste visible. */
+.plaques .exp-bandeau { padding: 0 .8rem; }

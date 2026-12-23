@@ -827,7 +827,9 @@ export function creerExpedition({ terminer }) {
       for (let i = -9; i <= 9; i++) {
         for (let j = -12; j <= 12; j++) {
           const cx = Math.min(dxm, Math.max(gx, x + i * px)), cy = Math.min(by, Math.max(hy, y + j * py));
-          const d = (cx - x) ** 2 + (cy - y) ** 2;
+          let d = (cx - x) ** 2 + (cy - y) ** 2;
+          // Le milieu de l'écran (vaisseau et ce qu'il approche) en dernier recours seulement.
+          if (Math.abs(cx - sx) - r.l / 2 < (z.d - z.g) * 0.17 && Math.abs(cy - sy) - r.h / 2 < (z.b - z.h) * 0.3) d += 1e6;
           if (d < dMieux && rectLibre(cx, cy, r.l, r.h)) { mx = cx; my = cy; dMieux = d; }
         }
       }
