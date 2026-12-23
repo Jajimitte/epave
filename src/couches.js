@@ -14,7 +14,7 @@ function creerPile(THREE) {
   const pile = (d, format, srgb) => {
     const t = new THREE.DataArrayTexture(d, COTE, COTE, COUCHES);
     t.format = format; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4;
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 2;
     t.unpackAlignment = 1; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
@@ -54,7 +54,7 @@ function creerPile(THREE) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec2 vPlan;flat varying int vCouche;uniform mediump sampler2DArray uPile;uniform mediump sampler2DArray uPileR;uniform vec3 uTeintes[${COUCHES}];uniform vec3 uRegl[${COUCHES}];vec4 gTole;
 vec3 relief(vec3 vp,vec3 n,float k,float face){vec3 sx=dFdx(vp),sy=dFdy(vp);sx*=inversesqrt(max(dot(sx,sx),1e-20));sy*=inversesqrt(max(dot(sy,sy),1e-20));
-float c=float(vCouche),h=gTole.a;vec2 d=vec2(texture(uPile,vec3(vPlan+dFdx(vPlan),c)).a-h,texture(uPile,vec3(vPlan+dFdy(vPlan),c)).a-h)*k;
+vec2 d=vec2(dFdx(gTole.a),dFdy(gTole.a))*k;
 vec3 r1=cross(sy,n),r2=cross(n,sx);float e=dot(sx,r1)*face;return normalize(abs(e)*n-sign(e)*(d.x*r1+d.y*r2));}`)
       .replace('#include <color_fragment>', 'gTole=texture(uPile,vec3(vPlan,float(vCouche)));diffuseColor.rgb*=gTole.rgb*uTeintes[vCouche];')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=uRegl[vCouche].x*texture(uPileR,vec3(vPlan,float(vCouche))).r;')

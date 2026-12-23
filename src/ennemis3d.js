@@ -218,7 +218,7 @@ export function creerModelesEnnemis(THREE, { fusion, scene, chair, metal }) {
   const TETE = 'attribute vec4 aV;attribute vec3 aI;uniform float uT;';
   const uChair = { value: chair.map }, uVeines = { value: chair.emissiveMap }, uGrain = { value: chair.bumpMap }, uTole = { value: metal.map }, uToleB = { value: metal.bumpMap };
   function matiere(E, transparente) {
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.1, transparent: transparente });
+    const mat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 26, specular: 0x4a4a50, transparent: transparente }) /* sans reflets d'environnement : trente à l'écran */;
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, { uT, uChair, uVeines, uGrain, uTole, uToleB, uFin: { value: E.contour ? 5 : 3 }, uBord: { value: new THREE.Color(...E.bord) }, uLueur: { value: new THREE.Color(...E.lueur) } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${TETE}varying vec4 vAv;varying vec3 vAi;varying vec3 vPo;varying vec3 vNo;`)
@@ -228,11 +228,9 @@ varying vec4 vAv;varying vec3 vAi;varying vec3 vPo;varying vec3 vNo;uniform floa
 uniform sampler2D uChair,uVeines,uGrain,uTole,uToleB;vec2 gUv;float gM;
 vec2 plan3(){vec3 a=abs(vNo);return a.y>=a.x&&a.y>=a.z?vPo.xz:(a.x>=a.z?vPo.zy:vPo.xy);}
 float haut(vec2 u){return gM>.5?texture2D(uToleB,u*.24).r:texture2D(uGrain,u*.42).r;}
-vec3 relief(vec3 vp,vec3 n,float k){vec3 sx=normalize(dFdx(vp)),sy=normalize(dFdy(vp));vec2 dx=dFdx(gUv),dy=dFdy(gUv);float h=haut(gUv);vec3 r1=cross(sy,n),r2=cross(n,sx);float d=dot(sx,r1);vec3 g=sign(d)*((haut(gUv+dx)-h)*r1+(haut(gUv+dy)-h)*r2)*k;return normalize(abs(d)*n-g);}`)
+vec3 relief(vec3 vp,vec3 n,float k){vec3 sx=normalize(dFdx(vp)),sy=normalize(dFdy(vp));float h=haut(gUv),hx=dFdx(h),hy=dFdy(h);vec3 r1=cross(sy,n),r2=cross(n,sx);float d=dot(sx,r1);vec3 g=sign(d)*(hx*r1+hy*r2)*k;return normalize(abs(d)*n-g);}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
 gUv=plan3();gM=step(.5,vAv.w);vec3 tx=gM>.5?texture2D(uTole,gUv*.24).rgb*3.4:texture2D(uChair,gUv*.42).rgb*4.2+.18;diffuseColor.rgb*=tx;diffuseColor.a*=1.-vAv.z;`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.42,.72,gM);')
-        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(.05,.55,gM);')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 normal=relief(-vViewPosition,normal,1.7);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>

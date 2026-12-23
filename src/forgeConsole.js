@@ -191,7 +191,9 @@ export function forgerConsole({ consoleEl, ecran, dpr = Math.min(2, window.devic
     garnir(p.x0 + 50, y + 18, L - 150, y + 24, z - 2, 6); garnir(L - 18, y + 40, L - 14, H - 30, z - 2, 4);
     tole([[p.x0 - 22, y + 92], [p.x0 + 2, y + 74], [p.x0 + 2, H - 10], [p.x0 - 22, H - 26]], M.tole2, z - 5, 8, { biseau: 2.5 }); for (let q = y + 100; q < H - 24; q += 26) boulon(p.x0 - 10, q, z + 5, 3);
   }
-  const cadreImg = photographierPlat(E.g, L, H, dpr);
+  const net = photographierPlat(E.g, L, H, dpr), cadreImg = document.createElement('canvas'); // l'ombre est cuite dans l'image : un filtre CSS se paierait à chaque image
+  cadreImg.width = net.width; cadreImg.height = net.height;
+  { const x = cadreImg.getContext('2d'); x.shadowColor = 'rgba(0,0,0,.8)'; x.shadowBlur = 20 * dpr; x.shadowOffsetY = -5 * dpr; x.drawImage(net, 0, 0); }
 
   // La chair : des filaments qui partent des jointures et rampent sur le métal.
   const F = etabli(L, H), al = creerAlea(31), chair = O.chair.clone(); chair.emissiveIntensity = 0.8;
