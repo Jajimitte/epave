@@ -28,7 +28,7 @@ Relecture seule : aucun fichier du jeu ni des essais n'a été modifié.
 
 ## IMPORTANT
 
-**Suite (22 décembre) :** I1 à I4 sont corrigés sur la branche `correction-revue-vague3`. M1 à M11, H2 et H3 aussi. Restent ouvertes : H1 et H4.
+**Suite (22 décembre) :** I1 à I4 sont corrigés sur la branche `correction-revue-vague3`. M1 à M11, H2 et H3 aussi. H1 et H4 sont corrigées sur la branche `rayon-tracteur` (23 décembre) : H1 est confirmée dans un navigateur (contexte perdu puis rendu), dans la visière (acier trop sombre) et en expédition (nuages de la galaxie effacés) ; pour H4, le cadre de la carte tactique garde toujours le héros.
 
 ### I1. Changer de vue en pleine épave peut enfermer le héros derrière une porte verrouillée
 
