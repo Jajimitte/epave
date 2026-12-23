@@ -16,6 +16,7 @@
 // Rien n'est créé à chaque image. Les pièces fixes sont fondues par matériau (O.fondre), sauf
 // les montures, la tourelle et ce qui tourne.
 
+import { amalgamer } from './couches.js';
 import { creerAlea } from './alea.js';
 import { creerTolerie } from './tolerie.js';
 
@@ -360,6 +361,7 @@ export function construireVaisseau(id, O) {
   bouches.push(new THREE.Vector3(2.3, 0.45, 0)); // bout des tubes, repère de la tourelle
   // Combat : les canons tirent par les bouches 0 et 1 ; un emplacement unique et double en a deux.
   while (bouches.length < 3) bouches.unshift(bouches[0].clone());
+  amalgamer(g, O); // une seule matière pour toute la tôle (couches.js)
   g.userData = { corps, moteurs, feux, cabine, tourelle: tour, bouches, rayon, montures, tourne, modele: id, reperes: REPERES[id] };
   return g;
 }

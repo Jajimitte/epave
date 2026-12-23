@@ -23,6 +23,21 @@ const DURS = new Set([NOIR, ACIER, ROUILLE, ORANGE]);
 
 export function creerModelesEnnemis(THREE, { fusion, scene, chair, metal }) {
   const V3 = THREE.Vector3;
+  // Sommets identiques partagés : la carte en calcule quatre fois moins.
+  function souder(geo) {
+    const noms = Object.keys(geo.attributes), n = geo.attributes.position.count, vus = new Map(), garde = [], idx = new Uint32Array(n);
+    for (let i = 0; i < n; i++) {
+      let cle = '';
+      for (const a of noms) { const t = geo.attributes[a], k = t.itemSize; for (let j = 0; j < k; j++) cle += `${Math.round(t.array[i * k + j] * (a === 'normal' ? 40 : 800))},`; }
+      let v = vus.get(cle);
+      if (v === undefined) { v = garde.length; vus.set(cle, v); garde.push(i); }
+      idx[i] = v;
+    }
+    const g = new THREE.BufferGeometry();
+    for (const a of noms) { const t = geo.attributes[a], k = t.itemSize, d = new Float32Array(garde.length * k); garde.forEach((i, v) => { for (let j = 0; j < k; j++) d[v * k + j] = t.array[i * k + j]; }); g.setAttribute(a, new THREE.BufferAttribute(d, k)); }
+    g.setIndex(new THREE.BufferAttribute(garde.length < 65536 ? new Uint16Array(idx) : idx, 1));
+    return g;
+  }
   // --- Atelier : des pièces simples, fondues en une géométrie ------------------------------
   function atelier(graine) {
     const pieces = [], a = creerAlea(graine);
@@ -76,7 +91,7 @@ export function creerModelesEnnemis(THREE, { fusion, scene, chair, metal }) {
       for (let i = 1; i < n; i++) { const [x, y, z] = pts[i], q = new THREE.ConeGeometry(r * 0.42, r * 3.2, 4); q.rotateZ(0.9); q.translate(x - r * 0.9, y + r * 1.1, z); piece(q, OS); }
     }
     const fil = (pts, r, l = 0.55, s = 1) => tube(pts, r, 0.015, CHAIR, { lueur: l, souple: s });
-    return { a, piece, boite, boule, cylX, anneau, tube, plaque, ovoide, patte, fil, fin: () => fusion(pieces, false) };
+    return { a, piece, boite, boule, cylX, anneau, tube, plaque, ovoide, patte, fil, fin: () => souder(fusion(pieces, false)) };
   }
 
   const MODELES = {
@@ -212,10 +227,10 @@ export function creerModelesEnnemis(THREE, { fusion, scene, chair, metal }) {
 varying vec4 vAv;varying vec3 vAi;varying vec3 vPo;varying vec3 vNo;uniform float uT;uniform float uFin;uniform vec3 uBord;uniform vec3 uLueur;
 uniform sampler2D uChair,uVeines,uGrain,uTole,uToleB;vec2 gUv;float gM;
 vec2 plan3(){vec3 a=abs(vNo);return a.y>=a.x&&a.y>=a.z?vPo.xz:(a.x>=a.z?vPo.zy:vPo.xy);}
-float haut(vec2 u){return mix(texture2D(uGrain,u*.42).r,texture2D(uToleB,u*.24).r,gM);}
+float haut(vec2 u){return gM>.5?texture2D(uToleB,u*.24).r:texture2D(uGrain,u*.42).r;}
 vec3 relief(vec3 vp,vec3 n,float k){vec3 sx=normalize(dFdx(vp)),sy=normalize(dFdy(vp));vec2 dx=dFdx(gUv),dy=dFdy(gUv);float h=haut(gUv);vec3 r1=cross(sy,n),r2=cross(n,sx);float d=dot(sx,r1);vec3 g=sign(d)*((haut(gUv+dx)-h)*r1+(haut(gUv+dy)-h)*r2)*k;return normalize(abs(d)*n-g);}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
-gUv=plan3();gM=step(.5,vAv.w);vec3 tx=mix(texture2D(uChair,gUv*.42).rgb*4.2+.18,texture2D(uTole,gUv*.24).rgb*3.4,gM);diffuseColor.rgb*=tx;diffuseColor.a*=1.-vAv.z;`)
+gUv=plan3();gM=step(.5,vAv.w);vec3 tx=gM>.5?texture2D(uTole,gUv*.24).rgb*3.4:texture2D(uChair,gUv*.42).rgb*4.2+.18;diffuseColor.rgb*=tx;diffuseColor.a*=1.-vAv.z;`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.42,.72,gM);')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(.05,.55,gM);')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

@@ -390,7 +390,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     return new THREE.Mesh(geo, mat);
   };
   function vaisseau(modele = 'canonniere') {
-    return construireVaisseau(modele, { THREE, plaque, boite, cylindreX, glow, fondre, mv, m, matiereMetal, uvModele });
+    return construireVaisseau(modele, { THREE, plaque, boite, cylindreX, glow, fondre, fusion, mv, m, matiereMetal, uvModele });
   }
 
   // --- Épave : croiseur brisé (trois silhouettes tirées d'une graine) -------------------

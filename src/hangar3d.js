@@ -434,7 +434,7 @@ function construire(THREE, RoomEnvironment) {
       o.receiveShadow = true;
       if (o.material.isMeshStandardMaterial) {
         o.material.envMapIntensity = 0.9;
-        if (o.material.map) coqueMats.add(o.material); // plaques de la coque
+        if (o.material.map || o.material.userData.couches) coqueMats.add(o.material); // plaques de la coque
       }
     });
     // Emplacements d'armes : canons d'origine + un groupe pour l'arme montée à leur place.
