@@ -5,7 +5,13 @@
 //   state: 'dort' | 'combat' | 'mort', lunge, hitT, mk (pièces du modèle) }.
 // Matériaux partagés par toutes : à la mort, chacun est remplacé par sa version éteinte.
 
-import { CELL } from './visiereMonde.js';
+import { CELL, HT } from './visiereMonde.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { creerAlea } from './alea.js';
+
+// L'équipage perdu : la chair a tissé les scaphandres au plafond. Tant qu'elle dort, une Carcasse
+// pend comme les autres ; réveillée, elle se décroche. creerPendu(n) fait les vides (décor).
+const PENDU = 0.52; // les bottes, au-dessus du sol (mètres)
 
 export function creerCreatures(X) {
   const { THREE, KM, M, kit, mesh, emit } = X;
@@ -42,6 +48,35 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
     piece(gBox, oeilS, 0, 0.3, 0.12, 0.26, 0.02, 0.02);
     return { g, b, canons };
   }
+  // Les liens : des filaments de chair, de la nuque et des épaules jusqu'au plafond (origine au plafond).
+  const LIENS = [0, 1, 2].map((v) => {
+    const al = creerAlea(500 + v), h = HT - PENDU, V = (x, y, z) => new THREE.Vector3(x, y - HT + PENDU, z), l = [];
+    for (let k = 0; k < 13; k++) {
+      const s = k % 2 ? 1 : -1, nuque = k < 5, x0 = nuque ? (al() - 0.5) * 0.2 : s * (0.18 + al() * 0.16), y0 = nuque ? 1.55 + al() * 0.25 : 1.5 + al() * 0.12, z0 = nuque ? -0.12 : -0.05, a = al() * 6.28, r = 0.25 + al() * 0.75;
+      const x1 = x0 * 0.6 + Math.cos(a) * r, z1 = z0 + Math.sin(a) * r, c = new THREE.CatmullRomCurve3([V(x0, y0, z0), V(x0 * 0.7, y0 + 0.24, z0 - 0.04), V((x0 + x1) / 2 + (al() - 0.5) * 0.2, (y0 + h) / 2 + 0.1, (z0 + z1) / 2), V(x1, h + 0.04, z1)]);
+      const g = new THREE.TubeGeometry(c, 14, k < 3 ? 0.03 : 0.008 + al() * 0.014, 6), q = g.attributes.position, w = new THREE.Vector3(), p = new THREE.Vector3();
+      for (let i = 0; i <= 14; i++) { c.getPointAt(i / 14, w); const e = 0.7 + 1.3 * Math.abs(i / 14 - 0.45) ** 1.3 * 2 + al() * 0.35; for (let j = 0; j <= 6; j++) { p.fromBufferAttribute(q, i * 7 + j).sub(w).multiplyScalar(e).add(w); q.setXYZ(i * 7 + j, p.x, p.y, p.z); } }
+      l.push(g);
+    }
+    const g = mergeGeometries(l); g.computeVertexNormals(); return g;
+  });
+  const matTemoin = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.35, 0.12) });
+  const matLien = M.org.clone(); matLien.color.set(0x4e1511); matLien.roughness = 0.38; matLien.flatShading = false;
+  // Voyant du scaphandre, sur la poitrine : il bat encore.
+  function temoin(tor) { const o = new THREE.Mesh(gBox, matTemoin); o.scale.set(0.035, 0.018, 0.02); o.position.set(0.2, 0.52, 0.2); tor.add(o); return o; }
+  const liens = (n) => { const o = new THREE.Mesh(LIENS[n % 3], matLien); o.position.y = HT; o.rotation.y = n * 2.1; o.castShadow = true; return o; };
+  function pendre(k, t, n) { // membres ballants, tête tombée
+    k.tor.rotation.set(0.16, 0, Math.sin(t * 0.4 + n) * 0.03); k.hd.rotation.set(0.62, 0, Math.sin(t * 0.31 + n * 2) * 0.06); k.jaw.rotation.x = 0.4;
+    for (const a of k.arms) a.sh.rotation.x = 0.12 + Math.sin(t * 0.5 + n + a.s) * 0.05;
+  }
+  // Un scaphandre vide, pour le décor : { g, animer(t) }.
+  function creerPendu(n) {
+    const k = makeCarcasse(), g = new THREE.Group(); k.g.position.y = PENDU; g.add(k.g, liens(n));
+    const v = temoin(k.tor), oeil = [];
+    k.g.traverse((o) => { if (o.isMesh) { if (o.material === KM.oeil) oeil.push(o); o.castShadow = true; } }); for (const o of oeil) o.visible = false; // personne dedans
+    pendre(k, 0, n);
+    return { g, animer(t) { k.g.rotation.y = Math.sin(t * 0.17 + n) * 0.35; pendre(k, t, n); v.visible = (t * 0.45 + n * 0.37) % 1 < 0.12; } };
+  }
   const FAIRE = { rejeton: makeRejeton, carcasse: makeCarcasse, sentinelle: makeSentinelle };
   const hauteur = (m) => (m.type === 'rejeton' ? 0.6 : m.type === 'carcasse' ? 1.2 : 1.45);
 
@@ -49,6 +84,7 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
     const pos = new THREE.Vector3(x * CELL + ox, 0, z * CELL + oz);
     const m = { e, id: e.id, n, nom, type: e.type, zone, x, z, home: pos.clone(), pos, tpos: pos.clone(), state: 'dort', hitT: 0, dieT: 0, lunge: 0, lettre: '', get pv() { return e.pv; }, mk: FAIRE[e.type](), world };
     m.mk.g.position.copy(pos); m.mk.g.rotation.y = Math.random() * 6; world.add(m.mk.g);
+    if (e.type === 'carcasse') { m.liens = liens(n); m.liens.position.x = pos.x; m.liens.position.z = pos.z; world.add(m.liens); m.temoin = temoin(m.mk.tor); m.haut = PENDU; m.vy = 0; m.yaw = m.mk.g.rotation.y; }
     m.mk.g.traverse((o) => { if (o.isMesh) { o.userData.mob = m; o.castShadow = true; } });
     return m;
   }
@@ -69,9 +105,19 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
     if (m.type === 'sentinelle') { sentinelleAnim(m, dt, t, mv, lu, kb, look); return; }
     let hop = 0; if (mv && m.hopD > 0.3) { const k = 1 - Math.min(1, dl / m.hopD); hop = Math.sin(k * Math.PI) * (m.type === 'rejeton' ? 0.6 : 0.1) * Math.min(1, m.hopD / 2); }
     g.position.set(m.pos.x + look.x * (lu * 0.6 - kb), (m.type === 'rejeton' ? lu * 0.35 : 0) + hop, m.pos.z + look.z * (lu * 0.6 - kb));
+    if (m.liens) {
+      m.temoin.visible = (t * 0.45 + m.n * 0.37) % 1 < 0.12;
+      if (m.state === 'dort') { g.position.y = PENDU; g.rotation.x = 0; g.rotation.y = m.yaw + Math.sin(t * 0.17 + m.n) * 0.35; m.mk.b.scale.set(1, 1, 1); pendre(m.mk, t, m.n); return; }
+      decrocher(m, dt); g.position.y += m.haut;
+    }
     g.rotation.x = m.type === 'rejeton' ? -hop * 0.5 + kb * 0.6 : kb * 0.4;
     if (m.state === 'dort') m.mk.b.scale.set(1, 1 + Math.sin(t * 1.5 + m.n) * 0.03, 1); else m.mk.b.scale.set(1, 1, 1);
     idleAnim(m, t, mv || m.lunge > 0, lu, hop);
+  }
+  // Les liens cèdent : elle tombe sur ses bottes, ils se rétractent au plafond.
+  function decrocher(m, dt) {
+    if (m.haut > 0) { m.vy += dt * 9; m.haut = Math.max(0, m.haut - m.vy * dt); }
+    m.liens.scale.y = Math.max(0.3, m.liens.scale.y - dt * 1.6);
   }
   function sentinelleAnim(m, dt, t, mv, lu, kb, look) {
     const { g, b, canons } = m.mk, eveil = m.state !== 'dort';
@@ -113,7 +159,7 @@ function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
     const tw=Math.max(0,1-m.dieT/1.8);k.legs.forEach(l=>{l.hip.rotation.z=l.s*(-e1*1.15)+Math.sin(t*34+l.ph)*.2*tw;l.hip.rotation.y=l.base*(1-e1*.5)});
     k.arms.forEach(a=>{a.fa.rotation.x=1.15+e1*1.2;a.sh.rotation.x=e1*.4});k.mand.forEach(q=>q.mg.rotation.y=-q.s*.9)}
   else{// les genoux lâchent, puis il bascule en avant
-    const k1=Math.min(1,m.dieT/.45),k2=Math.max(0,Math.min(1,(m.dieT-.35)/.55));g.position.set(m.pos.x,-k1*.42,m.pos.z);g.rotation.x=0;g.rotation.z=0;
+    const k1=Math.min(1,m.dieT/.45),k2=Math.max(0,Math.min(1,(m.dieT-.35)/.55));decrocher(m,dt);m.temoin.visible=false;g.position.set(m.pos.x,m.haut-k1*.42,m.pos.z);g.rotation.x=0;g.rotation.z=0;
     k.b.rotation.x=k2*k2*1.4;k.tor.rotation.x=.45+k1*.35;k.arms.forEach(a=>a.sh.rotation.x=-k2*1.3);k.hd.rotation.x=k2*.6;k.jaw.rotation.x=.7}}
-  return { ajouter, animer, hauteur };
+  return { ajouter, animer, hauteur, creerPendu };
 }

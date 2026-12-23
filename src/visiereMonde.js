@@ -68,7 +68,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   const corbeille = [];                       // géométries, textures et matériaux de cette épave
   const jeter = (o) => { corbeille.push(o); return o; };
   const blockers = [], HOT = [], anim = [], swing = [], WALLS = [], LOTS = {}, NEON = {}, FOGC = {}, WM = {};
-  const { lab, portes: DOORS, zones } = N;
+  const { lab, portes: DOORS, zones } = N, tmpP = new THREE.Vector3();
   const edge = regles.arete;
   for (const t in TH) {
     FOGC[t] = new THREE.Color(TH[t].fog);
@@ -284,6 +284,19 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
         } else dm(g, L === 'A' ? M.org : M.cable, cx + ox, HT - 0.05, cz + oz, null, 1, 1, 1, 0, 0, 0, 1);
       }
     }
+  }
+  // L'équipage perdu : jusqu'à trois scaphandres pendus au plafond. Vides, ceux-là (les autres
+  // dorment, visiereCreatures.js) : de loin, rien ne les distingue.
+  {
+    const al = creerAlea(deriver(graine, 74)), pieces = Object.keys(zones).filter((id) => zones[id].t !== 'S'), n = Math.floor(al() * 4);
+    const loin = (x, z) => HOT.every((h) => Math.hypot(h.o.position.x - x, h.o.position.z - z) > 1.2) && MOBS.every((m) => Math.hypot(m.home.x - x, m.home.z - z) > 1.3) && Object.values(DOORS).every((d) => Math.hypot(d.mid.x - x, d.mid.z - z) > 1.7);
+    const pendus = [];
+    for (let k = 0; k < 24 && pendus.length < n && pieces.length; k++) {
+      const c = zones[pieces[(al() * pieces.length) | 0]].cases, [cx, cz] = c[(al() * c.length) | 0], x = cx * CELL + (al() < 0.5 ? -1 : 1) * (1 + al() * 0.25), z = cz * CELL + (al() < 0.5 ? -1 : 1) * (1 + al() * 0.25);
+      if (!loin(x, z) || pendus.some((p) => p.g.position.distanceTo(tmpP.set(x, 0, z)) < 2)) continue;
+      const p = creatures.creerPendu((al() * 90) | 0); p.g.userData.pendu = true; p.g.position.set(x, 0, z); p.g.rotation.y = al() * 6; world.add(p.g); pendus.push(p);
+    }
+    anim.push((t, dt, pos) => { for (const p of pendus) if (p.g.position.distanceToSquared(pos) < 400) p.animer(t); });
   }
   const tmp = new THREE.Vector3();
   anim.push((t, dt, pos) => {
