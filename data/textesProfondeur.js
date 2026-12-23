@@ -39,7 +39,7 @@ export const TEXTES_PROFONDEUR = {
     baliseTitre: 'Balise posée · profondeur {n}',
     baliseTexte: 'Un gardien veille ici (combat à l\'étape E9). Vous pourrez repartir de cette profondeur depuis la Cartographie du Phare.',
     sourceTitre: 'Profondeur {n} · la Source',
-    sourceTexte: 'Aucune sortie au-delà. La Source arrive à l\'étape E11.',
+    sourceTexte: 'Aucune sortie au-delà. Quelque chose bat, au fond.',
     journalBalise: 'Balise posée à la profondeur {n}.',
   },
   gardien: {
@@ -53,7 +53,6 @@ export const TEXTES_PROFONDEUR = {
     titre: 'La Source',
     sousTitre: 'Le fond de la descente',
     texte: 'Tout converge ici. Le scanner renvoie une seule lecture, lente et régulière, comme un battement. Il n\'y a rien plus bas.',
-    aVenir: 'La Source arrive à l\'étape E11.',
   },
   descente: {
     titre: 'La descente',

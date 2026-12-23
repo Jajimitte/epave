@@ -131,7 +131,7 @@ export function ouvrirPhareVivant() {
             el('i', { class: `pv-voyant pv-${x.etat}`, 'aria-hidden': 'true' }),
             el('span', { class: 'pv-faisceau-nom' }, x.nom),
             el('strong', { class: 'pv-faisceau-etat' }, T.etatsFaisceau[x.etat]),
-            el('span', { class: 'pv-faisceau-aide texte-secondaire' }, x.source && x.etat !== 'vacillant' ? T.aideFaisceau.source : T.aideFaisceau[x.etat])))),
+            el('span', { class: 'pv-faisceau-aide texte-secondaire' }, x.source && x.etat === 'eteint' ? T.aideFaisceau.source : T.aideFaisceau[x.source && x.etat === 'allume' ? 'sourceAllume' : x.etat])))),
           el('h3', { class: 'ch-sous-titre' }, T.journalTitre),
           journal.length
             ? el('ul', { class: 'pv-journal' }, journal.map((l) => el('li', {}, el('span', { class: 'pv-journal-date' }, FMT.format(new Date(l.le))), ' ', l.t)))

@@ -44,7 +44,7 @@ export function creerBossHud({ parent, profondeur }) {
   function montrer(b) {
     affiche = b;
     racine.dataset.type = b.type;
-    icone.replaceChildren(svg(ICONES[b.type === 'nidmere' ? 'nidmere' : 'gardien'], 'viewBox="0 0 24 24" class="icone"'));
+    icone.replaceChildren(svg(ICONES[b.type === 'nidmere' || b.type === 'source' ? b.type : 'gardien'], 'viewBox="0 0 24 24" class="icone"'));
     sur.textContent = sousTitreBoss(b, profondeur());
     nom.textContent = nomBoss(b);
     crans.replaceChildren(...b.D.phases.slice(1).map((P) => el('b', { style: `left:${(P.seuil * 100).toFixed(1)}%` })));

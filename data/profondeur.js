@@ -3,7 +3,7 @@
 
 // Paliers 1 à max. Gardiens aux paliers listés : abattre le gardien de leur galaxie pose une
 // balise (E9, data/boss.js). La Source au palier source : aucune
-// sortie au-delà (son combat arrive à l'étape E11).
+// sortie au-delà (boss final, E11).
 export const DESCENTE = {
   max: 20,
   gardiens: [5, 10, 15],

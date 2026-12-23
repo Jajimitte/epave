@@ -16,8 +16,8 @@ import { TEXTES_BOSS } from '../data/textesBoss.js';
 const T = TEXTES_BOSS.panneau;
 
 function vignetteBoss(type) {
-  return el('span', { class: 'panneau-vignette vignette-icone vignette-boss', style: `color:${type === 'nidmere' ? '#ff4a4a' : '#ff7a3a'}`, 'aria-hidden': 'true' },
-    svg(ICONES[type === 'nidmere' ? 'nidmere' : 'gardien'], 'viewBox="0 0 24 24" class="icone"'));
+  return el('span', { class: 'panneau-vignette vignette-icone vignette-boss', style: `color:${type === 'nidmere' ? '#ff4a4a' : type === 'source' ? '#c070ff' : '#ff7a3a'}`, 'aria-hidden': 'true' },
+    svg(ICONES[type === 'nidmere' || type === 'source' ? type : 'gardien'], 'viewBox="0 0 24 24" class="icone"'));
 }
 
 export function ouvrirPanneauBoss(p, api) {
@@ -28,22 +28,22 @@ export function ouvrirPanneauBoss(p, api) {
   const n = api.galaxie.profondeur;
   const mort = e.etat === 'mort';
   const part = Math.ceil((e.pv / e.pvMax) * 100);
-  const etat = mort ? (e.type === 'nidmere' ? T.mort : T.abattu)
+  const etat = mort ? (e.type === 'nidmere' || e.type === 'source' ? T.mort : T.abattu)
     : e.etat === 'combat' ? T.combat.replace('{p}', part)
-      : part < 100 ? T.blesse.replace('{p}', part) : T.endormi;
+      : part < 100 ? T.blesse.replace('{p}', part) : e.type === 'source' ? T.endormiSource : T.endormi;
   const { montrer, fermer } = panneau(D.nom);
   const ligne = (a, b) => el('li', {}, el('span', { class: 'texte-secondaire' }, a), el('strong', {}, b));
   const phases = D.phases.map((nom, k) => `${k + 1}. ${nom}`).join(' · ');
   montrer([
     entete(vignetteBoss(e.type), D.nom, D.sousTitre.replace('{n}', n), mort ? { texte: etat, classe: 'etiquette-ok' } : null),
-    el('p', { class: 'panneau-recit' }, mort ? (e.type === 'nidmere' ? T.texteMort : T.texteAbattu) : D.texte),
+    el('p', { class: 'panneau-recit' }, mort ? (e.type === 'nidmere' ? T.texteMort : e.type === 'source' ? T.texteSource : T.texteAbattu) : D.texte),
   ], [
     el('ul', { class: 'liste-faits' },
       ligne(T.etat, etat),
       mort ? null : ligne(T.phases, phases),
       mort ? null : ligne(T.recompense, D.recompense.replace('{n}', n))),
     !mort && api.baliseDeja && e.type !== 'nidmere' ? el('p', { class: 'texte-secondaire' }, T.baliseDeja) : null,
-    mort ? null : el('p', { class: 'texte-secondaire' }, T.aide),
+    mort ? null : el('p', { class: 'texte-secondaire' }, e.type === 'source' ? T.aideSource : T.aide),
     boutons(mort ? [{ texte: T.fermer, principal: true, action: fermer }]
       : [{ texte: T.affronter, id: 'affronter', principal: true, touche: 'interagir', action: () => { fermer(); api.affronter(p); } }, { texte: T.plusTard, action: fermer }]),
   ]);

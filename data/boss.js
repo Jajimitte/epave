@@ -129,4 +129,27 @@ export const BOSS_TYPES = {
       rayon: { type: 'rayon', alerte: 1.3, n: 3, duree: 2.8, largeur: 60, longueur: 1300, dps: 14, balayage: 0.5 },
     },
   },
+  // La Source (palier 20, E11) : le boss final. Fixe, immense. Ses racines frappent le sol ;
+  // puis elle appelle avec les voix des gardiens (rayon du croiseur, spirales de l'écho) ;
+  // enfin la chair s'ouvre sur une lanterne, et tout vient par vagues, avec de longs répits.
+  source: {
+    pv: 3400, rayon: 300, mobile: false, noyaux: 3,
+    butin: { ferraille: [40, 60], donnees: [10, 14], echantillons: [12, 18] },
+    phases: [
+      { seuil: 1, pause: [1.8, 2.4], attaques: ['racines', 'spores', 'renforts', 'racinesLarges', 'spores'] },
+      { seuil: 0.66, pause: [1.8, 2.4], attaques: ['rayon', 'racines', 'choeur', 'spores', 'choeur'] },
+      { seuil: 0.33, pause: [1.7, 2.3], attaques: ['battement', 'racinesLarges', 'rayonDouble', 'battement', 'renfortsCoeur', 'choeur'] },
+    ],
+    attaques: {
+      racines: { type: 'zone', alerte: 1.7, n: 3, r: 190, ecart: 340, degats: 16 },
+      racinesLarges: { type: 'zone', alerte: 1.8, n: 5, r: 190, ecart: 430, degats: 16 },
+      spores: { type: 'salve', alerte: 1.1, n: 5, ecart: 0.2, rafales: 2, intervalle: 0.7, vitesse: 270, degats: 7, rayonProj: 30 },
+      choeur: { type: 'anneau', alerte: 1.2, n: 20, trous: 3, trou: 3, rafales: 3, intervalle: 0.8, decalage: 0.2, vitesse: 225, degats: 7, rayonProj: 28 },
+      battement: { type: 'anneau', alerte: 1.4, n: 28, trous: 4, trou: 4, rafales: 2, intervalle: 1.2, decalage: 0.1, vitesse: 210, degats: 8, rayonProj: 30 },
+      rayon: { type: 'rayon', alerte: 1.4, n: 1, duree: 3.2, largeur: 76, longueur: 1600, dps: 9, balayage: 0.4 },
+      rayonDouble: { type: 'rayon', alerte: 1.5, n: 2, duree: 3.2, largeur: 76, longueur: 1600, dps: 9, balayage: 0.36 },
+      renforts: { type: 'renforts', alerte: 0.9, n: 3, max: 4, ennemi: 'rejeton' },
+      renfortsCoeur: { type: 'renforts', alerte: 0.9, n: 2, max: 3, ennemi: 'rejeton' },
+    },
+  },
 };

@@ -5,7 +5,7 @@
 //   l'on ne peut pas payer, le bouton est grisé et le panneau dit ce qui manque. « Sauter »
 //   demande une confirmation simple (coût, destination, points repérés non visités laissés
 //   derrière) ; la confirmation appelle api.sauter(s), qui ferme le panneau et lance le saut.
-// - ouvrirPanneauProfondeur(p, api) : Source (étape E11). Le gardien s'ouvre depuis E9 par
+// - ouvrirPanneauProfondeur(p, api) : Source (E11 : son combat passe par panneauxBoss). Le gardien s'ouvre depuis E9 par
 //   panneauxBoss.js (sa branche ici ne sert plus que de repli).
 // api (expedition.js) : galaxie, carburant, donnees, nonVisites(), sauter(s), marquerVisite(p),
 // bloqueSaut() (E10 : texte de la crise qui bloque le saut, ou null ; « Sauter » est alors grisé).
@@ -123,7 +123,6 @@ export function ouvrirPanneauProfondeur(p, api) {
     const S = TEXTES_PROFONDEUR.source;
     const { montrer, fermer } = panneau(S.titre);
     montrer([entete(vignetteIcone('source', '#c070ff'), S.titre, S.sousTitre, null), el('p', {}, S.texte)], [
-      el('div', { class: 'encart' }, el('p', {}, el('strong', {}, S.aVenir))),
       boutons([{ texte: T.fermer, principal: true, action: fermer }])]);
     return;
   }

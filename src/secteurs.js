@@ -30,12 +30,13 @@
 import { SECTEURS, CHAPITRES } from '../data/secteurs.js';
 import { deriver } from './alea.js';
 
+export const LIEUX_LISTE = [];
 const LIEUX = new Map();
 const PAR_GRAINE = new Map();
 const OBJECTIFS = new Map();
 function inscrire(def, genre, s, rang = 0) {
   const L = { ...def, genre, secteur: s.id, rang, objectifs: def.objectifs || [] };
-  LIEUX.set(L.id, L);
+  LIEUX.set(L.id, L); LIEUX_LISTE.push(L);
   PAR_GRAINE.set(L.graine, L);
   for (const o of L.objectifs) OBJECTIFS.set(o.id, { ...o, lieu: L.id, secteur: s.id, indice: o.indice ?? 1 });
 }
@@ -49,6 +50,7 @@ export const SECTEURS_LISTE = SECTEURS;
 export const secteur = (id) => SECTEURS.find((s) => s.id === Number(id)) || null;
 export const lieu = (id) => LIEUX.get(id) || null;
 export const lieuParGraine = (g) => PAR_GRAINE.get(Number(g)) || null;
+export const tousObjectifs = () => [...OBJECTIFS.values()];
 export const objectif = (id) => OBJECTIFS.get(id) || null;
 export const lieuxDuSecteur = (sid) => [...LIEUX.values()].filter((l) => l.secteur === Number(sid));
 export const nombreSecteurs = () => SECTEURS.length;

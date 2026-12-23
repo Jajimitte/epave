@@ -170,7 +170,7 @@ export function ouvrirCartographie({ actuelle = null, secteurVu = null } = {}) {
         el('span', { class: 'noeud-coeur' }, inconnu ? '?' : genre === 'repaire' ? icone(L.source ? 'source' : 'gardien') : genre === 'secret' ? icone('porte') : null));
       const etiquette = el('span', { class: 'noeud-etiquette' },
         el('strong', {}, inconnu ? (genre === 'repaire' ? (L.source ? C.source : C.gardien) : genre === 'secret' ? C.secret : C.inconnu) : nom),
-        inconnu ? null : el('span', {}, genre === 'repaire' ? (L.source ? C.source : prog.libere ? C.gardienAbattu : C.gardienLocalise)
+        inconnu ? null : el('span', {}, genre === 'repaire' ? (L.source ? (prog.libere ? C.sourceTue : C.source) : prog.libere ? C.gardienAbattu : C.gardienLocalise)
           : info.objectifs.length ? C.indicesGalaxie.replace('{n}', faits).replace('{t}', info.objectifs.length) : ''));
       const tags = el('span', { class: 'noeud-tags' },
         ici?.id === L.id ? el('span', { class: 'astre-tag astre-tag-ici' }, C.ici) : null,
@@ -237,7 +237,7 @@ export function ouvrirCartographie({ actuelle = null, secteurVu = null } = {}) {
       el('div', { class: 'bilan-case' }, el('span', { class: 'bilan-titre', title: C.galaxiesFaites }, C.galaxiesCourt),
         el('strong', {}, `${prog.galaxies.filter((x) => x.faits === x.objectifs.length).length} / ${prog.galaxies.length} ${C.terminees}`)),
       el('div', { class: 'bilan-case' }, el('span', { class: 'bilan-titre' }, S.repaire.source ? C.source : C.gardien),
-        el('strong', {}, prog.libere ? C.gardienAbattu : prog.gardienRevele ? C.gardienLocalise : C.gardienInconnu)),
+        el('strong', {}, prog.libere ? (S.repaire.source ? C.sourceTue : C.gardienAbattu) : prog.gardienRevele ? C.gardienLocalise : C.gardienInconnu)),
       el('div', { class: 'bilan-case' }, el('span', { class: 'bilan-titre' }, C.secrets), el('strong', {}, secretsTxt || '—')),
       el('div', { class: 'bilan-question' }, el('span', { class: 'bilan-titre' }, C.question),
         el('strong', {}, S.question.texte), prog.libere ? el('span', { class: 'texte-secondaire' }, C.reponduePhare) : null));

@@ -235,7 +235,7 @@ export function creerChapitreExpedition(hote) {
       const faits = objs.filter((o) => fait(o.id)).length;
       const titre = T.arriveeTitre.replace('{secteur}', S.nom).replace('{nom}', L.nom);
       let texte = T.arriveeTexte.replace('{faits}', faits).replace('{total}', objs.length).replace('{touche}', hote.nomTouche('journal') || 'J');
-      if (L.genre === 'repaire') texte = L.source ? T.arriveeSource : gardienBattu(partie.etat, S.id) ? T.arriveeRepaireLibere : T.arriveeRepaire;
+      if (L.genre === 'repaire') texte = L.source ? (gardienBattu(partie.etat, S.id) ? T.arriveeSourceLibere : T.arriveeSource) : gardienBattu(partie.etat, S.id) ? T.arriveeRepaireLibere : T.arriveeRepaire;
       else if (L.genre === 'secret') texte = `${T.arriveeSecret} ${texte}`;
       hote.annoncer(titre, texte, 6500);
       return true;

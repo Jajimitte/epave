@@ -39,6 +39,7 @@ export const TEXTES_PHARE_VIVANT = {
     eteint: 'Le gardien du secteur vit encore, caché.',
     vacillant: 'Le gardien est repéré : le faisceau tremble, il attend sa chute.',
     allume: 'Le gardien est abattu. Le faisceau brûle.',
+    sourceAllume: 'La Source s\'est tue. Le faisceau brûle.',
     source: 'La Source. Personne ne sait ce qui rallumerait celui-là.',
   },
   emplacementsTitre: 'Emplacements',

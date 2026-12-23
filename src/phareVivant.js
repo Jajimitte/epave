@@ -300,12 +300,12 @@ export function aFaire(etat) {
 }
 
 // Faisceaux du Phare, un par secteur : 'eteint' (gardien vivant et caché), 'vacillant'
-// (gardien repéré, pas encore abattu), 'allume' (gardien abattu). Le secteur 4 mène à la
-// Source : son faisceau ne se rallume pas encore.
+// (gardien repéré, pas encore abattu), 'allume' (gardien abattu ; secteur 4 : la Source s'est
+// tue, E11).
 export function faisceauxEtat(etat) {
   return SECTEURS_LISTE.map((S) => {
     const source = Boolean(S.repaire.source);
-    const e = !source && gardienBattu(etat, S.id) ? 'allume' : gardienRevele(etat, S.id) ? 'vacillant' : 'eteint';
+    const e = gardienBattu(etat, S.id) ? 'allume' : gardienRevele(etat, S.id) ? 'vacillant' : 'eteint';
     return { sid: S.id, nom: S.nom, couleur: S.couleur, etat: e, source };
   });
 }

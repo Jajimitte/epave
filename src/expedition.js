@@ -1582,7 +1582,7 @@ export function creerExpedition({ terminer }) {
     } else if (ev === 'engage') {
       if (cible?.objet?.ref === b.p) cible = null; // le vaisseau ne cherche plus à s'amarrer dedans
       if (etatsPois[b.i] < 2) etatsPois[b.i] = 2;
-      annoncer(TB.engageTitre.replace('{nom}', nom), b.type === 'nidmere' ? TB.engageNidmere : TB.engageGardien, 6000, true);
+      annoncer(TB.engageTitre.replace('{nom}', nom), b.type === 'nidmere' ? TB.engageNidmere : b.type === 'source' ? TB.engageSource : TB.engageGardien, 6000, true);
       ihm.journal(TB.journalEngage.replace('{nom}', nom), 'alerte');
     } else if (ev === 'phase') {
       const ph = TB.types[b.type].phases[b.phase];
@@ -1607,6 +1607,12 @@ export function creerExpedition({ terminer }) {
         hudBoss.victoire({ titre: TB.eteinteTitre, texte: TB.eteinteTexte.replace('{galaxie}', g.nom), gain: [TB.eteinteNoyau, d?.butin].filter(Boolean).join(' '), genre: 'eteinte' });
         chapitreExp.bossVaincu(b); // EC : nid-mère d'un objectif (indice compté après la victoire)
         ihm.journal(TB.journalEteinte, 'gain');
+      } else if (b.type === 'source') { // E11 : le boss final (aucune balise : on en repart par la Cartographie)
+        partie.modifier((e) => { e.ressources.noyaux = (e.ressources.noyaux || 0) + (b.D.noyaux || 0); });
+        const ch = chapitreExp.bossVaincu(b);
+        teinteVoulue = 1;
+        hudBoss.victoire({ titre: TB.sourceTitre, texte: ch || !chapitreExp.lieu ? TB.sourceTexte : TB.sourceEncore, gain: [TB.sourceNoyaux, d?.butin].filter(Boolean).join(' '), genre: 'eteinte' });
+        ihm.journal(TB.journalSource, 'gain');
       } else {
         let deja = false;
         partie.modifier((e) => {
