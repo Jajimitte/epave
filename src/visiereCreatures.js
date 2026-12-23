@@ -6,7 +6,6 @@
 // Matériaux partagés par toutes : à la mort, chacun est remplacé par sa version éteinte.
 
 import { CELL, HT } from './visiereMonde.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { creerAlea } from './alea.js';
 
 // L'équipage perdu : la chair a tissé les scaphandres au plafond. Tant qu'elle dort, une Carcasse
@@ -14,7 +13,7 @@ import { creerAlea } from './alea.js';
 const PENDU = 0.52; // les bottes, au-dessus du sol (mètres)
 
 export function creerCreatures(X) {
-  const { THREE, KM, M, kit, mesh, emit } = X;
+  const { THREE, KM, M, kit, mesh, emit, mergeGeometries } = X;
   const DEAD = new Map();
   { const d = KM.essaim.clone(); d.color.set(0x6a6460); DEAD.set(KM.essaim, d); const e = KM.oeil.clone(); e.emissiveIntensity = 0.03; DEAD.set(KM.oeil, e); }
   // Sentinelle : l'œil et le phare rouges, éteints à sa mort.

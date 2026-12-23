@@ -77,11 +77,12 @@ export function chargerHangar() {
   if (!promesse) {
     promesse = (async () => {
       if (!webgl()) throw new Error('webgl');
-      const [THREE, { RoomEnvironment }] = await Promise.all([
+      const [THREE, { RoomEnvironment }, { mergeGeometries }] = await Promise.all([
         import('three'),
         import('three/addons/environments/RoomEnvironment.js'),
+        import('three/addons/utils/BufferGeometryUtils.js'),
       ]);
-      return construire(THREE, RoomEnvironment);
+      return construire(THREE, RoomEnvironment, mergeGeometries);
     })();
     promesse.catch(() => { promesse = null; });
   }
@@ -136,7 +137,7 @@ function texture(THREE, taille, dessin, repeter = 1) {
   return t;
 }
 
-function construire(THREE, RoomEnvironment) {
+function construire(THREE, RoomEnvironment, mergeGeometries) {
   const canvas = document.createElement('canvas');
   canvas.className = 'hangar-canvas';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -181,9 +182,9 @@ function construire(THREE, RoomEnvironment) {
   lueurSol.position.set(0, 0.8, 0);
   scene.add(lueurSol);
 
-  // Sans fusion des pièces : les canons des ailes restent des maillages à part, qu'on peut
-  // cacher pour montrer une autre arme.
-  const objets = creerObjets(THREE, { segments: 1, fusion: null });
+  // Pièces fondues, comme en exploration. Les canons sont dans les groupes « montures » : on peut
+  // toujours les cacher pour montrer une autre arme.
+  const objets = creerObjets(THREE, { segments: 1, fusion: mergeGeometries });
   const objetsHalo = objets.glow;
 
   // --- Hangar -----------------------------------------------------------------------------
@@ -426,7 +427,7 @@ function construire(THREE, RoomEnvironment) {
       if (!o.isMesh) return;
       // Tuyères : au repos dans le hangar, elles rougeoient à peine (pleine poussée quand on
       // désigne les moteurs).
-      if (o.material.isMeshBasicMaterial && o.material.color.r > 3.5 && o.geometry.type === 'CircleGeometry') {
+      if (o.material === objets.outils.m.tuyere) {
         o.material = o.material.clone();
         tuyeres.push(o.material);
       }
