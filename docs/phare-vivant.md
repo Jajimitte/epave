@@ -87,7 +87,6 @@ plus des captures en 1366 × 768 et 1920 × 1080, et zéro erreur de console.
 
 ## Ce qui reste
 
-- Un bouton dans les Options pour relire les copies d'avant migration.
-- Le Labo et la Baie n'ont pas de survivant : une prochaine tranche pourra leur en donner un (la pilote d'escorte de Gorge Ardente, l'ermite des Voix basses, le camp de Lisse).
+- Le Labo et la Baie ont leur survivant depuis le 23 décembre (Vasko, Rhéa). Le camp de Lisse reste libre pour la suite.
 - Les textes sont provisoires, comme ceux d'EC.
 - La refonte visuelle prévue ailleurs reprendra le bouton, les voyants et la fenêtre.
