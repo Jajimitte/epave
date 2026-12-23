@@ -5,11 +5,10 @@
 // sphères ; fusion : mergeGeometries (three/addons/utils/BufferGeometryUtils.js), qui fond
 // les pièces fixes d'un même matériau en un seul maillage (un appel de dessin au lieu de
 // dizaines) ; sans elle, les pièces restent séparées.
-// - o.vaisseau(modele) -> Group du vaisseau du joueur (nez vers +x) ; EV : modele = 'canonniere'
-//   (par défaut, construit ici) ou un modèle de vaisseaux3d.js ('cargo', 'intercepteur',
-//   'minier', 'epave'), même userData ; userData : corps (Group
-//   incliné en virage), moteurs (sprites), feux (feux de navigation), cabine, tourelle
-//   (Group qui pivote en y, E2f), bouches (bouts des canons, dernier = tourelle).
+// - o.vaisseau(modele) -> Group du vaisseau du joueur (nez vers +x) : 'canonniere' (par
+//   défaut), 'cargo', 'intercepteur', 'minier', 'epave', tous dans vaisseaux3d.js ; userData :
+//   corps (Group incliné en virage), moteurs (sprites), feux (feux de navigation), cabine,
+//   tourelle (Group qui pivote en y, E2f), bouches (bouts des canons, dernier = tourelle).
 // - o.poi(type, graine) -> Group d'un point d'intérêt (épave, planète, marchand, nid,
 //   nid-mère, signal, anomalie ; E3 : gardien, source) ; o.sortie(type) -> trou noir, faille, porte ancienne.
 //   userData commun : rayon (taille visuelle, unités du modèle), lampes [{ sprite, base, ph }]
@@ -27,7 +26,7 @@
 // les matériaux qui changent par exemplaire (lampes, teinte d'une planète) sont copiés.
 
 import { creerAlea, deriver } from './alea.js';
-import { construireVaisseau, REPERES } from './vaisseaux3d.js';
+import { construireVaisseau } from './vaisseaux3d.js';
 
 // Bruit fractal lu dans la texture uBruit (période : 16 unités en x et y) ; en z, deux
 // tranches décalées, mélangées en douceur. Même allure que fbm(p), pour bien moins cher.
@@ -380,48 +379,8 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
   };
 
   // --- Vaisseau du joueur ---------------------------------------------------------------
-  // Canonnière de récupération (E2f) : coque claire à panneaux, pont gris acier, livrée
-  // rouille de la charte (#c8642c : nez, bouts d'aile, bagues des moteurs, comme les bandes de la
-  // console), verrière ambre, deux moteurs à tuyère incandescente, deux canons sous les
-  // ailes et une tourelle dorsale qui pivote (userData.tourelle, angle local en y).
-  // userData.bouches : bouts des canons et de la tourelle (repère du corps), pour les tirs.
-  const texV = (() => {
-    const t = 256, cv = document.createElement('canvas');
-    cv.width = cv.height = t;
-    const g = cv.getContext('2d');
-    const a = creerAlea(4471);
-    // EG : acier canon de fusil (plus sombre, moins « jouet »), plaques décalées d'une rangée à
-    // l'autre, joints fins.
-    g.fillStyle = 'rgb(118,122,128)'; g.fillRect(0, 0, t, t);
-    for (let y = 0; y < t; y += 32) {
-      const dec = (y / 32) % 2 ? 24 : 0;
-      for (let x = -48; x < t; x += 48) {
-        const v = (110 + a() * 26) | 0;
-        g.fillStyle = `rgb(${v},${v + 3},${v + 7})`; g.fillRect(x + dec + 1, y + 1, 46, 30);
-        if (a() < 0.35) { g.fillStyle = 'rgba(20,24,28,.22)'; g.fillRect(x + dec + 6, y + 6, 10 + a() * 20, 3); }
-        g.strokeStyle = 'rgba(22,26,30,.6)'; g.lineWidth = 1.2; g.strokeRect(x + dec + 0.5, y + 0.5, 48, 32);
-      }
-    }
-    // Usure légère : traînées sombres, rivets.
-    for (let k = 0; k < 160; k++) { g.fillStyle = `rgba(0,0,0,${a() * 0.08})`; g.fillRect(a() * t, a() * t, 4 + a() * 16, 1 + a() * 2); }
-    g.fillStyle = 'rgba(40,44,48,.8)';
-    for (let k = 0; k < 64; k += 8) for (const y of [4, 60]) { g.fillRect(k * 4 + 3, y, 2, 2); }
-    const tex = new THREE.CanvasTexture(cv);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(0.12, 0.12);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    return tex;
-  })();
-  // EG : relief et rugosité du métal neuf (rivets, joints, éraflures) sur la coque du vaisseau.
-  const relief = (t, k) => { const c = t.clone(); c.repeat.set(k, k); c.needsUpdate = true; return c; };
-  const mv = {
-    coque: new THREE.MeshStandardMaterial({ map: texV, metalness: 0.55, roughness: 0.5, bumpMap: relief(texA.bumpMap, 0.12), bumpScale: 0.45, roughnessMap: relief(texA.roughnessMap, 0.12), envMapIntensity: 0.7 }),
-    pont: new THREE.MeshStandardMaterial({ color: 0x5a636c, metalness: 0.75, roughness: 0.65, bumpMap: relief(texD.bumpMap, 0.2), bumpScale: 0.8, roughnessMap: relief(texD.roughnessMap, 0.2) }),
-    verre: new THREE.MeshStandardMaterial({ color: 0x140c04, metalness: 0.9, roughness: 0.2, emissive: 0xff9a30, emissiveIntensity: 0.45 }),
-    livree: new THREE.MeshStandardMaterial({ color: 0xc8642c, metalness: 0.35, roughness: 0.45, emissive: 0x2a0c00, emissiveIntensity: 0.5 }),
-    bague: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.5, 0.45) }),
-  };
+  // Les modèles sont dans vaisseaux3d.js (tôles usées de tolerie.js) ; ici, les outils communs.
+  const mv = { bague: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.5, 0.45) }) };
   // Plaque extrudée posée à plat : points [x, z] (vrais côtés), hauteur prof, base à y.
   const plaque = (pts, prof, mat, y = 0, bev = 0.25) => {
     const sh = new THREE.Shape(pts.map((p) => new THREE.Vector2(p[0], -p[1])));
@@ -431,69 +390,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     return new THREE.Mesh(geo, mat);
   };
   function vaisseau(modele = 'canonniere') {
-    if (modele !== 'canonniere') return construireVaisseau(modele, { THREE, plaque, boite, cylindreX, glow, fondre, mv, m });
-    const g = new THREE.Group();
-    const corps = new THREE.Group();
-    g.add(corps);
-    // Fuselage en flèche, nez de livrée, pont dorsal sombre, verrière ambre.
-    corps.add(plaque([[-5, -1.5], [-1.5, -2.1], [3, -1.35], [6.6, 0], [3, 1.35], [-1.5, 2.1], [-5, 1.5]], 1.2, mv.coque, -0.6, 0.3));
-    corps.add(plaque([[4.9, -0.7], [7.1, 0], [4.9, 0.7], [5.4, 0]], 1.3, mv.livree, -0.6, 0.25));
-    corps.add(plaque([[-4.4, -1], [1.2, -0.85], [3.6, 0], [1.2, 0.85], [-4.4, 1]], 0.55, mv.pont, 0.75, 0.2));
-    // Bande de livrée sur le pont, de la verrière à la poupe.
-    corps.add(boite(5, 0.12, 0.34, mv.livree, -1.6, 1.55, 0));
-    const verriere = plaque([[1.3, -0.5], [2.8, -0.42], [3.5, 0], [2.8, 0.42], [1.3, 0.5]], 0.32, mv.verre, 1.5, 0.12);
-    corps.add(verriere);
-    corps.add(boite(0.16, 0.42, 1.05, mv.pont, 1.2, 1.7, 0));
-    // Quille sous le ventre.
-    corps.add(boite(7, 0.5, 0.8, mv.pont, 0.3, -1.0, 0));
-    const moteurs = [], feux = [], bouches = [];
-    for (const s of [-1, 1]) {
-      // Aile en flèche, bout de livrée.
-      corps.add(plaque([[-3.6, s * 1.6], [1.4, s * 1.6], [-1.6, s * 5.7], [-4.4, s * 6.1]], 0.36, mv.coque, -0.25, 0.18));
-      corps.add(plaque([[-1.9, s * 5.2], [-1.6, s * 5.7], [-4.4, s * 6.1], [-4.5, s * 5.5]], 0.4, mv.livree, -0.27, 0.12));
-      // Nervures de l'aile.
-      corps.add(boite(3.4, 0.14, 0.18, mv.pont, -1.4, 0.32, s * 3.1, s * 0.5));
-      // Nacelle : corps, bague de livrée, anneau incandescent, tuyère, flamme.
-      corps.add(cylindreX(0.82, 0.98, 3.8, mv.pont, -3.7, 0.15, s * 2.5));
-      corps.add(cylindreX(1.02, 1.02, 0.45, mv.livree, -2.5, 0.15, s * 2.5));
-      corps.add(cylindreX(1.04, 1.04, 0.14, mv.bague, -5.45, 0.15, s * 2.5));
-      const tuy = new THREE.Mesh(new THREE.CircleGeometry(0.7, 16), m.tuyere);
-      tuy.rotation.y = -Math.PI / 2; tuy.position.set(-5.62, 0.15, s * 2.5); corps.add(tuy);
-      const fl = glow(0xffa860, 3.2, 0.8); fl.position.set(-6.2, 0.15, s * 2.5); corps.add(fl); moteurs.push(fl);
-      // Canon sous l'aile.
-      corps.add(cylindreX(0.17, 0.17, 3.4, mv.pont, 1.3, -0.35, s * 3.6, 8));
-      corps.add(boite(1.2, 0.45, 0.6, mv.pont, -0.6, -0.35, s * 3.6));
-      corps.add(cylindreX(0.22, 0.22, 0.3, mv.livree, 2.9, -0.35, s * 3.6, 8));
-      bouches.push(new THREE.Vector3(3.1, -0.35, s * 3.6));
-      // Feux de navigation en bout d'aile.
-      const nav = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), s > 0 ? m.vert : m.rouge);
-      nav.position.set(-3.6, 0.3, s * 6.25); corps.add(nav);
-      const halo = glow(s > 0 ? 0x40ff60 : 0xff3030, 2.2, 0.9); halo.position.copy(nav.position); corps.add(halo);
-      feux.push({ sprite: halo, base: 0.9, rythme: 0 });
-      // Projecteurs ambre de part et d'autre du nez ; prises d'air sombres.
-      const proj = glow(0xffc070, 1.2, 0.85); proj.position.set(3.4, 0.4, s * 1.05); corps.add(proj);
-      corps.add(boite(1.6, 0.35, 0.5, m.noir, -0.6, 0.72, s * 1.55));
-    }
-    // Feu blanc de poupe (éclat bref) et antenne.
-    corps.add(boite(0.1, 1.2, 0.1, mv.pont, -4, 1.6, -0.55));
-    const poupe = glow(0xffffff, 2.4, 0); poupe.position.set(-5.2, 1.1, 0); corps.add(poupe);
-    feux.push({ sprite: poupe, base: 1, rythme: 1 });
-    fondre(corps);
-    // Tourelle dorsale (pièce mobile, hors fusion) : socle, tête, deux tubes.
-    const tourelle = new THREE.Group();
-    tourelle.position.set(-2.2, 1.35, 0);
-    tourelle.add(new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 0.35, 14), mv.pont));
-    const tete = boite(1.5, 0.55, 1.15, mv.coque, 0.1, 0.42, 0);
-    tourelle.add(tete);
-    for (const s of [-1, 1]) {
-      const tube = cylindreX(0.11, 0.11, 1.8, mv.pont, 1.4, 0.45, s * 0.24, 8);
-      tourelle.add(tube);
-    }
-    tourelle.add(boite(0.5, 0.08, 1.02, mv.livree, -0.25, 0.66, 0));
-    corps.add(tourelle);
-    bouches.push(new THREE.Vector3(2.3, 0.45, 0)); // bout des tubes, repère de la tourelle
-    g.userData = { corps, moteurs, feux, cabine: verriere, tourelle, bouches, rayon: 8, tourne: [], modele: 'canonniere', reperes: REPERES.canonniere };
-    return g;
+    return construireVaisseau(modele, { THREE, plaque, boite, cylindreX, glow, fondre, mv, m, matiereMetal, uvModele });
   }
 
   // --- Épave : croiseur brisé (trois silhouettes tirées d'une graine) -------------------
@@ -862,7 +759,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
 
   return {
     temps,
-    outils: { plaque, boite, cylindreX, glow, m, matiereMetal, uvModele, chair }, // maquettes (maquettes/)
+    outils: { THREE, plaque, boite, cylindreX, glow, m, matiereMetal, uvModele }, // pour tolerie.js
     bruit,
     glow,
     materiaux: m,

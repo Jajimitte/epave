@@ -121,6 +121,7 @@ import { VAISSEAU, SCANNER, CAMERA, CONTAMINATION, TYPES_POI, SORTIES, RADAR, ZO
 import { ARMES } from '../data/armes.js';
 import { creerCombat } from './combat.js';
 import { sonsCombat } from './sonsJeu.js'; // ES : bruitages du combat
+import { ESPECES } from '../data/especes.js'; // les visages de l'essaim, un par secteur
 import { creerCombat3D } from './combat3d.js';
 import { creerCombatHud } from './combatHud.js';
 import { TEXTES_COMBAT as TC } from '../data/textesCombat.js';
@@ -401,7 +402,7 @@ export function creerExpedition({ terminer }) {
     tRadar = RADAR.intervalle; // premier balayage tout de suite
     rafraichirCargaison();
     herosExp.entrer(); // E8 : niveau, barre d'XP, kit de réparation
-    majConsoleVaisseau(ihm.el); // EV : hologramme du vaisseau piloté, portrait 3D du héros
+    majConsoleVaisseau(ihm.el, () => mesurerDecalage()); // EV : hologramme du vaisseau piloté, portrait 3D du héros
     ihm.viderJournal();
     scanner(true);
     ihm.journal(TEXTES.console.arrivee.replace('{nom}', g.nom));
@@ -543,6 +544,7 @@ export function creerExpedition({ terminer }) {
     afficheContamination = c;
     const n = niveauContamination(c);
     valContamination.textContent = `${c} %`;
+    E.consoleBas.style.setProperty('--chair', String(Math.min(1, Math.max(0, (c - 8) / 70)))); // la chair gagne le cadre
     niveau.textContent = n.nom;
     rempli.style.transform = `scaleX(${c / CONTAMINATION.max})`;
     jauge.dataset.niveau = CONTAMINATION.seuils.indexOf(n);
@@ -1434,6 +1436,7 @@ export function creerExpedition({ terminer }) {
   let combat3d = null;
   let secousse = 0, chuteEnCours = false, chuteAffichee = false, tChute = 0, partCoque = -1;
   let bouclierTombe = false, coqueBasseSignalee = false, sansLaserAnnonce = false, repriseCombat = false;
+  const formesVues = new Set(); // première rencontre de chaque forme (une ligne au journal)
   const groupesSignales = new Set();
   const armesMontees = () => partie.etat?.vaisseau?.armes || ['canon', null];
   const aLaser = () => armesMontees().includes('laser');
@@ -1666,6 +1669,7 @@ export function creerExpedition({ terminer }) {
       if (e.etat !== 'agressif' || groupesSignales.has(e.groupe)) continue;
       groupesSignales.add(e.groupe);
       ihm.journal(TC.contact.replace('{nom}', e.type === 'rejeton' ? TC.essaim : TC.sentinelle), 'alerte');
+      if (e.espece && !formesVues.has(e.espece)) { formesVues.add(e.espece); ihm.journal(ESPECES[e.espece].premier, 'alerte'); }
     }
     if (bouclierTombe && combat.bouclier >= combat.max().bouclier - 0.01) { bouclierTombe = false; ihm.journal(TC.bouclierRecharge, 'info'); }
   }
@@ -1838,7 +1842,7 @@ export function creerExpedition({ terminer }) {
         rendu = creerRendu3D(THREE, { mergeGeometries }, {
           canvas, etiquettes: calqueEtiquettes, modele: () => modeleVaisseau(), // EV
         });
-        combat3d = creerCombat3D(rendu, combat);
+        combat3d = creerCombat3D(rendu, combat, { secteur: () => chapitreExp.secteur?.id || 1 + Math.floor(((g?.profondeur || 1) - 1) / 5) });
         boss3d = creerBoss3D(rendu, combat);
         creerTracteur3D(rendu, tracteurExp.scene); // RT
         return rendu;

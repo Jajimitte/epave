@@ -418,7 +418,7 @@ export function creerModeleHeros(equipement) {
   lampe.add(boite(0.05, 0.02, 0.06, X.sangle, -0.01, 0.0, 0));
   h.add(lampe);
 
-  h.userData = { jambeG, jambeD, bras, lampe: lentille, hauteur: 1.85, apparence: A };
+  h.userData = { tete, jambeG, jambeD, bras, lampe: lentille, hauteur: 1.85, apparence: A };
   return h;
 }
 
@@ -472,3 +472,41 @@ export function dessinerPortrait(canvas, equipement, { fond = true } = {}) {
   v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.65)');
   x.fillStyle = v; x.fillRect(0, 0, l, h);
 }
+
+// --- Portrait vivant (console de l'expédition) ------------------------------------------------
+// Kael respire et regarde autour de lui : une boucle de quelques photos, prises l'une après
+// l'autre sans bloquer le jeu, puis rejouées (un simple collage d'image, dix fois par seconde).
+const IMAGES_BOUCLE = 28, CADENCE_PORTRAIT = 95;
+const boucles = new Map(); // clé -> [canvas]
+export function animerPortrait(canvas, equipement) {
+  arreterPortrait(canvas);
+  if (!studioDisponible() || !canvas.clientWidth || matchMedia('(prefers-reduced-motion: reduce)').matches) { dessinerPortrait(canvas, equipement); return; }
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), l = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+  const cle = `${JSON.stringify(equipement)}|${l}x${h}`;
+  dessinerPortrait(canvas, equipement);
+  let images = boucles.get(cle);
+  if (!images) { if (boucles.size > 2) boucles.clear(); images = []; boucles.set(cle, images); }
+  const m = creerModeleHeros(equipement), tete = m.userData.tete, x = canvas.getContext('2d');
+  const aspect = l / h, camera = { position: [1.02, 1.76, 0.5], cible: [0, 1.655, 0.02], fov: aspect < 0.8 ? THREE.MathUtils.radToDeg(2 * Math.atan(0.185 / aspect)) : 26 };
+  let k = 0;
+  const etat = { minuterie: 0 };
+  const pas = () => {
+    if (!canvas.isConnected) { arreterPortrait(canvas); return; }
+    if (!canvas.offsetParent) return; // console cachée
+    if (images.length < IMAGES_BOUCLE) {
+      // Le regard va d'un côté, s'arrête, revient ; la poitrine se soulève deux fois par boucle.
+      const p = images.length / IMAGES_BOUCLE, a = p * Math.PI * 2, regard = Math.tanh(Math.sin(a) * 2.6);
+      tete.rotation.set(Math.sin(a * 2) * 0.025, regard * 0.26 - 0.05, Math.cos(a) * 0.03); m.position.y = Math.sin(a * 2) * 0.006; m.rotation.y = regard * 0.05;
+      const c = document.createElement('canvas'); c.width = l; c.height = h; const q = c.getContext('2d');
+      fondPortrait(q, l, h);
+      q.drawImage(photographier(THREE, m, { largeur: l, hauteur: h, lumieres: 'portrait', exposition: 1.1, camera }), 0, 0);
+      const v = q.createRadialGradient(l / 2, h / 2, Math.min(l, h) * 0.4, l / 2, h / 2, Math.max(l, h) * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); q.fillStyle = v; q.fillRect(0, 0, l, h);
+      images.push(c); k = images.length - 1;
+    } else k = (k + 1) % images.length;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(images[k], 0, 0);
+  };
+  etat.minuterie = setInterval(pas, CADENCE_PORTRAIT);
+  animations.set(canvas, etat);
+}
+const animations = new WeakMap();
+export function arreterPortrait(canvas) { const e = animations.get(canvas); if (e) { clearInterval(e.minuterie); animations.delete(canvas); } }

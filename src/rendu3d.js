@@ -752,7 +752,12 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   const fx = creerEffets3D(THREE, { scene, camMonde, bruit: o.bruit, materiaux: { ...o.materiaux, chair: o.chair } });
   const quatCam = new THREE.Quaternion().setFromEuler(new THREE.Euler(-ELEV, 0, 0));
   const vertAnneau = new THREE.Color(0.25, 0.9, 0.3);
-  const anneauSelection = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), new THREE.MeshBasicMaterial({ color: vertAnneau, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
+  // Quatre arcs fins et leurs repères (plus un gros cercle plein : le vaisseau se suffit).
+  const matSelection = new THREE.MeshBasicMaterial({ color: vertAnneau, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false });
+  matSelection.opacity = 0.5;
+  const anneauSelection = new THREE.Mesh(extras.mergeGeometries([0, 1, 2, 3].flatMap((k) => [
+    new THREE.RingGeometry(0.972, 1, 20, 1, k * Math.PI / 2 + 0.28, Math.PI / 2 - 0.56),
+    new THREE.RingGeometry(1.03, 1.1, 2, 1, k * Math.PI / 2 + Math.PI / 4 - 0.03, 0.06)])), matSelection);
   anneauSelection.rotation.x = -Math.PI / 2;
   scene.add(anneauSelection);
   // Réticule de la cible du tir (E2f.2) : quatre crochets rouille qui tournent lentement.

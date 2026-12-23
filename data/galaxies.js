@@ -183,7 +183,7 @@ export const RADAR = {
 // (molette, pincement, boutons + et -) entre champMin et champMax ; mémorisé.
 export const CAMERA = {
   champDefaut: 1800,
-  champMin: 650,              // zoom le plus serré
+  champMin: 380,              // zoom le plus serré (de près, on voit les rivets)
   champMax: 4400,             // zoom le plus large
   pas: 1.3,                   // facteur d'un appui sur + ou -
   molette: 0.0016,            // sensibilité de la molette

@@ -1,9 +1,7 @@
 // Rendu du combat dans l'espace (E4), en couche du rendu 3D (rendu3d.js, r.ajouterCouche).
 // Tout est construit en code, dans la charte (rien de cartoon) :
-// - Rejetons : petites créatures organiques, chair sombre veinée, carapace, quatre filaments
-//   qui traînent et deux mandibules d'os ; un œil rouge ; elles ondulent en nageant.
-// - Sentinelles : drones de sécurité en acier, cœur en losange, anneau, ailettes, lentille
-//   rouge qui s'allume avant chaque tir.
+// - Rejetons et Sentinelles : une famille par secteur (data/especes.js), modèles, matières et
+//   ondulations dans ennemis3d.js ; ici, leur place, leurs yeux et la lueur avant chaque tir.
 // - Projectiles des Sentinelles : boules rouge orangé, lentes, avec une traîne : bien visibles.
 // - Laser minier : rayon continu ambre depuis la tourelle dorsale, point d'impact qui grésille.
 // - Bouclier : bulle froide autour du vaisseau, qui s'allume quand elle encaisse.
@@ -12,77 +10,32 @@
 // Performance : quelques maillages instanciés (un appel de dessin par sorte), pools fixes,
 // rien de créé à chaque image.
 //
-// const c3 = creerCombat3D(rendu, combat) ; c3.toucheBouclier(), c3.toucheCoque(),
+// const c3 = creerCombat3D(rendu, combat, { secteur }) ; secteur() -> 1 à 4 ; c3.toucheBouclier(), c3.toucheCoque(),
 // c3.impact(x, y, genre), c3.eclater(objet, genre), c3.chiffre(x, y, n, genre),
 // c3.exploserVaisseau(x, y), c3.remettre() (nouvelle galaxie, vaisseau visible).
 
-const MAX_REJETONS = 72, MAX_SENTINELLES = 24, MAX_LUEURS = 260, MAX_ETINCELLES = 260, MAX_CHIFFRES = 24;
+import { creerModelesEnnemis } from './ennemis3d.js';
+import { creerTolerie } from './tolerie.js';
+import { ESPECES, ESPECES_PAR_SECTEUR, PART_ETRANGERE } from '../data/especes.js';
 
-export function creerCombat3D(rendu, combat) {
+const MAX_REJETONS = 72, MAX_SENTINELLES = 24, MAX_LUEURS = 460, MAX_ETINCELLES = 260, MAX_CHIFFRES = 24;
+
+export function creerCombat3D(rendu, combat, { secteur = () => 1 } = {}) {
   const I = rendu.interne;
   const { THREE, scene, camMonde, objets3d: o, vaisseau, etiquettes } = I;
 
-  // --- Géométries (fusionnées, couleurs par sommet) ---------------------------------------
-  function piece(geo, couleur, f) {
-    let g2 = geo.index ? geo.toNonIndexed() : geo;
-    f?.(g2);
-    for (const n of Object.keys(g2.attributes)) if (n !== 'position' && n !== 'normal') g2.deleteAttribute(n);
-    const c = new Float32Array(g2.attributes.position.count * 3);
-    for (let i = 0; i < c.length; i += 3) { c[i] = couleur[0]; c[i + 1] = couleur[1]; c[i + 2] = couleur[2]; }
-    g2.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    return g2;
+  // Ennemis : une famille par secteur (data/especes.js, ennemis3d.js), faite au premier regard.
+  const modeles = creerModelesEnnemis(THREE, { fusion: I.fusion, scene, chair: o.chair, metal: creerTolerie(o.outils).M.a });
+  // La forme d'une bande : celle du secteur, parfois celle d'un secteur déjà traversé. Tirée du
+  // nom de la bande : toute la bande se ressemble, et elle ne change pas au rechargement.
+  function especeDe(en) {
+    const n = Math.max(1, Math.min(ESPECES_PAR_SECTEUR.length, secteur()));
+    let h = 7; const cle = String(en.groupe ?? en.id);
+    for (let i = 0; i < cle.length; i++) h = (h * 31 + cle.charCodeAt(i)) % 9973;
+    const k = n > 1 && (h % 100) / 100 < PART_ETRANGERE ? h % (n - 1) : n - 1;
+    return ESPECES_PAR_SECTEUR[k];
   }
-  const fondre = (pieces, lisse = false) => { const g2 = I.fusion(pieces, false); if (!lisse) g2.computeVertexNormals(); return g2; };
-  // Rejeton (nez vers +x, environ 3,4 unités de long).
-  const geoRejeton = (() => {
-    // EG : corps plus fin et lisse (chair), normales de l'ellipsoïde gardées à la fusion.
-    const corps = new THREE.IcosahedronGeometry(1, 2);
-    const p = corps.attributes.position, nr = corps.attributes.normal, v = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i);
-      const h = Math.sin(v.x * 3.1 + v.y * 5.3 + v.z * 2.7) * 0.12;
-      p.setXYZ(i, v.x * (1.5 + h), v.y * (0.55 + h * 0.5), v.z * (0.85 + h));
-      v.set(v.x / 1.5, v.y / 0.55, v.z / 0.85).normalize();
-      nr.setXYZ(i, v.x, v.y, v.z);
-    }
-    corps.userData.lisse = true;
-    const pieces = [piece(corps, [0.2, 0.06, 0.06])];
-    pieces.push(piece(new THREE.OctahedronGeometry(1, 0), [0.3, 0.14, 0.11], (g2) => { g2.scale(1.05, 0.32, 0.46); g2.translate(-0.1, 0.36, 0); }));
-    for (const [z, l] of [[0.32, 1.9], [-0.32, 1.9], [0.62, 1.4], [-0.62, 1.4]]) {
-      pieces.push(piece(new THREE.ConeGeometry(0.16, l, 5), [0.42, 0.07, 0.08], (g2) => { g2.rotateZ(Math.PI / 2); g2.rotateY(z * 0.35); g2.translate(-1.25 - l / 2, -0.05, z); }));
-    }
-    for (const z of [0.3, -0.3]) {
-      pieces.push(piece(new THREE.ConeGeometry(0.11, 0.8, 4), [0.62, 0.55, 0.46], (g2) => { g2.rotateZ(-Math.PI / 2); g2.rotateY(-z * 0.9); g2.translate(1.65, -0.08, z); }));
-    }
-    return fondre(pieces, true);
-  })();
-  // Sentinelle (environ 3,6 unités de large).
-  const geoSentinelle = (() => {
-    const pieces = [piece(new THREE.OctahedronGeometry(1, 0), [0.46, 0.5, 0.54], (g2) => g2.scale(1.25, 0.8, 1.05))];
-    pieces.push(piece(new THREE.TorusGeometry(1.65, 0.13, 6, 28), [0.16, 0.18, 0.2], (g2) => g2.rotateX(Math.PI / 2)));
-    for (let k = 0; k < 3; k++) {
-      const a = (k / 3) * Math.PI * 2 + Math.PI / 3;
-      pieces.push(piece(new THREE.BoxGeometry(1.1, 0.14, 0.42), [0.3, 0.33, 0.36], (g2) => { g2.translate(1.85, 0, 0); g2.rotateY(a); }));
-      pieces.push(piece(new THREE.BoxGeometry(0.3, 0.16, 0.44), [0.6, 0.28, 0.14], (g2) => { g2.translate(2.45, 0, 0); g2.rotateY(a); }));
-    }
-    pieces.push(piece(new THREE.CylinderGeometry(0.34, 0.42, 0.5, 10), [0.06, 0.06, 0.07], (g2) => { g2.rotateZ(Math.PI / 2); g2.translate(1.25, 0, 0); }));
-    pieces.push(piece(new THREE.BoxGeometry(0.5, 0.5, 0.5), [0.12, 0.13, 0.15], (g2) => g2.translate(0, 0.75, 0)));
-    return fondre(pieces);
-  })();
 
-  const matRejeton = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.1, emissive: 0x52090c, emissiveIntensity: 1 });
-  const matSentinelle = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.75, flatShading: true });
-  const instancie = (geo, mat, n) => {
-    const m = new THREE.InstancedMesh(geo, mat, n);
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    m.setColorAt(0, new THREE.Color(1, 1, 1));
-    m.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    m.frustumCulled = false; m.count = 0; m.renderOrder = 30;
-    scene.add(m);
-    return m;
-  };
-  const rejetons = instancie(geoRejeton, matRejeton, MAX_REJETONS);
-  const sentinelles = instancie(geoSentinelle, matSentinelle, MAX_SENTINELLES);
   // Lueurs : plans additifs tournés vers la caméra (yeux, projectiles, éclairs, impacts).
   const lueurs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: o.texGlow, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), MAX_LUEURS);
   lueurs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -175,48 +128,33 @@ export function creerCombat3D(rendu, combat) {
     const z = I.zoom, e = I.echelle, v = sc.vaisseau;
     const demi = Math.max(I.largeur, I.hauteur) / z * 0.75 + 300;
     nLueurs = 0;
-    let nr = 0, ns = 0;
+    modeles.temps(t);
     for (const en of combat.ennemis) {
       if (Math.abs(en.x - camMonde.x) > demi || Math.abs(en.y - camMonde.y) > demi) continue;
-      const flash = en.tFlash > 0 ? 3.2 : 1;
-      if (en.type === 'rejeton') {
-        if (nr >= MAX_REJETONS) continue;
+      const garde = en.type !== 'rejeton', agressif = en.etat === 'agressif';
+      if (!en.espece) { en.espece = especeDe(en); en.eveil = 0; }
+      en.eveil += ((agressif ? 1 : 0) - en.eveil) * Math.min(1, dt * 3);
+      const L = modeles.lot(en.espece, garde ? 'garde' : 'essaim', garde ? MAX_SENTINELLES : MAX_REJETONS), R = L.reglages, oeil = L.espece.oeil;
+      const k = R.taille * e, h = garde ? en.h + Math.sin(t * 1.7 + en.ph) * 3 : en.h;
+      if (garde) { eul.set(0, -en.angle + Math.sin(t * 0.9 + en.ph) * 0.05, Math.sin(t * 1.3 + en.ph) * 0.08); ech.set(k, k, k); } else {
         // Nage : légère ondulation (lacet et roulis) et pulsation du corps.
         const ond = Math.sin(t * 11 + en.ph * 5);
         eul.set(ond * 0.25, -en.angle + ond * 0.18, 0);
-        quat.setFromEuler(eul);
-        const k = 14 * e;
-        pos.set(en.x - camMonde.x, en.h, en.y - camMonde.y);
-        ech.set(k * (1 + 0.07 * ond), k * (1 - 0.05 * ond), k);
-        mat4.compose(pos, quat, ech);
-        rejetons.setMatrixAt(nr, mat4);
-        rejetons.setColorAt(nr, col.setRGB(flash, flash, flash));
-        nr++;
-        const ox = Math.cos(en.angle) * 20 * e, oy = Math.sin(en.angle) * 20 * e;
-        const agr = en.etat === 'agressif' ? 1 : 0.55;
-        lueur(en.x + ox, en.y + oy, en.h + 4, 15 * e, 2.6 * agr, 0.25 * agr, 0.18 * agr);
-      } else {
-        if (ns >= MAX_SENTINELLES) continue;
-        eul.set(0, -en.angle, Math.sin(t * 1.3 + en.ph) * 0.08);
-        quat.setFromEuler(eul);
-        const k = 23 * e;
-        pos.set(en.x - camMonde.x, en.h + Math.sin(t * 1.7 + en.ph) * 3, en.y - camMonde.y);
-        ech.set(k, k, k);
-        mat4.compose(pos, quat, ech);
-        sentinelles.setMatrixAt(ns, mat4);
-        sentinelles.setColorAt(ns, col.setRGB(flash, flash, flash));
-        ns++;
-        // Lentille : rouge sombre au repos, vive quand elle vise, éclatante juste avant/après un tir.
-        const charge = en.etat === 'agressif' ? Math.max(0, 1 - en.tTir / 0.8) : 0;
-        const i = en.etat === 'agressif' ? 1.4 + charge * 2.5 + (en.tTirFlash > 0 ? 2 : 0) : 0.6;
-        const lx = en.x + Math.cos(en.angle) * 31 * e, ly = en.y + Math.sin(en.angle) * 31 * e;
-        lueur(lx, ly, en.h + 2, (16 + charge * 16) * e, i * 1.6, i * 0.25, i * 0.15);
+        ech.set(k * (1 + 0.05 * ond), k * (1 - 0.05 * ond), k);
+      }
+      quat.setFromEuler(eul);
+      pos.set(en.x - camMonde.x, h, en.y - camMonde.y);
+      mat4.compose(pos, quat, ech);
+      if (!L.poser(mat4, (en.ph * 0.159) % 1, en.tFlash > 0 ? 1 : 0, en.eveil)) continue;
+      // Yeux (et, pour un garde, le point de tir : il s'allume avant le coup).
+      const ca = Math.cos(en.angle) * k, sa = Math.sin(en.angle) * k, i = 0.5 + 0.6 * en.eveil;
+      for (const [ox, oh, oz, ot] of R.yeux) lueur(en.x + ox * ca - oz * sa, en.y + ox * sa + oz * ca, h + oh * k, ot * k * 1.5, oeil[0] * i, oeil[1] * i, oeil[2] * i);
+      if (R.tir) {
+        const charge = agressif ? Math.max(0, 1 - en.tTir / 0.8) : 0, j = 0.35 + 0.5 * en.eveil + charge * 1.4 + (en.tTirFlash > 0 ? 1.4 : 0);
+        lueur(en.x + R.tir[0] * ca, en.y + R.tir[0] * sa, h + R.tir[1] * k, (1.1 + charge) * k, oeil[0] * j, oeil[1] * j, oeil[2] * j);
       }
     }
-    rejetons.count = nr; sentinelles.count = ns;
-    rejetons.instanceMatrix.needsUpdate = true; sentinelles.instanceMatrix.needsUpdate = true;
-    if (nr) rejetons.instanceColor.needsUpdate = true;
-    if (ns) sentinelles.instanceColor.needsUpdate = true;
+    for (const L of modeles.lots.values()) L.finir(1.5 / (z * L.reglages.taille * e));
 
     // Projectiles : cœur clair, halo rouge orangé et traîne (deux lueurs plus petites derrière).
     for (const p of combat.projectiles) {
@@ -322,9 +260,10 @@ export function creerCombat3D(rendu, combat) {
     },
     // Éclatement d'un ennemi ou d'un nid (en plus de l'explosion ambre du rendu).
     eclater(obj, genre) {
+      const teinte = obj.espece ? ESPECES[obj.espece].lueur : null; // le sang de sa famille
       const chair = genre === 'rejeton' || genre === 'nid';
       const n = genre === 'nid' ? 60 : genre === 'sentinelle' ? 26 : 18;
-      gerbe(obj.x, obj.y, obj.h ?? 8, n, genre === 'nid' ? 320 : 220, 0.8, ...(chair ? [2.4, 0.25, 0.2] : [3, 1.6, 0.6]));
+      gerbe(obj.x, obj.y, obj.h ?? 8, n, genre === 'nid' ? 320 : 220, 0.8, ...(chair ? teinte || [2.4, 0.25, 0.2] : [3, 1.6, 0.6]));
       eclair(obj.x, obj.y, (obj.h ?? 8) + 6, genre === 'nid' ? 240 : genre === 'sentinelle' ? 120 : 55, 0.3, ...(chair ? [1.9, 0.32, 0.16] : [2.4, 1.4, 0.55]));
       // EG : explosion en couches (effets3d.js) ; un nid détruit est un moment fort.
       I.effets?.explosion(obj.x, obj.y, obj.h ?? 8, genre === 'nid' ? 220 : genre === 'sentinelle' ? 120 : 100, genre === 'nid' ? 'nid' : chair ? 'chair' : 'feu');

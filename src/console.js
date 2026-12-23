@@ -176,7 +176,7 @@ export function creerConsole(actions) {
       for (const [id, b] of Object.entries(boutons)) {
         const k = nomTouche(id);
         b.dataset.legende = k ? `${b.dataset.nom} · ${k}` : b.dataset.nom;
-        if (k) b.setAttribute('aria-keyshortcuts', k); else b.removeAttribute('aria-keyshortcuts');
+        if (k) { b.setAttribute('aria-keyshortcuts', k); b.dataset.touche = k.length > 3 ? '' : k; } else { b.removeAttribute('aria-keyshortcuts'); b.dataset.touche = ''; }
       }
     },
     majEtat({ etat, vitesse }) {

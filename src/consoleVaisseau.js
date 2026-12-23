@@ -25,29 +25,59 @@ function brancher(E) {
     const cle = JSON.stringify(eq), taille = `${canvas.clientWidth}x${canvas.clientHeight}`;
     if (!force && cle === b.cle && taille === b.taille) return;
     b.cle = cle; b.taille = taille;
-    dessinerPortraitHeros(canvas, eq);
+    // Grand portrait de la console forgée : vivant ; sinon la photo fixe.
+    if (E.consoleBas?.dataset.forge) import('./heros3d.js').then((m) => m.animerPortrait(canvas, eq), () => dessinerPortraitHeros(canvas, eq));
+    else dessinerPortraitHeros(canvas, eq);
   };
   b.redessiner = redessiner;
   partie.surChangement(() => redessiner(false));
   let attente = 0;
   window.addEventListener('resize', () => {
     if (attente) return;
-    attente = requestAnimationFrame(() => { attente = 0; redessiner(false); });
+    attente = requestAnimationFrame(() => { attente = 0; forger(E, b).then(() => redessiner(false)); });
   });
   branches.set(E, b);
   return b;
 }
 
-export function majConsoleVaisseau(E) {
+// Le cadre en 3D (forgeConsole.js), refait quand la taille change ; b.apres : la scène se recentre.
+async function forger(E, b) {
+  const console_ = E.consoleBas, ecran = console_?.closest('#ecran-expedition');
+  if (!ecran || !console_.clientWidth) return;
+  try {
+    const F = await import('./forgeConsole.js');
+    const avant = console_.dataset.forge;
+    // La classe change la mise en page : on mesure après elle.
+    if (console_.clientWidth >= 1181) ecran.classList.add('forgee'); else { ecran.classList.remove('forgee'); delete console_.dataset.forge; }
+    if (F.forgerConsole({ consoleEl: console_, ecran })) { F.forgerPlaque(ecran); poserHologramme(E, F); }
+    if (avant !== console_.dataset.forge) b.apres?.();
+  } catch (e) { ecran.classList.remove('forgee'); delete console_.dataset.forge; console.warn('Console 3D indisponible', e); }
+}
+// Hologramme : le vrai vaisseau vu de dessus, dans le dessin existant (les fissures restent).
+function poserHologramme(E, F) {
+  const svgHolo = E.holo?.querySelector('.hologramme'), id = modeleVaisseau();
+  if (!svgHolo || svgHolo.dataset.photo === id) return;
+  const c = F.photoHologramme(id);
+  if (!c) return;
+  for (const n of [...svgHolo.children]) if (!n.classList.contains('holo-fissures') && !n.classList.contains('holo-bouclier')) n.remove();
+  const im = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+  for (const [k, v] of Object.entries({ href: c.toDataURL('image/png'), x: 4, y: -4, width: 132, height: 82, class: 'holo-photo' })) im.setAttribute(k, v);
+  svgHolo.prepend(im);
+  svgHolo.dataset.photo = id;
+}
+
+export function majConsoleVaisseau(E, apres) {
   const b = branches.get(E) || brancher(E);
+  if (apres) b.apres = apres;
   // Hologramme : le vaisseau piloté.
   const svgHolo = E.holo?.querySelector('.hologramme');
   const id = modeleVaisseau();
-  if (svgHolo && svgHolo.dataset.modele !== id) {
-    for (const n of [...svgHolo.children]) if (!n.classList.contains('holo-fissures')) n.remove();
+  if (svgHolo && svgHolo.dataset.modele !== id && svgHolo.dataset.photo !== id) {
+    for (const n of [...svgHolo.children]) if (!n.classList.contains('holo-fissures') && !n.classList.contains('holo-bouclier')) n.remove();
+    delete svgHolo.dataset.photo;
     svgHolo.insertAdjacentHTML('afterbegin', silhouette(id));
     svgHolo.dataset.modele = id;
   }
   // Portrait : une fois la console à sa taille.
-  requestAnimationFrame(() => b.redessiner(false));
+  requestAnimationFrame(() => forger(E, b).then(() => b.redessiner(false)));
 }
