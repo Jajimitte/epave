@@ -51,7 +51,7 @@ export function creerTracteurExpedition(hote) {
 
   // --- Encart ---------------------------------------------------------------------------
   const nomSuivi = el('strong', { class: 'suivi-crise-nom' }), detail = el('span', { class: 'suivi-crise-detail' });
-  const element = el('div', { class: 'suivi-crise suivi-crise-exp suivi-tracteur', 'data-statut': 'attente', role: 'status', hidden: true },
+  const element = el('div', { class: 'suivi-crise suivi-tracteur', 'data-statut': 'attente', role: 'status', hidden: true },
     svg(ICONES.phare, 'viewBox="0 0 24 24" class="icone suivi-crise-icone"'),
     el('span', { class: 'suivi-crise-textes' }, nomSuivi, detail),
     el('button', { class: 'suivi-crise-voir', type: 'button', 'data-lacher': '', onclick: () => lacher() }, T.lacher));

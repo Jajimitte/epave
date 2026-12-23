@@ -1509,7 +1509,6 @@ export function creerExpedition({ terminer }) {
     renfort: (k, n, d) => combat.renfort(k, n, d),
     encartChange: () => mesurerZoneLibre(),
   });
-  ihm.hud.append(tracteurExp.element);
   const crisesExp = creerCrisesExpedition({
     galaxie: () => g, expedition: () => ex, vaisseau: () => v,
     etatPoi: (i) => etatsPois[i], nidDetruit: (i) => combat.nidDetruitId(i),
@@ -1525,7 +1524,7 @@ export function creerExpedition({ terminer }) {
     annoncer: (titre, texte, ms, danger) => annoncer(titre, texte, ms, danger),
     fenetreOuverte,
   });
-  ihm.hud.append(crisesExp.element);
+  ihm.hud.append(crisesExp.element, tracteurExp.element); // RT : l'encart de remorque passe sous celui de la crise
   // EC : le chapitre du secteur (chapitreExpedition.js).
   const chapitreExp = creerChapitreExpedition({
     galaxie: () => g, expedition: () => ex, vaisseau: () => v, api,

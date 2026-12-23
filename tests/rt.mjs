@@ -187,6 +187,14 @@ await partirVers(page, 's1c');
   x = await exp(page);
   ok(x.distorsion === 'arret' && x.vitesse > 100 && x.vitesse < 330 && x.croisiere < 0.05, `remorque : ni distorsion ni croisière (${Math.round(x.vitesse)})`);
   ok(Math.hypot(x.tracteur.legende.x - t.x, x.tracteur.legende.y - t.y) > 100, 'remorque : l\'épave suit');
+  const r = await page.evaluate(() => {
+    const c = document.querySelector('.suivi-crise-exp'), t = document.querySelector('.suivi-tracteur'), b = t.querySelector('button').getBoundingClientRect();
+    c.hidden = false;
+    const bas = c.getBoundingClientRect().bottom, haut = t.getBoundingClientRect().top;
+    c.hidden = true;
+    return { bas, haut, b: b.height };
+  });
+  ok(r.haut >= r.bas && r.b >= 44, `encart : sous celui d'une crise, bouton de ${Math.round(r.b)} px`);
   // Lâcher, puis reprendre.
   await page.locator('[data-lacher]').click();
   await page.waitForTimeout(150);
