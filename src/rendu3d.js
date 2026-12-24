@@ -74,7 +74,7 @@
 //   de l'écran.
 
 import { surveillerContexte } from './contexte3d.js';
-import { tirer, GRAIN, imageDuFilm } from './pellicule.js';
+import { tirer, FINITION, GRAIN, imageDuFilm } from './pellicule.js';
 import { creerObjets } from './objets3d.js';
 import { creerEffetsSaut } from './saut3d.js';
 import { creerEffets3D } from './effets3d.js';
@@ -163,7 +163,7 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, modele = null 
     + GRAIN + 'vec3 finir(vec3 c,vec2 u){c=clamp((c-.5)*uContraste+.5,0.,1.);vec2 d=u-.5;d.x*=1.25;float v=1.-uVignette*smoothstep(.25,.95,dot(d,d)*2.2);return grainer(c*v);}';
   const fragFinal = 'uniform sampler2D uScene;uniform sampler2D uProche;uniform sampler2D uLoin;uniform float uForce;uniform vec3 uTeinteHalo;uniform float uPoidsProche;uniform float uPoidsLoin;varying vec2 vU;' + ETALONNAGE + 'void main(){'
     + 'vec3 c=texture2D(uScene,vU).rgb+uTeinteHalo*uForce*(uPoidsProche*texture2D(uProche,vU).rgb+uPoidsLoin*texture2D(uLoin,vU).rgb);'
-    + 'gl_FragColor=vec4(etalonner(c),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\ngl_FragColor.rgb=finir(gl_FragColor.rgb,vU);}';
+    + 'gl_FragColor=vec4(etalonner(c),1.);' + FINITION + 'gl_FragColor.rgb=finir(gl_FragColor.rgb,vU);}';
   const uEtal = { uOmbres: { value: new THREE.Vector3() }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1 }, uContraste: { value: 1 }, uVignette: { value: 0 }, uFlash: { value: 0 }, uGrain: { value: 0 } };
   const v2 = () => ({ value: new THREE.Vector2() });
   const matSeuil = passe(fragReduire, { uTex: { value: rtScene.texture }, uTexel: v2(), uSeuil: { value: B.seuil } });
@@ -178,7 +178,7 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, modele = null 
   }, true);
   // Sans halo, la passe finale ne lit que la scène (une lecture par pixel au lieu de trois :
   // sensible quand le navigateur calcule l'image sans la carte graphique).
-  const matCopie = passe('uniform sampler2D uScene;varying vec2 vU;' + ETALONNAGE + 'void main(){gl_FragColor=vec4(etalonner(texture2D(uScene,vU).rgb),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\ngl_FragColor.rgb=finir(gl_FragColor.rgb,vU);}', { uScene: { value: rtScene.texture }, ...uEtal }, true);
+  const matCopie = passe('uniform sampler2D uScene;varying vec2 vU;' + ETALONNAGE + 'void main(){gl_FragColor=vec4(etalonner(texture2D(uScene,vU).rgb),1.);' + FINITION + 'gl_FragColor.rgb=finir(gl_FragColor.rgb,vU);}', { uScene: { value: rtScene.texture }, ...uEtal }, true);
   function postPasse(mat, cible) {
     quad.material = mat;
     renderer.setRenderTarget(cible);

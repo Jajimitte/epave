@@ -10,9 +10,9 @@
 // Chiffres et réglages : data/visages.js. Rien ne tourne à chaque image : heros3d.js photographie.
 
 import * as THREE from 'three';
-import { PERSONNAGES, POILS } from '../data/visages.js';
+import { PERSONNAGES, POILS } from './poils.js';
 
-const RACINE = new URL('../assets/visages/', import.meta.url);
+const RACINE = new URL('./tetes/', import.meta.url);
 const TYPES = { int8: Int8Array, uint8: Uint8Array, int16: Int16Array, uint16: Uint16Array };
 const promesses = new Map();
 const une = (cle, faire) => { if (!promesses.has(cle)) promesses.set(cle, faire().catch((e) => { promesses.delete(cle); throw e; })); return promesses.get(cle); };
@@ -84,7 +84,7 @@ function construire(tete, perso, peau, relief) {
   const geo = new THREE.BufferGeometry(), P = new THREE.BufferAttribute(new Float32Array(origine.length * 3), 3), N = new THREE.BufferAttribute(new Float32Array(origine.length * 3), 3);
   geo.setAttribute('position', P); geo.setAttribute('normal', N); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices.flat()); let o = 0; indices.forEach((L, i) => { geo.addGroup(o, L.length, i); o += L.length; });
-  const dents = new THREE.MeshStandardMaterial({ color: 0x8f8264, roughness: 0.28, metalness: 0 });
+  const dents = new THREE.MeshStandardMaterial({ color: 0x4c4231, roughness: 0.28, metalness: 0 });
   const mats = [
     traverser(new THREE.MeshPhysicalMaterial({ map: peau, bumpMap: relief, bumpScale: 1.5, roughness: 0.56, metalness: 0, specularIntensity: 0.75, sheen: 0.2, sheenRoughness: 0.5, sheenColor: new THREE.Color(0.5, 0.35, 0.3) })),
     dents, dents, new THREE.MeshStandardMaterial({ color: 0x6a2a24, roughness: 0.4 }),
@@ -280,3 +280,33 @@ export async function chargerVisage(nom = 'kael') {
   perso.meta.nom = nom;
   return construire(tete, perso, peau, relief);
 }
+
+// Photo d'un visage posé dans un cadre l x h : rendue plus grande puis réduite, fond et vignette compris.
+export function tirerVisage(photographier, visage, l, h, pose, zoom = 1) {
+  const c = document.createElement('canvas'); c.width = l; c.height = h; const q = c.getContext('2d'), camera = { ...CAMERA }, aspect = l / h;
+  // On garde la largeur du visage quand le cadre est étroit.
+  const demi = Math.tan(THREE.MathUtils.degToRad(CAMERA.fov / 2)) / zoom * Math.max(1, 0.72 / aspect); camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(demi));
+  const e = h < 700 ? 2 : 1.5;
+  visage.poser(pose); visage.relief(h * e / (2 * Math.hypot(...camera.position) * demi));
+  fondPasserelle(q, l, h, pose.alerte || 0);
+  q.imageSmoothingQuality = 'high';
+  q.drawImage(photographier(THREE, visage.groupe, { largeur: Math.round(l * e), hauteur: Math.round(h * e), lumieres: 'passerelle', exposition: 1.15, camera }), 0, 0, l, h);
+  const v = q.createRadialGradient(l / 2, h * 0.45, Math.min(l, h) * 0.45, l / 2, h / 2, Math.max(l, h) * 0.78); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); q.fillStyle = v; q.fillRect(0, 0, l, h);
+  if (pose.alerte) { q.fillStyle = `rgba(190,30,15,${0.16 * pose.alerte})`; q.fillRect(0, 0, l, h); }
+  return c;
+}
+
+// Les poses de Kael, rejouées par src/heros3d.js (PLANCHE) dans cet ordre : calme, parle, douleur.
+const pause = (t, a, b) => { const x = Math.max(0, Math.min(1, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
+export const POSES = {
+  // Une boucle de 4,5 s : regard vers la carte, retour, clin d'œil, coup d'œil aux écrans du bas.
+  calme: Array.from({ length: 48 }, (_, i) => {
+    const t = i / 48, g = pause(t, 0.12, 0.17) - pause(t, 0.36, 0.41), bas = pause(t, 0.62, 0.66) - pause(t, 0.82, 0.86), s = Math.sin(t * Math.PI * 4);
+    const cil = [4, 20, 21, 34].includes(i) ? 0.95 : [5, 22, 33, 35].includes(i) ? 0.4 : 0;
+    return { regardX: -0.36 * g + 0.2 * bas, regardY: 0.26 * bas, teteY: -0.2 * g + 0.08 * bas, teteX: 0.05 * bas + s * 0.008, teteZ: 0.03 * g, souffle: s, paupieres: cil, sourcilsBas: 0.45 + 0.25 * bas, serre: 0.25 * g, plisse: 0.15 * bas };
+  }),
+  parle: [[0.1, 0, 0.3], [0.42, 0.1, 0.4], [0.2, 0.7, 0], [0.5, 0, 0.2], [0.08, 0.2, 0.1], [0.3, 0.55, 0], [0.36, 0, 0.7], [0.14, 0, 0]].map(([bouche, levres, large], i) => ({ bouche, levres, large, sourcilsBas: 0.7 - (i % 3) * 0.25, teteX: 0.02 + (i % 2) * 0.02, teteY: 0.05 - (i % 4) * 0.02, regardX: 0.06, paupieres: i === 4 ? 0.9 : 0 })),
+  douleur: [[1, -0.3, 0.12], [0.8, -0.2, 0.09], [0.45, -0.1, 0.05], [0.2, -0.04, 0.02]].map(([f, y, z]) => ({ grimace: f, plisse: f, sourcilsBas: 0.5 + 0.5 * f, large: 0.75 * f, bouche: 0.26 * f, teteY: y, teteZ: z, teteX: 0.06 * f, alerte: f })),
+};
+export const NOMS = Object.keys(PERSONNAGES);
+export const POSE_FIXE = { sourcilsBas: 0.5, teteY: 0.08, regardX: 0.05 };

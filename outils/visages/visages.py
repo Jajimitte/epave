@@ -1,4 +1,4 @@
-# visages.py : fabrique les visages du jeu (assets/visages), portraits vivants façon écran radio.
+# visages.py : fabrique les visages du jeu (outils/visages/tetes), photographiés ensuite par photos.mjs.
 # EPAVE_MH=.../makehuman/data python3 visages.py [noms...]
 #   tete.bin       maillage commun : faces, uv, expressions, masques de poils
 #   <nom>.bin      sommets du personnage, centres des yeux
@@ -7,7 +7,7 @@
 import sys, os, json, struct, numpy as np, cv2
 import maillage as M
 from personnages import PERSONNAGES
-ICI = os.path.dirname(os.path.abspath(__file__)); SORTIE = os.path.join(ICI, '../../assets/visages'); os.makedirs(SORTIE, exist_ok=True)
+ICI = os.path.dirname(os.path.abspath(__file__)); SORTIE = os.path.join(ICI, 'tetes'); os.makedirs(SORTIE, exist_ok=True)
 v0, vt, f, ft, g, noms = M.lire_obj()
 
 # --- Morceaux gardés : peau (tête, cou, intérieur), dents, langue, cils --------------------

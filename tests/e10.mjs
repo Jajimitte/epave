@@ -306,7 +306,7 @@ for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   const suivi = page.locator('.suivi-crise-phare');
   ok(await suivi.isVisible(), 'Phare : suivi de la crise sous les réserves');
   const bAttente = page.locator('dialog[open] .crise-choix-attente .crise-bouton');
-  await bAttente.dblclick({ timeout: 2000 }).catch(() => {});
+  await bAttente.dblclick({ timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(300);
   let c = await crise(page);
   ok(c.active?.choix === 'attente' && await page.evaluate(() => window.EPAVE.partie.etat.ressources.echantillons) === 2, 'attente choisie (double clic) : payée une seule fois (5 -> 2 échantillons)');

@@ -11,7 +11,7 @@
 import { PELLICULE as P } from '../data/rendu3d.js';
 
 const f = (v) => Number(v).toFixed(4);
-const TIRAGE = `vec3 tirage(vec3 c){
+const TIRAGE = `vec3 tirageEcran(vec3 c){
   c=pow(max(c,vec3(0.)),vec3(.4545));
   float haut=max(c.r,max(c.g,c.b)),l=dot(c,vec3(.3,.59,.11));
   float violet=clamp((min(c.r,c.b)-c.g)*4.,0.,1.)*clamp((c.b-c.r*.55)*5.,0.,1.);
@@ -20,8 +20,21 @@ const TIRAGE = `vec3 tirage(vec3 c){
   c*=1.-${f(P.violet)}*violet;
   float n=pow(max(l,1e-4),1.6);
   c*=${f(P.lumiere)}*n/(n+${f(P.noirs)});
-  return pow(clamp(c*vec3(${P.teinte.map(f).join(',')}),0.,1.),vec3(2.2));
+  return clamp(c*vec3(${P.teinte.map(f).join(',')}),0.,1.);
 }
+vec3 tirage(vec3 c){return pow(tirageEcran(c),vec3(2.2));}
+vec3 profond(vec3 x){return mix(7.1*x*x,((.07968*x-.22161)*x+1.18602)*x-.0433,step(.06,x));}
+`;
+
+// Fin d'une passe plein écran : tirage puis couleurs de l'écran d'un seul calcul. « profond » vaut
+// sRGB(x^2.2) à moins d'un demi-niveau sur 255 près, sans élever chaque pixel deux fois à une puissance.
+export const FINITION = `
+#ifdef TONE_MAPPING
+gl_FragColor.rgb=profond(tirageEcran(acesNu(gl_FragColor.rgb)));
+#else
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+#endif
 `;
 
 // Grain d'argent : un tirage par vingt-quatrième de seconde, plus fort dans les gris que dans le noir.

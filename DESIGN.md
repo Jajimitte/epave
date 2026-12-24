@@ -199,10 +199,10 @@ Rejetons (essaim organique, nombreux), Carcasses (équipages morts relevés, ré
 
 ## Visages (24 décembre, demande d'Andreas : « la gueule du capitaine »)
 - Dans la console, Kael en gros plan, sans casque : 37 ans, balafré, barbe de quelques jours, armure de bord et casque radio, passerelle floue derrière lui. Il respire, cligne, regarde ses écrans ; il parle dans son micro à chaque message du journal ; il encaisse quand la coque est touchée.
-- De vraies têtes 3D : base MakeHuman (domaine public CC0), déformée pour inventer un personnage (aucun visage réel) ; peau, rides et cicatrices peintes par outils/visages (EPAVE_MH = dossier makehuman/data) ; poils posés un par un par src/visages.js (chiffres dans data/visages.js). Pour un nouveau personnage : une fiche dans outils/visages/personnages.py.
+- De vraies têtes 3D : base MakeHuman (domaine public CC0), déformée pour inventer un personnage (aucun visage réel) ; peau, rides et cicatrices peintes par outils/visages (EPAVE_MH = dossier makehuman/data) ; poils posés un par un par outils/visages/visages.js (chiffres dans poils.js). Pour un nouveau personnage : une fiche dans personnages.py, une ligne dans poils.js, puis visages.py et photos.mjs.
 - Les sept survivants ont aussi leur visage : fenêtre de sauvetage et emplacements du Phare (src/phareVivantEcran.js).
-- Coût : 60 photos prises une à une à l'arrivée en expédition, puis un collage d'image dix fois par seconde.
-- Commandes : chaque touche montre un petit objet 3D photographié une fois (src/iconesCommandes.js), pas un trait.
+- Coût : aucun calcul 3D en jeu. Les 60 poses de Kael et le visage de chacun sont photographiés à l'avance par outils/visages/photos.mjs (assets/visages/*.webp) ; en jeu, un collage d'image dix fois par seconde. Fabriquées pendant la partie, elles divisaient la fluidité par trois pendant trente secondes sur une machine lente.
+- Commandes : chaque touche montre un petit objet 3D photographié à l'avance (outils/icones, assets/commandes, posé par src/iconesCommandes.js), pas un trait.
 
 ## Bruitages et mixage (ES, 8 décembre)
 - Aucun fichier audio là non plus : 47 bruitages et 5 sons tenus fabriqués en code (src/sons.js, réglages dans data/sons.js), joués par `jouerSon(nom, { pan, volume, hauteur, retard })` ; les sons tenus par `sonContinu(nom).regler({ niveau, ... })`.
