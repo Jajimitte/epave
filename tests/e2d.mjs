@@ -270,7 +270,7 @@ async function poserVitrine(page) {
   await page.waitForFunction(() => document.querySelector('dialog[open]'), null, { timeout: 30000 }).catch(() => {});
   e = await etat(page);
   ok(e.pois[pl.i].etat >= 2, 'planète identifiée par le scanner en approchant');
-  ok((await journal(page)).includes('identifiée'), `journal : « ${(await journal(page)).trim().slice(-60)} »`);
+  ok(/identifiée?\./.test(await journal(page)), `journal : « ${(await journal(page)).trim().slice(-60)} »`);
   ok(await panneauOuvert(page), `arrivé : panneau « ${(await titrePanneau(page)).trim()} »`);
   await page.screenshot({ path: `${dossier}/1366-panneau-planete.png` });
   await verifierTailles(page, 'panneau planète 1366');

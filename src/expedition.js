@@ -102,6 +102,7 @@ import { majConsoleVaisseau, kaelReagit } from './consoleVaisseau.js';
 import { statsVaisseau } from './statsVaisseau.js';
 import { creerDistorsion } from './distorsion.js';
 import { creerFluidite } from './fluidite.js';
+import { studioDisponible } from './studio3d.js';
 import { ouvrirPanneauPoi } from './panneaux.js';
 import { nouvelAbordage } from './ecranAbordage.js';
 import { ouvrirPanneauSortie, ouvrirPanneauProfondeur } from './panneauxProfondeur.js';
@@ -1829,18 +1830,11 @@ export function creerExpedition({ terminer }) {
   }
 
   // --- Chargement du rendu 3D -----------------------------------------------------------
-  function webglDisponible() {
-    try {
-      const c = document.createElement('canvas');
-      return Boolean(c.getContext('webgl2') || c.getContext('webgl'));
-    } catch { return false; }
-  }
-
   function preparerRendu() {
     if (rendu) return Promise.resolve(rendu);
     if (!chargementRendu) {
       chargementRendu = (async () => {
-        if (!webglDisponible()) throw new Error('webgl');
+        if (!studioDisponible()) throw new Error('webgl');
         // E2e.2 : halo lumineux fait maison (rendu3d.js), plus de modules de post-traitement.
         const [THREE, { mergeGeometries }, { creerRendu3D }] = await Promise.all([
           import('three'),
@@ -1882,7 +1876,7 @@ export function creerExpedition({ terminer }) {
         boost: v.boost, rayonScanner: g.rayonScanner, zoom: rendu.zoom, densite: rendu.densite, cranAllegement: rendu.cranAllegement, bloom: rendu.bloom, distanceCamera: rendu.distance, mesures: rendu.mesures, champ, champVise, decorEnCache: rendu.decorEnCache,
         cam: { ...cam }, zoneMorte, lointain: { ...lointain },
         reperes: reperes.map((r) => `${r.genre}${r.ref.i}`), echos: echos.map((r) => `sortie${r.ref.i}`), repereGalaxie: Boolean(repereGalaxie),
-        pois: g.pois.map((p) => ({ i: p.i, type: p.type, x: p.x, y: p.y, etat: etatsPois[p.i], objectif: p.objectif })),
+        pois: g.pois.map((p) => ({ i: p.i, type: p.type, nom: p.nom, x: p.x, y: p.y, etat: etatsPois[p.i], objectif: p.objectif })),
         sorties: g.sorties.map((s) => ({ i: s.i, type: s.type, x: s.x, y: s.y, etat: etatsSorties[s.i], destination: s.destination, vers: s.vers })),
         casesVues: brouillard.vues,
         contamination: ex.contamination, cargaison: { ...ex.cargaison }, carburant: ex.carburant, capacite: capaciteSoute(),

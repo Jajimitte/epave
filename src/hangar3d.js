@@ -39,7 +39,7 @@ import { tirer } from './pellicule.js';
 import { creerObjets } from './objets3d.js';
 import { horloge } from './horloge.js';
 import { creerFluidite } from './fluidite.js';
-import { photographier } from './studio3d.js';
+import { photographier, studioDisponible } from './studio3d.js';
 
 const moinsAnim = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -66,18 +66,11 @@ const CRANS = [
 const ROTATION = 0.11;   // radians par seconde (plateau tournant)
 const REPRISE = 3;       // secondes avant que la rotation reprenne après un geste
 
-function webgl() {
-  try {
-    const c = document.createElement('canvas');
-    return Boolean(c.getContext('webgl2') || c.getContext('webgl'));
-  } catch { return false; }
-}
-
 let promesse = null;
 export function chargerHangar() {
   if (!promesse) {
     promesse = (async () => {
-      if (!webgl()) throw new Error('webgl');
+      if (!studioDisponible()) throw new Error('webgl');
       const [THREE, { RoomEnvironment }, { mergeGeometries }] = await Promise.all([
         import('three'),
         import('three/addons/environments/RoomEnvironment.js'),

@@ -13,11 +13,18 @@ import { tirer } from './pellicule.js';
 
 let studio = null;
 
+// Regardé une seule fois, et le contexte d'essai est rendu aussitôt : le navigateur n'en garde
+// qu'une quinzaine et coupe le plus ancien (celui du jeu) quand il y en a trop.
+let disponible;
 export function studioDisponible() {
+  if (disponible !== undefined) return disponible;
   try {
     const c = document.createElement('canvas');
-    return Boolean(c.getContext('webgl2') || c.getContext('webgl'));
-  } catch { return false; }
+    const gl = c.getContext('webgl2') || c.getContext('webgl');
+    disponible = Boolean(gl);
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch { disponible = false; }
+  return disponible;
 }
 
 function creer(THREE) {
