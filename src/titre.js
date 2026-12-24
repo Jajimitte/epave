@@ -89,9 +89,17 @@ export function creerTitre({ commencer, continuer }) {
     if (window.requestIdleCallback) requestIdleCallback(photo, { timeout: 4000 }); else setTimeout(photo, 1500);
   }
   // Les cadres de tôle des fenêtres (forgeConsole.js), quand le navigateur est libre.
+  // Le croiseur mort derrière le titre (decorTitre.js).
+  let attenteDecor = 0;
+  function decorer() {
+    if (window.innerWidth < 1181 || !element.clientWidth) return;
+    clearTimeout(attenteDecor);
+    attenteDecor = setTimeout(() => import('./decorTitre.js').then((D) => { if (element.clientWidth) D.poserDecor(element, partie.etat?.vaisseau?.modele || partie.apercu?.()?.vaisseau?.modele || 'canonniere'); }).catch(() => {}), 200);
+  }
   const cadres = () => {
     if (window.innerWidth < 1181) { document.documentElement.classList.remove('cadres'); return; }
     import('./forgeConsole.js').then((F) => F.forgerCadres(), () => {});
+    decorer();
   };
   if (window.requestIdleCallback) requestIdleCallback(cadres, { timeout: 3000 }); else setTimeout(cadres, 1200);
   window.addEventListener('resize', cadres);
@@ -114,7 +122,7 @@ export function creerTitre({ commencer, continuer }) {
   return {
     element,
     entrer() {
-      fond.mode('titre'); rafraichir(); avisRendu(); requestAnimationFrame(dessinerHeros);
+      fond.mode('titre'); rafraichir(); avisRendu(); requestAnimationFrame(dessinerHeros); decorer();
       // EC : la sauvegarde (et celle d'avant) ne se lit plus : une copie de secours en un clic.
       const s = partie.etatStockage();
       if (s.principale === 'plus-recente') {

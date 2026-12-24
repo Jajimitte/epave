@@ -37,6 +37,34 @@ function rng(graine) {
   };
 }
 
+// Surface d'Arkhal, calculée une seule fois : une croûte qui refroidit, encore fendue de braise.
+let surface = null;
+function surfaceArkhal() {
+  if (surface) return surface;
+  const N = 600, c = document.createElement('canvas'), x = c.getContext('2d'), im = x.createImageData(N, N), G = 32, al = rng(7);
+  c.width = c.height = N;
+  const table = Float32Array.from({ length: G * G * G }, () => al());
+  const v = (i, j, k) => table[((k & 31) * G + (j & 31)) * G + (i & 31)];
+  const bruit = (px, py, pz) => {
+    const i = Math.floor(px), j = Math.floor(py), k = Math.floor(pz); let u = px - i, w = py - j, z = pz - k;
+    u = u * u * (3 - 2 * u); w = w * w * (3 - 2 * w); z = z * z * (3 - 2 * z);
+    const m = (a, b, t) => a + (b - a) * t;
+    return m(m(m(v(i, j, k), v(i + 1, j, k), u), m(v(i, j + 1, k), v(i + 1, j + 1, k), u), w), m(m(v(i, j, k + 1), v(i + 1, j, k + 1), u), m(v(i, j + 1, k + 1), v(i + 1, j + 1, k + 1), u), w), z);
+  };
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const nx = (i + 0.5) / N * 2 - 1, ny = (j + 0.5) / N * 2 - 1, d = nx * nx + ny * ny, o = (j * N + i) * 4;
+    if (d > 1) continue;
+    const nz = Math.sqrt(1 - d), t = bruit(nx * 2.2 + 9, ny * 2.2 + 4, nz * 2.2 + 7), px = nx * 3.4 + t * 1.6 + 20, py = ny * 3.4 - t * 1.2 + 20, pz = nz * 3.4 + 20;
+    // Fentes : crêtes de bruit, à deux échelles ; plaques sombres ; grain fin.
+    const f1 = 1 - Math.abs(bruit(px, py, pz) * 2 - 1), f2 = 1 - Math.abs(bruit(px * 2.6, py * 2.6, pz * 2.6) * 2 - 1), grain = bruit(nx * 26 + 20, ny * 26 + 20, nz * 26 + 20) * 0.6 + bruit(nx * 60 + 70, ny * 60 + 70, nz * 60) * 0.4;
+    const chaud = Math.max(0, t * 1.5 - 0.3), cote = Math.max(0, 0.62 - nx * 0.42 - ny * 0.42) ** 1.1;
+    const feu = (f1 ** 9 * 0.95 + f2 ** 8 * 0.42 * (0.35 + chaud)) * (0.45 + chaud * 0.9), q = (0.16 + chaud * 0.44) * (0.62 + grain * 0.62) * (0.35 + cote) + feu * (0.55 + cote * 0.6);
+    im.data[o] = Math.min(255, 40 + q * 330); im.data[o + 1] = Math.min(255, 10 + q ** 1.35 * 215); im.data[o + 2] = Math.min(255, 6 + q ** 2.1 * 120); im.data[o + 3] = 255;
+  }
+  x.putImageData(im, 0, 0);
+  return (surface = c);
+}
+
 function preparer() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   L = window.innerWidth;
@@ -88,31 +116,13 @@ function preparer() {
   halo.addColorStop(1, 'rgba(60,20,10,0)');
   a.fillStyle = halo;
   a.fillRect(0, 0, R * 4, R * 4);
-  const coeur = a.createRadialGradient(cx - R * 0.25, cx - R * 0.25, R * 0.05, cx, cx, R);
-  coeur.addColorStop(0, '#ffcf98');
-  coeur.addColorStop(0.25, '#e8873f');
-  coeur.addColorStop(0.7, '#9c3a1c');
-  coeur.addColorStop(1, '#4a160b');
-  a.fillStyle = coeur;
-  a.beginPath(); a.arc(cx, cx, R, 0, Math.PI * 2); a.fill();
-  // Taches sombres : l'étoile s'éteint.
-  const rs = rng(7);
   a.save();
   a.beginPath(); a.arc(cx, cx, R, 0, Math.PI * 2); a.clip();
-  // Granulation : nombreuses petites cellules, à peine plus sombres.
-  for (let i = 0; i < 160; i++) {
-    const ang = rs() * Math.PI * 2, d = Math.sqrt(rs()) * R, rr = R * (0.03 + rs() * 0.05);
-    const x = cx + Math.cos(ang) * d, y = cx + Math.sin(ang) * d;
-    const g = a.createRadialGradient(x, y, 0, x, y, rr);
-    g.addColorStop(0, rs() < 0.5 ? 'rgba(70,20,8,0.22)' : 'rgba(255,190,120,0.10)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    a.fillStyle = g;
-    a.beginPath(); a.arc(x, y, rr, 0, Math.PI * 2); a.fill();
-  }
+  a.drawImage(surfaceArkhal(), cx - R, cx - R, R * 2, R * 2);
   // Assombrissement du bord (l'étoile paraît sphérique).
   const bord = a.createRadialGradient(cx, cx, R * 0.55, cx, cx, R);
   bord.addColorStop(0, 'rgba(30,8,4,0)');
-  bord.addColorStop(1, 'rgba(30,8,4,0.6)');
+  bord.addColorStop(1, 'rgba(24,6,3,0.72)');
   a.fillStyle = bord;
   a.fillRect(cx - R, cx - R, R * 2, R * 2);
   a.restore();

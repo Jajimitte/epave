@@ -21,7 +21,14 @@ function creerPile(THREE) {
   const tC = pile(couleur, THREE.RGBAFormat, true), tR = pile(rugueux, THREE.RedFormat, false);
   const teintes = Array.from({ length: COUCHES }, () => new THREE.Color(1, 1, 1)), regl = Array.from({ length: COUCHES }, () => new THREE.Vector3()); // rugosité, métal, relief
   const numeros = new Map(); // matière d'origine -> couche
-  const lire = (tex) => tex?.image?.getContext?.('2d', { willReadFrequently: true })?.getImageData(0, 0, tex.image.width, tex.image.height) || null;
+  // Deux matières peuvent partager un dessin (relief) : il n'est lu qu'une fois.
+  const lus = new WeakMap();
+  const lire = (tex) => {
+    const im = tex?.image;
+    if (!im?.getContext) return null;
+    if (!lus.has(im)) lus.set(im, im.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, im.width, im.height));
+    return lus.get(im);
+  };
 
   // Numéro de couche d'une matière ; -1 si elle ne peut pas y entrer.
   function couche(m) {
