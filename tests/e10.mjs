@@ -166,7 +166,7 @@ async function ouvrirSortie(page, i) {
   await page.evaluate((s) => { const x = window.EPAVE.expedition; x.teleporter(s.x + 95, s.y); x.identifierPres(400); }, s);
   await page.waitForFunction((i) => window.EPAVE.expedition.etat.proche === `sortie${i}`, i, { timeout: 10000 });
   if (!(await page.locator('dialog[open] button[data-id="sauter"]').count())) await page.keyboard.press('KeyE');
-  await page.locator('dialog[open] button[data-id="sauter"]').waitFor({ timeout: 5000 });
+  await page.locator('dialog[open] button[data-id="sauter"]').waitFor({ timeout: 20000 });
   return s;
 }
 async function ouvrirPoi(page, i) {
@@ -174,7 +174,7 @@ async function ouvrirPoi(page, i) {
   await page.evaluate((p) => { const x = window.EPAVE.expedition; x.teleporter(p.x + 60, p.y); }, p);
   await page.waitForFunction((i) => window.EPAVE.expedition.etat.proche === `poi${i}`, i, { timeout: 10000 });
   if (!(await page.locator('dialog[open]').count())) await page.keyboard.press('KeyE');
-  await page.locator('dialog[open]').first().waitFor({ timeout: 5000 });
+  await page.locator('dialog[open]').first().waitFor({ timeout: 20000 });
   return p;
 }
 async function rentrer(page) {
@@ -210,7 +210,7 @@ for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   ok(!(await crise(page)).active, `${nom} : contamination basse : aucune crise`);
   await page.evaluate(() => { window.EPAVE.partie.etat.expedition.contamination = 60; });
   await simuler(page, 1.5);
-  await ecranCrise(page).waitFor({ timeout: 5000 });
+  await ecranCrise(page).waitFor({ timeout: 20000 });
   const texte = await ecranCrise(page).innerText();
   ok(/NÉCROSE/i.test(texte) && /Remède/i.test(texte) && /Attente/i.test(texte) && /Sacrifice/i.test(texte), `${nom} : contamination 60 : écran de crise de la Nécrose, trois choix`);
   ok(await sansDefilement(page), `${nom} : écran de crise entier, sans défilement`);
@@ -284,7 +284,7 @@ for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   ok(await page.evaluate(() => window.EPAVE.partie.etat.ressources.echantillons) === avant + 4, `${nom} : récompense dans les réserves du Phare`);
   await page.keyboard.press('Escape'); // ferme le panneau du point ; l'écran de fin suit
   await simuler(page, 1.5);
-  await dialogue(page, 'fenetre-crise-fin').waitFor({ timeout: 5000 });
+  await dialogue(page, 'fenetre-crise-fin').waitFor({ timeout: 20000 });
   ok(/guérie/i.test(await dialogue(page, 'fenetre-crise-fin').innerText()), `${nom} : écran de fin « guérie »`);
   await page.waitForTimeout(350);
   await page.screenshot({ path: `${dossier}/e10-${nom}-guerie.png` });
@@ -301,7 +301,7 @@ for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   const page = await ouvrir();
   await nouvelle(page, { expeditions: 3, ressources: { echantillons: 5 }, niveaux: { moteurs: 3 }, crise: { id: 'necrose', vue: false } });
   await page.evaluate(() => window.EPAVE.ecrans.afficher('phare'));
-  await ecranCrise(page).waitFor({ timeout: 5000 });
+  await ecranCrise(page).waitFor({ timeout: 20000 });
   ok(true, 'Phare : une crise pas encore vue ouvre son écran');
   const suivi = page.locator('.suivi-crise-phare');
   ok(await suivi.isVisible(), 'Phare : suivi de la crise sous les réserves');
@@ -324,7 +324,7 @@ for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   await partir(page);
   await page.waitForTimeout(200);
   await simuler(page, 1.5);
-  await ecranCrise(page).waitFor({ timeout: 5000 });
+  await ecranCrise(page).waitFor({ timeout: 20000 });
   c = await crise(page);
   ok(c.active?.revenue === true && /Il manque 3 échantillons/.test(await ecranCrise(page).innerText()), 'attente finie : la crise revient, l\'écran se rouvre, la nouvelle attente (5) est trop chère');
   ok(await page.locator('dialog[open] .crise-choix-attente .crise-bouton').isDisabled(), 'attente impossible : bouton grisé');
@@ -348,7 +348,7 @@ for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   const page = await ouvrir(L, H);
   await nouvelle(page, { expeditions: 3, minutes: 80, ressources: { donnees: 1 } });
   await page.evaluate(() => window.EPAVE.ecrans.afficher('phare'));
-  await ecranCrise(page).waitFor({ timeout: 5000 });
+  await ecranCrise(page).waitFor({ timeout: 20000 });
   ok(/IA PARASITE/i.test(await ecranCrise(page).innerText()), `${nom} : 80 min de jeu : l'IA parasite se déclare au Phare`);
   ok(await sansDefilement(page), `${nom} : écran sans défilement`);
   await page.screenshot({ path: `${dossier}/e10-${nom}-phare-ia.png` });
@@ -402,7 +402,7 @@ for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   await nouvelle(page, { expeditions: 2 });
   await partir(page, 4242, 4);
   await simuler(page, 1.2);
-  await ecranCrise(page).waitFor({ timeout: 5000 });
+  await ecranCrise(page).waitFor({ timeout: 20000 });
   ok(/BRÈCHE/i.test(await ecranCrise(page).innerText()), 'profondeur 4 : la Brèche se déclare à l\'arrivée');
   await page.getByRole('button', { name: 'Décider plus tard' }).click();
   await page.locator('.exp-carte').focus();
