@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { creerObjets } from '../src/objets3d.js';
 import { creerModelesEnnemis } from '../src/ennemis3d.js';
+import { creerModelesBoss } from '../src/bossModeles3d.js';
 import { creerTolerie } from '../src/tolerie.js';
 import { ESPECES } from '../data/especes.js';
 const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -18,10 +19,11 @@ const s2 = new THREE.Scene(); s2.add(new THREE.Mesh(new THREE.SphereGeometry(10,
 const h = new THREE.Mesh(new THREE.PlaneGeometry(7, 7), new THREE.MeshBasicMaterial({ color: 0xffffff })); h.position.y = 9; h.rotation.x = Math.PI / 2; s2.add(h);
 scene.environment = new THREE.PMREMGenerator(r).fromScene(s2, 0.04).texture;
 const o = creerObjets(THREE, { fusion: mergeGeometries }), K = creerModelesEnnemis(THREE, { fusion: mergeGeometries, scene, chair: o.chair, metal: creerTolerie(o.outils).M.a });
+const KB = creerModelesBoss(THREE, { outils: K, fusion: mergeGeometries });
 window.tris = {};
 window.photo = (nom, { l = 900, h = 640, az = 0.7, el = 0.6, d = 26, exp = 1.1 } = {}) => {
-  let g = null; const [esp, role] = nom.split('/');
-  if (role) {
+  let g = null; let [esp, role] = nom.split('/');
+  if (esp === 'boss') { K.temps(1.3); const t0 = performance.now(), B = KB[role](); g = B.g; g.scale.setScalar(1 / 30); let n = 0, c = 0; g.traverse((x) => { if (x.isMesh) { c++; n += (x.geometry.index?.count || x.geometry.attributes.position.count) / 3; } }); window.tris[nom] = `${n | 0} (${c} dessins, ${Math.round(performance.now() - t0)} ms)`; role = null; } else if (role) {
     const L = K.lot(esp, role, 4), E = ESPECES[esp]; K.temps(1.3); L.poser(new THREE.Matrix4(), 0.2, 0, 1); L.finir(0.09); g = new THREE.Group();
     for (const y of [...E[role].yeux, ...(E[role].tir ? [[...E[role].tir, 1.2]] : [])]) { const s = o.outils.glow(new THREE.Color(...E.oeil), y[3]); s.position.set(y[0], y[1], y[2]); g.add(s); }
     window.tris[nom] = L.mesh.geometry.attributes.position.count / 3;

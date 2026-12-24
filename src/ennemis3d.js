@@ -91,7 +91,7 @@ export function creerModelesEnnemis(THREE, { fusion, scene, chair, metal }) {
       for (let i = 1; i < n; i++) { const [x, y, z] = pts[i], q = new THREE.ConeGeometry(r * 0.42, r * 3.2, 4); q.rotateZ(0.9); q.translate(x - r * 0.9, y + r * 1.1, z); piece(q, OS); }
     }
     const fil = (pts, r, l = 0.55, s = 1) => tube(pts, r, 0.015, CHAIR, { lueur: l, souple: s });
-    return { a, piece, boite, boule, cylX, anneau, tube, plaque, ovoide, patte, fil, fin: () => souder(fusion(pieces, false)) };
+    return { a, piece, boite, boule, cylX, anneau, tube, plaque, ovoide, patte, fil, fin: (soude = true) => { const g = fusion(pieces, false); return soude ? souder(g) : g; } };
   }
 
   const MODELES = {
@@ -217,12 +217,16 @@ export function creerModelesEnnemis(THREE, { fusion, scene, chair, metal }) {
   const ondule = 'float od=sin(uT*7.+aI.x*6.28+transformed.x*1.5);transformed.z+=od*aV.y*.42;transformed.y+=cos(uT*5.3+aI.x*9.+transformed.x*1.2)*aV.y*.24;';
   const TETE = 'attribute vec4 aV;attribute vec3 aI;uniform float uT;';
   const uChair = { value: chair.map }, uVeines = { value: chair.emissiveMap }, uGrain = { value: chair.bumpMap }, uTole = { value: metal.map }, uToleB = { value: metal.bumpMap };
-  function matiere(E, transparente) {
+  // fixe (boss, bossModeles3d.js) : un maillage seul ; ses états viennent d'uniformes
+  // { uEtat: (phase, coup, chaleur), uAmp: ondulation, uMort: 0 à 1 (gris, éteint) }.
+  function matiere(E, transparente, fixe = null) {
+    const tete = fixe ? 'attribute vec4 aV;uniform vec3 uEtat;uniform float uAmp;uniform float uT;\n#define aI uEtat\n' : TETE;
+    const onde = fixe ? 'float od=uT*1.5+transformed.x*.45+transformed.z*.38;transformed.y+=sin(od)*aV.y*uAmp*.5;transformed.x+=cos(od*.8)*aV.y*uAmp*.35;transformed.z+=sin(od*.7+1.)*aV.y*uAmp*.35;' : ondule;
     const mat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 26, specular: 0x4a4a50, transparent: transparente }) /* sans reflets d'environnement : trente à l'écran */;
     mat.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, { uT, uChair, uVeines, uGrain, uTole, uToleB, uFin: { value: E.contour ? 5 : 3 }, uBord: { value: new THREE.Color(...E.bord) }, uLueur: { value: new THREE.Color(...E.lueur) } });
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${TETE}varying vec4 vAv;varying vec3 vAi;varying vec3 vPo;varying vec3 vNo;`)
-        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvPo=position;vNo=normal;${ondule}vAv=aV;vAi=aI;`);
+      Object.assign(sh.uniforms, fixe || {}, { uT, uChair, uVeines, uGrain, uTole, uToleB, uFin: { value: E.contour ? 5 : 3 }, uBord: { value: new THREE.Color(...E.bord) }, uLueur: { value: new THREE.Color(...E.lueur) } });
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${tete}varying vec4 vAv;varying vec3 vAi;varying vec3 vPo;varying vec3 vNo;`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvPo=position;vNo=normal;${onde}vAv=aV;vAi=aI;`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec4 vAv;varying vec3 vAi;varying vec3 vPo;varying vec3 vNo;uniform float uT;uniform float uFin;uniform vec3 uBord;uniform vec3 uLueur;
 uniform sampler2D uChair,uVeines,uGrain,uTole,uToleB;vec2 gUv;float gM;
@@ -235,8 +239,10 @@ gUv=plan3();gM=step(.5,vAv.w);vec3 tx=gM>.5?texture2D(uTole,gUv*.24).rgb*3.4:tex
 normal=relief(-vViewPosition,normal,1.7);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 float fr=pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),uFin);float ve=texture2D(uVeines,gUv*.42).r;
-totalEmissiveRadiance+=uBord*fr*(.5+.6*vAi.z)+uLueur*vAv.x*(.07+ve*1.5)*(.55+.25*sin(uT*3.+vAi.x*6.28)+.5*vAi.z)+vec3(1.6,1.2,.9)*vAi.y;`);
+totalEmissiveRadiance+=uBord*fr*(.5+.6*vAi.z)+uLueur*vAv.x*(.07+ve*1.5)*(.55+.25*sin(uT*3.+vAi.x*6.28)+.5*vAi.z)+vec3(1.6,1.2,.9)*vAi.y;${fixe ? 'totalEmissiveRadiance*=1.-uMort;' : ''}`);
+      if (fixe) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMort;').replace('diffuseColor.a*=1.-vAv.z;', 'diffuseColor.a*=1.-vAv.z;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*.6,uMort);');
     };
+    if (fixe) mat.customProgramCacheKey = () => 'boss';
     return mat;
   }
   function matiereContour(E, uEp) {
@@ -286,5 +292,5 @@ totalEmissiveRadiance+=uBord*fr*(.5+.6*vAi.z)+uLueur*vAv.x*(.07+ve*1.5)*(.55+.25
     lots.set(cle, L);
     return L;
   }
-  return { lot, lots, temps(t) { uT.value = t % 10000; }, geometrie: (e, r) => MODELES[e][r]() };
+  return { lot, lots, atelier, matiere, temps(t) { uT.value = t % 10000; }, geometrie: (e, r) => MODELES[e][r]() };
 }

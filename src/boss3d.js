@@ -20,6 +20,10 @@
 // const b3 = creerBoss3D(rendu, combat) ; b3.charger() (nouvelle galaxie : modèles des boss
 // de combat.boss.liste) ; b3.mourir(b) (explosions) ; b3.visible(i) (essais).
 
+import { creerModelesEnnemis } from './ennemis3d.js';
+import { creerModelesBoss } from './bossModeles3d.js';
+import { creerTolerie } from './tolerie.js';
+
 const MAX_LUEURS = 360;
 const COULEURS_PROJ = {
   nidmere: [2.3, 0.45, 0.38], ruche: [2.5, 0.95, 0.3], croiseur: [2.6, 1.9, 0.85], echo: [1.1, 0.95, 2.8], source: [2.5, 1.35, 0.5],
@@ -30,191 +34,10 @@ export function creerBoss3D(rendu, combat) {
   const I = rendu.interne;
   const { THREE, scene, camMonde, objets3d: o } = I;
   const B = combat.boss;
-  const M = o.materiaux;
 
-  // --- Outils de géométrie ---------------------------------------------------------------
-  const deformer = (geo, f) => {
-    const p = geo.attributes.position, v = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); f(v); p.setXYZ(i, v.x, v.y, v.z); }
-    geo.computeVertexNormals();
-    return geo;
-  };
-  const bosse = (v, k, a) => Math.sin(v.x * k + v.z * k * 0.7 + a) * Math.cos(v.y * k * 1.3 - v.z * k * 0.4);
-
-  // Matériaux propres aux boss (émissifs animés), un par boss.
-  const chair = () => new THREE.MeshStandardMaterial({ color: 0x3a0d10, roughness: 0.5, metalness: 0.1, emissive: 0x5a0a10, emissiveIntensity: 0.6, flatShading: true });
-  const os = new THREE.MeshStandardMaterial({ color: 0x8a7a68, roughness: 0.75, metalness: 0.05, flatShading: true });
-  const acier = M.coque || new THREE.MeshStandardMaterial({ color: 0x8a9096, roughness: 0.5, metalness: 0.7 });
-  const sombre = M.sombre || new THREE.MeshStandardMaterial({ color: 0x22262a, roughness: 0.6, metalness: 0.6 });
-  const additif = (c, op = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(...c), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false });
-
-  // --- Modèles (unités du monde, haut du modèle sous le plan du vaisseau) -----------------
-  function nidmere() {
-    const g = new THREE.Group();
-    const mat = chair();
-    const corps = new THREE.Mesh(deformer(new THREE.IcosahedronGeometry(150, 3), (v) => {
-      const h = bosse(v, 0.035, 1.3) * 0.14 + bosse(v, 0.09, 4.1) * 0.05;
-      v.multiplyScalar(1 + h); v.y *= 0.5;
-    }), mat);
-    g.add(corps);
-    // Cœur : sphère émissive au sommet, sous la carapace.
-    const matCoeur = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 0.25, 0.18) });
-    const coeur = new THREE.Mesh(new THREE.IcosahedronGeometry(48, 2), matCoeur);
-    coeur.position.y = 52; g.add(coeur);
-    // Carapace : plaques d'os autour du sommet.
-    const plaques = [];
-    const geoPlaque = deformer(new THREE.DodecahedronGeometry(62, 0), (v) => { v.y *= 0.3; v.x *= 1.15; });
-    for (let k = 0; k < 12; k++) {
-      const ang = (k / 12) * Math.PI * 2 + (k % 2) * 0.2, r = k < 6 ? 52 : 108, y = k < 6 ? 78 : 50;
-      const p = new THREE.Mesh(geoPlaque, os);
-      p.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
-      p.rotation.set(Math.sin(ang) * (k < 6 ? 0.35 : 0.7), -ang, Math.cos(ang) * (k < 6 ? 0.35 : 0.7));
-      p.userData.base = p.position.clone(); p.userData.ang = ang;
-      g.add(p); plaques.push(p);
-    }
-    // Tentacules : cônes qui ondulent autour de la base.
-    const tentacules = [];
-    const geoT = new THREE.ConeGeometry(16, 230, 6); geoT.rotateZ(-Math.PI / 2); geoT.translate(115, 0, 0);
-    for (let k = 0; k < 9; k++) {
-      const t = new THREE.Mesh(geoT, mat);
-      const ang = (k / 9) * Math.PI * 2 + 0.3;
-      t.position.set(Math.cos(ang) * 120, -10, Math.sin(ang) * 120);
-      t.rotation.y = -ang; t.userData.ang = ang;
-      g.add(t); tentacules.push(t);
-    }
-    // Évents à spores (lueurs) autour du cœur.
-    const events = [0, 1, 2, 3, 4].map((k) => { const a = (k / 5) * Math.PI * 2; return new THREE.Vector3(Math.cos(a) * 95, 70, Math.sin(a) * 95); });
-    return { g, mat, coeur, matCoeur, plaques, tentacules, events, haut: 120, coeurY: 52 };
-  }
-
-  function ruche() {
-    const g = new THREE.Group();
-    const mat = chair();
-    const coque = new THREE.Mesh(deformer(new THREE.IcosahedronGeometry(100, 2), (v) => {
-      v.x *= 2.2; v.y *= 0.55; v.z *= 0.85;
-      const h = bosse(v, 0.05, 2) * 0.08; v.multiplyScalar(1 + h);
-      if (v.x > 120) { v.z *= 0.7; v.y *= 0.8; } // proue effilée
-    }), mat);
-    g.add(coque);
-    // Plaques de l'ancien transport encore accrochées (acier) et côtes de chair.
-    for (let k = 0; k < 5; k++) {
-      const x = -150 + k * 70;
-      const cote = new THREE.Mesh(new THREE.TorusGeometry(80 - Math.abs(x) * 0.18, 9, 5, 14, Math.PI), os);
-      cote.position.set(x, 4, 0); cote.rotation.set(0, Math.PI / 2, 0); cote.scale.set(1, 0.7, 1);
-      g.add(cote);
-    }
-    for (const s of [-1, 1]) {
-      const plaque = new THREE.Mesh(new THREE.BoxGeometry(170, 12, 46), acier);
-      plaque.position.set(-20, 20, s * 70); plaque.rotation.set(s * 0.25, 0, 0.04 * s); g.add(plaque);
-      const plaque2 = new THREE.Mesh(new THREE.BoxGeometry(90, 10, 36), sombre);
-      plaque2.position.set(110, 14, s * 52); plaque2.rotation.set(s * 0.3, 0.2 * s, 0); g.add(plaque2);
-    }
-    // Épines dorsales.
-    const geoE = new THREE.ConeGeometry(9, 70, 5);
-    for (let k = 0; k < 6; k++) { const e = new THREE.Mesh(geoE, os); e.position.set(-140 + k * 52, 50, 0); e.rotation.z = -0.5; g.add(e); }
-    // Moteur arrière (anneau rouille).
-    const moteur = new THREE.Mesh(new THREE.TorusGeometry(34, 8, 6, 18), sombre);
-    moteur.position.set(-225, 0, 0); moteur.rotation.y = Math.PI / 2; g.add(moteur);
-    const hangars = [[-60, 76], [40, 72], [-60, -76], [40, -72]].map(([x, z]) => new THREE.Vector3(x, 18, z));
-    const proue = new THREE.Vector3(210, 10, 0), poupe = new THREE.Vector3(-235, 0, 0);
-    return { g, mat, hangars, proue, poupe, haut: 70 };
-  }
-
-  function croiseur() {
-    const g = new THREE.Group();
-    const mat = chair();
-    // Coque en tronçons, avec des brèches.
-    const troncons = [[-330, 140, 120], [-170, 150, 150], [0, 150, 160], [170, 150, 150], [320, 120, 110]];
-    troncons.forEach(([x, l, w], k) => {
-      const t = new THREE.Mesh(new THREE.BoxGeometry(l, 54, w), k === 2 ? sombre : acier);
-      t.position.set(x, 0, (k % 2 ? 6 : -4)); t.rotation.set(0.02 * (k - 2), 0.03 * (k % 3 - 1), 0.04 * (k - 2)); g.add(t);
-      const pont = new THREE.Mesh(new THREE.BoxGeometry(l * 0.8, 16, w * 0.55), sombre);
-      pont.position.set(x, 34, 0); g.add(pont);
-    });
-    // Proue brisée (coin) et poupe.
-    const proue = new THREE.Mesh(new THREE.ConeGeometry(70, 160, 4), acier);
-    proue.rotation.z = -Math.PI / 2; proue.position.set(460, 0, 0); proue.scale.set(1, 1, 0.6); g.add(proue);
-    const pont = new THREE.Mesh(new THREE.BoxGeometry(90, 50, 70), sombre); pont.position.set(-250, 58, 0); g.add(pont);
-    for (const s of [-1, 1]) { const m2 = new THREE.Mesh(new THREE.CylinderGeometry(26, 30, 60, 10), sombre); m2.rotation.z = Math.PI / 2; m2.position.set(-420, 0, s * 42); g.add(m2); }
-    // Chair accrochée à la carcasse.
-    const geoC = deformer(new THREE.IcosahedronGeometry(40, 1), (v) => { v.y *= 0.5; v.multiplyScalar(1 + bosse(v, 0.15, 1) * 0.2); });
-    [[-120, 50, 30], [60, 48, -40], [250, 40, 20], [-300, 40, -30], [140, 44, 55]].forEach(([x, y, z], k) => {
-      const c = new THREE.Mesh(geoC, mat); c.position.set(x, y - 18, z); c.scale.setScalar(0.8 + (k % 3) * 0.35); g.add(c);
-    });
-    // Réacteur au centre (s'ouvre en phase 2).
-    const matReacteur = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 1.6, 1.8) });
-    const reacteur = new THREE.Mesh(new THREE.IcosahedronGeometry(42, 1), matReacteur); reacteur.position.set(0, 40, 0); g.add(reacteur);
-    const capots = [-1, 1].map((s) => { const c = new THREE.Mesh(new THREE.BoxGeometry(110, 14, 80), acier); c.position.set(0, 64, s * 42); g.add(c); return c; });
-    // Tourelles (base fixe, tête qui pivote).
-    const tourelles = [-0.34, -0.12, 0.12, 0.34].map((f) => {
-      const t = new THREE.Group(); t.position.set(f * 820, 50, 0);
-      t.add(new THREE.Mesh(new THREE.CylinderGeometry(26, 30, 18, 10), sombre));
-      const tete = new THREE.Group(); tete.position.y = 14; t.add(tete);
-      tete.add(new THREE.Mesh(new THREE.BoxGeometry(46, 22, 38), acier));
-      for (const z of [-9, 9]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(4, 5, 56, 6), sombre); c.rotation.z = -Math.PI / 2; c.position.set(40, 2, z); tete.add(c); }
-      g.add(t);
-      return { t, tete };
-    });
-    return { g, mat, reacteur, matReacteur, capots, tourelles, haut: 90 };
-  }
-
-  function echo() {
-    const g = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({ color: 0x07070c, roughness: 0.15, metalness: 0.9, emissive: 0x1a1240, emissiveIntensity: 0.8, flatShading: true });
-    const noyau = new THREE.Mesh(deformer(new THREE.OctahedronGeometry(70, 1), (v) => { v.y *= 1.3; v.multiplyScalar(1 + bosse(v, 0.06, 0.5) * 0.12); }), mat);
-    g.add(noyau);
-    const matAnneau = additif([0.55, 0.6, 1.5], 0.9);
-    const anneaux = [0, 1, 2].map((k) => { const a = new THREE.Mesh(new THREE.TorusGeometry(110 + k * 26, 2.2, 6, 64), matAnneau); a.rotation.set(Math.PI / 2 + k * 0.5, k * 0.9, 0); g.add(a); return a; });
-    const matEclat = additif([0.5, 0.45, 1.3], 0.75);
-    const eclats = new THREE.Group();
-    const geoE = new THREE.TetrahedronGeometry(16, 0);
-    for (let k = 0; k < 10; k++) { const e = new THREE.Mesh(geoE, matEclat); const a = (k / 10) * Math.PI * 2; e.position.set(Math.cos(a) * 150, (k % 3 - 1) * 26, Math.sin(a) * 150); e.rotation.set(k, k * 2, k * 3); eclats.add(e); }
-    g.add(eclats);
-    return { g, mat, noyau, anneaux, matAnneau, eclats, matEclat, haut: 120 };
-  }
-
-  // La Source (E11) : une couronne de chair d'où partent de longues racines ; quatre valves se
-  // referment sur une lanterne de phare (verre, montants, feu ambré qui tourne).
-  function source() {
-    const g = new THREE.Group();
-    const mat = chair();
-    const socle = new THREE.Mesh(deformer(new THREE.TorusGeometry(175, 78, 9, 30), (v) => {
-      v.multiplyScalar(1 + bosse(v, 0.03, 0.7) * 0.13); v.z *= 0.55;
-    }), mat);
-    socle.rotation.x = -Math.PI / 2; g.add(socle);
-    const racines = [];
-    const geoR = deformer(new THREE.CylinderGeometry(4, 34, 420, 7, 9), (v) => { const k = (v.y + 210) / 420; v.x += Math.sin(k * 5) * 26; v.z += Math.cos(k * 4) * 16; });
-    geoR.translate(0, 210, 0); geoR.rotateZ(-Math.PI / 2);
-    for (let k = 0; k < 13; k++) {
-      const r = new THREE.Mesh(geoR, k % 3 ? mat : os);
-      const ang = (k / 13) * Math.PI * 2 + (k % 2) * 0.12;
-      r.position.set(Math.cos(ang) * 205, -14, Math.sin(ang) * 205);
-      r.scale.setScalar(0.8 + (k % 4) * 0.13); r.rotation.y = -ang; r.userData.ang = ang;
-      g.add(r); racines.push(r);
-    }
-    // Lanterne : socle d'acier, huit montants, coupole, feu.
-    const lanterne = new THREE.Group(); lanterne.position.y = 16; g.add(lanterne);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(74, 84, 26, 8), sombre); lanterne.add(base);
-    const geoM = new THREE.BoxGeometry(6, 92, 6);
-    for (let k = 0; k < 8; k++) { const m = new THREE.Mesh(geoM, acier), a = (k / 8) * Math.PI * 2; m.position.set(Math.cos(a) * 64, 56, Math.sin(a) * 64); lanterne.add(m); }
-    const anneau = new THREE.Mesh(new THREE.TorusGeometry(64, 6, 6, 8), acier); anneau.rotation.x = Math.PI / 2; anneau.position.y = 102; lanterne.add(anneau);
-    const matVerre = additif([0.9, 0.5, 0.16], 0.3);
-    const verre = new THREE.Mesh(new THREE.CylinderGeometry(60, 60, 90, 8, 1, true), matVerre); verre.position.y = 56; lanterne.add(verre);
-    const matCoeur = new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 1.2, 0.4) });
-    const coeur = new THREE.Mesh(new THREE.OctahedronGeometry(34, 1), matCoeur); coeur.position.y = 62; lanterne.add(coeur);
-    // Valves de chair et d'os, fermées sur la lanterne ; elles s'écartent phase après phase.
-    const geoV = deformer(new THREE.SphereGeometry(150, 12, 8, 0, Math.PI / 2, 0, Math.PI / 2), (v) => { v.multiplyScalar(1 + bosse(v, 0.05, 2.2) * 0.1); v.y *= 0.95; });
-    const matValve = mat.clone(); matValve.side = THREE.DoubleSide;
-    const valves = [0, 1, 2, 3].map((k) => {
-      const pivot = new THREE.Group(); pivot.rotation.y = (k / 4) * Math.PI * 2; g.add(pivot);
-      const v = new THREE.Mesh(geoV, matValve); pivot.add(v);
-      const dent = new THREE.Mesh(new THREE.ConeGeometry(15, 90, 5), os); dent.position.set(-88, 112, 88); dent.rotation.set(-0.5, 0, -0.5); pivot.add(dent);
-      return { v, dent };
-    });
-    return { g, mat, matValve, racines, lanterne, matCoeur, matVerre, valves, ouvert: 0, haut: 150 };
-  }
-
-  const FABRIQUES = { nidmere, ruche, croiseur, echo, source };
+  // Modèles : bossModeles3d.js (pièces et matière des ennemis, ennemis3d.js).
+  const outils = creerModelesEnnemis(THREE, { fusion: I.fusion, scene, chair: o.chair, metal: creerTolerie(o.outils).M.a });
+  const FABRIQUES = creerModelesBoss(THREE, { outils, fusion: I.fusion });
   const modeles = new Map(); // i -> { b, m }
 
   // --- Lueurs (yeux, évents, projectiles, éclairs) : un maillage instancié ----------------
@@ -285,8 +108,11 @@ export function creerBoss3D(rendu, combat) {
   }
 
   // --- Une image -----------------------------------------------------------------------
+  // État commun de la matière : elle chauffe (battement, coup reçu, cœur exposé), ou s'éteint.
+  // Un boss est touché sans arrêt : le coup chauffe ses veines, à peine un voile blanc.
+  const etat = (e, chaleur, coup, mort, amp = 1) => { e.uEtat.value.set(0, coup * 0.035, chaleur + coup * 0.8); e.uMort.value = mort ? 1 : 0; e.uAmp.value = mort ? 0 : amp; };
   function dessiner(sc, dt, t) {
-    nLueurs = 0;
+    nLueurs = 0; outils.temps(t);
     const e = I.echelle, v = sc.vaisseau;
     const demi = Math.max(I.largeur, I.hauteur) / I.zoom * 0.9 + 900;
     for (const { b, m, chute } of modeles.values()) {
@@ -302,8 +128,7 @@ export function creerBoss3D(rendu, combat) {
       const pouls = 0.5 + 0.5 * Math.sin(t * (combat ? 3.2 : 1.4) + b.i);
       const al = b.alerte, ca = COULEUR_ALERTE[b.type];
       if (b.type === 'nidmere') {
-        m.mat.emissiveIntensity = mort ? 0.02 : 0.6 + 0.5 * pouls + fl * 1.2 + ex * 0.6;
-        m.mat.color.setHex(mort ? 0x2a2a2c : 0x6a2026);
+        etat(m.etat, 0.2 + 1.2 * pouls + ex * 1.5, fl, mort, combat ? 1.25 : 0.8);
         const ph = b.phase;
         const partCarapace = ph === 0 ? Math.max(0, (b.pv / b.pvMax - b.D.phases[1].seuil) / (1 - b.D.phases[1].seuil)) : 0;
         const restantes = mort ? 0 : Math.ceil(partCarapace * m.plaques.length);
@@ -314,13 +139,12 @@ export function creerBoss3D(rendu, combat) {
           p.visible = c < 1;
           if (!p.visible) return;
           const a = p.userData.ang;
-          p.position.set(p.userData.base.x + Math.cos(a) * c * 160, p.userData.base.y + c * 30 - c * c * 160, p.userData.base.z + Math.sin(a) * c * 160);
+          p.position.set(p.userData.base.x + Math.cos(a) * c * 5.3, p.userData.base.y + c - c * c * 5.3, p.userData.base.z + Math.sin(a) * c * 5.3);
           p.scale.setScalar(1 - c * 0.5);
         });
         const k = mort ? 0 : ph === 0 ? 0.35 + pouls * 0.3 : 1.2 + pouls * 1.1 + ex;
-        m.matCoeur.color.setRGB(mort ? 0.08 : 1.6 * k, mort ? 0.08 : 0.25 * k, mort ? 0.08 : 0.18 * k);
+        etat(m.etatCoeur, k * 1.6, fl, mort, 0);
         m.coeur.scale.setScalar(1 + (mort ? 0 : 0.08 * pouls + (ph ? 0.12 : 0)));
-        m.tentacules.forEach((tt, j) => { tt.rotation.z = mort ? -0.25 : Math.sin(t * 1.3 + j * 1.7) * 0.18 - 0.05; tt.rotation.y = -tt.userData.ang + (mort ? 0 : Math.sin(t * 0.9 + j) * 0.12); });
         if (!mort) {
           // Évents : rougeoient avant une salve de spores, cœur : halo qui bat.
           const ch = al && (al.genre === 'salve' || al.genre === 'anneau') ? al.prog : 0;
@@ -328,8 +152,7 @@ export function creerBoss3D(rendu, combat) {
           lueur(b.x, b.y, 10, (ph ? 260 : 150) * e * (0.85 + 0.25 * pouls), ph ? 1.6 : 0.7, 0.12, 0.1);
         }
       } else if (b.type === 'ruche') {
-        m.mat.emissiveIntensity = mort ? 0.02 : 0.3 + 0.35 * pouls + fl * 1.2 + ex * 0.6;
-        m.mat.color.setHex(mort ? 0x262626 : 0x3a0d10);
+        etat(m.etat, pouls + ex * 1.5 + (al && al.genre === 'renforts' ? al.prog * 2 : 0), fl, mort);
         if (!mort) {
           const ch = al && al.genre === 'renforts' ? al.prog : 0, sa = al && al.genre === 'salve' ? al.prog : 0;
           for (const hg of m.hangars) { tmp.copy(hg).multiplyScalar(e).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -b.angle); lueur(b.x + tmp.x, b.y + tmp.z, 16, (26 + ch * 70 + sa * 30) * e, ca[0] * (0.35 + ch + sa), ca[1] * (0.35 + ch + sa * 0.6), ca[2] * 0.4); }
@@ -342,10 +165,9 @@ export function creerBoss3D(rendu, combat) {
           if (b.etourdi > 0) lueur(b.x, b.y, 20, 120 * e * (0.7 + 0.3 * Math.sin(t * 18)), 1.4, 1.2, 0.6);
         }
       } else if (b.type === 'croiseur') {
-        m.mat.emissiveIntensity = mort ? 0.02 : 0.25 + 0.3 * pouls + fl;
-        m.mat.color.setHex(mort ? 0x262626 : 0x3a0d10);
+        etat(m.etat, 0.8 * pouls + ex, fl, mort);
         const ouvert = mort ? 0 : b.phase >= 1 ? 1 : 0;
-        m.capots.forEach((c, j) => { const s = j ? 1 : -1; c.position.z += ((s * (42 + ouvert * 70)) - c.position.z) * Math.min(1, dt * 2); c.rotation.x = s * ouvert * 0.5; });
+        m.capots.forEach((c, j) => { const s = j ? 1 : -1; c.position.z += ((s * (1.15 + ouvert * 2.1)) - c.position.z) * Math.min(1, dt * 2); c.rotation.x = s * ouvert * 0.5; });
         const kr = mort ? 0.05 : (0.6 + ouvert * (0.8 + 0.6 * pouls) + ex * 0.8);
         m.matReacteur.color.setRGB(1.3 * kr, 1.6 * kr, 1.8 * kr);
         const sa = al && al.genre === 'salve' ? al.prog : 0;
@@ -363,19 +185,12 @@ export function creerBoss3D(rendu, combat) {
         const voulu = mort ? 1 : b.phase / 2;
         m.ouvert += (voulu - m.ouvert) * Math.min(1, dt * 1.4);
         const ouv = m.ouvert;
-        m.mat.emissiveIntensity = mort ? 0.02 : 0.35 + 0.35 * pouls + fl * 1.1 + ex * 0.6;
-        m.matValve.emissiveIntensity = m.mat.emissiveIntensity;
-        m.mat.color.setHex(mort ? 0x2a2a2c : 0x4a1826); m.matValve.color.copy(m.mat.color);
+        // Les racines se soulèvent pendant l'alerte d'une frappe au sol.
+        etat(m.etat, 0.9 * pouls + ex * 1.5, fl, mort, 1 + (al && al.genre === 'zone' ? al.prog * 1.4 : 0));
         for (const q of m.valves) {
-          const e2 = ouv * 95; // chaque quart s'écarte et s'affaisse vers l'extérieur
-          q.v.position.set(-e2, -ouv * 62, e2); q.v.rotation.set(ouv * 0.55, 0, ouv * 0.55);
-          q.dent.position.set(-88 - e2 * 1.25, 112 - ouv * 88, 88 + e2 * 1.25);
+          const e2 = ouv * 3.2; // chaque quart s'écarte et s'affaisse vers l'extérieur
+          q.position.set(-e2, -ouv * 2.1, e2); q.rotation.set(ouv * 0.55, 0, ouv * 0.55);
         }
-        m.racines.forEach((r, j) => {
-          const coup = al && al.genre === 'zone' ? al.prog : 0;
-          r.rotation.z = mort ? -0.12 : Math.sin(t * 0.8 + j * 1.3) * 0.07 + coup * 0.28 * (j % 2);
-          r.rotation.y = -r.userData.ang + (mort ? 0 : Math.sin(t * 0.5 + j) * 0.08);
-        });
         m.lanterne.rotation.y += mort ? 0 : dt * (0.5 + b.phase * 0.5);
         const kl = mort ? 0.05 : 0.35 + eclat * 1.6 + ex * 0.5;
         m.matCoeur.color.setRGB(2 * kl, 1.2 * kl, 0.4 * kl); m.matVerre.opacity = mort ? 0.04 : 0.12 + eclat * 0.35;
@@ -388,7 +203,7 @@ export function creerBoss3D(rendu, combat) {
         // Écho : s'efface pendant un clignement, anneaux qui tournent, éclats en orbite.
         const fond = b.att?.A.type === 'clignement' && b.att.etape === 'alerte' ? b.att.t / b.att.A.alerte : 0;
         const vis2 = mort ? 0.25 : Math.max(0.05, 1 - fond) * (1 - b.voile * 0.7) * (0.85 + 0.15 * Math.sin(t * 23 + b.i) * (b.phase === 2 ? 1 : 0.3));
-        m.mat.emissiveIntensity = mort ? 0 : (0.6 + 0.6 * pouls + fl + ex) * vis2;
+        etat(m.etat, (0.4 + 1.4 * pouls + ex) * vis2, fl, mort);
         m.matAnneau.opacity = 0.9 * vis2; m.matEclat.opacity = 0.75 * vis2;
         m.anneaux.forEach((a, j) => { a.rotation.x += dt * (0.3 + j * 0.2) * (mort ? 0.05 : 1); a.rotation.y += dt * (0.2 - j * 0.15) * (mort ? 0.05 : 1); });
         m.eclats.rotation.y += dt * (mort ? 0.02 : 0.5 + b.phase * 0.25);

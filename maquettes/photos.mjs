@@ -10,6 +10,7 @@ await p.goto('http://localhost:8820/maquettes/index.html'); await p.waitForFunct
 const prendre = async (n, f, opt) => writeFileSync(`${D}/${f}.png`, Buffer.from((await p.evaluate(([a, b]) => window.photo(a, b), [n, opt])).split(',')[1], 'base64'));
 for (const v of NOMS) {
   const e = v.includes('/'), f = v.replace('/', '-');
+  if (v.startsWith('boss/')) { const q = { nidmere: 34, ruche: 36, croiseur: 52, echo: 24, source: 46 }[v.slice(5)]; await prendre(v, f, { l: 960, h: 690, d: q, az: 0.9, el: 0.93, exp: 1.1 }); continue; }
   await prendre(v, f, { l: 640, h: 460, d: e ? (v.endsWith('garde') ? 23 : 18) : 33, az: 0.75, el: 0.72 });
   await prendre(v, `${f}-jeu`, { l: 170, h: 130, d: e ? 28 : 44, az: Math.PI / 2, el: 0.93 });
 }
