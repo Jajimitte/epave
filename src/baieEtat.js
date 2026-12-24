@@ -101,6 +101,7 @@ export function validerBaie(b) {
 export function candidats(baie) {
   const a = creerAlea(deriver(baie.graineCandidats >>> 0, 31));
   const pris = new Set(baie.recrues.map((r) => r.nom.split(' ').at(-1)));
+  const prenoms = new Set(baie.recrues.map((r) => r.nom.split(' ')[0])); // un prénom = un visage : jamais deux fois le même
   const familles = NOMS_BAIE.familles.filter((f) => !pris.has(f));
   const traits = [...TRAITS];
   const liste = [];
@@ -108,7 +109,9 @@ export function candidats(baie) {
     const genre = a() < 0.5 ? 'f' : 'm';
     const famille = familles.splice(Math.floor(a() * familles.length), 1)[0] || NOMS_BAIE.familles[i];
     const trait = traits.splice(Math.floor(a() * traits.length), 1)[0] || TRAITS[0];
-    liste.push({ nom: `${a.choisir(NOMS_BAIE[genre])} ${famille}`, genre, trait: trait.id, graine: deriver(baie.graineCandidats, 77, i) });
+    const prenom = a.choisir(NOMS_BAIE[genre].filter((p) => !prenoms.has(p)));
+    prenoms.add(prenom);
+    liste.push({ nom: `${prenom} ${famille}`, genre, trait: trait.id, graine: deriver(baie.graineCandidats, 77, i) });
   }
   return liste;
 }

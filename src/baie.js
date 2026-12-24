@@ -12,7 +12,7 @@
 //   jeu (horloge.rattraper 'ouverture'), tout est réglé d'un coup et une fenêtre résume les
 //   retours et ceux qui sont encore dehors.
 // - notesArchives(etat) -> élément « Signaux reçus » pour la fenêtre des Archives, ou null.
-// - portraitRecrue(recrue) -> SVG du portrait (tiré de la graine de la recrue).
+// - portraitRecrue(recrue) -> image du portrait (un visage par prénom).
 // - baieEssais.avancer(ms) : pour les essais, recule toutes les heures de la Baie de ms (comme
 //   si ce temps avait passé), puis règle.
 
@@ -22,14 +22,14 @@ import { partie } from './sauvegarde.js';
 import { horloge } from './horloge.js';
 import { fond } from './fond.js';
 import { ICONES } from './icones.js';
-import { nouvelleGraine, creerAlea } from './alea.js';
+import { nouvelleGraine } from './alea.js';
 import { descente, palier } from './profondeur.js';
 import { consommable } from './heros.js';
 import {
   candidats, coutRecrutement, recruter, phase, finSortie, envoyer, rappeler, regler, journal,
   estimation, niveauRisque, prochaineFin, accorder, nomTrait, traitDe, dureeDe, objetDe,
 } from './baieEtat.js';
-import { BAIE, OBJETS_BAIE, TEXTES_BAIE as T } from '../data/baie.js';
+import { BAIE, NOMS_BAIE, OBJETS_BAIE, TEXTES_BAIE as T } from '../data/baie.js';
 import { serviceActif } from './phareVivant.js'; // Rhéa
 import { TEXTES_PHARE_VIVANT } from '../data/phareVivant.js';
 import { RESSOURCES } from '../data/ressources.js';
@@ -69,51 +69,13 @@ function pastillesGains(gains, classe = 'ba-gains') {
     icone(id), `+${nombre(gains[id])}`, el('span', { class: 'visuellement-cache' }, ` ${nomRes(id, gains[id])}`))));
 }
 
-// --- Portrait (SVG tiré de la graine) ---------------------------------------------------------
-const TENUES = ['#4a433b', '#434544', '#4b4034', '#3b3f39', '#47403c', '#3c3b3b'];
-const PEAUX = ['#ac8f75', '#876c57', '#c5a68b', '#6c503e', '#9e7d65', '#795f4c'];
-const LUEURS = ['#f4b761', '#9bd994', '#bed0d7', '#d94d3f', '#fbdaa2'];
-let numeroPortrait = 0; // identifiants SVG uniques (un même portrait peut être affiché deux fois)
+// --- Portrait : un visage par prénom, photographié à l'avance (outils/visages, recrues.py) ----
+const sansAccent = (x) => x.normalize('NFD').replace(/[^a-zA-Z]/g, '').toLowerCase();
 export function portraitRecrue(recrue, classe = 'ba-portrait') {
-  const a = creerAlea((recrue.graine >>> 0) || 1);
-  const tenue = a.choisir(TENUES), peau = a.choisir(PEAUX), lueur = a.choisir(LUEURS);
-  const coiffe = Math.floor(a() * 4);
-  const id = `bp${(recrue.graine >>> 0).toString(36)}n${(numeroPortrait += 1)}`;
-  const yeux = (y, c = '#120f0d') => `<ellipse cx="42" cy="${y}" rx="3" ry="2" fill="${c}"/><ellipse cx="58" cy="${y}" rx="3" ry="2" fill="${c}"/>`;
-  const tete = `<rect x="44" y="66" width="12" height="12" fill="${peau}" opacity=".85"/><ellipse cx="50" cy="52" rx="16" ry="20" fill="${peau}"/>
-    <path d="M36 58c4 10 24 10 28 0" fill="none" stroke="#000000" stroke-opacity=".18" stroke-width="3"/>`;
-  const coiffes = [
-    // Casque fermé à visière.
-    `<path d="M29 60c0-30 42-30 42 0v8c0 8-42 8-42 0z" fill="url(#${id}m)" stroke="#191512"/>
-     <path d="M33 45h34v11c0 5-34 5-34 0z" fill="#0b0d0f"/>
-     <path d="M35 47h30v6c0 3-30 3-30 0z" fill="${lueur}" opacity=".85" filter="url(#${id}f)"/>
-     <path d="M31 62h38M50 30v6" stroke="#1d1916" stroke-width="2"/><circle cx="66" cy="38" r="2" fill="${lueur}"/>`,
-    // Capuche, visage dans l'ombre, yeux qui luisent.
-    `${tete}<path d="M22 74c-4-44 60-44 56 0-6-14-14-28-28-28S28 60 22 74z" fill="#1d1a18" stroke="#0e0c0b"/>
-     <path d="M34 40c4-6 28-6 32 0v10H34z" fill="#000000" opacity=".55"/>${yeux(50, lueur)}`,
-    // Casque ouvert et respirateur.
-    `${tete}${yeux(48)}<path d="M31 50c0-26 38-26 38 0h-5c0-18-28-18-28 0z" fill="url(#${id}m)" stroke="#191512"/>
-     <rect x="38" y="56" width="24" height="14" rx="5" fill="#2b2621" stroke="#15120f"/>
-     <path d="M43 60v6M48 60v6M53 60v6M58 60v6" stroke="#4d453d" stroke-width="1.5"/><circle cx="62" cy="58" r="1.6" fill="${lueur}"/>`,
-    // Crâne ras, cicatrice, lampe frontale.
-    `${tete}${yeux(50)}<path d="M34 44c0-16 32-16 32 0-6-6-26-6-32 0z" fill="#29241f"/>
-     <path d="M34 44h32" stroke="#3a332c" stroke-width="4"/><circle cx="50" cy="42" r="3.2" fill="${lueur}" filter="url(#${id}f)"/>
-     <path d="M57 50l5 12" stroke="#763d26" stroke-width="1.6" opacity=".8"/>`,
-  ];
-  return svg(`
-    <defs>
-      <radialGradient id="${id}b" cx=".5" cy=".25" r=".85"><stop offset="0" stop-color="#393027"/><stop offset=".6" stop-color="#161818"/><stop offset="1" stop-color="#090b0d"/></radialGradient>
-      <linearGradient id="${id}m" x1="0" x2="1"><stop offset="0" stop-color="#2a2520"/><stop offset=".45" stop-color="#6b6156"/><stop offset="1" stop-color="#221e1a"/></linearGradient>
-      <filter id="${id}f" x="-50%" y="-80%" width="200%" height="260%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-    </defs>
-    <rect width="100" height="110" fill="url(#${id}b)"/>
-    <path d="M0 18h100M0 40h100M0 62h100M0 84h100" stroke="#ffffff" stroke-opacity=".025"/>
-    <path d="M6 110c2-22 20-32 44-32s42 10 44 32z" fill="${tenue}" stroke="#151210"/>
-    <path d="M24 92l10 18M76 92l-10 18" stroke="#c26834" stroke-opacity=".7" stroke-width="3"/>
-    <ellipse cx="50" cy="80" rx="19" ry="6" fill="#26221e" stroke="#120f0d"/>
-    ${coiffes[coiffe]}
-    <path d="M30 70c-6-20 2-40 18-46" fill="none" stroke="#f4b761" stroke-opacity=".35" stroke-width="1.5"/>`,
-  `viewBox="0 0 100 110" class="${classe}"`);
+  const L = NOMS_BAIE[recrue.genre === 'f' ? 'f' : 'm'], prenom = String(recrue.nom || '').split(' ')[0];
+  const qui = L.includes(prenom) ? prenom : L[(recrue.graine >>> 0) % L.length];
+  return el('img', { class: classe, alt: '', width: 560, height: 700, decoding: 'async', draggable: 'false',
+    src: new URL(`../assets/visages/r-${sansAccent(qui)}.webp`, import.meta.url).href });
 }
 
 // Navette amarrée à la couchette (cachée quand elle est dehors : pinces vides, feu ambre).

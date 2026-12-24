@@ -3,3 +3,4 @@ node_modules/
 perf-*.json
 __pycache__/
 maquettes/img/
+outils/visages/tetes/r-*

@@ -164,7 +164,7 @@ function construire(tete, perso, peau, relief) {
     coiffer(premiere); premiere = false;
   }
 
-  const groupe = new THREE.Group(), buste = armure(meta, haut); groupe.add(tetePivot, buste);
+  const groupe = new THREE.Group(), buste = (deformer({}), geo.computeBoundingSphere(), armure(meta, haut, new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', P).setIndex(indices[0]), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })))); groupe.add(tetePivot, buste);
   function poser(e = {}) {
     const ry = e.regardY || 0;
     deformer({ ...e, paupiereG: Math.min(1, (e.paupieres || 0) + Math.max(0, ry) * 0.5), paupiereD: Math.min(1, (e.paupieres || 0) + Math.max(0, ry) * 0.5) });
@@ -209,14 +209,38 @@ function matieres() {
   };
   return MA;
 }
-function armure(meta, tete) {
-  const M = matieres(), g = new THREE.Group();
+// Moule d'un crâne : distance de la peau dans chaque direction, puis surfaces posées dessus.
+// moule((azimut, v) => [hauteur en degrés, épaisseur], tours, étages) -> géométrie ; azimut 0 = devant.
+const CENTRE = [0, 0.45, -1.05];
+function creerMoule(peau) {
+  const NA = 96, NH = 48, H0 = -45, grille = new Float32Array(NA * NH), rayon = new THREE.Raycaster(), o = new THREE.Vector3(...CENTRE), d = new THREE.Vector3();
+  const dir = (az, h) => d.set(Math.sin(az) * Math.cos(h), Math.sin(h), Math.cos(az) * Math.cos(h));
+  for (let i = 0; i < NA; i++) for (let j = 0; j < NH; j++) {
+    rayon.set(o, dir(i / NA * Math.PI * 2, THREE.MathUtils.degToRad(H0 + j / (NH - 1) * (90 - H0))));
+    grille[i * NH + j] = rayon.intersectObject(peau, false).at(-1)?.distance || 1.3;
+  }
+  // Lissé : un tissu ne suit pas les orbites ni les oreilles.
+  for (let k = 0; k < 2; k++) { const g = grille.slice(); for (let i = 0; i < NA; i++) for (let j = 0; j < NH; j++) { let s = 0; for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) s += g[((i + a + NA) % NA) * NH + Math.min(NH - 1, Math.max(0, j + b))]; grille[i * NH + j] = Math.max(s / 5, g[i * NH + j] - 0.02); } }
+  const lire2 = (az, h) => { const x = ((az / (Math.PI * 2)) % 1 + 1) % 1 * NA, y = Math.min(NH - 1.001, Math.max(0, (h - H0) / (90 - H0) * (NH - 1))), i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, G = (a, b) => grille[(a % NA) * NH + b]; return (G(i, j) * (1 - u) + G(i + 1, j) * u) * (1 - v) + (G(i, j + 1) * (1 - u) + G(i + 1, j + 1) * u) * v; };
+  const point = (az, h, e) => dir(az, THREE.MathUtils.degToRad(h)).clone().multiplyScalar(lire2(az, h) + e).add(o);
+  const moule = (f, tours, etages) => {
+    const P = [], U = [], I = [];
+    for (let i = 0; i <= tours; i++) for (let j = 0; j <= etages; j++) { const az = i / tours * Math.PI * 2, v = j / etages, [h, e] = f(az, v); P.push(...point(az, h, e).toArray()); U.push(i / tours, v); }
+    for (let i = 0; i < tours; i++) for (let j = 0; j < etages; j++) { const a = i * (etages + 1) + j, b = a + etages + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g;
+  };
+  moule.point = point; return moule;
+}
+function armure(meta, tete, peau) {
+  const P = PERSONNAGES[meta.nom] || {}, M = { ...matieres() }, g = new THREE.Group();
+  const moule = P.bonnet || P.lunettes || P.bandeau ? creerMoule(peau) : null;
   const pose = (parent, geo, mat, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) => { const m = new THREE.Mesh(geo, mat); m.position.set(...p); m.rotation.set(...r); m.scale.set(...s); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
   const tour = (pts, seg = 72, a = 0, l = Math.PI * 2) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg, a, l);
   const boite = (l, h, p, b = 0.05) => { const s = new THREE.Shape(), x = l / 2 - b, y = h / 2 - b; s.moveTo(-x, -y - b); s.lineTo(x, -y - b); s.lineTo(x + b, -y); s.lineTo(x + b, y); s.lineTo(x, y + b); s.lineTo(-x, y + b); s.lineTo(-x - b, y); s.lineTo(-x - b, -y); s.closePath(); const e = new THREE.ExtrudeGeometry(s, { depth: p - 2 * b * 0.6, bevelEnabled: true, bevelSize: b * 0.5, bevelThickness: b * 0.6, bevelSegments: 2 }); e.translate(0, 0, -(p - 2 * b * 0.6) / 2); const u = e.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 0.3 + 0.5, u.getY(i) * 0.3 + 0.5); return e; };
   // Col : anneau de joint, puis la grande collerette ouverte devant.
   const cz = -0.75;
-  if (PERSONNAGES[meta.nom]?.tenue === 'toile') {
+  if (P.teinte) { M.manteau = M.manteau.clone(); M.manteau.color.setHex(P.teinte); }
+  if (P.tenue === 'toile') {
     // Manteau de survie : col relevé en deux épaisseurs, écharpe, sangles, épaules tombantes.
     pose(g, tour([[1.12, -2.9], [1.24, -2.35], [1.16, -2.0], [1.08, -2.05], [1.06, -2.5], [1.02, -2.9]]), M.laine, [0, 0, cz]); pose(g, tour([[1.2, -3.0], [1.42, -2.6], [1.3, -2.3], [1.16, -2.4]]), M.laine, [0.03, -0.05, cz + 0.05], [0.08, 0.4, 0.05]);
     pose(g, tour([[1.5, -3.1], [1.78, -2.4], [1.92, -1.7], [1.86, -1.62], [1.74, -1.68], [1.62, -2.3], [1.4, -3.0]], 72, 0.75, Math.PI * 2 - 1.5), M.manteau, [0, 0, cz], [-0.06, 0, 0]);
@@ -246,8 +270,31 @@ function armure(meta, tete) {
   pose(g, boite(0.8, 0.36, 0.08), M.nue, [0, -3.34, cz + 1.99], [-0.42, 0, 0]);
   for (let k = 0; k < 4; k++) pose(g, boite(0.11, 0.11, 0.05, 0.02), [M.vert, M.vert, M.ambre, M.rouge][k], [-0.27 + k * 0.18, -3.32, cz + 2.05], [-0.42, 0, 0]);
   }
+  // Accessoires des récupérateurs, moulés sur le crâne : bonnet, lunettes de soudeur, bandeau sur un œil.
+  if (P.bonnet) {
+    const laine = toileUsee('#8a8a8a', 53); laine.color.setHex(P.bonnet).multiplyScalar(1.5); laine.map.repeat.set(9, 3);
+    const bas = (az) => -4 + 17 * Math.cos(az), cote = (az) => 0.014 * Math.cos(az * 62);
+    pose(tete, moule((az, v) => [bas(az) + (90 - bas(az)) * v, 0.07 + 0.2 * v * v + cote(az) * (1 - v)], 480, 40), laine);
+    // Revers roulé.
+    pose(tete, moule((az, v) => [bas(az) - 2 + 17 * v, 0.03 + 0.15 * Math.sqrt(Math.sin(Math.PI * Math.min(1, 0.02 + v * 0.98))) + cote(az)], 480, 16), laine);
+  }
+  if (P.lunettes) {
+    const haut = (az) => 13 + 7 * Math.cos(az), verre = new THREE.MeshStandardMaterial({ color: 0x24382a, roughness: 0.06, metalness: 0.6 });
+    pose(tete, moule((az, v) => [haut(az) - 4 + 8 * v, 0.035 + 0.05 * Math.sqrt(Math.sin(Math.PI * v))], 160, 8), M.joint);
+    for (const s of [-1, 1]) {
+      const c = new THREE.Group(), p = moule.point(s * 0.33, haut(0.33) + 1, 0.06); c.position.copy(p); c.rotation.set(-0.3, s * 0.3, 0); tete.add(c);
+      pose(c, new THREE.CylinderGeometry(0.31, 0.36, 0.3, 40), M.sombre, [0, 0, 0.05], [Math.PI / 2, 0, 0]); pose(c, new THREE.TorusGeometry(0.29, 0.045, 12, 40), M.nue, [0, 0, 0.2]);
+      pose(c, new THREE.SphereGeometry(0.42, 32, 12, 0, Math.PI * 2, 0, 0.72), verre, [0, 0, -0.13], [Math.PI / 2, 0, 0]);
+    }
+    const m = moule.point(0, haut(0) + 1, 0.12); pose(tete, boite(0.2, 0.1, 0.1, 0.03), M.nue, m.toArray(), [-0.3, 0, 0]);
+  }
+  if (P.bandeau) {
+    const s = P.bandeau, x = Math.abs(meta.yeux.G[0]) / meta.unite, cuir = new THREE.MeshStandardMaterial({ color: 0x1c1613, roughness: 0.6 });
+    pose(tete, new THREE.SphereGeometry(1, 40, 24), cuir, [s * x, 0.0, 0.06], [-0.05, s * 0.32, 0], [0.4, 0.35, 0.3]);
+    pose(tete, moule((az, v) => [8 - 34 * Math.cos(az - s * 1.05) - 1.6 + 3.2 * v, 0.02 + 0.025 * Math.sqrt(Math.sin(Math.PI * v))], 160, 6), cuir);
+  }
   // Casque radio : serre-tête, écouteurs, micro devant la bouche.
-  const oreille = PERSONNAGES[meta.nom]?.casque !== false;
+  const oreille = P.casque !== false;
   if (oreille) {
     const c = new THREE.Group(); tete.add(c); const X = 1.3, y = -0.2, z = -1.18;
     pose(c, new THREE.TorusGeometry(1.36, 0.06, 10, 60, Math.PI), M.sombre, [0, y + 0.18, z], [-0.12, 0, 0], [1, 1.12, 2.4]);

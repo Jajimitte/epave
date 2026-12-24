@@ -108,7 +108,7 @@ await page.screenshot({ path: `${dossier}/e7b-1366-baie-vide.png` });
 // --- 2. Recrutement -------------------------------------------------------------------------
 await page.waitForTimeout(900); await page.locator('[data-recruter]').click();
 ok(await page.locator('.ba-candidat').count() === 3, '3 candidats proposés (nom, portrait, trait)');
-ok(await page.locator('.ba-candidat svg.ba-portrait').count() === 3, 'chaque candidat a un portrait');
+ok(await page.waitForFunction(() => { const L = [...document.querySelectorAll('.ba-candidat img.ba-portrait')]; return L.length === 3 && L.every((i) => i.complete && i.naturalWidth === 560); }, null, { timeout: 20000 }).then(() => true, () => false), 'chaque candidat a son visage');
 await page.waitForTimeout(250);
 await page.screenshot({ path: `${dossier}/e7b-1366-recrutement.png` });
 const bouton = page.locator('[data-candidat="0"]');

@@ -65,7 +65,7 @@
   box-shadow: inset 0 0 14px rgba(0, 0, 0, .8);
   overflow: hidden;
 }
-.ba-portrait { width: 100%; height: 100%; display: block; }
+.ba-portrait { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 50% 0; }
 .ba-vide { color: var(--texte-2); border-style: dashed; border-color: #404343; }
 .ba-vide .icone { width: 2rem; height: 2rem; }
 
@@ -237,7 +237,7 @@
   background: linear-gradient(180deg, rgba(40, 43, 43, .95), rgba(18, 19, 19, .95));
   text-align: center;
 }
-.ba-candidat .ba-portrait { width: 7.5rem; height: 8.25rem; border: 1px solid #202222; }
+.ba-candidat .ba-portrait { width: 10rem; height: 11rem; border: 1px solid #202222; }
 .ba-candidat .bouton { margin-top: .4rem; width: 100%; }
 .ba-trait-texte { min-height: 2.9em; }
 

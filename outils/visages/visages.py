@@ -7,6 +7,8 @@
 import sys, os, json, struct, numpy as np, cv2
 import maillage as M
 from personnages import PERSONNAGES
+from recrues import RECRUES
+PERSONNAGES = {**PERSONNAGES, **RECRUES}
 ICI = os.path.dirname(os.path.abspath(__file__)); SORTIE = os.path.join(ICI, 'tetes'); os.makedirs(SORTIE, exist_ok=True)
 v0, vt, f, ft, g, noms = M.lire_obj()
 
