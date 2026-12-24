@@ -23,8 +23,9 @@ const U = 0.1;              // une unité 3D = 10 pixels
 export const DEBORD = 64;   // pixels au-dessus de la console (cornes, conduites, haut du portrait)
 
 let O = null, T = null, mats = null;
-function outils() {
-  if (O) return;
+// Aussi pour forgePhare.js : mêmes tôles, mêmes outils.
+export function outils() {
+  if (O) return { O, T, mats };
   O = creerObjets(THREE, { fusion: mergeGeometries });
   T = creerTolerie(O.outils);
   const M = T.M;
@@ -37,10 +38,11 @@ function outils() {
     boulon: new THREE.MeshStandardMaterial({ color: 0x7d858b, metalness: 0.9, roughness: 0.35 }), joint: new THREE.MeshStandardMaterial({ color: 0x08090a, roughness: 0.9 }),
     ambre: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.7, 0.5) }), vert: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.7, 2.6, 0.8) }), rouge: new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.4, 0.25) }), eteint: new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 0.3 }),
   };
+  return { O, T, mats };
 }
 
 // Établi : des pièces posées à plat, x vers la droite, y vers le haut, z vers nous (en pixels).
-function etabli(L, H) {
+export function etabli(L, H) {
   const g = new THREE.Group(), al = creerAlea(907);
   const pt = (x, y) => new THREE.Vector2(x * U, (H - y) * U); // y donné depuis le haut, comme à l'écran
   function tole(pts, mat, z, ep, { trous = [], biseau = 2 } = {}) {
@@ -226,6 +228,29 @@ export function forgerPlaque(ecran) {
   const c = photographierPlat(E.g, N, N, 2);
   ecran.style.setProperty('--plaque', `url(${c.toDataURL('image/png')})`);
   ecran.classList.add('plaques');
+  liberer();
+}
+
+// Fenêtres et grands panneaux, partout dans le jeu : un cadre de tôle autour (css/cadres.css, classe
+// .cadres et variables --cadre, --plaque sur la page). PC seulement ; fait une fois.
+export function forgerCadres() {
+  const page = document.documentElement;
+  page.classList.toggle('cadres', window.innerWidth >= 1181 && Boolean(page.style.getPropertyValue('--cadre')));
+  if (page.style.getPropertyValue('--cadre') || window.innerWidth < 1181 || !studioDisponible()) return;
+  outils();
+  const N = 260, E = etabli(N, N), M = mats, b = 15, { tole, coupe, boite, boulon } = E, trou = [coupe(b, b, N - b, N - b, 9)];
+  tole(coupe(1, 1, N - 1, N - 1, [22, 22, 22, 22]), M.fond, -6, 5, { biseau: 1, trous: trou });
+  tole(coupe(3, 3, N - 3, N - 3, [20, 20, 20, 20]), M.tole2, 0, 6, { biseau: 2, trous: [coupe(b - 3, b - 3, N - b + 3, N - b + 3, 11)] });
+  // Coins renforcés : livrée en haut à gauche et en bas à droite, tôle claire ailleurs.
+  for (const [sx, sy, m, l] of [[0, 0, M.livree, 50], [1, 0, M.tole, 34], [1, 1, M.livree, 50], [0, 1, M.tole, 34]]) {
+    const X = (v) => (sx ? N - v : v), Y = (v) => (sy ? N - v : v);
+    tole([[X(0), Y(20)], [X(20), Y(0)], [X(l), Y(0)], [X(l - 9), Y(12)], [X(24), Y(12)], [X(12), Y(24)], [X(12), Y(l - 9)], [X(0), Y(l)]], m, 6, 6, { biseau: 1.8 });
+    boulon(X(30), Y(6.5), 13, 2.5); boulon(X(6.5), Y(30), 13, 2.5);
+  }
+  for (const k of [-1, 1]) { boite(N / 2 - 30, k < 0 ? 3 : N - 11, N / 2 + 30, k < 0 ? 11 : N - 3, M.tole, 5, 3, { biseau: 1 }); }
+  page.style.setProperty('--cadre', `url(${photographierPlat(E.g, N, N, 2).toDataURL('image/png')})`);
+  forgerPlaque(page); page.classList.remove('plaques');
+  page.classList.add('cadres');
   liberer();
 }
 

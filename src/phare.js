@@ -37,6 +37,7 @@ import { creerBoutonPhare, creerVoyantsFaisceaux, entreePhare, blocService, etiq
 import { attenduAu } from './phareVivant.js';
 import { TEXTES_PHARE_VIVANT } from '../data/phareVivant.js';
 import { creerQuais } from './quais.js'; // RT
+import { modeleVaisseau } from './vaisseau.js';
 
 const T = TEXTES.phare;
 // Réserves du Phare : le carburant n'y est plus (c'est la soute du vaisseau, depuis E2b).
@@ -281,6 +282,17 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
   suiviCrise.definirOuverture(() => ouvrirCrise({ apres: apresChoix }));
 
   const lanterne = station.querySelector('.lanterne-svg');
+  // La station en vraie 3D (forgePhare.js), refaite quand la taille ou un module change.
+  let attenteForge = 0;
+  function forger() {
+    if (ecrans.actuel !== 'phare') return;
+    const construits = [...boutons].filter(([, b]) => b.classList.contains('module-construit')).map(([id]) => id);
+    import('./forgePhare.js').then((F) => { if (ecrans.actuel === 'phare') F.forgerPhare({ ecran: element, station, construits, modele: modeleVaisseau() }); })
+      .catch((e) => { element.classList.remove('phare-forge'); console.warn('Phare 3D indisponible', e); });
+  }
+  const forgerBientot = (ms) => { clearTimeout(attenteForge); attenteForge = setTimeout(forger, ms); };
+  window.addEventListener('resize', () => forgerBientot(180));
+  partie.surChangement(() => forgerBientot(60));
   return {
     element,
     entrer() {
@@ -296,6 +308,7 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
         return { x: r.left + r.width / 2, y: r.top + r.height * (63 / 140) };
       });
       faisceaux.entrer(lanterne);
+      forgerBientot(0);
     },
     sortir() { faisceaux.sortir(); },
   };

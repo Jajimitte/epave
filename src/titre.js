@@ -88,6 +88,10 @@ export function creerTitre({ commencer, continuer }) {
     }, () => {});
     if (window.requestIdleCallback) requestIdleCallback(photo, { timeout: 4000 }); else setTimeout(photo, 1500);
   }
+  // Les cadres de tôle des fenêtres (forgeConsole.js), quand le navigateur est libre.
+  const cadres = () => import('./forgeConsole.js').then((F) => F.forgerCadres(), () => {});
+  if (window.requestIdleCallback) requestIdleCallback(cadres, { timeout: 3000 }); else setTimeout(cadres, 1200);
+  window.addEventListener('resize', cadres);
 
   function rafraichir() {
     const existe = partie.existe();
