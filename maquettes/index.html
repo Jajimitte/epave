@@ -27,7 +27,7 @@ window.photo = (nom, { l = 900, h = 640, az = 0.7, el = 0.6, d = 26, exp = 1.1 }
     const L = K.lot(esp, role, 4), E = ESPECES[esp]; K.temps(1.3); L.poser(new THREE.Matrix4(), 0.2, 0, 1); L.finir(0.09); g = new THREE.Group();
     for (const y of [...E[role].yeux, ...(E[role].tir ? [[...E[role].tir, 1.2]] : [])]) { const s = o.outils.glow(new THREE.Color(...E.oeil), y[3]); s.position.set(y[0], y[1], y[2]); g.add(s); }
     window.tris[nom] = L.mesh.geometry.attributes.position.count / 3;
-  } else { g = o.vaisseau(nom); let n = 0, c = 0; g.traverse((x) => { if (x.isMesh) { c++; n += (x.geometry.index?.count || x.geometry.attributes.position.count) / 3; } }); window.tris[nom] = `${n | 0} (${c} dessins)`; }
+  } else { const [genre, sorte, gr] = nom.split(':'); g = genre === 'poi' ? o.poi(sorte, +gr || 1) : genre === 'sortie' ? o.sortie(sorte) : o.vaisseau(nom); let n = 0, c = 0; g.traverse((x) => { if (x.isMesh) { c++; n += (x.geometry.index?.count || x.geometry.attributes.position.count) / 3; } }); window.tris[nom] = `${n | 0} (${c} dessins)`; }
   r.setSize(l, h, false); r.toneMappingExposure = exp; cam.aspect = l / h; cam.updateProjectionMatrix();
   cam.position.set(Math.cos(az) * Math.cos(el) * d, Math.sin(el) * d, Math.sin(az) * Math.cos(el) * d); cam.lookAt(0, 0, 0);
   scene.background = new THREE.Color(0x05070c); scene.add(g); r.render(scene, cam); scene.remove(g);

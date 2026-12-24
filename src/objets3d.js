@@ -25,6 +25,7 @@
 // Les géométries et matériaux sont partagés entre exemplaires (clone() des Group) ; seuls
 // les matériaux qui changent par exemplaire (lampes, teinte d'une planète) sont copiés.
 
+import { creerLieux } from './lieux3d.js';
 import { creerAlea, deriver } from './alea.js';
 import { construireVaisseau } from './vaisseaux3d.js';
 
@@ -393,67 +394,9 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     return construireVaisseau(modele, { THREE, plaque, boite, cylindreX, glow, fondre, fusion, mv, m, matiereMetal, uvModele });
   }
 
-  // --- Épave : croiseur brisé (trois silhouettes tirées d'une graine) -------------------
-  function epave(graine) {
-    const a = creerAlea(graine);
-    const g = new THREE.Group();
-    const L = 0.85 + a() * 0.35;
-    const forme = [[-26, -5], [-14, -7.5], [10, -6.5], [18, -9], [30, -6], [36, 0], [30, 6], [18, 9], [10, 6.5], [-14, 7.5], [-26, 5]].map((p) => [p[0] * L, p[1]]);
-    const coque = extrude(forme, 6, m.epave, 1);
-    g.add(coque);
-    // EG : coque en étages (pont supérieur, quille sombre, flancs blindés) et superstructures
-    // alignées (tourelles, évents, mât) : une silhouette de croiseur, plus un tas de cubes.
-    const pontSup = extrude(forme.map((p) => [p[0] * 0.84, p[1] * 0.6]), 2.2, m.epave, 0.5);
-    pontSup.position.set(1.5 * L, 4.3, 0); g.add(pontSup);
-    const quille = extrude(forme.map((p) => [p[0] * 0.78, p[1] * 0.48]), 2.4, m.sombre, 0.4);
-    quille.position.set(0, -4.3, 0); g.add(quille);
-    for (const s of [-1, 1]) {
-      g.add(boite(30 * L, 2.4, 1.3, m.sombre, -2 * L, 0.4, s * 7.4, s * 0.02));
-      for (let k = 0; k < 7; k++) g.add(boite(1.1, 0.5, 0.6, m.sombre, (-20 + k * 5) * L, 5.6, s * 3.1));
-    }
-    for (const x of [-15, -5, 13, 23]) {
-      const tour = new THREE.Mesh(uvModele(new THREE.CylinderGeometry(1.3, 1.6, 1.1, 12)), m.sombre);
-      tour.position.set(x * L, 6.1, 0); g.add(tour);
-      const sens = x > 0 ? 1 : -1;
-      for (const z of [-0.45, 0.45]) g.add(boite(4.2, 0.38, 0.38, m.sombre, x * L + sens * 2.4, 6.4, z));
-    }
-    g.add(boite(0.28, 6, 0.28, m.sombre, 4 * L, 13.5, 0));
-    g.add(boite(0.2, 0.2, 3.4, m.sombre, 4 * L, 15.2, 0));
-    // Cassure : la poupe est détachée, décalée et tordue.
-    const poupe = extrude([[-12, -5], [0, -6], [3, 0], [0, 6], [-12, 5]], 5, m.epave, 0.8);
-    poupe.position.set(-34 * L - 6, -1.5, (a() - 0.5) * 6); poupe.rotation.y = (a() - 0.5) * 0.7; poupe.rotation.z = (a() - 0.5) * 0.3;
-    g.add(poupe);
-    const pont = extrude([[-6, -3], [6, -2.5], [9, 0], [6, 2.5], [-6, 3]], 4, m.epave, 0.6);
-    pont.position.set(6 * L, 4.6, 0); g.add(pont);
-    g.add(boite(4, 5, 3, m.epave, 4 * L, 8.5, 0));
-    for (const s of [-1, 1]) g.add(cylindreX(2.4, 2.8, 10, m.sombre, -34 * L - 14, -1.5, s * 3.5 + poupe.position.z, 16));
-    g.add(boite(8, 7, 6, m.brule, -8 * L, 1.5, 5.5, 0.3));
-    g.add(boite(6, 6, 5, m.brule, 20 * L, 1, -6.5, -0.4));
-    g.add(boite(5, 3, 4, m.brule, -18 * L, 3.2, -2, 0.2));
-    // Côtes de coque à nu au bord de la cassure.
-    for (let k = 0; k < 6; k++) { const c = boite(0.6, 6 + a() * 3, 0.6, m.sombre, -27 * L, 1, -6 + k * 2.4); c.rotation.z = (a() - 0.5) * 0.6; g.add(c); }
-    for (let i = 0; i < 16; i++) {
-      g.add(boite(0.6 + a() * 3, 0.5 + a() * 1.5, 0.6 + a() * 2.5, a() < 0.6 ? m.sombre : m.epave, (-24 + a() * 54) * L, 3.4 + a() * 0.6, (a() - 0.5) * 12, a() < 0.5 ? 0 : Math.PI / 2));
-    }
-    const lampes = [];
-    for (const p of [[-8, 4, 6], [20, 4, -6.5], [8, 11.5, 0], [30, 3.5, 2], [-18, 5, -2], [-2, 3.6, -5]]) {
-      p[0] *= L;
-      const l = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), m.lampe);
-      l.position.set(...p); g.add(l);
-      const s = glow(0xff9a30, 7, 0.9); s.position.set(...p); g.add(s);
-      lampes.push({ sprite: s, base: 0.9, ph: a() * 10, pos: new THREE.Vector3(...p) });
-    }
-    const tourne = [];
-    for (let i = 0; i < 16; i++) {
-      const d = boite(0.5 + a() * 2.5, 0.4 + a() * 1.2, 0.5 + a() * 2, a() < 0.5 ? m.epave : m.sombre, 38 * L + a() * 16, (a() - 0.5) * 6, (a() - 0.5) * 16, a() * 3);
-      d.rotation.x = a() * 3; g.add(d);
-      tourne.push({ objet: d, axe: 'x', vitesse: (a() - 0.5) * 0.6 });
-    }
-    fondre(g, tourne.map((t) => t.objet));
-    g.rotation.z = -0.06; g.rotation.x = 0.05;
-    g.userData = { rayon: 40 * L, haut: sommet(g), lampes, tourne, etincelles: [new THREE.Vector3(-8 * L, 4, 6), new THREE.Vector3(20 * L, 4, -6.5)], derive: 0.004 };
-    return g;
-  }
+  // --- Épaves, comptoir, balise, porte : lieux3d.js (tôle usée des vaisseaux) ------------
+  let lieux = null;
+  const L = () => (lieux ||= creerLieux({ THREE, plaque, boite, cylindreX, glow, fusion, fondre, m, matiereMetal, uvModele, sommet }));
 
   // --- Planète : sphère en shader (bandes, taches), atmosphère, anneau --------------------
   const planeteVert = 'varying vec3 vN;varying vec3 vP;varying vec3 vW;void main(){vN=normalize(mat3(modelMatrix)*normal);vP=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
@@ -508,27 +451,6 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     return g;
   }
 
-  // --- Marchand nomade : station hexagonale éclairée en vert ------------------------------
-  function marchand() {
-    const g = new THREE.Group();
-    const anneau = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 3, 6, 1, true), m.station);
-    g.add(anneau);
-    g.add(new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 7, 6), m.station));
-    g.add(new THREE.Mesh(new THREE.CylinderGeometry(12.6, 12.6, 0.6, 6), m.sombre)).position.y = 1.7;
-    for (let k = 0; k < 6; k++) {
-      const ang = (k / 6) * Math.PI * 2 + Math.PI / 6;
-      const bras = boite(8, 0.8, 0.8, m.sombre, Math.cos(ang) * 8, 0, Math.sin(ang) * 8, -ang);
-      g.add(bras);
-      const f = glow(0x62e36c, 4, 0.9); f.position.set(Math.cos(ang) * 12.5, 1.6, Math.sin(ang) * 12.5); g.add(f);
-      // Conteneurs amarrés.
-      if (k % 2) g.add(boite(3, 2, 2, m.coque, Math.cos(ang) * 15, 0, Math.sin(ang) * 15, -ang));
-    }
-    const fanal = glow(0x7dff8a, 10, 0.8); fanal.position.y = 5; g.add(fanal);
-    const toit = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 4, 3, 6), m.vert); toit.position.y = 5; g.add(toit);
-    fondre(g);
-    g.userData = { rayon: 16, haut: sommet(g), tourne: [{ objet: g, axe: 'y', vitesse: 0.08 }], lampes: [{ sprite: fanal, base: 0.8, ph: 0, doux: true }] };
-    return g;
-  }
 
   // --- Nid et nid-mère : masse organique sombre qui pulse en rouge -----------------------
   function masse(graine, rayon, detail) {
@@ -579,21 +501,6 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     return g;
   }
 
-  // --- Signal : balise qui clignote ------------------------------------------------------
-  function signal() {
-    const g = new THREE.Group();
-    g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 14, 8), m.sombre)).position.y = 3;
-    g.add(new THREE.Mesh(new THREE.OctahedronGeometry(2.4, 0), m.coque)).position.y = -4;
-    for (const s of [-1, 1]) g.add(boite(6, 0.3, 0.3, m.sombre, 0, 6, 0, s > 0 ? 0 : Math.PI / 2));
-    const feu = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 8), m.lampe); feu.position.y = 10.4; g.add(feu);
-    const f = glow(0xffc060, 9, 1); f.position.y = 10.4; g.add(f);
-    // Anneau d'onde au sol (pulse).
-    const onde = new THREE.Mesh(new THREE.RingGeometry(5, 5.6, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.6, 0.6), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
-    onde.rotation.x = -Math.PI / 2; g.add(onde);
-    fondre(g, [onde]);
-    g.userData = { rayon: 10, haut: sommet(g), lampes: [{ sprite: f, base: 1, ph: 0, clignote: true }], onde };
-    return g;
-  }
 
   // --- Anomalie : distorsion lumineuse (disque qui tourbillonne) --------------------------
   const matAnomalie = new THREE.ShaderMaterial({
@@ -668,16 +575,11 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
   function porte() {
     const g = new THREE.Group();
     const support = new THREE.Group(); support.rotation.x = inclinaison + Math.PI / 2; support.position.y = 10; g.add(support);
-    const anneau = new THREE.Mesh(new THREE.TorusGeometry(22, 2.6, seg(16), seg(72)), m.station);
-    anneau.rotation.x = Math.PI / 2; support.add(anneau);
+    support.add(L().anneauPorte());
     const glyphes = new THREE.Mesh(new THREE.CylinderGeometry(19.4, 19.4, 3, seg(72), 1, true),
       new THREE.MeshBasicMaterial({ map: texG, color: new THREE.Color(0.6, 1.6, 2.4), transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
     support.add(glyphes);
     const voile = new THREE.Mesh(geoPlan, matPortail); voile.scale.setScalar(40); voile.rotation.x = -Math.PI / 2; support.add(voile);
-    for (let k = 0; k < 4; k++) {
-      const ang = (k / 4) * Math.PI * 2;
-      const p = boite(4, 7, 4, m.sombre, Math.cos(ang) * 23, 0, Math.sin(ang) * 23, -ang); support.add(p);
-    }
     const h = glow(0x7fc8ff, 30, 0.35); h.position.y = 10; g.add(h);
     fondre(support, [glyphes, voile]);
     g.userData = { rayon: 26, haut: sommet(g), tourne: [{ objet: glyphes, axe: 'y', vitesse: 0.12 }] };
@@ -767,12 +669,12 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     texGlow: GLOW,
     vaisseau,
     poi(type, graine) {
-      if (type === 'epave') return copie(modele(`epave${graine % 3}`, () => epave(deriver(5150, graine % 3))));
+      if (type === 'epave') return copie(modele(`epave${graine % 3}`, () => L().epave(graine % 3, deriver(5150, graine % 3))));
       if (type === 'planete') return planete(graine); // teinte propre à chaque planète
-      if (type === 'marchand') return copie(modele('marchand', marchand));
+      if (type === 'marchand') return copie(modele('marchand', L().marchand));
       if (type === 'nid') return copie(modele('nid', () => nid(false)));
       if (type === 'nidmere') return copie(modele('nidmere', () => nid(true)));
-      if (type === 'signal') return copie(modele('signal', signal));
+      if (type === 'signal') return copie(modele('signal', L().signal));
       if (type === 'gardien') return copie(modele('gardien', gardien)); // E3
       if (type === 'source') return copie(modele('source', source)); // E3
       return copie(modele('anomalie', anomalie));

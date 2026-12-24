@@ -71,16 +71,17 @@ export function amalgamer(g, { THREE, matiereMetal, fusion }) {
   const groupes = [];
   g.traverse((o) => { if (o.children.length) groupes.push(o); });
   for (const p of groupes) {
-    const liste = p.children.filter((c) => c.isMesh && !c.children.length && c.visible && pile.couche(c.material) >= 0);
-    if (!liste.length) continue;
+    const liste = p.children.filter((c) => c.isMesh && !c.children.length && c.visible && (c.material === pile.matiere || pile.couche(c.material) >= 0));
+    if (!liste.length || (liste.length === 1 && liste[0].material === pile.matiere)) continue;
     const geos = liste.map((c) => {
       c.updateMatrix();
       const s = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone();
       s.applyMatrix4(c.matrix); s.clearGroups();
       const n = s.attributes.position.count;
       if (!s.attributes.uv) s.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
-      for (const a of Object.keys(s.attributes)) if (!['position', 'normal', 'uv'].includes(a)) s.deleteAttribute(a);
-      s.setAttribute('aCouche', new THREE.BufferAttribute(new Float32Array(n).fill(pile.couche(c.material)), 1));
+      for (const a of Object.keys(s.attributes)) if (!['position', 'normal', 'uv', 'aCouche'].includes(a)) s.deleteAttribute(a);
+      // Un morceau déjà amalgamé garde ses couches.
+      if (c.material !== pile.matiere) s.setAttribute('aCouche', new THREE.BufferAttribute(new Float32Array(n).fill(pile.couche(c.material)), 1));
       return s;
     });
     const f = fusion(geos, false);
