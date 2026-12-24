@@ -1,5 +1,5 @@
 // Décor de l'écran titre (refonte visuelle, 24 déc.) : un croiseur mort devant Arkhal, et le petit
-// vaisseau du joueur qui l'éclaire. Photographié une fois à la taille de l'écran, puis glissé tout
+// vaisseau du joueur qui l'éclaire. Photographié une fois à la taille de l'écran, puis rapproché tout
 // doucement par le CSS (css/cadres.css, .titre-epave) : rien n'est recalculé à chaque image.
 // Chargé quand le navigateur est libre (titre.js) ; PC seulement, sinon l'écran reste comme avant.
 //
