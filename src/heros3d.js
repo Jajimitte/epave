@@ -522,13 +522,14 @@ function tirerVisage(V, visage, l, h, pose, zoom = 1) {
   if (pose.alerte) { q.fillStyle = `rgba(190,30,15,${0.16 * pose.alerte})`; q.fillRect(0, 0, l, h); }
   return c;
 }
-// Un visage posé (fiche du héros) ; repli : le portrait en combinaison.
+// Un visage posé (fiche du héros, survivants) ; repli : le portrait en combinaison, ou rien pour un autre que Kael.
 export function dessinerVisage(canvas, equipement, nom = 'kael') {
-  if (!studioDisponible()) { dessinerPortrait(canvas, equipement); return; }
+  const repli = () => { if (nom === 'kael') dessinerPortrait(canvas, equipement); else canvas.remove(); };
+  if (!studioDisponible()) { repli(); return; }
   const dpr = Math.min(window.devicePixelRatio || 1, 2), l = Math.max(32, Math.round((canvas.clientWidth || canvas.width) * dpr)), h = Math.max(32, Math.round((canvas.clientHeight || canvas.height) * dpr));
   const cle = `visage.${nom}|${l}x${h}`, coller = (p) => { if (canvas.width !== l) canvas.width = l; if (canvas.height !== h) canvas.height = h; canvas.getContext('2d').drawImage(p, 0, 0); };
   if (photos.has(cle)) { coller(photos.get(cle)); return; }
-  import('./visages.js').then((V) => V.chargerVisage(nom).then((v) => { const p = tirerVisage(V, v, l, h, { sourcilsBas: 0.5, teteY: 0.08, regardX: 0.05 }); photos.set(cle, p); coller(p); v.liberer(); })).catch(() => dessinerPortrait(canvas, equipement));
+  import('./visages.js').then((V) => V.chargerVisage(nom).then((v) => { const p = tirerVisage(V, v, l, h, { sourcilsBas: 0.5, teteY: 0.08, regardX: 0.05 }); photos.set(cle, p); coller(p); v.liberer(); })).catch(repli);
 }
 export function animerPortrait(canvas, equipement) {
   arreterPortrait(canvas);

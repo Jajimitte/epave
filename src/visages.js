@@ -180,6 +180,14 @@ function construire(tete, perso, peau, relief) {
 
 // --- Armure de bord : col massif, épaulières de tôle, casque radio -----------------------------
 let MA = null;
+function toileUsee(couleur, graine) {
+  const m = toile(512, 512, (g, t) => {
+    const a = hasard(graine); g.fillStyle = couleur; g.fillRect(0, 0, t, t);
+    for (let k = 0; k < t; k += 3) { g.fillStyle = `rgba(0,0,0,${0.12 + a() * 0.12})`; g.fillRect(0, k, t, 1); g.fillStyle = `rgba(255,240,220,${a() * 0.08})`; g.fillRect(k, 0, 1, t); }
+    for (let k = 0; k < 60; k++) { const x = a() * t, y = a() * t, r = 20 + a() * 90, d = g.createRadialGradient(x, y, 0, x, y, r); d.addColorStop(0, a() < 0.7 ? 'rgba(10,8,6,.3)' : 'rgba(190,170,140,.1)'); d.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = d; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  }, [3, 2]);
+  return new THREE.MeshStandardMaterial({ map: m, bumpMap: m, bumpScale: 6, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
+}
 function matieres() {
   if (MA) return MA;
   const tole = (fond, ecail, bande) => (g, t) => {
@@ -196,6 +204,7 @@ function matieres() {
   MA = {
     peinte: mat('#4d565a', 'rgba(168,172,172,.85)', '#a65a26'), nue: mat('#5d6265', 'rgba(150,154,156,.6)', null, { roughness: 0.34, metalness: 0.85 }), sombre: mat('#1f2325', 'rgba(110,114,116,.5)', null, { roughness: 0.5, metalness: 0.7 }),
     joint: new THREE.MeshStandardMaterial({ color: 0x0f1011, roughness: 0.75, metalness: 0.2 }), tissu: new THREE.MeshStandardMaterial({ color: 0x24251f, roughness: 0.95 }),
+    manteau: toileUsee('#4a453a', 71), laine: toileUsee('#5c3a2a', 37),
     vert: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.7, 2.6, 1.3) }), ambre: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.7, 0.5) }), rouge: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.8, 0.35, 0.2) }),
   };
   return MA;
@@ -207,6 +216,14 @@ function armure(meta, tete) {
   const boite = (l, h, p, b = 0.05) => { const s = new THREE.Shape(), x = l / 2 - b, y = h / 2 - b; s.moveTo(-x, -y - b); s.lineTo(x, -y - b); s.lineTo(x + b, -y); s.lineTo(x + b, y); s.lineTo(x, y + b); s.lineTo(-x, y + b); s.lineTo(-x - b, y); s.lineTo(-x - b, -y); s.closePath(); const e = new THREE.ExtrudeGeometry(s, { depth: p - 2 * b * 0.6, bevelEnabled: true, bevelSize: b * 0.5, bevelThickness: b * 0.6, bevelSegments: 2 }); e.translate(0, 0, -(p - 2 * b * 0.6) / 2); const u = e.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 0.3 + 0.5, u.getY(i) * 0.3 + 0.5); return e; };
   // Col : anneau de joint, puis la grande collerette ouverte devant.
   const cz = -0.75;
+  if (PERSONNAGES[meta.nom]?.tenue === 'toile') {
+    // Manteau de survie : col relevé en deux épaisseurs, écharpe, sangles, épaules tombantes.
+    pose(g, tour([[1.12, -2.9], [1.24, -2.35], [1.16, -2.0], [1.08, -2.05], [1.06, -2.5], [1.02, -2.9]]), M.laine, [0, 0, cz]); pose(g, tour([[1.2, -3.0], [1.42, -2.6], [1.3, -2.3], [1.16, -2.4]]), M.laine, [0.03, -0.05, cz + 0.05], [0.08, 0.4, 0.05]);
+    pose(g, tour([[1.5, -3.1], [1.78, -2.4], [1.92, -1.7], [1.86, -1.62], [1.74, -1.68], [1.62, -2.3], [1.4, -3.0]], 72, 0.75, Math.PI * 2 - 1.5), M.manteau, [0, 0, cz], [-0.06, 0, 0]);
+    pose(g, tour([[0.3, -6.2], [2.9, -6], [3.2, -4.8], [3.0, -3.8], [2.4, -3.25], [1.6, -2.85], [1.3, -2.8]]), M.manteau, [0, 0, cz], [0, 0, 0], [1.18, 1, 0.78]);
+    for (const s of [-1, 1]) { pose(g, boite(0.42, 3.4, 0.12, 0.04), M.joint, [s * 1.35, -4.2, cz + 1.95], [-0.32, 0, s * 0.12]); pose(g, boite(0.5, 0.36, 0.16, 0.04), M.nue, [s * 1.4, -3.75, cz + 1.95], [-0.42, 0, s * 0.12]); }
+    pose(g, boite(0.12, 2.6, 0.08, 0.02), M.nue, [0, -4.3, cz + 2.28], [-0.2, 0, 0]);
+  } else {
   pose(g, tour([[1.15, -2.7], [1.2, -2.25], [1.1, -1.95], [1.02, -1.9], [1.0, -2.3], [1.05, -2.7]]), M.tissu, [0, 0, cz]);
   for (let k = 0; k < 3; k++) pose(g, new THREE.TorusGeometry(1.24 + k * 0.05, 0.06, 10, 60), M.joint, [0, -2.2 - k * 0.14, cz], [Math.PI / 2, 0, 0]);
   const ouvre = 0.62, col = [[1.42, -2.95], [1.62, -2.5], [1.74, -1.75], [1.72, -1.52], [1.62, -1.47], [1.52, -1.55], [1.48, -1.9], [1.4, -2.5], [1.32, -2.9]];
@@ -228,6 +245,7 @@ function armure(meta, tete) {
   pose(g, boite(1.15, 0.8, 0.35), M.sombre, [0, -3.42, cz + 1.78], [-0.42, 0, 0]);
   pose(g, boite(0.8, 0.36, 0.08), M.nue, [0, -3.34, cz + 1.99], [-0.42, 0, 0]);
   for (let k = 0; k < 4; k++) pose(g, boite(0.11, 0.11, 0.05, 0.02), [M.vert, M.vert, M.ambre, M.rouge][k], [-0.27 + k * 0.18, -3.32, cz + 2.05], [-0.42, 0, 0]);
+  }
   // Casque radio : serre-tête, écouteurs, micro devant la bouche.
   const oreille = PERSONNAGES[meta.nom]?.casque !== false;
   if (oreille) {

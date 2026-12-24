@@ -122,3 +122,16 @@
 .pv-greffes svg { width: 36px; height: 36px; }
 .fenetre-bocal:has(.pv-greffes li:nth-child(6)) { width: min(68rem, calc(100vw - 24px)); }
 .fenetre-bocal .pv-greffes:has(li:nth-child(6)) { grid-template-columns: 1fr 1fr; }
+
+/* Visages des survivants (24 déc.) : écran de bord, lignes de balayage. */
+.pv-visage { display: block; border-radius: 6px; background: #0a0f0e; box-shadow: 0 0 0 1px rgba(244, 184, 111, .22), 0 0 18px rgba(0, 0, 0, .7); }
+.pv-visage-grand { width: 11rem; height: 14rem; float: left; }
+.fenetre-sauvetage .pv-rescape { display: grid; grid-template-columns: 11rem minmax(0, 1fr); column-gap: 1.1rem; align-content: start; }
+.fenetre-sauvetage .pv-rescape > .pv-visage-grand { grid-row: 1 / span 5; float: none; }
+.fenetre-sauvetage .pv-rescape > :not(.pv-visage-grand) { grid-column: 2; }
+.fenetre-sauvetage:has(.pv-visage-grand) { width: min(46rem, calc(100vw - 24px)); }
+.fenetre-sauvetage:has(.pv-sauvetage-plusieurs) { width: min(66rem, calc(100vw - 24px)); }
+.pv-sauvetage-plusieurs .pv-rescape { grid-template-columns: 6.4rem minmax(0, 1fr); column-gap: .8rem; }
+.pv-sauvetage-plusieurs .pv-visage-grand { width: 6.4rem; height: 8rem; }
+.pv-avec-visage { position: relative; padding-left: calc(58px + 1.4rem) !important; min-height: 78px; }
+.pv-visage-petit { position: absolute; left: .7rem; top: .5rem; width: 58px; height: 68px; }

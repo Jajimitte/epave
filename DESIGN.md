@@ -200,6 +200,7 @@ Rejetons (essaim organique, nombreux), Carcasses (équipages morts relevés, ré
 ## Visages (24 décembre, demande d'Andreas : « la gueule du capitaine »)
 - Dans la console, Kael en gros plan, sans casque : 37 ans, balafré, barbe de quelques jours, armure de bord et casque radio, passerelle floue derrière lui. Il respire, cligne, regarde ses écrans ; il parle dans son micro à chaque message du journal ; il encaisse quand la coque est touchée.
 - De vraies têtes 3D : base MakeHuman (domaine public CC0), déformée pour inventer un personnage (aucun visage réel) ; peau, rides et cicatrices peintes par outils/visages (EPAVE_MH = dossier makehuman/data) ; poils posés un par un par src/visages.js (chiffres dans data/visages.js). Pour un nouveau personnage : une fiche dans outils/visages/personnages.py.
+- Les sept survivants ont aussi leur visage : fenêtre de sauvetage et emplacements du Phare (src/phareVivantEcran.js).
 - Coût : 60 photos prises une à une à l'arrivée en expédition, puis un collage d'image dix fois par seconde.
 - Commandes : chaque touche montre un petit objet 3D photographié une fois (src/iconesCommandes.js), pas un trait.
 

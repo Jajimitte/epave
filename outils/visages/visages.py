@@ -14,7 +14,7 @@ v0, vt, f, ft, g, noms = M.lire_obj()
 PIECES = ['body', 'helper-upper-teeth', 'helper-lower-teeth', 'helper-tongue', 'helper-l-eyelashes-1', 'helper-l-eyelashes-2', 'helper-r-eyelashes-1', 'helper-r-eyelashes-2']
 c = v0[f].mean(1)
 garde = np.zeros(len(f), int) - 1
-for k, p in enumerate(PIECES): garde[(g == noms[p]) & ((k > 0) | (c[:, 1] > 5.55))] = min(k, 4) if k < 4 else 4
+for k, p in enumerate(PIECES): garde[(g == noms[p]) & ((k > 0) | (c[:, 1] > 5.78))] = min(k, 4) if k < 4 else 4
 F, T, G = f[garde >= 0], ft[garde >= 0], garde[garde >= 0]
 us, F = np.unique(F, return_inverse=True); F = F.reshape(-1, 4)
 ut, T = np.unique(T, return_inverse=True); T = T.reshape(-1, 4)
@@ -200,6 +200,7 @@ def fabriquer(nom, commun=False):
     idx = cv2.distanceTransformWithLabels(trou, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)[1]; lab = np.zeros(idx.max() + 1, int); ys, xs = np.where(trou == 0); lab[idx[ys, xs]] = ys * TW + xs; plein = lab[idx]
     img = img.reshape(-1, 3)[plein]; hi = hi.ravel()[plein]
     img[int(.93 * TH):, :int(.08 * TW)] = (40, 12, 10); img[:int(.04 * TH), int(.86 * TW):] = (base * 200).astype(np.uint8)
+    if P.get('taille', TW) != TW: t = (P['taille'], P['taille'] * 2); img = cv2.resize(img, t, interpolation=cv2.INTER_AREA); hi = cv2.resize(hi, t, interpolation=cv2.INTER_AREA)
     cv2.imwrite(f'{SORTIE}/{nom}-peau.jpg', img[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 86]); cv2.imwrite(f'{SORTIE}/{nom}-relief.jpg', hi, [cv2.IMWRITE_JPEG_QUALITY, 82])
 
 if __name__ == '__main__':

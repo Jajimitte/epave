@@ -76,6 +76,13 @@ export function creerVoyantsFaisceaux() {
   };
 }
 
+// Le visage d'un survivant (src/visages.js), photographié une fois affiché à sa taille.
+function visage(S, classe) {
+  const c = el('canvas', { class: `pv-visage ${classe}`, 'aria-hidden': 'true' });
+  requestAnimationFrame(() => import('./heros3d.js').then((m) => { if (c.isConnected) m.dessinerVisage(c, null, S.id); }, () => c.remove()));
+  return c;
+}
+
 // --- Fenêtre du Phare --------------------------------------------------------------------------
 function carteEmplacement(x, etat, redessiner) {
   const { E, survivant: S, plan: P } = x;
@@ -109,7 +116,9 @@ function carteEmplacement(x, etat, redessiner) {
     ligne = el('p', {}, el('strong', {}, `${T.construit} : ${P.nom}.`), ' ', el('span', { class: 'texte-secondaire' }, P.effet));
     if (E.id === 'quai') action = listeQuais(etat); // RT : les épaves légendaires, ici ou à trouver
   }
-  return el('li', { class: `pv-emplacement pv-e-${x.etat}`, 'data-emplacement': E.id, 'data-etat': x.etat },
+  const present = x.etat === 'attente' || x.etat === 'occupe';
+  return el('li', { class: `pv-emplacement pv-e-${x.etat}${present ? ' pv-avec-visage' : ''}`, 'data-emplacement': E.id, 'data-etat': x.etat },
+    present ? visage(S, 'pv-visage-petit') : null,
     el('span', { class: 'pv-emplacement-nom' }, E.nom), ligne, action);
 }
 
@@ -180,6 +189,7 @@ export function entreePhare({ apres = () => {} } = {}) {
   const liste = ids.map(survivant);
   const contenu = el('div', { class: `pv-sauvetage${liste.length > 1 ? ' pv-sauvetage-plusieurs' : ''}`, 'data-survivants': ids.join(' ') },
     liste.map((S) => el('section', { class: 'pv-rescape', 'data-survivant': S.id },
+      visage(S, 'pv-visage-grand'),
       el('p', { class: 'pv-sauvetage-nom' }, el('strong', {}, S.nom), ' · ', el('span', { class: 'texte-secondaire' }, S.metier)),
       el('p', { class: 'faisceau-texte' }, remplir(S.genre === 'f' ? T.sauvetageTexteF : T.sauvetageTexte, { nom: S.nom })),
       el('p', {}, S.histoire),
