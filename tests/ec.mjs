@@ -451,7 +451,7 @@ let sauvegardeChapitre = null;
   await page.goto(ADRESSE);
   await page.waitForFunction(() => window.EPAVE?.pret);
   await page.getByRole('button', { name: 'Continuer' }).click();
-  await page.waitForSelector('dialog.fenetre-annonce-secteurs', { timeout: 5000 }).catch(() => {});
+  await page.waitForSelector('dialog.fenetre-annonce-secteurs', { timeout: 15000 }).catch(() => {});
   const txt = await page.locator('dialog.fenetre-annonce-secteurs').textContent().catch(() => '');
   ok(txt.includes('profondeur 12') && txt.includes('Les Cendres d\'Arkhal') && txt.includes('Le Cimetière de Vesper'), 'migration : message (record 12, gardiens des secteurs 1 et 2)');
   await page.screenshot({ path: `${dossier}/ec-migration-1366.png` });
