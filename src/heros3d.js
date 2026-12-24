@@ -481,36 +481,79 @@ export function dessinerPortrait(canvas, equipement, { fond = true } = {}) {
 }
 
 // --- Portrait vivant (console de l'expédition) ------------------------------------------------
-// Kael respire et regarde autour de lui : une boucle de quelques photos, prises l'une après
-// l'autre sans bloquer le jeu, puis rejouées (un simple collage d'image, dix fois par seconde).
-const IMAGES_BOUCLE = 28, CADENCE_PORTRAIT = 95;
-const boucles = new Map(); // clé -> [canvas]
+// La gueule de Kael en gros plan (src/visages.js) : il respire, cligne, regarde ses écrans, parle
+// dans son micro, encaisse les coups. Des photos prises une à une sans bloquer le jeu, puis
+// rejouées (un simple collage d'image, dix fois par seconde).
+const CADENCE_PORTRAIT = 95;
+const boucles = new Map(); // clé -> { calme: [canvas], parle: [...], douleur: [...] }
+const pause = (t, a, b) => { const x = Math.max(0, Math.min(1, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
+const POSES = {
+  // Une boucle de 4,5 s : regard vers la carte, retour, clin d'œil, coup d'œil aux écrans du bas.
+  calme: Array.from({ length: 48 }, (_, i) => {
+    const t = i / 48, g = pause(t, 0.12, 0.17) - pause(t, 0.36, 0.41), bas = pause(t, 0.62, 0.66) - pause(t, 0.82, 0.86), s = Math.sin(t * Math.PI * 4);
+    const cil = [4, 20, 21, 34].includes(i) ? 0.95 : [5, 22, 33, 35].includes(i) ? 0.4 : 0;
+    return { regardX: -0.36 * g + 0.2 * bas, regardY: 0.26 * bas, teteY: -0.2 * g + 0.08 * bas, teteX: 0.05 * bas + s * 0.008, teteZ: 0.03 * g, souffle: s, paupieres: cil, sourcilsBas: 0.45 + 0.25 * bas, serre: 0.25 * g, plisse: 0.15 * bas };
+  }),
+  parle: [[0.1, 0, 0.3], [0.42, 0.1, 0.4], [0.2, 0.7, 0], [0.5, 0, 0.2], [0.08, 0.2, 0.1], [0.3, 0.55, 0], [0.36, 0, 0.7], [0.14, 0, 0]].map(([bouche, levres, large], i) => ({ bouche, levres, large, sourcilsBas: 0.7 - (i % 3) * 0.25, teteX: 0.02 + (i % 2) * 0.02, teteY: 0.05 - (i % 4) * 0.02, regardX: 0.06, paupieres: i === 4 ? 0.9 : 0 })),
+  douleur: [[1, -0.3, 0.12], [0.8, -0.2, 0.09], [0.45, -0.1, 0.05], [0.2, -0.04, 0.02]].map(([f, y, z]) => ({ grimace: f, plisse: f, sourcilsBas: 0.5 + 0.5 * f, large: 0.75 * f, bouche: 0.26 * f, teteY: y, teteZ: z, teteX: 0.06 * f, alerte: f })),
+};
+const ORDRE = ['calme', 'douleur', 'parle'];
+let reaction = null; // { nom, fin } : partagé, il n'y a qu'un Kael à l'écran
+// nom : 'parle' (duree en ms) ou 'douleur'. Sans effet si le portrait n'est pas affiché.
+export function reagir(nom, duree = 380) {
+  const t = performance.now();
+  if (reaction && reaction.nom === 'douleur' && nom !== 'douleur' && reaction.fin > t) return;
+  reaction = { nom, debut: t, fin: t + duree };
+}
+export async function photographierVisage(visage, l, h, pose, zoom = 1) {
+  const V = await import('./visages.js');
+  return tirerVisage(V, visage, l, h, pose, zoom);
+}
+function tirerVisage(V, visage, l, h, pose, zoom = 1) {
+  const c = document.createElement('canvas'); c.width = l; c.height = h; const q = c.getContext('2d'), camera = { ...V.CAMERA }, aspect = l / h;
+  // On garde la largeur du visage quand le cadre est étroit.
+  const demi = Math.tan(THREE.MathUtils.degToRad(V.CAMERA.fov / 2)) / zoom * Math.max(1, 0.72 / aspect); camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(demi));
+  const e = h < 700 ? 2 : 1.5;
+  visage.poser(pose); visage.relief(h * e / (2 * Math.hypot(...camera.position) * demi));
+  V.fondPasserelle(q, l, h, pose.alerte || 0);
+  q.imageSmoothingQuality = 'high';
+  q.drawImage(photographier(THREE, visage.groupe, { largeur: Math.round(l * e), hauteur: Math.round(h * e), lumieres: 'passerelle', exposition: 1.15, camera }), 0, 0, l, h);
+  const v = q.createRadialGradient(l / 2, h * 0.45, Math.min(l, h) * 0.45, l / 2, h / 2, Math.max(l, h) * 0.78); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); q.fillStyle = v; q.fillRect(0, 0, l, h);
+  if (pose.alerte) { q.fillStyle = `rgba(190,30,15,${0.16 * pose.alerte})`; q.fillRect(0, 0, l, h); }
+  return c;
+}
+// Un visage posé (fiche du héros) ; repli : le portrait en combinaison.
+export function dessinerVisage(canvas, equipement, nom = 'kael') {
+  if (!studioDisponible()) { dessinerPortrait(canvas, equipement); return; }
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), l = Math.max(32, Math.round((canvas.clientWidth || canvas.width) * dpr)), h = Math.max(32, Math.round((canvas.clientHeight || canvas.height) * dpr));
+  const cle = `visage.${nom}|${l}x${h}`, coller = (p) => { if (canvas.width !== l) canvas.width = l; if (canvas.height !== h) canvas.height = h; canvas.getContext('2d').drawImage(p, 0, 0); };
+  if (photos.has(cle)) { coller(photos.get(cle)); return; }
+  import('./visages.js').then((V) => V.chargerVisage(nom).then((v) => { const p = tirerVisage(V, v, l, h, { sourcilsBas: 0.5, teteY: 0.08, regardX: 0.05 }); photos.set(cle, p); coller(p); v.liberer(); })).catch(() => dessinerPortrait(canvas, equipement));
+}
 export function animerPortrait(canvas, equipement) {
   arreterPortrait(canvas);
-  if (!studioDisponible() || !canvas.clientWidth || matchMedia('(prefers-reduced-motion: reduce)').matches) { dessinerPortrait(canvas, equipement); return; }
-  const dpr = Math.min(window.devicePixelRatio || 1, 2), l = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
-  const cle = `${JSON.stringify(equipement)}|${l}x${h}`;
-  dessinerPortrait(canvas, equipement);
-  let images = boucles.get(cle);
-  if (!images) { if (boucles.size > 2) boucles.clear(); images = []; boucles.set(cle, images); }
-  const m = creerModeleHeros(equipement), tete = m.userData.tete, x = canvas.getContext('2d');
-  const aspect = l / h, camera = { position: [1.02, 1.76, 0.5], cible: [0, 1.655, 0.02], fov: aspect < 0.8 ? THREE.MathUtils.radToDeg(2 * Math.atan(0.185 / aspect)) : 26 };
-  let k = 0;
-  const etat = { minuterie: 0 };
+  if (!studioDisponible() || !canvas.clientWidth) { dessinerPortrait(canvas, equipement); return; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { dessinerVisage(canvas, equipement); return; }
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), l = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr), cle = `${l}x${h}`;
+  let B = boucles.get(cle);
+  if (!B) { boucles.clear(); B = { calme: [], parle: [], douleur: [] }; boucles.set(cle, B); }
+  const x = canvas.getContext('2d'), etat = { minuterie: 0 };
+  let V = null, visage = null, k = 0;
+  if (!B.calme.length) import('./visages.js').then((m) => { if (B.calme.length || !canvas.isConnected) return; canvas.width = l; canvas.height = h; m.fondPasserelle(canvas.getContext('2d'), l, h); }, () => {}); // l'écran s'allume avant le visage
+  const faits = () => ORDRE.every((n) => B[n].length >= POSES[n].length);
+  if (!faits()) import('./visages.js').then((m) => m.chargerVisage('kael').then((v) => { V = m; visage = v; })).catch(() => { arreterPortrait(canvas); dessinerPortrait(canvas, equipement); });
   const pas = () => {
     if (!canvas.isConnected) { arreterPortrait(canvas); return; }
     if (!canvas.offsetParent) return; // console cachée
-    if (images.length < IMAGES_BOUCLE) {
-      // Le regard va d'un côté, s'arrête, revient ; la poitrine se soulève deux fois par boucle.
-      const p = images.length / IMAGES_BOUCLE, a = p * Math.PI * 2, regard = Math.tanh(Math.sin(a) * 2.6);
-      tete.rotation.set(Math.sin(a * 2) * 0.025, regard * 0.26 - 0.05, Math.cos(a) * 0.03); m.position.y = Math.sin(a * 2) * 0.006; m.rotation.y = regard * 0.05;
-      const c = document.createElement('canvas'); c.width = l; c.height = h; const q = c.getContext('2d');
-      fondPortrait(q, l, h);
-      q.drawImage(photographier(THREE, m, { largeur: l, hauteur: h, lumieres: 'portrait', exposition: 1.1, camera }), 0, 0);
-      const v = q.createRadialGradient(l / 2, h / 2, Math.min(l, h) * 0.4, l / 2, h / 2, Math.max(l, h) * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); q.fillStyle = v; q.fillRect(0, 0, l, h);
-      images.push(c); k = images.length - 1;
-    } else k = (k + 1) % images.length;
-    x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(images[k], 0, 0);
+    if (visage) {
+      const nom = ORDRE.find((n) => B[n].length < POSES[n].length);
+      if (nom) B[nom].push(tirerVisage(V, visage, l, h, POSES[nom][B[nom].length], 1.16)); else { visage.liberer(); visage = null; }
+    }
+    if (!B.calme.length) return;
+    if (canvas.width !== l || canvas.height !== h) { canvas.width = l; canvas.height = h; }
+    const t = performance.now(); let im;
+    if (reaction && t < reaction.fin && B[reaction.nom].length === POSES[reaction.nom].length) { const L = B[reaction.nom]; im = reaction.nom === 'douleur' ? L[Math.min(L.length - 1, Math.floor((t - reaction.debut) / 95))] : L[Math.floor(Math.random() * L.length)]; } else { k = (k + 1) % B.calme.length; im = B.calme[k]; }
+    x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(im, 0, 0); canvas.dataset.visage = visage ? 'pose' : 'pret';
   };
   etat.minuterie = setInterval(pas, CADENCE_PORTRAIT);
   animations.set(canvas, etat);

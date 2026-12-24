@@ -13,7 +13,7 @@ export const NIVEAUX = {
 };
 
 // XP gagnée par action, multipliée par la menace de la profondeur (danger().force) puis par le
-// bonus « xp » des modificateurs. fouille : point d'intérêt visité (planète sondée, signal,
+// bonus « xp » des modificateurs. fouille : point d'intérêt visité (champ de débris fouillé, signal,
 // épave fouillée par l'abordage...) ; minerai : par unité extraite.
 export const XP = {
   rejeton: 4,
@@ -175,7 +175,7 @@ export const CONSOMMABLES = [
 ];
 export const CONSOMMABLES_DEPART = { stimpak: 2, batterie: 1, kit: 1 };
 
-// Trouvés en exploration : chance par point d'intérêt fouillé (planète sondée, signal,
+// Trouvés en exploration : chance par point d'intérêt fouillé (champ de débris fouillé, signal,
 // épave), tirée de sa graine ; poids de chaque consommable.
 export const TROUVAILLES = { chance: 0.3, poids: { stimpak: 3, batterie: 3, kit: 2 } };
 
@@ -230,7 +230,7 @@ export const TEXTES_HEROS = {
   bonusTitre: 'Bonus du héros',
   bonusAucun: 'Aucun bonus : investissez des points ou changez d\'équipement.',
   emporteTitre: 'Emportés en expédition',
-  emporteTexte: 'Tout le stock part avec Kael. Le kit de réparation s\'utilise en vol (bouton sous la soute) ; stimpaks et batteries servent à bord des épaves. On en trouve aussi en fouillant planètes, signaux et épaves.',
+  emporteTexte: 'Tout le stock part avec Kael. Le kit de réparation s\'utilise en vol (bouton sous la soute) ; stimpaks et batteries servent à bord des épaves. On en trouve aussi en fouillant débris, signaux et épaves.',
   ou: { abordage: 'À bord des épaves', espace: 'En vol' },
   // Expédition
   kitUtilise: 'Kit de réparation : +{n} coque.',

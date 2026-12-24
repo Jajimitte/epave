@@ -20,7 +20,7 @@ export const COUT_SAUT = {
 
 // Effets modestes de la profondeur, par palier : chaque ligne vaut à partir de son palier
 // (de), jusqu'à la suivante. Les paliers 1 à 4 ne changent rien (galaxies d'E2 identiques).
-// - butin : quantités des planètes multipliées.
+// - butin : quantités des champs de débris multipliées.
 // - contamination : vitesse de montée multipliée.
 // - nids : poids de tirage des nids multiplié (plus de nids).
 // - tailles : poids de tirage des tailles multipliés (petite, moyenne, grande) : plus profond,

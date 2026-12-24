@@ -25,7 +25,7 @@
 // position sur la carte (x, y en % de la carte du secteur), une ligne de récit, et ses
 // objectifs. Objectif : type (epave : fouiller entièrement l'épave clé ; signal : remonter un
 // signal ; nidmere : éteindre le nid-mère ; nid : détruire un nid marqué ; survivant :
-// retrouver un survivant, sur une planète ; debris : retrouver des débris, sur une
+// retrouver un survivant, dans un champ de débris ; debris : retrouver des débris, sur une
 // anomalie), titre, recit (ce que le panneau raconte), indice (1 par défaut : ce que l'objectif
 // rapporte vers le gardien), recompense (ressources de l'expédition ; noyaux : versés tout de
 // suite aux réserves du Phare, comme ceux des nids-mères), revele (id d'un secret).
@@ -58,7 +58,7 @@ export const SECTEURS = [
         id: 's1b', nom: 'Orra Brisée', graine: 1590120002, profondeur: 2, taille: 'petite', particularite: 'nebuleuse', x: 40, y: 30,
         recit: 'Une nébuleuse épaisse où les épaves s\'entassent. Les scanners y voient mal.',
         objectifs: [
-          { id: 's1b-survivant', type: 'survivant', titre: 'La mineuse de Sel-4', recit: 'Une capsule enfouie sous la croûte d\'une planète. Quelqu\'un a tenu là depuis la chute des routes, en comptant les essaims qui passaient.', recompense: { echantillons: 6, ferraille: 10 } },
+          { id: 's1b-survivant', type: 'survivant', titre: 'La mineuse de Sel-4', recit: 'Une capsule murée au fond d\'un avant-poste minier. Quelqu\'un a tenu là depuis la chute des routes, en comptant les essaims qui passaient.', recompense: { echantillons: 6, ferraille: 10 } },
           { id: 's1b-epave', type: 'epave', titre: 'La barge Kessel', recit: 'Une barge minière éventrée de l\'intérieur. Ses soutes ont servi de berceau.', recompense: { ferraille: 26, donnees: 2 } },
           { id: 's1b-nidmere', type: 'nidmere', titre: 'Le nid-mère d\'Orra', recit: 'Il nourrit tous les nids de la nébuleuse. L\'éteindre, c\'est rouvrir la route.', recompense: { donnees: 2 } },
         ],
@@ -111,7 +111,7 @@ export const SECTEURS = [
         id: 's2b', nom: 'Les Quais noyés', graine: 1590120102, profondeur: 7, taille: 'petite', particularite: 'nebuleuse', x: 40, y: 72,
         recit: 'Une ancienne station de radoub, dérivant en morceaux. Les grues tiennent encore des coques à moitié réparées.',
         objectifs: [
-          { id: 's2b-survivant', type: 'survivant', titre: 'Le mécanicien Orvel', recit: 'Un homme vit dans un caisson de réparation, sur une planète gelée. Il connaît chaque navire passé par les quais.', recompense: { ferraille: 16, minerai: 14 } },
+          { id: 's2b-survivant', type: 'survivant', titre: 'Le mécanicien Orvel', recit: 'Un homme vit dans un caisson de réparation, au milieu d\'un champ de débris gelés. Il connaît chaque navire passé par les quais.', recompense: { ferraille: 16, minerai: 14 } },
           { id: 's2b-nid', type: 'nid', titre: 'Le nid de la grue', recit: 'Un nid pend à la grande grue, comme un fruit.', recompense: { ferraille: 16, echantillons: 4 } },
           { id: 's2b-epave', type: 'epave', titre: 'La navette du capitaine', recit: 'La navette personnelle du capitaine du Phare. Il n\'est pas dedans.', recompense: { ferraille: 22, donnees: 3 } },
         ],
@@ -179,7 +179,7 @@ export const SECTEURS = [
         id: 's3c', nom: 'Les Voix basses', graine: 1590120203, profondeur: 13, taille: 'moyenne', particularite: 'morte', x: 58, y: 44,
         recit: 'Une galaxie morte qui parle. Les voix y sont si basses qu\'on les sent plus qu\'on les entend.',
         objectifs: [
-          { id: 's3c-survivant', type: 'survivant', titre: 'L\'ermite', recit: 'Un vieil homme sur une planète noire. Il a connu la mère de quelqu\'un.', recompense: { echantillons: 8, donnees: 2 } },
+          { id: 's3c-survivant', type: 'survivant', titre: 'L\'ermite', recit: 'Un vieil homme, seul au milieu des débris. Il a connu la mère de quelqu\'un.', recompense: { echantillons: 8, donnees: 2 } },
           { id: 's3c-signal', type: 'signal', titre: 'Le chœur', recit: 'Des dizaines de voix qui disent la même phrase, décalées d\'une seconde.', recompense: { donnees: 5 } },
           { id: 's3c-nidmere', type: 'nidmere', titre: 'Le nid-mère muet', recit: 'Le seul nid-mère qui ne fait aucun bruit.', recompense: { echantillons: 8 } },
         ],

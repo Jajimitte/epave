@@ -190,9 +190,9 @@ for (const [largeur, hauteur] of [[1366, 768], [1920, 1080]]) {
     await page.evaluate((p) => { const x = window.EPAVE.expedition; x.combat.essai.vider(); x.teleporter(p.x + 40, p.y); x.identifierPres(300); }, pl);
     await page.waitForTimeout(200);
     await page.keyboard.press('KeyE');
-    if (!(await page.locator('dialog[open]').getByRole('button', { name: /Sonder/ }).count())) { await page.keyboard.press('Escape'); continue; }
+    if (!(await page.locator('dialog[open]').getByRole('button', { name: /Fouiller/ }).count())) { await page.keyboard.press('Escape'); continue; }
     const h0 = await etatPartie(page);
-    await page.locator('dialog[open]').getByRole('button', { name: /Sonder/ }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: /Fouiller/ }).click();
     const h1 = await etatPartie(page);
     const gain = (h1.heros.niveau - h0.heros.niveau) * 1000 + h1.heros.experience - h0.heros.experience;
     if (gain > 0) xpFouille = true;

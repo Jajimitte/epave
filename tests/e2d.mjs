@@ -274,14 +274,14 @@ async function poserVitrine(page) {
   ok(await panneauOuvert(page), `arrivé : panneau « ${(await titrePanneau(page)).trim()} »`);
   await page.screenshot({ path: `${dossier}/1366-panneau-planete.png` });
   await verifierTailles(page, 'panneau planète 1366');
-  const sonder = page.locator('dialog[open]').getByRole('button', { name: /Sonder/ });
+  const sonder = page.locator('dialog[open]').getByRole('button', { name: /Fouiller/ });
   if (await sonder.count()) {
     await sonder.click();
     await page.waitForTimeout(400);
     ok(await panneauOuvert(page), 'sonde lancée : résultat affiché');
     await page.screenshot({ path: `${dossier}/1366-sonde.png` });
     await page.locator('dialog[open]').getByRole('button', { name: /Continuer|Fermer/ }).first().click();
-  } else ok(false, 'bouton Sonder présent');
+  } else ok(false, 'bouton Fouiller présent');
   await page.waitForTimeout(300);
   ok((await etat(page)).pois[pl.i].etat === 3, 'planète sondée : visitée');
   // Touche E : Interagir rouvre le panneau de ce qui est à portée.

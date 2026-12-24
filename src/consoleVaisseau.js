@@ -26,7 +26,7 @@ function brancher(E) {
     if (!force && cle === b.cle && taille === b.taille) return;
     b.cle = cle; b.taille = taille;
     // Grand portrait de la console forgée : vivant ; sinon la photo fixe.
-    if (E.consoleBas?.dataset.forge) import('./heros3d.js').then((m) => m.animerPortrait(canvas, eq), () => dessinerPortraitHeros(canvas, eq));
+    if (E.consoleBas?.dataset.forge) import('./heros3d.js').then((m) => { vivant = m; m.animerPortrait(canvas, eq); }, () => dessinerPortraitHeros(canvas, eq));
     else dessinerPortraitHeros(canvas, eq);
   };
   b.redessiner = redessiner;
@@ -50,7 +50,7 @@ async function forger(E, b) {
     const avant = console_.dataset.forge;
     // La classe change la mise en page : on mesure après elle.
     if (console_.clientWidth >= 1181) ecran.classList.add('forgee'); else { ecran.classList.remove('forgee'); delete console_.dataset.forge; }
-    if (F.forgerConsole({ consoleEl: console_, ecran })) { F.forgerPlaque(ecran); poserHologramme(E, F); }
+    if (F.forgerConsole({ consoleEl: console_, ecran })) { F.forgerPlaque(ecran); poserHologramme(E, F); import('./iconesCommandes.js').then((m) => m.poserIcones(console_.querySelector('.cmd-grille')), () => {}); }
     if (avant !== console_.dataset.forge) b.apres?.();
   } catch (e) { ecran.classList.remove('forgee'); delete console_.dataset.forge; console.warn('Console 3D indisponible', e); }
 }
@@ -66,6 +66,10 @@ function poserHologramme(E, F) {
   svgHolo.prepend(im);
   svgHolo.dataset.photo = id;
 }
+
+// Kael réagit (« parle », « douleur ») : seulement si le portrait vivant est chargé.
+let vivant = null;
+export function kaelReagit(nom, duree) { vivant?.reagir(nom, duree); }
 
 export function majConsoleVaisseau(E, apres) {
   const b = branches.get(E) || brancher(E);

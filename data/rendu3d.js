@@ -46,7 +46,7 @@ export const OBJETS = {
     marchand: 9,          // station d'environ 36 de large (325 du monde, 2,7 vaisseaux)
     nidmere: 8,           // masse d'environ 50 de large (400 du monde)
     nid: 4.5,             // nid ordinaire : 1,6 vaisseau
-    planete: 6,           // planète (rayon 7 à 12, anneau compris : 2 à 3 vaisseaux)
+    planete: 6,           // champ de débris (2 à 3 vaisseaux)
     anomalie: 5,
     signal: 2.4,          // balise : un peu plus petite que le vaisseau
     troudenoir: 6,

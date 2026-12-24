@@ -239,6 +239,9 @@ async function ouvrirVaisseaux(page) {
   ok(await page.locator('.info-holo .hologramme').getAttribute('data-modele') === 'epave', 'console : l’hologramme montre l’épave relevée');
   ok(await page.locator('.info-holo .hologramme .holo-fissures').count() === 1, 'console : les fissures de combat restent sur l’hologramme');
   ok(await page.locator('.console-portrait canvas.portrait-heros').count() === 1, 'console : portrait du héros en canvas');
+  ok(await page.waitForFunction(() => document.querySelector('.portrait-console')?.dataset.visage, null, { timeout: 30000 }).then(() => true, () => false), 'console : la gueule de Kael est à l’écran');
+  ok(await page.waitForFunction(() => document.querySelectorAll('.cmd-bouton .cmd-relief').length === 9, null, { timeout: 30000 }).then(() => true, () => false), 'console : neuf commandes en relief');
+  ok(await page.evaluate(() => window.EPAVE.expedition.etat.pois.filter((p) => p.type === 'planete').every((p) => /^(Convoi broyé|Station éventrée|Avant-poste mort)$/.test(p.nom))), 'plus de planètes : des champs de débris');
   const peint = await page.evaluate(() => { const c = document.querySelector('.portrait-console'); const d = c.getContext('2d').getImageData(c.width / 2, c.height * 0.3, 1, 1).data; return d[0] + d[1] + d[2]; });
   ok(peint > 30, `portrait dessiné (${peint})`);
   await page.screenshot({ path: `${dossier}/ev-1366-exploration-epave.png` });

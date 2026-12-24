@@ -36,6 +36,10 @@ const ARMURES = {
 };
 // EV : portrait 3D chargé une fois ; chaque appel en attente est redessiné à l'arrivée.
 let portrait3d = null, chargement3d = null;
+// La gueule de Kael en gros plan (fiche) ; en attendant ou sans WebGL : son portrait en combinaison.
+export function dessinerVisageHeros(canvas, equipement) {
+  import('./heros3d.js').then((m) => { if (canvas.isConnected) m.dessinerVisage(canvas, equipement); }, () => dessinerPortraitHeros(canvas, equipement));
+}
 export function dessinerPortraitHeros(canvas, equipement = {}) {
   if (portrait3d) {
     try { portrait3d(canvas, equipement); return; } catch { /* dessin 2D ci-dessous */ }
@@ -203,7 +207,7 @@ export function ouvrirFicheHeros({ atelier } = {}) {
           el('div', {}, el('h4', { class: 'hr-sous-titre' }, T.equipement), blocEquipement(e)),
           el('div', {}, el('h4', { class: 'hr-sous-titre' }, T.consommables), blocConsommables(e)))),
       el('div', { class: 'hr-fiche-d' }, blocVoies(e, { depenser: (v) => investir(v) })));
-    dessinerPortraitHeros(portrait, e.heros.equipement);
+    if (portrait.dataset.fait) dessinerVisageHeros(portrait, e.heros.equipement);
     if (focus) corps.querySelector(`.hr-investir[data-voie="${focus}"]`)?.focus({ preventScroll: true });
   };
   const retirer = partie.surChangement(() => { if (corps.isConnected) dessiner(); });
@@ -213,6 +217,6 @@ export function ouvrirFicheHeros({ atelier } = {}) {
   corps.closest('dialog')?.addEventListener('close', retirer, { once: true });
   dessiner();
   // Le canvas n'a sa taille CSS qu'une fois la fenêtre ouverte.
-  requestAnimationFrame(() => dessinerPortraitHeros(portrait, partie.etat?.heros.equipement || {}));
+  requestAnimationFrame(() => { portrait.dataset.fait = '1'; dessinerVisageHeros(portrait, partie.etat?.heros.equipement || {}); });
   return () => { retirer(); fermer(); };
 }

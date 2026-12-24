@@ -5,6 +5,7 @@
 // const L = creerLieux(O) ; O = outils d'objets3d.js { THREE, plaque, boite, cylindreX, glow, m,
 //   matiereMetal, uvModele, fusion, fondre, sommet }.
 // L.epave(sorte, graine) : 0 croiseur brisé, 1 cargo à conteneurs, 2 vaisseau-anneau ;
+// L.debris(sorte, graine) : 0 convoi broyé, 1 station éventrée, 2 avant-poste mort ;
 // L.marchand(), L.signal(), L.anneauPorte(). userData : voir objets3d.js (rayon, haut, lampes, tourne,
 // etincelles, onde).
 //
@@ -199,6 +200,72 @@ export function creerLieux(O) {
     return finir(g, { rayon: 36, lampes, tourne, etincelles: et.slice(0, 2) });
   }
 
+  // --- Champs de débris (24 déc., à la place des planètes) : trois sortes, ce qui reste de gens ---
+  // Le caillou de l'avant-poste : bosses en ondes, creux plus sombres.
+  let roche = null;
+  function rocher(r, graine) {
+    roche ||= new THREE.MeshStandardMaterial({ color: 0x5d564c, vertexColors: true, roughness: 0.96, metalness: 0.04 });
+    const q = new THREE.IcosahedronGeometry(1, 24), p = q.attributes.position, v = new THREE.Vector3(), c = new Float32Array(p.count * 3), on = (x, y, z, f, d) => Math.sin(x * f + d) * Math.cos(z * f * 0.9 - d * 1.7) + Math.sin(y * f * 1.1 + x * f * 0.6 + d * 2.3) * 0.7;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).normalize(); const { x, y, z } = v; let h = 0.13 * on(x, y, z, 2.1, graine) + 0.07 * on(y, z, x, 4.7, graine + 3) + 0.035 * on(z, x, y, 11, graine) + 0.018 * on(x, z, y, 23, graine) + 0.01 * on(y, x, z, 47, graine);
+      const cr = Math.sin(x * 7.3 + graine) * Math.sin(y * 6.1 + 2) * Math.sin(z * 6.7 + 1); if (cr > 0.45) h -= (cr - 0.45) * 0.4;
+      const k = Math.max(0.16, Math.min(1, 0.62 + h * 2.3 + 0.12 * on(x, y, z, 31, 5))); c.set([k, k * 0.95, k * 0.88], i * 3); v.multiplyScalar(r * (1 + h)); v.y *= 0.62; p.setXYZ(i, v.x, v.y, v.z);
+    }
+    q.setAttribute('color', new THREE.BufferAttribute(c, 3)); q.computeVertexNormals(); return new THREE.Mesh(q, roche);
+  }
+  const caisson = (x, y, z, ry, rx, rz, mat, e = 1) => {
+    const q = new THREE.Group(); q.position.set(x, y, z); q.rotation.set(rx, ry, rz); q.scale.setScalar(e);
+    q.add(uv(B(6, 2.7, 3, mat, 0, 0, 0), G)); for (let k = 0; k < 9; k++) { const u = -2.6 + k * 0.65; q.add(uv(B(0.24, 0.18, 2.9, mat, u, 1.42, 0), G)); for (const s of [-1, 1]) q.add(uv(B(0.24, 2.4, 0.18, mat, u, 0, s * 1.55), G)); }
+    for (const u of [-3, 3]) for (const s of [-1, 1]) q.add(B(0.3, 3, 0.3, M.noir, u, 0, s * 1.5)); return q;
+  };
+
+  // 0. Convoi broyé : deux morceaux de coque retenus par leurs câbles, conteneurs éparpillés.
+  function convoi(al) {
+    const g = new THREE.Group(), lampes = [], tourne = [], et = [];
+    const a = new THREE.Group(); a.position.set(-6.5, 0.5, -3); a.rotation.set(0.18, 0.7, -0.1); troncon(a, al, -5, 1, 3.2, 4, 4.4, false, null); troncon(a, al, 1, 5, 4, 3.8, 4.4, true, null); dechirure(a, al, 5, 3.6, 4, 1); dechirure(a, al, -5, 3, 4, -1); a.add(uv(B(3.4, 0.16, 1.6, M.livree, -2, 2.4, 0.6), G)); g.add(a);
+    const b = new THREE.Group(); b.position.set(7, -1, 4.5); b.rotation.set(-0.25, 2.5, 0.16); troncon(b, al, -4, 3, 3.4, 2.4, 3.8, false, null); dechirure(b, al, -4, 3.2, 3.6, -1); tuyere(b, 4.6, 0, 0, 1.5); g.add(b);
+    for (let i = 0; i < 5; i++) g.add(tuyau([[-3, 0.6, -1 + i * 0.5], [-0.5 + al() * 2, -1.6 + al() * 2, al() * 3], [2 + al() * 2, 1 + al(), 1.5 + al() * 2], [5, -0.6, 3 + i * 0.4]], 0.09 + al() * 0.07, i % 2 ? M.cable : M.cuivre));
+    [[-1, 1.6, 8.5, 0.4, M.livree], [3.5, -1.5, -8, 1.9, M.a], [-12, -1, 6.5, 2.6, M.c], [11, 1, -5, 0.9, M.toile], [0.5, -2, 1, 1.2, M.b]].forEach(([x, y, z, r, mt], i) => { const h = new THREE.Group(); h.position.set(x, y, z); h.add(caisson(0, 0, 0, r, al() * 0.8, al() * 0.6, mt, 0.85)); souder(h); g.add(h); tourne.push({ objet: h, axe: 'y', vitesse: (i % 2 ? -1 : 1) * (0.02 + al() * 0.03) }); });
+    et.push(new THREE.Vector3(-3, 1.5, -1), new THREE.Vector3(4.4, 0.4, 3)); const br = glow(0xff5a18, 6, 0.4); br.position.copy(et[0]); g.add(br);
+    for (const q of [[-9, 3, -5], [8, 1.6, 6]]) lampe(g, lampes, al, ...q, 0xff9a30, 3.6);
+    nuage(g, tourne, al, 0, 0, 14, 34, 0.02); return finir(g, { rayon: 16, lampes, tourne, etincelles: et });
+  }
+
+  // 1. Station éventrée : un moyeu, la moitié de son anneau, ses panneaux solaires brisés.
+  function station(al) {
+    const g = new THREE.Group(), lampes = [], tourne = [], et = [], R = 10.5, N = 18, d = TOUR / N;
+    g.add(debout(2.6, 3, 5, M.a, 0, 0, 0, 18)); g.add(debout(3.3, 3.3, 0.6, M.noir, 0, 1.2, 0, 18)); g.add(debout(3.2, 2.4, 1.3, M.b, 0, 3, 0, 18)); g.add(debout(1.6, 1.9, 0.9, M.noir, 0, 4, 0, 14)); g.add(debout(2.65, 2.65, 0.35, M.livree, 0, 2.1, 0, 18)); details(g, al, 14, [-2, 2], [-2, 2], 3.7, 0.6);
+    for (let k = 0; k < 12; k++) if (k % 5) { const a = (k / 12) * TOUR; g.add(B(0.6, 0.45, 0.12, k % 4 === 1 ? M.verre : m.noir, Math.cos(a) * 2.78, 0.2, Math.sin(a) * 2.78, -a + Math.PI / 2)); }
+    for (let k = 0; k < N; k++) {
+      if (k > 9 && k < 16) continue; const nu = k === 9 || k === 16 || k === 4, a = k * d, l = 2 * R * Math.tan(d / 2) * 1.03, q = new THREE.Group(); q.position.set(Math.cos(a) * R, 0, Math.sin(a) * R); q.rotation.y = -a + Math.PI / 2;
+      troncon(q, al, -l / 2, l / 2, 1.7, 1.7, 2.6, nu, null); if (!nu) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) q.add(B(0.45, 0.36, 0.1, al() < 0.16 ? M.verre : m.noir, -1 + i, 0.5, s * 1.94)); if (k % 3 === 0 && !nu) q.add(uv(B(l * 0.7, 0.14, 1.2, M.livree, 0, 1.76, 0), G)); q.add(B(0.3, 2.9, 3.8, M.noir, l / 2, -0.1, 0)); g.add(q);
+    }
+    for (const [a, f] of [[0.2, 9], [1.9, 9], [3.05, 9], [4.4, 5.4]]) { const c = Math.cos(a), s = Math.sin(a); for (const e of [-0.5, 0.5]) for (const y of [-0.4, 0.4]) g.add(barre([c * 2.6 - s * e, y, s * 2.6 + c * e], [c * f - s * e, y, s * f + c * e], 0.14, M.noir)); for (let i = 0; i < 5; i++) { const r = 3 + ((f - 3) * i) / 5; g.add(barre([c * r - s * 0.5, 0.4, s * r + c * 0.5], [c * (r + 1) + s * 0.5, -0.4, s * (r + 1) - c * 0.5], 0.08, M.c)); } }
+    for (const [x, z, r, n] of [[8, -10.5, 0.5, 4], [-3.5, -13, -0.4, 3]]) { const h = new THREE.Group(); h.position.set(x, 0.4, z); h.rotation.set(0.25, r, 0.12); h.add(barre([-4.4, 0, 0], [4.4, 0, 0], 0.16, M.noir)); for (let i = 0; i < n; i++) for (const s of [-1, 1]) { if (al() < 0.2) continue; const w = al() < 0.25 ? 0.5 : 0; h.add(uv(B(1.9, 0.1, 2.6, M.b, -3.3 + i * 2.1, w * 0.4, s * 1.6, 0, w), G)); h.add(B(0.08, 0.14, 2.6, M.c, -3.3 + i * 2.1, w * 0.4 + 0.04, s * 1.6, 0, w)); } souder(h); g.add(h); tourne.push({ objet: h, axe: 'y', vitesse: 0.012 }); }
+    for (let i = 0; i < 4; i++) { const a = 9 * d + 0.15; g.add(tuyau([[Math.cos(a) * R, 0.3, Math.sin(a) * R], [Math.cos(a) * R + al() * 2 - 2.4, -1 + al(), Math.sin(a) * R - 2 - al()], [Math.cos(a) * R + 0.4 + al() * 2, -1.8 + al() * 2, Math.sin(a) * R - 4 - al() * 2]], 0.09, i % 2 ? M.cable : M.cuivre)); }
+    et.push(new THREE.Vector3(Math.cos(9 * d) * R, 0.6, Math.sin(9 * d) * R), new THREE.Vector3(Math.cos(16 * d) * R, 0.6, Math.sin(16 * d) * R)); for (const e of et) { const b = glow(0xff5a18, 4.6, 0.4); b.position.copy(e); g.add(b); }
+    g.add(debout(0.1, 0.16, 3.6, M.noir, 0.5, 6, 0)); lampe(g, lampes, al, 0.5, 8, 0, 0xff4a2a, 4.4); lampe(g, lampes, al, R, 2.1, 0, 0xff9a30, 3.4);
+    nuage(g, tourne, al, -4, -8, 8, 26, 0.025); nuage(g, tourne, al, 0, 0, 15, 14, -0.015); return finir(g, { rayon: 17, lampes, tourne, etincelles: et });
+  }
+
+  // 2. Avant-poste mort : un caillou percé, sa foreuse, ses cuves et trois baraques boulonnées.
+  function avantPoste(al) {
+    const g = new THREE.Group(), lampes = [], tourne = [], et = [], r = rocher(9.5, 3.1); r.position.y = -5.6; g.add(r);
+    const y = 0.3; g.add(uv(P([[-6.4, -3.6], [2, -4.4], [5.6, -2.4], [6, 2.6], [1, 4.8], [-5.6, 3.8]], 0.6, M.noir, y - 0.7, 0.15), G)); g.add(uv(P([[-6, -3.2], [1.8, -4], [5.1, -2.1], [5.5, 2.3], [0.8, 4.3], [-5.2, 3.4]], 0.25, M.b, y - 0.1, 0.08), G)); details(g, al, 24, [-5, 4.4], [-2.8, 3], y + 0.24, 0.8);
+    for (const [x, z] of [[-5.6, -3], [4.6, -2.4], [4.8, 2.6], [-5, 3.4], [0, 4.4], [0, -4]]) g.add(barre([x, y - 0.2, z], [x * 1.35, y - 4.4, z * 1.5], 0.24, M.c));
+    // Foreuse : portique, tige, trépan, treuil.
+    for (const s of [-1, 1]) for (const e of [-1, 1]) { g.add(barre([1.6 + e * 1.5, y, s * 1.5], [1.6 + e * 0.4, 8, s * 0.4], 0.17, M.livree)); for (let i = 0; i < 3; i++) { const k = i / 3, q = (i + 1) / 3, w = 1.5 - 1.1 * k, v = 1.5 - 1.1 * q; g.add(barre([1.6 + e * w, y + 7.7 * k, -s * w], [1.6 + e * v, y + 7.7 * q, s * v], 0.08, M.noir)); } }
+    g.add(debout(0.7, 0.7, 0.8, M.noir, 1.6, 8.2, 0, 14)); g.add(debout(0.24, 0.24, 9, M.c, 1.6, 4, 0, 10)); g.add(debout(0.8, 0.5, 1.2, M.b, 1.6, 2.6, 0, 12)); g.add(C(0.8, 0.8, 1.8, M.cuivre, 1.6, 1.1, 3, 18));
+    for (const [x, z] of [[-4.4, -1.6], [-2.4, -1.9]]) { g.add(debout(0.95, 0.95, 2.6, M.a, x, 1.6, z, 20)); g.add(debout(0.98, 0.98, 0.24, M.livree, x, 2.2, z, 20)); g.add(debout(0.4, 0.95, 0.4, M.noir, x, 3.1, z, 20)); } g.add(tuyau([[-4.4, 3.2, -1.6], [-3.4, 4, -1.8], [-2.4, 3.2, -1.9]], 0.12, M.cuivre)); g.add(tuyau([[-2.4, 0.8, -1.9], [-0.6, 0.7, -2], [0.4, 0.9, -1], [1.2, 1.4, -0.4]], 0.14, M.cable));
+    [[-3.4, 1.9, 0.1, M.c], [-0.2, 3, -0.15, M.toile]].forEach(([x, z, ry, mt]) => { const c = caisson(x, 1.3, z, ry, 0, 0, mt, 0.5); c.add(B(1.2, 0.8, 0.14, M.verre, 1.4, 0.3, 1.6)); c.add(B(1.2, 0.8, 0.14, m.noir, -1.2, 0.3, 1.6)); g.add(c); }); g.add(uv(B(2.4, 0.16, 1.8, M.b, 4.6, 1.4, 1.2, 0.3, 0.5, 0.2), G));
+    // La galerie : un trou étayé, une braise au fond.
+    const t = new THREE.Group(); t.position.set(-1, -3.4, 8.2); t.rotation.x = 0.5; t.add(new THREE.Mesh(new THREE.CircleGeometry(1.7, 24), m.noir)); const col = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.24, 8, 24), M.livree); t.add(col); for (let k = 0; k < 6; k++) { const a = (k / 6) * TOUR; t.add(B(0.4, 0.4, 0.8, M.noir, Math.cos(a) * 1.8, Math.sin(a) * 1.8, 0)); } const f = glow(0xff7a28, 4, 0.5); f.position.z = 0.2; t.add(f); g.add(t);
+    for (let i = 0; i < 5; i++) { const a = al() * TOUR, c = new THREE.Group(), q = rocher(0.7 + al() * 1.3, i * 2.7); c.position.set(Math.cos(a) * (12 + al() * 4), -3 + al() * 3, Math.sin(a) * (12 + al() * 4)); c.add(q); g.add(c); tourne.push({ objet: c, axe: 'y', vitesse: 0.05 - al() * 0.1 }); }
+    lampe(g, lampes, al, 1.6, 8.9, 0, 0xff4a2a, 4.4); lampe(g, lampes, al, -5.4, 1.4, 3.2, 0xffc070, 4); lampe(g, lampes, al, 4.8, 1.4, -2, 0xffc070, 4);
+    nuage(g, tourne, al, 0, 0, 15, 14, 0.02); return finir(g, { rayon: 15, lampes, tourne, etincelles: et });
+  }
+  const debris = (sorte, graine) => { const g = [convoi, station, avantPoste][sorte](creerAlea(graine)), k = 2, u = g.userData; g.scale.setScalar(k); u.rayon *= k; u.haut *= k; return g; };
+
   // Le comptoir du marchand : une vieille plate-forme à trois quais, habitée, éclairée.
   function marchand() {
     const g = new THREE.Group(), al = creerAlea(404), lampes = [], poly = (r, n, d = 0) => Array.from({ length: n }, (_, k) => [Math.cos((k / n) * TOUR + d) * r, Math.sin((k / n) * TOUR + d) * r]);
@@ -259,5 +326,5 @@ export function creerLieux(O) {
     return g;
   }
 
-  return { epave: (sorte, graine) => [croiseur, cargo, anneau][sorte](creerAlea(graine)), marchand, signal, anneauPorte };
+  return { debris, epave: (sorte, graine) => [croiseur, cargo, anneau][sorte](creerAlea(graine)), marchand, signal, anneauPorte };
 }

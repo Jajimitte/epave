@@ -4,7 +4,7 @@
 // - creerAlea(graine) -> fonction qui renvoie un nombre dans [0, 1[ à chaque appel.
 //   Méthodes ajoutées : entier(min, max) inclus, choisir(liste), pondere(liste, cle).
 // - deriver(graine, ...nombres) -> nouvelle graine, stable : sert à donner à chaque objet
-//   (planète, sortie...) sa propre suite, indépendante de l'ordre des tirages.
+//   (débris, sortie...) sa propre suite, indépendante de l'ordre des tirages.
 // - nouvelleGraine() -> graine imprévisible (crypto), pour une nouvelle expédition.
 
 export function creerAlea(graine) {

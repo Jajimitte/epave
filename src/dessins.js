@@ -57,19 +57,13 @@ export function creerSprites(dpr) {
     x.fillStyle = C.lampe; x.fillRect(4, -7, 3, 3);
   });
 
+  // Champ de débris (« planete » : ancien nom).
   s.planete = toile(T, dpr, (x) => {
-    lueur(x, 21, 'rgba(144, 166, 175,A)', 0.16);
-    // Anneau, moitié arrière.
-    x.strokeStyle = C.bleu; x.lineWidth = 2;
-    x.beginPath(); x.ellipse(0, 0, 19, 6, -0.35, Math.PI, Math.PI * 2); x.stroke();
-    const g = x.createRadialGradient(-4, -4, 1, 0, 0, 11);
-    g.addColorStop(0, '#bab09d'); g.addColorStop(0.6, '#6b6156'); g.addColorStop(1, '#2c2722');
-    x.fillStyle = g;
-    x.beginPath(); x.arc(0, 0, 10.5, 0, Math.PI * 2); x.fill();
-    x.strokeStyle = 'rgba(238, 229, 209,0.35)'; x.lineWidth = 1; x.stroke();
-    // Anneau, moitié avant.
-    x.strokeStyle = '#aabdc2'; x.lineWidth = 2;
-    x.beginPath(); x.ellipse(0, 0, 19, 6, -0.35, 0, Math.PI); x.stroke();
+    lueur(x, 21, 'rgba(144, 166, 175,A)', 0.14);
+    for (const [pts, f] of [[[-15, -4, -4, -12, 3, -5, 0, 3, -10, 4], '#6b6156'], [[4, 1, 15, -3, 16, 8, 7, 12, 2, 7], '#4c453c'], [[-9, 9, -2, 7, 1, 13, -6, 16], '#7b6f60'], [[7, -12, 13, -10, 11, -6], '#6b6156']]) {
+      x.fillStyle = f; x.beginPath(); for (let i = 0; i < pts.length; i += 2) x[i ? 'lineTo' : 'moveTo'](pts[i], pts[i + 1]); x.closePath(); x.fill(); x.strokeStyle = 'rgba(238, 229, 209,0.4)'; x.lineWidth = 1; x.stroke();
+    }
+    x.fillStyle = C.lampe; x.fillRect(-3, -4, 2.5, 2.5);
   });
 
   s.marchand = toile(T, dpr, (x) => {

@@ -98,7 +98,7 @@ import { creerConsole } from './console.js';
 import { creerMinicarte } from './minicarte.js';
 import { ouvrirOptions } from './options.js';
 import { radar, capaciteSoute, modeleVaisseau } from './vaisseau.js';
-import { majConsoleVaisseau } from './consoleVaisseau.js';
+import { majConsoleVaisseau, kaelReagit } from './consoleVaisseau.js';
 import { statsVaisseau } from './statsVaisseau.js';
 import { creerDistorsion } from './distorsion.js';
 import { creerFluidite } from './fluidite.js';
@@ -674,7 +674,7 @@ export function creerExpedition({ terminer }) {
 
   function journalIdentifie(o, sortie) {
     const nom = sortie ? SORTIES.types[o.type].nom : nomPoi(o);
-    const feminin = sortie ? o.type !== 'troudenoir' : ['epave', 'planete', 'anomalie'].includes(o.type);
+    const feminin = sortie ? o.type !== 'troudenoir' : ['epave', 'anomalie'].includes(o.type) || (o.type === 'planete' && o.graine % 3 === 1); // « Station éventrée »
     ihm.journal((feminin ? TEXTES.console.identifiee : TEXTES.console.identifie).replace('{nom}', nom), sortie ? 'sortie' : '');
   }
 
@@ -1464,6 +1464,7 @@ export function creerExpedition({ terminer }) {
     impact: (x, y, genre) => combat3d?.impact(x, y, genre),
     chiffre: (x, y, n, genre) => combat3d?.chiffre(x, y, n, genre),
     touche: ({ surBouclier, surCoque }) => {
+      if (surCoque > 0) kaelReagit('douleur');
       aSauver = true;
       if (surBouclier > 0) combat3d?.toucheBouclier();
       if (surCoque > 0) combat3d?.toucheCoque(v.x, v.y);

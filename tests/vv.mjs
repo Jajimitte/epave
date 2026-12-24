@@ -16,7 +16,7 @@ import { lancerNavigateur } from './navigateur.mjs';
 const dossier = process.argv[2] || 'captures';
 mkdirSync(dossier, { recursive: true });
 const PARTIE = process.argv[3] || '123';
-const PORT = 8811 + (Number(PARTIE) % 10), ADRESSE = `http://localhost:${PORT}/`, VITRINE = 1063;
+const PORT = 8821 + (Number(PARTIE) % 10), ADRESSE = `http://localhost:${PORT}/`, VITRINE = 1063;
 const serveur = await demarrerServeur(PORT), navigateur = await lancerNavigateur();
 let echecs = 0;
 const ok = (c, m) => { console.log(`${c ? 'OK  ' : 'ÉCHEC'} ${m}`); if (!c) echecs++; };

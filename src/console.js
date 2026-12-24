@@ -17,6 +17,7 @@
 // Audit : le bouton Bouclier grisé (« arrive avec le combat ») est retiré : depuis E4, le
 // bouclier est passif et se recharge seul (barres sous l'hologramme).
 
+import { kaelReagit } from './consoleVaisseau.js';
 import { el, svg } from './outils.js';
 import { ICONES } from './icones.js';
 import { RESSOURCES } from '../data/ressources.js';
@@ -165,6 +166,7 @@ export function creerConsole(actions) {
     },
     definirHorodateur(fn) { horodateur = fn; },
     journal(texte, genre = '') {
+      if (genre === 'alerte' || genre === 'info' || genre === 'sortie') kaelReagit('parle', Math.min(3200, 500 + texte.length * 32)); // il parle dans son micro
       const ligne = el('div', { class: `journal-ligne ${genre}` }, el('span', { class: 't' }, `[${horodateur()}]`), ' ', texte);
       ligne.style.animationDuration = `${JOURNAL.duree}s`;
       ligne.addEventListener('animationend', () => ligne.remove());

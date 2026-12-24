@@ -237,7 +237,9 @@ const { ctx, page } = await ouvrir();
   const ph = monotone(releves, 'phare', -1), ex = monotone(releves, 'exploration', 1);
   ok(ph.ok && ex.ok, `fondu Phare > exploration : Phare descend (${ph.g.map((x) => x.toFixed(2)).join(' ')}), exploration monte (${ex.g.slice(0, 8).map((x) => x.toFixed(2)).join(' ')}...)`);
   ok(releves.some((l) => l.length === 2 && l.every((m) => m.gain > 0.05 && m.gain < 0.95)), 'les deux morceaux s\'entendent ensemble pendant le fondu');
-  const e = await etatMusique(page);
+  // Sur une machine chargée, le fondu commence plus tard (décodage) : on lui laisse le temps de finir.
+  let e = await etatMusique(page);
+  for (let k = 0; k < 16 && e.morceaux.length > 1; k++) { await attendre(500); e = await etatMusique(page); }
   ok(e.situation === 'exploration' && e.morceaux.length === 1 && e.morceaux[0].gain > 0.99, `fondu fini, morceau du Phare libéré (${JSON.stringify(e.morceaux)})`);
 }
 

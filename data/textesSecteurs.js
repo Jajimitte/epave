@@ -46,7 +46,7 @@ export const TEXTES_SECTEURS = {
     signal: { nom: 'Signal à remonter', action: 'Remonter le signal', aide: 'Remontez le signal jusqu\'à sa source.' },
     nidmere: { nom: 'Nid-mère à éteindre', action: 'Affronter', aide: 'Abattez le nid-mère de cette galaxie.' },
     nid: { nom: 'Nid à détruire', action: 'Attaquer le nid', aide: 'Un nid marqué dans la galaxie : détruisez-le.' },
-    survivant: { nom: 'Survivant à retrouver', action: 'Ramener à bord', aide: 'Il attend sur une planète de la galaxie : retrouvez-le et ramenez-le à bord.' },
+    survivant: { nom: 'Survivant à retrouver', action: 'Ramener à bord', aide: 'Il attend dans un champ de débris de la galaxie : retrouvez-le et ramenez-le à bord.' },
     debris: { nom: 'Débris à retrouver', action: 'Récupérer', aide: 'Ils dérivent près d\'une anomalie : retrouvez-les et récupérez-les.' },
   },
   expedition: {

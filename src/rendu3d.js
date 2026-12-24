@@ -62,7 +62,7 @@
 // - Fond lointain : les nébuleuses sont calculées une fois par galaxie dans deux textures qui
 //   se répètent sans couture ; à chaque image, une seule passe sur l'écran lit les deux couches
 //   (la plus proche est retrouvée par le calcul du rayon de vue, sans seconde passe).
-// - Shaders animés des objets (trou noir, faille, anomalie, porte, planètes) : bruit lu dans
+// - Shaders animés des objets (trou noir, faille, anomalie, porte) : bruit lu dans
 //   une petite texture précalculée au lieu de cinq octaves de bruit par pixel (objets3d.js).
 // - Maillages fixes d'un même modèle fusionnés par matériau (beaucoup moins d'appels de dessin).
 // - Voile du brouillard : redessiné seulement quand la vue a assez bougé ou qu'une case a été

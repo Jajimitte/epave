@@ -233,7 +233,7 @@ async function mesurerFluidite(page, ms = 3000) {
     'bouton d\'interaction : il affiche sa touche (E) sur PC');
   await page.screenshot({ path: `${dossier}/1366-touche-e.png` });
   await page.keyboard.press('e');
-  ok(await panneauOuvert(page) && (await page.locator('dialog[open] h2').textContent()) === 'Planète', 'touche E : ouvre le panneau le plus proche');
+  ok(await panneauOuvert(page) && (await page.locator('dialog[open] h2').textContent()) === 'Champ de débris', 'touche E : ouvre le panneau le plus proche');
   await page.keyboard.press('e');
   await page.waitForTimeout(150);
   ok((await etat(page)).pois[pl.i].etat === 3, 'touche E dans le panneau : sonde la planète');
@@ -482,8 +482,8 @@ async function mesurerFluidite(page, ms = 3000) {
     await teleporter(page, p.x + 60, p.y);
     await page.waitForTimeout(200);
     await page.locator('.exp-action').tap();
-    if (!(await page.locator('dialog[open]').getByRole('button', { name: /Sonder/ }).count())) { await fermerPanneau(page); continue; }
-    await page.locator('dialog[open]').getByRole('button', { name: /Sonder/ }).tap();
+    if (!(await page.locator('dialog[open]').getByRole('button', { name: /Fouiller/ }).count())) { await fermerPanneau(page); continue; }
+    await page.locator('dialog[open]').getByRole('button', { name: /Fouiller/ }).tap();
     const t = await page.locator('dialog[open]').textContent();
     if (t.includes('carburant')) {
       trouve = true;

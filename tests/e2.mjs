@@ -254,11 +254,11 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   for (const pl of planetes) {
     if (!(await allerVers(page, true, pl))) continue;
     const titre = await page.locator('dialog[open] h2').textContent();
-    ok(titre === 'Planète', `amarrage à ${pl.i} : panneau « ${titre} »`);
+    ok(titre === 'Champ de débris', `amarrage à ${pl.i} : panneau « ${titre} »`);
     await page.waitForTimeout(250);
     if (!sondee) await page.screenshot({ path: `${dossier}/390-exp-planete.png` });
     const cargo0 = (await etat(page)).cargaison;
-    await page.locator('dialog[open]').getByRole('button', { name: 'Sonder' }).tap();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Fouiller' }).tap();
     const cargo1 = (await etat(page)).cargaison;
     const gagne = Object.keys(cargo1).some((k) => cargo1[k] > cargo0[k]);
     ok((await etat(page)).pois[pl.i].etat === 3, 'planète marquée comme visitée');
@@ -281,7 +281,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   await page.locator('.exp-action').waitFor({ state: 'visible', timeout: 2000 }).catch(() => {});
   if (await page.locator('.exp-action').isVisible()) {
     await page.locator('.exp-action').tap();
-    ok((await page.locator('dialog[open]').textContent()).includes('Déjà sondée') && !(await page.locator('dialog[open]').getByRole('button', { name: 'Sonder' }).count()), `planète ${plv.i} déjà sondée : plus de bouton Sonder`);
+    ok((await page.locator('dialog[open]').textContent()).includes('Déjà fouillé') && !(await page.locator('dialog[open]').getByRole('button', { name: 'Fouiller' }).count()), `planète ${plv.i} déjà sondée : plus de bouton Fouiller`);
     await fermerPanneau(page);
   }
 
@@ -365,7 +365,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   await page.screenshot({ path: `${dossier}/390-bilan.png` });
   await verifierTailles(page, 'bilan 390');
   const bilan = await page.locator('#ecran-bilan').textContent();
-  ok(bilan.includes(apres.nom) && bilan.includes('Temps passé') && bilan.includes('Planète') && bilan.includes('Signal'), 'écran de retour : galaxie, temps, points visités');
+  ok(bilan.includes(apres.nom) && bilan.includes('Temps passé') && bilan.includes('Champ de débris') && bilan.includes('Signal'), 'écran de retour : galaxie, temps, points visités');
   ok(bilan.includes(`+${apres.cargaison.ferraille}`), `écran de retour : ressources rapportées (+${apres.cargaison.ferraille} ferraille)`);
   await page.getByRole('button', { name: 'Retour au Phare' }).tap();
   const res = await page.evaluate(() => window.EPAVE.partie.etat);
@@ -498,7 +498,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
     await page.waitForTimeout(250);
     await page.screenshot({ path: `${dossier}/844-exp-planete.png` });
     await verifierTailles(page, 'panneau planète 844');
-    await page.locator('dialog[open]').getByRole('button', { name: 'Sonder' }).tap();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Fouiller' }).tap();
     await page.waitForTimeout(250);
     await page.screenshot({ path: `${dossier}/844-exp-sondage.png` });
     await verifierTailles(page, 'résultat de sondage 844');

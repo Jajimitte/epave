@@ -11,7 +11,7 @@
 // piece : la partie du dessin du vaisseau qui s'éclaire quand on désigne ce module.
 //
 // Coûts : le niveau 2 se paie après une ou deux sorties (une sortie rapporte environ
-// 15 à 30 ferraille des planètes et 15 à 40 minerai des astéroïdes) ; des données
+// 15 à 30 ferraille des débris et 15 à 40 minerai des astéroïdes) ; des données
 // s'ajoutent aux niveaux 4 et 5.
 //
 // ARMES_CHANTIER : noms, descriptions et prix des armes (identifiants :

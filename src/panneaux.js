@@ -1,6 +1,6 @@
 // Panneaux des points d'intérêt et des sorties (étape E2), ouverts par expedition.js.
 //
-// - ouvrirPanneauPoi(p, api) : planète (« Sonder »), signal (événement à choix), et pour
+// - ouvrirPanneauPoi(p, api) : champ de débris (« Fouiller »), signal (événement à choix), et pour
 //   épave, nid, nid-mère, marchand, anomalie : description et étape à venir.
 // - Sorties, gardien et Source (E3) : src/panneauxProfondeur.js, qui reprend les outils
 //   exportés ici (vignette, entete, panneau, boutons).
@@ -14,7 +14,7 @@
 // Le bouton « Sonder » répond aussi à la touche Interagir (data-touche, entree.js) et l'affiche.
 //
 // Tout est tiré de la graine du point d'intérêt : recharger la page ne change ni la
-// description, ni l'événement d'un signal, ni le butin d'une planète (sauf l'effet de la
+// description, ni l'événement d'un signal, ni le butin des débris (sauf l'effet de la
 // contamination, qui dépend du moment où l'on sonde).
 
 import { el, svg } from './outils.js';
@@ -120,7 +120,7 @@ export function boutons(liste, classe = '') {
   }, b.texte, b.touche ? el('kbd', { class: 'touche-clavier', 'aria-hidden': 'true' }, entree.nomTouche(b.touche)) : null)));
 }
 
-// --- Planète ---------------------------------------------------------------------------
+// --- Champ de débris (type « planete », ancien nom) ---------------------------------------
 
 function sonder(p, api) {
   const g = api.galaxie;
@@ -148,7 +148,7 @@ function sonder(p, api) {
 
 function panneauPlanete(p, api) {
   const { montrer, fermer } = panneau(TYPES_POI.planete.nom);
-  const description = el('p', {}, choisirTexte(DESCRIPTIONS.planete, p.graine));
+  const description = el('p', {}, DESCRIPTIONS.planete[p.graine % 3]);
   const visitee = api.etatPoi(p.i) === 3;
   const tete = (fait) => entete(vignettePoi('planete'), p.nom, T.sousTitres.planete,
     fait ? { texte: T.sondee, classe: 'etiquette-ok' } : null);

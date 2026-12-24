@@ -227,7 +227,7 @@ export function genererGalaxie(graine, profondeur = 1) {
   });
 
   // 4. Autres points d'intérêt, répartis dans les amas (l'amas du départ en a au moins
-  // trois, dont une planète et un signal).
+  // trois, dont un champ de débris et un signal).
   const nb = Math.max(3, Math.round(taille.pois * particularite.nombrePois));
   const menace = poidsMenace(L); // EC : la menace dominante du secteur
   const table = Object.entries(TYPES_POI)
@@ -244,12 +244,11 @@ export function genererGalaxie(graine, profondeur = 1) {
   }
   // EC : les objectifs du chapitre sont posés sur des points (avant que les noms ne soient donnés).
   if (L) { marquerObjectifs(pois, L, { depart, rayon: R, graine }); marquerLegende(pois, L, { depart, rayon: R, graine }); }
-  let lettre = 0;
   pois.forEach((p, i) => {
     p.i = i;
     p.graine = deriver(graine, 200, i);
     p.nom = p.legende ? legende(p.legende).nom : TYPES_POI[p.type].nom;
-    if (p.type === 'planete') p.nom = `${meta.nom} ${String.fromCharCode(98 + (lettre % 25))}${lettre >= 25 ? Math.floor(lettre / 25) + 1 : ''}`, lettre++;
+    if (p.type === 'planete') p.nom = TYPES_POI.planete.noms[p.graine % 3];
   });
 
   // 5. Décor : nuages de gaz (le cœur est au centre), bras spiraux.

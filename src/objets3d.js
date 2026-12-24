@@ -9,7 +9,7 @@
 //   défaut), 'cargo', 'intercepteur', 'minier', 'epave', tous dans vaisseaux3d.js ; userData :
 //   corps (Group incliné en virage), moteurs (sprites), feux (feux de navigation), cabine,
 //   tourelle (Group qui pivote en y, E2f), bouches (bouts des canons, dernier = tourelle).
-// - o.poi(type, graine) -> Group d'un point d'intérêt (épave, planète, marchand, nid,
+// - o.poi(type, graine) -> Group d'un point d'intérêt (épave, débris, marchand, nid,
 //   nid-mère, signal, anomalie ; E3 : gardien, source) ; o.sortie(type) -> trou noir, faille, porte ancienne.
 //   userData commun : rayon (taille visuelle, unités du modèle), lampes [{ sprite, base, ph }]
 //   (lampes qui grésillent), etincelles [Vector3] (points d'où partent des étincelles),
@@ -23,7 +23,7 @@
 // - userData.haut : hauteur du sommet du modèle (unités du modèle), pour le garder sous le
 //   plan du vaisseau quel que soit son agrandissement.
 // Les géométries et matériaux sont partagés entre exemplaires (clone() des Group) ; seuls
-// les matériaux qui changent par exemplaire (lampes, teinte d'une planète) sont copiés.
+// les matériaux qui changent par exemplaire (lampes) sont copiés.
 
 import { creerLieux } from './lieux3d.js';
 import { creerAlea, deriver } from './alea.js';
@@ -398,59 +398,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
   let lieux = null;
   const L = () => (lieux ||= creerLieux({ THREE, plaque, boite, cylindreX, glow, fusion, fondre, m, matiereMetal, uvModele, sommet }));
 
-  // --- Planète : sphère en shader (bandes, taches), atmosphère, anneau --------------------
-  const planeteVert = 'varying vec3 vN;varying vec3 vP;varying vec3 vW;void main(){vN=normalize(mat3(modelMatrix)*normal);vP=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
-  const matPlanete = new THREE.ShaderMaterial({
-    uniforms: { uT: temps, uBruit: bruit, uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(-0.6, 0.55, 0.3).normalize() }, uGraine: { value: 0 } },
-    vertexShader: planeteVert,
-    fragmentShader: BRUIT_T + `uniform vec3 uA;uniform vec3 uB;uniform vec3 uSun;uniform float uT;uniform float uGraine;varying vec3 vN;varying vec3 vP;varying vec3 vW;void main(){
-      vec3 p=normalize(vP);float n=fbmT(p*vec3(2.5,8.,2.5)+vec3(uGraine,0.,uT*.02));float d=fbmT(p*9.+n*2.+uGraine);
-      vec3 c=mix(uA*.25,uA,smoothstep(.3,.7,n));c=mix(c,uB,smoothstep(.6,.8,d)*.7);
-      vec3 V=normalize(cameraPosition-vW);float l=max(dot(vN,uSun),0.);float fr=pow(1.-max(dot(vN,V),0.),2.5);
-      c=c*(.12+.9*l)+uB*fr*.6;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
-  });
-  const matAtmo = new THREE.ShaderMaterial({
-    uniforms: { uC: { value: new THREE.Color() } }, side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-    vertexShader: 'varying vec3 vN;varying vec3 vW;void main(){vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: 'uniform vec3 uC;varying vec3 vN;varying vec3 vW;void main(){vec3 V=normalize(cameraPosition-vW);float i=pow(max(.0,.62+dot(vN,V)),5.0);gl_FragColor=vec4(uC*i*2.2,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
-  });
-  const matAnneau = new THREE.ShaderMaterial({
-    uniforms: { uC: { value: new THREE.Color() } }, side: THREE.DoubleSide, transparent: true, depthWrite: false,
-    vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'uniform vec3 uC;varying vec2 vU;void main(){vec2 q=vU-.5;float r=length(q)*2.;float b=.5+.5*sin(r*90.);float a=smoothstep(.62,.66,r)*(1.-smoothstep(.96,1.,r))*(.25+.45*b);gl_FragColor=vec4(uC*(.6+.6*b),a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
-  });
-  const geoSphere = new THREE.SphereGeometry(1, seg(64), seg(48));
-  const geoAnneau = new THREE.RingGeometry(1.3, 2.1, seg(96), 1);
-  {
-    // UV radiales pour le shader de l'anneau (centre = 0,5).
-    const p = geoAnneau.attributes.position, uv = geoAnneau.attributes.uv;
-    for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + p.getX(i) / 4.2, 0.5 + p.getY(i) / 4.2);
-  }
-  function planete(graine) {
-    const a = creerAlea(graine);
-    const g = new THREE.Group();
-    const h = a(), r = 7 + a() * 5;
-    const mat = matPlanete.clone();
-    mat.uniforms.uT = temps;
-    mat.uniforms.uBruit = bruit;
-    mat.uniforms.uA.value.setHSL(h, 0.45 + a() * 0.3, 0.28 + a() * 0.12);
-    mat.uniforms.uB.value.setHSL((h + 0.08 + a() * 0.15) % 1, 0.6, 0.55);
-    mat.uniforms.uGraine.value = a() * 50;
-    const sph = new THREE.Mesh(geoSphere, mat);
-    sph.scale.setScalar(r); g.add(sph);
-    const atmo = new THREE.Mesh(geoSphere, matAtmo.clone());
-    atmo.material.uniforms.uC.value.copy(mat.uniforms.uB.value);
-    atmo.scale.setScalar(r * 1.09); g.add(atmo);
-    if (a() < 0.7) {
-      const an = new THREE.Mesh(geoAnneau, matAnneau.clone());
-      an.material.uniforms.uC.value.setHSL((h + 0.5) % 1, 0.25, 0.65);
-      an.scale.setScalar(r); an.rotation.x = -Math.PI / 2 + 0.35 + a() * 0.4; an.rotation.y = (a() - 0.5) * 0.6;
-      g.add(an);
-    }
-    g.userData = { rayon: r * 1.6, haut: r * 1.1, tourne: [{ objet: sph, axe: 'y', vitesse: 0.05 + a() * 0.08 }] };
-    return g;
-  }
-
+  const geoSphere = new THREE.SphereGeometry(1, seg(64), seg(48)); // trou noir
 
   // --- Nid et nid-mère : masse organique sombre qui pulse en rouge -----------------------
   function masse(graine, rayon, detail) {
@@ -670,7 +618,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     vaisseau,
     poi(type, graine) {
       if (type === 'epave') return copie(modele(`epave${graine % 3}`, () => L().epave(graine % 3, deriver(5150, graine % 3))));
-      if (type === 'planete') return planete(graine); // teinte propre à chaque planète
+      if (type === 'planete') return copie(modele(`debris${graine % 3}`, () => L().debris(graine % 3, deriver(7340, graine % 3)))); // champ de débris (« planete » : ancien nom, gardé pour les sauvegardes)
       if (type === 'marchand') return copie(modele('marchand', L().marchand));
       if (type === 'nid') return copie(modele('nid', () => nid(false)));
       if (type === 'nidmere') return copie(modele('nidmere', () => nid(true)));

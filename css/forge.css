@@ -3,7 +3,7 @@
    (à partir de 1181 px) ; en dessous, l'ancien cadre CSS. */
 #ecran-expedition.forgee { --console-h: 206px; }
 .forgee .exp-console {
-  grid-template-columns: 238px minmax(16px, 1fr) minmax(23rem, 32rem) 156px minmax(16px, 1fr) auto;
+  grid-template-columns: 238px minmax(16px, 1fr) minmax(23rem, 32rem) 196px minmax(16px, 1fr) auto;
   grid-template-areas: "mm . info portrait . cmd";
   grid-template-rows: 100%;
   padding: 0;
@@ -42,7 +42,7 @@
 .forgee .info-holo[data-etat="abime"] .holo-photo { filter: hue-rotate(-75deg) saturate(1.4); }
 .forgee .info-holo[data-etat="critique"] .holo-photo { filter: hue-rotate(-118deg) saturate(1.8); }
 .forgee .console-info { z-index: 3 !important; }
-.forgee .hr-kit { right: -150px; bottom: 10px; }
+.forgee .hr-kit { right: 26px; bottom: 18px; }
 .forgee .exp-journal { bottom: calc(var(--console-h) + 44px); left: 18px; }
 .forgee .exp-action { bottom: calc(var(--console-h) + 74px); }
 
@@ -62,6 +62,9 @@
 }
 .forgee .cmd-bouton { border-radius: 0; }
 .forgee .cmd-bouton svg { width: 32px; height: 32px; margin: 8px 0 0 6px; }
+/* Icônes en relief (src/iconesCommandes.js) : elles remplissent la touche. */
+.cmd-relief { width: 100%; height: 100%; display: block; pointer-events: none; }
+.forgee .cmd-bouton[aria-disabled="true"] .cmd-relief { filter: grayscale(1) brightness(.45); }
 .forgee .cmd-bouton::after { content: attr(data-touche); position: absolute; left: 6px; top: 3px; font: 700 1rem/1 var(--police-ui); color: #fde2ad; text-shadow: 0 1px 2px #000000, 0 0 4px #000000; pointer-events: none; }
 .forgee .cmd-bouton:hover .o, .forgee .cmd-bouton:focus-visible .o { box-shadow: none; filter: brightness(1.55); }
 .forgee .cmd-bouton[aria-pressed="true"] .o { box-shadow: none; background: linear-gradient(135deg, #fff2c7 0 7px, transparent 7.6px), linear-gradient(0deg, #f4b761, transparent 5px), radial-gradient(ellipse at 50% 35%, #70936b, #253725 80%); }

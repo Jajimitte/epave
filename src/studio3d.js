@@ -37,6 +37,7 @@ function creer(THREE) {
   const lumieres = {
     portrait: new THREE.Group(),
     hangar: new THREE.Group(),
+    passerelle: new THREE.Group(),
   };
   const P = lumieres.portrait;
   P.add(new THREE.HemisphereLight(0x9aa8b2, 0x14100c, 0.5));
@@ -49,7 +50,15 @@ function creer(THREE) {
   H.add(new THREE.HemisphereLight(0x8fa3b0, 0x0b0d0f, 0.35));
   const cleH = new THREE.DirectionalLight(0xffe2bd, 2.4); cleH.position.set(14, 24, 12); H.add(cleH);
   const contreH = new THREE.DirectionalLight(0x9cc4ff, 1.8); contreH.position.set(-18, 9, -12); H.add(contreH);
-  scene.add(P, H);
+  // « passerelle » (visages) : lampe chaude de côté, écrans verts par en dessous, contre-jours tranchés.
+  const V = lumieres.passerelle;
+  V.add(new THREE.HemisphereLight(0x8fa8a4, 0x14100c, 0.35));
+  const cleV = new THREE.SpotLight(0xffdcb4, 620, 40, 0.42, 0.5, 2); cleV.position.set(-6.5, 6.2, 9.5); cleV.target.position.set(0, -0.8, -0.5); V.add(cleV, cleV.target);
+  cleV.castShadow = true; cleV.shadow.mapSize.set(2048, 2048); cleV.shadow.bias = -0.0006; cleV.shadow.normalBias = 0.018; cleV.shadow.radius = 3; cleV.shadow.camera.near = 4; cleV.shadow.camera.far = 24;
+  const ecranV = new THREE.PointLight(0x7dffc4, 26, 14, 2); ecranV.position.set(2.2, -3.2, 5.2); V.add(ecranV);
+  const bordV = new THREE.DirectionalLight(0x9fd8e6, 5.5); bordV.position.set(5.5, 2.6, -5); V.add(bordV);
+  const bordG = new THREE.DirectionalLight(0xff8a48, 3.2); bordG.position.set(-6, 1.2, -4.5); V.add(bordG);
+  scene.add(P, H, V);
   return { THREE, renderer, scene, camera, lumieres, env: null };
 }
 

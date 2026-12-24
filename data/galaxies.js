@@ -26,7 +26,7 @@ export const RAYONS_E2B = { petite: 4500, moyenne: 6900, grande: 9600 };
 // - poids : multiplie le poids de chaque type de point d'intérêt (0 = aucun).
 // - doubler : types dont chaque tirage place deux exemplaires (deux fois plus de ce type).
 // - nombrePois : multiplie le nombre de points d'intérêt.
-// - butin : quantités multipliées ; chanceVide : probabilité qu'une planète ne donne rien.
+// - butin : quantités multipliées ; chanceVide : probabilité qu'un champ de débris ne donne rien.
 // - vitesseEnnemis : vitesse des ennemis multipliée (0,9 = 10 % plus lents).
 export const PARTICULARITES = [
   {
@@ -52,7 +52,9 @@ export const PARTICULARITES = [
 // Points d'intérêt : poids de tirage (le nid-mère est placé à part, un par galaxie).
 export const TYPES_POI = {
   epave: { nom: 'Épave', pluriel: 'Épaves', poids: 28 },
-  planete: { nom: 'Planète', pluriel: 'Planètes', poids: 26 },
+  // « planete » : ancien nom (24 déc. : plus de planètes, des champs de débris) ; gardé pour les sauvegardes.
+  // noms : selon la sorte (graine % 3), comme le modèle 3D (src/lieux3d.js, debris).
+  planete: { noms: ['Convoi broyé', 'Station éventrée', 'Avant-poste mort'], nom: 'Champ de débris', pluriel: 'Champs de débris', poids: 26 },
   signal: { nom: 'Signal', pluriel: 'Signaux', poids: 14 },
   nid: { nom: 'Nid', pluriel: 'Nids', poids: 12 },
   marchand: { nom: 'Marchand nomade', pluriel: 'Marchands nomades', poids: 6 },
@@ -225,11 +227,11 @@ export const DISTANCES = { facteur: 1, unite: 'km' };
 export const CONTAMINATION = {
   parMinute: 2.5,             // 40 minutes pour atteindre 100
   max: 100,
-  bonusButinMax: 1,           // à 100, le butin des planètes est multiplié par 1 + 1
+  bonusButinMax: 1,           // à 100, le butin des débris est multiplié par 1 + 1
   seuils: [{ de: 0, nom: 'Faible' }, { de: 34, nom: 'Notable' }, { de: 67, nom: 'Forte' }],
 };
 
-// Butin d'une planète sondée (avant multiplicateurs). [min, max] inclus.
+// Butin d'un champ de débris fouillé (avant multiplicateurs). [min, max] inclus.
 export const BUTIN_PLANETE = {
   chanceEvenement: 0.28,      // sinon : ressources
   ferraille: [3, 8],

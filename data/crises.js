@@ -54,7 +54,7 @@ export const CRISES = [
     },
     remede: {
       titre: 'Trouver une souche saine',
-      texte: "Quelque part dans cette galaxie, une épave ou une planète garde une culture intacte de la même lignée. De quoi brûler la tache de l'intérieur.",
+      texte: "Quelque part dans cette galaxie, une épave ou un champ de débris garde une culture intacte de la même lignée. De quoi brûler la tache de l'intérieur.",
       quete: { type: 'objet', pois: ['epave', 'planete'] },
       objectif: 'Visiter le point marqué : une souche saine y attend.',
       fini: "La souche saine dévore la tache en quelques minutes. Il ne reste qu'une croûte grise, qui s'effrite.",

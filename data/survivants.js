@@ -32,8 +32,8 @@ export const SURVIVANTS = [
   {
     id: 'maren', nom: 'Maren', metier: 'Mineuse de Sel-4', genre: 'f',
     objectif: 's1b-survivant',
-    histoire: "Elle a creusé sous la croûte de Sel-4 pendant que l'essaim passait au-dessus. Elle a tout compté : les rations, les essaims, les jours, les voix qui se taisaient à la radio. Elle troque comme elle a survécu, sans faire de cadeau.",
-    indice: "Une capsule enfouie sous une planète d'Orra Brisée : la mineuse de Sel-4.",
+    histoire: "Elle a creusé dans la roche de Sel-4 pendant que l'essaim passait au-dessus. Elle a tout compté : les rations, les essaims, les jours, les voix qui se taisaient à la radio. Elle troque comme elle a survécu, sans faire de cadeau.",
+    indice: "Une capsule murée dans un champ de débris d'Orra Brisée : la mineuse de Sel-4.",
     emplacement: 'comptoir',
     service: { id: 'troc', nom: 'Troc', texte: 'Maren échange ce qu\'on rapporte contre ce qui manque, au comptoir du Marché.' },
     arrivee: "Maren descend de la navette en comptant les pas jusqu'au comptoir. Quarante et un.",
@@ -60,8 +60,8 @@ export const SURVIVANTS = [
   {
     id: 'orvel', nom: 'Orvel', metier: 'Mécanicien des quais', genre: 'm',
     objectif: 's2b-survivant',
-    histoire: "Il vivait dans un caisson de réparation sur une planète gelée. Il connaît chaque navire passé par les quais du Phare, et ce qui les a tués. Il répare sans parler, et il facture moins à ceux qui reviennent.",
-    indice: "Un caisson de réparation, sur une planète gelée des Quais noyés.",
+    histoire: "Il vivait dans un caisson de réparation, au milieu de débris gelés. Il connaît chaque navire passé par les quais du Phare, et ce qui les a tués. Il répare sans parler, et il facture moins à ceux qui reviennent.",
+    indice: "Un caisson de réparation, parmi les débris gelés des Quais noyés.",
     emplacement: 'poste-mecanique',
     service: { id: 'mecanique', nom: 'Mécanique', texte: 'Orvel travaille au Chantier : les niveaux du vaisseau coûtent 15 % de moins.' },
     arrivee: "Orvel pose la main sur la coque du vaisseau amarré, longtemps. Puis il demande où sont les outils.",
@@ -69,8 +69,8 @@ export const SURVIVANTS = [
   {
     id: 'vasko', nom: 'Vasko', metier: 'Greffeur défroqué', genre: 'm',
     objectif: 's3c-survivant',
-    histoire: "Il recousait les pilotes avec ce que l'essaim laissait derrière lui. Ça tenait. Un jour, une greffe lui a répondu, et il est parti vivre seul sur une planète noire. Il a connu la mère de quelqu'un, ici. Il dit qu'elle posait les bonnes questions. Il ne dit pas de qui il parle.",
-    indice: "Un vieil homme vit seul sur une planète noire, dans Les Voix basses.",
+    histoire: "Il recousait les pilotes avec ce que l'essaim laissait derrière lui. Ça tenait. Un jour, une greffe lui a répondu, et il est parti vivre seul au milieu des débris. Il a connu la mère de quelqu'un, ici. Il dit qu'elle posait les bonnes questions. Il ne dit pas de qui il parle.",
+    indice: "Un vieil homme vit seul au milieu des débris, dans Les Voix basses.",
     emplacement: 'labo',
     service: { id: 'greffon', nom: 'Greffe gardée', texte: 'À chaque retour, Vasko garde une greffe en vie dans un bocal, au choix. Elle attend au prochain départ. Si le vaisseau tombe, elle est perdue avec lui.' },
     arrivee: "Vasko a demandé qu'on éteigne les cuves avant d'entrer. Puis il les a rallumées lui-même, une par une, en leur parlant.",

@@ -5,8 +5,8 @@
 //   sous 0 ; le carburant va dans la soute du vaisseau, jamais au-delà de sa capacité),
 //   contamination (points ajoutés ou retirés), reveler (true : le scanner localise
 //   le point d'intérêt inconnu le plus proche et lève le brouillard autour).
-// PLANETE_EVENEMENTS : courts événements possibles en sondant une planète (même format
-//   qu'un résultat). Les ressources des événements de planète suivent les multiplicateurs.
+// PLANETE_EVENEMENTS : courts événements possibles en fouillant un champ de débris (même format
+//   qu'un résultat). Les ressources de ces événements suivent les multiplicateurs.
 // DESCRIPTIONS : ce qu'on voit en s'approchant, une variante tirée par point d'intérêt.
 // A_VENIR : la mention de l'étape où la mécanique arrivera.
 
@@ -83,11 +83,11 @@ export const SIGNAUX = [
 ];
 
 export const PLANETE_EVENEMENTS = [
-  { texte: 'Sous la croûte, la sonde trouve des galeries régulières. Trop régulières. Vous prélevez un fragment de paroi et remontez le câble.', ressources: { echantillons: 2 }, contamination: 2 },
-  { texte: 'Une station de forage abandonnée, projecteurs encore allumés. Personne ne répond. Vous prenez ce qui se démonte.', ressources: { ferraille: 5 } },
-  { texte: "Une cuve de ravitaillement enterrée, scellée, encore sous pression. La sonde s'y branche et pompe jusqu'à ce que la jauge de la soute ne bouge plus.", ressources: { carburant: 1 } },
-  { texte: "La sonde ne remonte pas. Au bout du câble, la coupure est nette, comme tranchée. Vous n'insistez pas." },
-  { texte: "Les relevés dessinent une ville entière sur la face nocturne. Aucune lumière, aucune chaleur. Les archives municipales répondent encore.", ressources: { donnees: 1 } },
+  { texte: 'Sous une tôle, le grappin accroche des galeries creusées dans le métal. Régulières. Trop régulières. Vous prélevez un fragment de paroi et ramenez le câble.', ressources: { echantillons: 2 }, contamination: 2 },
+  { texte: 'Un atelier entier dérive au milieu des tôles, projecteurs encore allumés. Personne ne répond. Vous prenez ce qui se démonte.', ressources: { ferraille: 5 } },
+  { texte: "Une cuve de ravitaillement coincée entre deux coques, scellée, encore sous pression. Le grappin s'y branche et pompe jusqu'à ce que la jauge de la soute ne bouge plus.", ressources: { carburant: 1 } },
+  { texte: "Le grappin ne revient pas. Au bout du câble, la coupure est nette, comme tranchée. Vous n'insistez pas." },
+  { texte: "Un bloc d'habitation flotte à part, presque intact. Aucune lumière, aucune chaleur. Le registre des habitants répond encore.", ressources: { donnees: 1 } },
 ];
 
 export const DESCRIPTIONS = {
@@ -97,9 +97,9 @@ export const DESCRIPTIONS = {
     "Ce qui reste d'une frégate : la moitié avant, nette, puis plus rien. La coupure n'a pas de traces de tir.",
   ],
   planete: [
-    'Une planète rocheuse sous un voile de poussière rousse. Le scanner y lit du métal et des traces organiques.',
-    'Un monde de glace sale, fendu de longues failles sombres. Quelque chose y a creusé, il y a longtemps.',
-    'Une planète grise, sans atmosphère. Des structures régulières affleurent à sa surface.',
+    'Un convoi entier, plié et déchiré. Les conteneurs tournent encore autour des coques, retenus par leurs câbles.',
+    "Une station coupée en deux. La moitié de l'anneau manque, et rien autour ne dit où elle est passée.",
+    "Un avant-poste de mineurs boulonné sur un caillou. La foreuse est restée plantée. Le trou, lui, continue.",
   ],
   signal: [
     'Une émission faible, sur une fréquence de détresse. Elle semble vous attendre.',
