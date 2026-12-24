@@ -5,19 +5,19 @@
   /* Charte E2d (5 déc.) : métal froid, vert console pour l'interface, ambre des lampes,
      rouille pour les accents chauds. */
   --fond: #07090b;
-  --panneau: #11161a;
-  --panneau-haut: #182027;
-  --ligne: #26303a;
-  --ligne-claire: #3e4a55;
-  --texte: #e6ede8;
-  --texte-2: #9aaaa1;
-  --console: #62e36c;
-  --console-sombre: #1f5a26;
-  --rouille: #c8642c;
-  --rouille-sombre: #8a4220;
-  --alerte: #e0453a;
-  --sain: #7fc29b;
-  --lampe: #ffd99a;
+  --panneau: #141616;
+  --panneau-haut: #1d2021;
+  --ligne: #2c2f31;
+  --ligne-claire: #46494a;
+  --texte: #edecdd;
+  --texte-2: #a4a89b;
+  --console: #9bd994;
+  --console-sombre: #395638;
+  --rouille: #c26834;
+  --rouille-sombre: #864525;
+  --alerte: #d94d3f;
+  --sain: #9ebb9f;
+  --lampe: #fbdaa2;
 
   --police-titre: 'Saira Stencil One', 'Chakra Petch', sans-serif;
   --police-ui: 'Exo 2', 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
@@ -85,7 +85,7 @@ p { margin: 0; }
   padding: .55em 1.1em;
   border: 1px solid var(--ligne-claire);
   border-radius: var(--rayon);
-  background: linear-gradient(180deg, #2c343b, #161b20);
+  background: linear-gradient(180deg, #313333, #191b1b);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 0 #030405, 0 4px 10px rgba(0, 0, 0, .4);
   color: var(--texte);
   font: 600 1rem/1.2 var(--police-ui);
@@ -94,17 +94,17 @@ p { margin: 0; }
   user-select: none;
   transition: transform .08s, border-color .15s, background .15s, box-shadow .15s;
 }
-.bouton:hover { border-color: #64737f; background: linear-gradient(180deg, #343d45, #1b2127); }
+.bouton:hover { border-color: #6e7270; background: linear-gradient(180deg, #3a3c3c, #1f2121); }
 .bouton:active { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 1px 0 #050404; }
 
 .bouton-principal {
-  border-color: #62e36c;
-  background: linear-gradient(180deg, #2f7d37, #174a1d);
-  color: #effff0;
+  border-color: #9bd994;
+  background: linear-gradient(180deg, #51774f, #2d462d);
+  color: #fafde8;
   text-shadow: 0 1px 0 rgba(0, 0, 0, .45);
-  box-shadow: inset 0 1px 0 rgba(180, 255, 185, .35), 0 2px 0 #06200a, 0 6px 18px rgba(98, 227, 108, .2);
+  box-shadow: inset 0 1px 0 rgba(215, 246, 201, .35), 0 2px 0 #111e12, 0 6px 18px rgba(155, 217, 148, .2);
 }
-.bouton-principal:hover { border-color: #8af090; background: linear-gradient(180deg, #379140, #1c5823); }
+.bouton-principal:hover { border-color: #b8e6ad; background: linear-gradient(180deg, #5f8a5c, #365435); }
 
 :focus { outline: none; }
 :focus-visible {
@@ -133,7 +133,7 @@ p { margin: 0; }
   flex-direction: column;
   max-height: calc(100dvh - 24px);
   background:
-    linear-gradient(180deg, rgba(98, 227, 108, .05), transparent 30%),
+    linear-gradient(180deg, rgba(155, 217, 148, .05), transparent 30%),
     repeating-linear-gradient(90deg, rgba(255, 255, 255, .012) 0 1px, transparent 1px 3px),
     var(--panneau);
   border: 1px solid var(--ligne-claire);
@@ -149,7 +149,7 @@ p { margin: 0; }
   bottom: 8px;
   width: 5px; height: 5px;
   border-radius: 50%;
-  background: #4a555e;
+  background: #515453;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15);
 }
 .fenetre-actions::before { left: 8px; }
@@ -198,11 +198,11 @@ p { margin: 0; }
 .encart {
   padding: .75rem .9rem;
   border-left: 3px solid var(--console);
-  background: rgba(98, 227, 108, .06);
+  background: rgba(155, 217, 148, .06);
   display: grid;
   gap: .35rem;
 }
-.encart strong { font-family: var(--police-ui); font-weight: 600; color: #a9f0ae; }
+.encart strong { font-family: var(--police-ui); font-weight: 600; color: #cae8bd; }
 
 .etiquette {
   display: inline-flex;

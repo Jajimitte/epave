@@ -9,6 +9,8 @@
 // - studioDisponible() -> false si WebGL manque (les appelants gardent leur dessin 2D).
 // Rien n'est fait à chaque image : on photographie seulement quand quelque chose change.
 
+import { tirer } from './pellicule.js';
+
 let studio = null;
 
 export function studioDisponible() {
@@ -19,6 +21,7 @@ export function studioDisponible() {
 }
 
 function creer(THREE) {
+  tirer(THREE);
   const canvas = document.createElement('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.outputColorSpace = THREE.SRGBColorSpace;

@@ -68,9 +68,9 @@ export const OBJETS = {
 // (multiplié), saturation et contraste de l'image, vignette (0 à 1). La teinte de chaque
 // galaxie varie autour de la valeur de sa particularité (ecart), tirée de sa graine.
 export const AMBIANCES = {
-  // Nébuleuse : violacée et magenta, volutes sarcelle, dense et lumineuse.
-  nebuleuse: { teinte: 288, ecart: 40, saturation: 0.72, accent: -95, nebuleuse: 1.35, eclat: 0.85, poussiere: 1.4,
-    cle: 0xf2e6ff, contre: 0x30d0ff, etalonnage: { ombres: [0.006, 0.004, 0.016], gain: [1.02, 0.98, 1.06], saturation: 1.12, contraste: 1.06, vignette: 0.42 } },
+  // Nébuleuse : bancs de brume vert-de-gris, percés d'ocre ; dense.
+  nebuleuse: { teinte: 196, ecart: 30, saturation: 0.5, accent: -150, nebuleuse: 1.5, eclat: 0.85, poussiere: 1.4,
+    cle: 0xfff0dc, contre: 0x9fc4c8, etalonnage: { ombres: [0.004, 0.006, 0.006], gain: [1.02, 1, 0.96], saturation: 1, contraste: 1.06, vignette: 0.42 } },
   // Gravité lourde : rouille, ambre et cuivre, contre-jour froid ; lourde et chaude.
   lourde: { teinte: 18, ecart: 22, saturation: 0.7, accent: 190, nebuleuse: 1.1, eclat: 0.85, poussiere: 1.15,
     cle: 0xffcc96, contre: 0x4a8cff, etalonnage: { ombres: [0.014, 0.006, 0.002], gain: [1.08, 1, 0.9], saturation: 1.08, contraste: 1.1, vignette: 0.5 } },
@@ -78,6 +78,14 @@ export const AMBIANCES = {
   morte: { teinte: 212, ecart: 18, saturation: 0.28, accent: 24, nebuleuse: 0.6, eclat: 0.7, poussiere: 0.4,
     cle: 0xd8e2f0, contre: 0x8098c0, etalonnage: { ombres: [0.004, 0.006, 0.01], gain: [0.94, 0.98, 1.06], saturation: 0.72, contraste: 1.12, vignette: 0.55 } },
 };
+
+// Pellicule (24 déc., src/pellicule.js) : tirage d'un vieux film. couleur : ce qui reste de la
+// couleur (0 = noir et blanc) ; couleurFeu : pour le feu, les lampes, le sang ; feu : à partir de
+// quel écart un rouge compte comme du feu ; violet : ce que perdent les violets ; noirs : plus
+// c'est grand, plus les ombres se bouchent ; lumiere ; teinte (rouge, vert, bleu) ; grain [partout,
+// en plus dans les gris] ; halation : teinte de la lueur autour des lumières fortes (la pellicule
+// rougit là où elle est brûlée).
+export const PELLICULE = { couleur: 0.42, couleurFeu: 0.9, feu: 2.4, violet: 0.4, noirs: 0.026, lumiere: 1.06, teinte: [1.03, 1, 0.91], grain: [0.014, 0.05], halation: [1.25, 0.72, 0.5] };
 
 // Matières (EG) : reflets de l'espace sur les métaux (carte d'environnement calculée une fois
 // par galaxie, aux couleurs de son ciel), intensité de ces reflets.

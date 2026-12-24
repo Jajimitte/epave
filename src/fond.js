@@ -37,7 +37,8 @@ function rng(graine) {
   };
 }
 
-// Surface d'Arkhal, calculée une seule fois : une croûte qui refroidit, encore fendue de braise.
+// Surface d'Arkhal, calculée une seule fois, comme une plaque photographique d'une vraie étoile :
+// granulation fine, bancs plus sombres, taches éteintes qui la rongent, bord assombri.
 let surface = null;
 function surfaceArkhal() {
   if (surface) return surface;
@@ -55,11 +56,15 @@ function surfaceArkhal() {
     const nx = (i + 0.5) / N * 2 - 1, ny = (j + 0.5) / N * 2 - 1, d = nx * nx + ny * ny, o = (j * N + i) * 4;
     if (d > 1) continue;
     const nz = Math.sqrt(1 - d), t = bruit(nx * 2.2 + 9, ny * 2.2 + 4, nz * 2.2 + 7), px = nx * 3.4 + t * 1.6 + 20, py = ny * 3.4 - t * 1.2 + 20, pz = nz * 3.4 + 20;
-    // Fentes : crêtes de bruit, à deux échelles ; plaques sombres ; grain fin.
-    const f1 = 1 - Math.abs(bruit(px, py, pz) * 2 - 1), f2 = 1 - Math.abs(bruit(px * 2.6, py * 2.6, pz * 2.6) * 2 - 1), grain = bruit(nx * 26 + 20, ny * 26 + 20, nz * 26 + 20) * 0.6 + bruit(nx * 60 + 70, ny * 60 + 70, nz * 60) * 0.4;
-    const chaud = Math.max(0, t * 1.5 - 0.3), cote = Math.max(0, 0.62 - nx * 0.42 - ny * 0.42) ** 1.1;
-    const feu = (f1 ** 9 * 0.95 + f2 ** 8 * 0.42 * (0.35 + chaud)) * (0.45 + chaud * 0.9), q = (0.16 + chaud * 0.44) * (0.62 + grain * 0.62) * (0.35 + cote) + feu * (0.55 + cote * 0.6);
-    im.data[o] = Math.min(255, 40 + q * 330); im.data[o + 1] = Math.min(255, 10 + q ** 1.35 * 215); im.data[o + 2] = Math.min(255, 6 + q ** 2.1 * 120); im.data[o + 3] = 255;
+    // Granulation étirée par la rotation ; petites taches serrées sur deux bandes ; plages plus vives autour.
+    const lat = ny * 0.96 + nx * 0.28, gy = lat * 13 + 40, gx = nx * 9 + t * 1.6 + 40, gz = nz * 9 + 40;
+    const banc = bruit(gx * 0.5, gy * 0.75, gz * 0.5), fin = bruit(gx * 2.6, gy * 2.4, gz * 2.6) * 0.4 + bruit(gx * 5.7, gy * 5.2, gz * 5.7) * 0.35 + bruit(gx * 11.3, gy * 10.4, gz * 11.3) * 0.25;
+    const bande = Math.exp(-(((lat - 0.34) / 0.17) ** 2)) + 0.8 * Math.exp(-(((lat + 0.3) / 0.13) ** 2)), m = bruit(gx * 0.72 + 7, gy * 0.9 + 3, gz * 0.72) + (fin - 0.5) * 0.3 + bande * 0.17;
+    const tache = Math.min(1, Math.max(0, (m - 0.9) / 0.06)), penombre = Math.min(1, Math.max(0, (m - 0.83) / 0.07)), vive = Math.max(0, bande * (banc - 0.42)) * (1 - penombre);
+    let q = (0.47 + (banc - 0.5) * 0.2 + (fin - 0.5) * 0.62 + vive * 0.45) * (0.26 + 0.8 * nz ** 0.55);
+    q *= (1 - penombre * 0.34) * (1 - tache * 0.68);
+    q = Math.max(0, q * (0.92 - nx * 0.16 - ny * 0.16));
+    im.data[o] = Math.min(255, 10 + q ** 0.86 * 455); im.data[o + 1] = Math.min(255, 5 + q ** 1.42 * 352); im.data[o + 2] = Math.min(255, 4 + q ** 2.0 * 250); im.data[o + 3] = 255;
   }
   x.putImageData(im, 0, 0);
   return (surface = c);
@@ -82,18 +87,21 @@ function preparer() {
   c.fillRect(0, 0, L * 2, H);
   const r = rng(1337);
   // Poussière : grandes taches très sombres et chaudes.
-  for (let i = 0; i < 7; i++) {
-    const x = r() * L * 2, y = r() * H, rad = (0.25 + r() * 0.35) * Math.max(L, H);
-    const g = c.createRadialGradient(x, y, 0, x, y, rad);
-    g.addColorStop(0, `rgba(${60 + r() * 30 | 0}, ${30 + r() * 15 | 0}, ${22 + r() * 10 | 0}, ${0.10 + r() * 0.08})`);
-    g.addColorStop(1, 'rgba(11,10,9,0)');
-    c.fillStyle = g;
-    c.fillRect(0, 0, L * 2, H);
+  // Chaque tache est posée aussi à gauche et à droite : le ciel boucle sans couture.
+  for (let i = 0; i < 6; i++) {
+    const x = r() * L, y = r() * H, rad = (0.25 + r() * 0.35) * Math.max(L, H), teinte = `${60 + r() * 26 | 0}, ${32 + r() * 15 | 0}, ${24 + r() * 10 | 0}`, force = 0.10 + r() * 0.08;
+    for (const d of [-L, 0, L]) {
+      const g = c.createRadialGradient(x + d, y, 0, x + d, y, rad);
+      g.addColorStop(0, `rgba(${teinte}, ${force})`);
+      g.addColorStop(1, 'rgba(11, 10, 9, 0)');
+      c.fillStyle = g;
+      c.fillRect(0, 0, L, H);
+    }
   }
   const nb = Math.round((L * 2 * H) / 2600);
   for (let i = 0; i < nb; i++) {
     const x = r() * L * 2, y = r() * H, a = 0.15 + r() * 0.55, taille = r() < 0.92 ? 0.8 : 1.5;
-    c.fillStyle = r() < 0.15 ? `rgba(255,217,154,${a})` : `rgba(235,229,218,${a})`;
+    c.fillStyle = r() < 0.15 ? `rgba(251, 218, 162,${a})` : `rgba(238, 229, 209,${a})`;
     c.fillRect(x, y, taille, taille);
   }
   // Raccord de la boucle : la seconde moitié reprend la première sur une bande.
@@ -111,9 +119,9 @@ function preparer() {
   a.scale(dpr, dpr);
   const cx = R * 2;
   const halo = a.createRadialGradient(cx, cx, R * 0.6, cx, cx, R * 2);
-  halo.addColorStop(0, 'rgba(200,100,44,0.32)');
-  halo.addColorStop(0.35, 'rgba(140,50,24,0.14)');
-  halo.addColorStop(1, 'rgba(60,20,10,0)');
+  halo.addColorStop(0, 'rgba(194, 104, 52,0.32)');
+  halo.addColorStop(0.35, 'rgba(135, 54, 30,0.14)');
+  halo.addColorStop(1, 'rgba(58, 22, 12,0)');
   a.fillStyle = halo;
   a.fillRect(0, 0, R * 4, R * 4);
   a.save();
@@ -121,8 +129,8 @@ function preparer() {
   a.drawImage(surfaceArkhal(), cx - R, cx - R, R * 2, R * 2);
   // Assombrissement du bord (l'étoile paraît sphérique).
   const bord = a.createRadialGradient(cx, cx, R * 0.55, cx, cx, R);
-  bord.addColorStop(0, 'rgba(30,8,4,0)');
-  bord.addColorStop(1, 'rgba(24,6,3,0.72)');
+  bord.addColorStop(0, 'rgba(28, 9, 5,0)');
+  bord.addColorStop(1, 'rgba(23, 7, 4,0.72)');
   a.fillStyle = bord;
   a.fillRect(cx - R, cx - R, R * 2, R * 2);
   a.restore();
@@ -154,7 +162,7 @@ function dessiner(t) {
   // Étoiles qui scintillent.
   for (const e of scintillantes) {
     const a = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(s * e.vitesse + e.phase));
-    ctx.fillStyle = `rgba(235,229,218,${a.toFixed(3)})`;
+    ctx.fillStyle = `rgba(238, 229, 209,${a.toFixed(3)})`;
     ctx.fillRect(e.x * L, e.y * H, e.taille, e.taille);
   }
 
@@ -176,9 +184,9 @@ function dessiner(t) {
       const ouverture = 0.11;
       const vacille = 0.75 + 0.25 * Math.sin(s * 7.1) * Math.sin(s * 2.3);
       const g = ctx.createRadialGradient(o.x, o.y, 4, o.x, o.y, longueur);
-      g.addColorStop(0, `rgba(255,217,154,${(0.42 * vacille).toFixed(3)})`);
-      g.addColorStop(0.3, `rgba(255,217,154,${(0.11 * vacille).toFixed(3)})`);
-      g.addColorStop(1, 'rgba(255,217,154,0)');
+      g.addColorStop(0, `rgba(251, 218, 162,${(0.42 * vacille).toFixed(3)})`);
+      g.addColorStop(0.3, `rgba(251, 218, 162,${(0.11 * vacille).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(251, 218, 162,0)');
       ctx.fillStyle = g;
       for (const sens of [0, Math.PI]) {
         const a = ang + sens;

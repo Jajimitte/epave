@@ -18,10 +18,10 @@
    sans lui, la lueur animée de la lanterne les redessine à chaque image (-7 i/s au Phare). */
 .pv-voyants { will-change: transform; contain: layout paint; position: absolute; left: 50%; bottom: -.2rem; transform: translateX(-50%); display: flex; gap: .35rem; padding: .2rem .35rem;
   background: rgba(8, 10, 12, .65); border: 1px solid var(--ligne); border-radius: var(--rayon); }
-.pv-voyant { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--secteur, #888) 60%, #000);
-  background: #15181b; }
-.pv-voyant.pv-vacillant { background: color-mix(in srgb, var(--secteur, #888) 55%, #000); animation: pv-vacille 1.9s steps(1) infinite; }
-.pv-voyant.pv-allume { background: var(--secteur, #ffd99a); box-shadow: 0 0 7px var(--secteur, #ffd99a); }
+.pv-voyant { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--secteur, #888888) 60%, #000000);
+  background: #171818; }
+.pv-voyant.pv-vacillant { background: color-mix(in srgb, var(--secteur, #888888) 55%, #000000); animation: pv-vacille 1.9s steps(1) infinite; }
+.pv-voyant.pv-allume { background: var(--secteur, #fbdaa2); box-shadow: 0 0 7px var(--secteur, #fbdaa2); }
 @keyframes pv-vacille { 0%, 100% { opacity: 1; } 23% { opacity: .35; } 27% { opacity: .9; } 61% { opacity: .5; } 64% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pv-voyant.pv-vacillant { animation: none; opacity: .75; } }
 
@@ -35,7 +35,7 @@
 .pv-faisceaux, .pv-journal, .pv-emplacements, .pv-troc, .pv-archives ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
 .pv-faisceau { display: grid; grid-template-columns: auto 1fr auto; gap: .1rem .5rem; align-items: center; padding: .3rem .5rem;
   border-left: 3px solid var(--secteur); background: linear-gradient(90deg, color-mix(in srgb, var(--secteur) 10%, transparent), transparent); }
-.pv-faisceau.pv-eteint { border-left-color: color-mix(in srgb, var(--secteur) 30%, #000); background: none; }
+.pv-faisceau.pv-eteint { border-left-color: color-mix(in srgb, var(--secteur) 30%, #000000); background: none; }
 .pv-faisceau-etat { font-weight: 600; }
 .pv-faisceau.pv-allume .pv-faisceau-etat { color: var(--secteur); }
 .pv-faisceau-aide { grid-column: 2 / -1; font-size: 1rem; }
@@ -57,8 +57,8 @@
 .pv-cout { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
 .pv-pastille { display: inline-flex; align-items: center; gap: .2rem; padding: .05rem .35rem; border: 1px solid var(--ligne); border-radius: 2px; font-variant-numeric: tabular-nums; }
 .pv-pastille .icone { width: 1rem; height: 1rem; }
-.pv-pastille.pv-manque { color: #e07a5f; border-color: #7a3b2c; }
-.pv-refus { color: #e07a5f; min-height: 0; }
+.pv-pastille.pv-manque { color: #da7e61; border-color: #763e2e; }
+.pv-refus { color: #da7e61; min-height: 0; }
 .pv-refus:empty { display: none; }
 
 /* Sauvetage et services. */
@@ -88,7 +88,7 @@
 .quai-epave:nth-child(odd) { justify-self: end; }
 .quai-epave:nth-child(even) { justify-self: start; }
 .quai-epave:nth-child(even) .quai-silhouette { transform: scaleX(-1); }
-.quai-epave::after { content: ''; position: absolute; top: 38%; width: 2.6rem; height: 3px; background: linear-gradient(180deg, #6a747c, #20262b); }
+.quai-epave::after { content: ''; position: absolute; top: 38%; width: 2.6rem; height: 3px; background: linear-gradient(180deg, #717370, #242626); }
 .quai-epave:nth-child(odd)::after { left: 100%; }
 .quai-epave:nth-child(even)::after { right: 100%; }
 .quai-silhouette { width: clamp(6.5rem, 14vw, 10.5rem); height: auto; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--feu) 45%, transparent)); }
@@ -108,7 +108,7 @@
 
 /* Remorquage en expédition : encart ambre à la place du suivi de crise, ou juste dessous. */
 .suivi-tracteur { cursor: default; position: absolute; right: max(10px, env(safe-area-inset-right)); top: calc(max(10px, env(safe-area-inset-top)) + 54px + 64px); width: 26rem; max-width: calc(100% - 24px); pointer-events: auto; }
-.suivi-tracteur .suivi-crise-voir { background: none; border-color: #8a6a30; color: #ffe2b0; font: 600 1rem/1.2 var(--police-ui); min-height: var(--cible); cursor: pointer; }
+.suivi-tracteur .suivi-crise-voir { background: none; border-color: #866b3d; color: #fde3b3; font: 600 1rem/1.2 var(--police-ui); min-height: var(--cible); cursor: pointer; }
 .suivi-tracteur .suivi-crise-voir:hover { border-color: var(--lampe); }
 .suivi-crise-exp:not([hidden]) ~ .suivi-tracteur { margin-top: 5rem; }
 
@@ -117,8 +117,8 @@
 .pv-bocal { display: grid; gap: .7rem; }
 .pv-bocal p { margin: 0; }
 .pv-greffes { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
-.pv-greffes li { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: .8rem; padding: .5rem .7rem; border: 1px solid #3a3128; border-radius: 4px; background: rgba(10, 8, 6, .55); }
-.pv-greffes li.gardee { border-color: #ffb347; background: rgba(70, 44, 14, .5); }
+.pv-greffes li { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: .8rem; padding: .5rem .7rem; border: 1px solid #393128; border-radius: 4px; background: rgba(10, 8, 6, .55); }
+.pv-greffes li.gardee { border-color: #f4b761; background: rgba(66, 45, 22, .5); }
 .pv-greffes svg { width: 36px; height: 36px; }
 .fenetre-bocal:has(.pv-greffes li:nth-child(6)) { width: min(68rem, calc(100vw - 24px)); }
 .fenetre-bocal .pv-greffes:has(li:nth-child(6)) { grid-template-columns: 1fr 1fr; }

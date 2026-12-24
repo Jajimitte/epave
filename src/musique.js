@@ -1,6 +1,6 @@
 // Musique du jeu (E12) : choisit la situation d'après l'état du jeu et la donne au moteur
-// génératif (musiqueMoteur.js), qui passe d'un morceau à l'autre en fondu enchaîné.
-// Toute la musique est composée en code, en direct : aucun fichier audio.
+// (musiqueMoteur.js), qui passe d'un morceau à l'autre en fondu enchaîné. De vrais instruments,
+// en fragments assemblés en direct (assets/musique, data/musique.js).
 //
 // Situations, de la plus forte à la plus faible (PRIORITE) :
 // - saut : pendant l'animation d'un saut (expedition.enSaut) ;

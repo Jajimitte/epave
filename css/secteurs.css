@@ -25,7 +25,7 @@
 /* --- Panneaux d'objectif et indices (expédition) --------------------------------------- */
 .effet-indice { color: var(--lampe); font-family: var(--police-ui); font-weight: 600; }
 .encart-indice { border-left-color: var(--lampe); }
-.repere-indice { border-color: var(--lampe) !important; color: #fff0d6 !important; box-shadow: 0 0 12px rgba(255, 217, 154, .35); }
+.repere-indice { border-color: var(--lampe) !important; color: #fff0d1 !important; box-shadow: 0 0 12px rgba(251, 218, 162, .35); }
 
 /* --- Onglets des secteurs (Cartographie et journal) ------------------------------------ */
 .secteurs-onglets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; }
@@ -37,13 +37,13 @@
   border-radius: var(--rayon);
 }
 .secteur-onglet:hover { background: rgba(255, 255, 255, .06); }
-.secteur-onglet.actif { background: color-mix(in srgb, var(--secteur) 14%, #0b0d12); border-color: color-mix(in srgb, var(--secteur) 60%, transparent); border-bottom-color: var(--secteur); }
+.secteur-onglet.actif { background: color-mix(in srgb, var(--secteur) 14%, #0c0d0e); border-color: color-mix(in srgb, var(--secteur) 60%, transparent); border-bottom-color: var(--secteur); }
 .secteur-onglet.ferme { opacity: .6; }
 .secteur-num {
   display: grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%;
-  font: 700 1rem/1 var(--police-ui); color: #0b0d12; background: var(--secteur);
+  font: 700 1rem/1 var(--police-ui); color: #0c0d0e; background: var(--secteur);
 }
-.secteur-onglet.ferme .secteur-num { background: #3a3f48; color: var(--texte-2); }
+.secteur-onglet.ferme .secteur-num { background: #3e3f3f; color: var(--texte-2); }
 .secteur-textes { display: grid; min-width: 0; }
 .secteur-textes strong, .secteur-textes span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .secteur-textes strong { font-family: var(--police-ui); font-weight: 600; }
@@ -61,8 +61,8 @@
 .secteur-corps { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: .7rem; }
 .carte-secteur { height: clamp(260px, calc(100dvh - 375px), 500px); margin: 0; }
 .carte-secteur .carte-coin { border-color: color-mix(in srgb, var(--secteur) 75%, transparent); }
-.carte-secteur .carte-hud { border-left-color: var(--secteur); background: linear-gradient(90deg, rgba(10, 10, 16, .9), rgba(10, 10, 16, .45)); top: 1.6rem; }
-.carte-secteur .carte-hud-region { color: color-mix(in srgb, var(--secteur) 70%, #fff); }
+.carte-secteur .carte-hud { border-left-color: var(--secteur); background: linear-gradient(90deg, rgba(11, 10, 12, .9), rgba(11, 10, 12, .45)); top: 1.6rem; }
+.carte-secteur .carte-hud-region { color: color-mix(in srgb, var(--secteur) 70%, #ffffff); }
 .carte-secteur.fermee .secteur-noeuds { filter: grayscale(1) brightness(.6); }
 .carte-fermee-texte {
   position: absolute; left: 50%; top: 50%; z-index: 4; transform: translate(-50%, -50%);
@@ -71,9 +71,9 @@
 }
 .secteur-routes { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 .secteur-route { fill: none; stroke: color-mix(in srgb, var(--secteur) 55%, transparent); stroke-width: 1.5; stroke-dasharray: 2 6; }
-.secteur-route.parcourue { stroke: color-mix(in srgb, var(--secteur) 85%, #fff); stroke-dasharray: none; stroke-width: 2; filter: drop-shadow(0 0 3px var(--secteur)); }
-.secteur-route.inconnue { stroke: rgba(160, 170, 180, .28); stroke-dasharray: 1 8; }
-.secteur-route.vers-repaire:not(.inconnue) { stroke: rgba(255, 90, 60, .7); }
+.secteur-route.parcourue { stroke: color-mix(in srgb, var(--secteur) 85%, #ffffff); stroke-dasharray: none; stroke-width: 2; filter: drop-shadow(0 0 3px var(--secteur)); }
+.secteur-route.inconnue { stroke: rgba(168, 169, 164, .28); stroke-dasharray: 1 8; }
+.secteur-route.vers-repaire:not(.inconnue) { stroke: rgba(247, 98, 68, .7); }
 
 .secteur-noeuds { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; z-index: 2; }
 .secteur-noeud { position: absolute; width: 0; height: 0; }
@@ -86,8 +86,8 @@
 .noeud-corps { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
 .noeud-coeur {
   display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
-  font: 700 1rem/1 var(--police-ui); color: #0b0d12;
-  background: radial-gradient(circle at 40% 35%, #fff, color-mix(in srgb, var(--secteur) 85%, #fff) 35%, var(--secteur) 70%);
+  font: 700 1rem/1 var(--police-ui); color: #0c0d0e;
+  background: radial-gradient(circle at 40% 35%, #ffffff, color-mix(in srgb, var(--secteur) 85%, #ffffff) 35%, var(--secteur) 70%);
   box-shadow: 0 0 14px var(--secteur), 0 0 32px color-mix(in srgb, var(--secteur) 45%, transparent);
   transition: transform .15s;
 }
@@ -95,16 +95,16 @@
 .noeud-bouton:hover .noeud-coeur { transform: scale(1.15); }
 .galaxie-anneau { position: absolute; inset: 0; width: 100%; height: 100%; }
 .galaxie-anneau path { fill: none; stroke: rgba(255, 255, 255, .22); stroke-width: 2.6; stroke-linecap: round; }
-.galaxie-anneau path.fait { stroke: var(--lampe); filter: drop-shadow(0 0 2px rgba(255, 217, 154, .9)); }
+.galaxie-anneau path.fait { stroke: var(--lampe); filter: drop-shadow(0 0 2px rgba(251, 218, 162, .9)); }
 .secteur-noeud:not(.visitee) .noeud-coeur { filter: saturate(.5) brightness(.75); }
-.secteur-noeud.inconnu .noeud-coeur { background: rgba(20, 22, 28, .9); color: var(--texte-2); box-shadow: 0 0 0 1px rgba(160, 170, 180, .5), 0 0 12px rgba(0, 0, 0, .6); filter: none; }
-.noeud-repaire:not(.inconnu) .noeud-coeur { width: 34px; height: 34px; color: #ffe8e0; background: radial-gradient(circle, #ff7a52, #8a1d10 70%); box-shadow: 0 0 18px rgba(255, 70, 40, .9), 0 0 40px rgba(255, 70, 40, .4); }
-.noeud-repaire.noeud-source:not(.inconnu) .noeud-coeur { background: radial-gradient(circle, #e7c8ff, #5a1d8a 70%); box-shadow: 0 0 18px rgba(190, 110, 255, .9), 0 0 40px rgba(190, 110, 255, .4); }
+.secteur-noeud.inconnu .noeud-coeur { background: rgba(22, 22, 23, .9); color: var(--texte-2); box-shadow: 0 0 0 1px rgba(168, 169, 164, .5), 0 0 12px rgba(0, 0, 0, .6); filter: none; }
+.noeud-repaire:not(.inconnu) .noeud-coeur { width: 34px; height: 34px; color: #ffe9d6; background: radial-gradient(circle, #f77f58, #862316 70%); box-shadow: 0 0 18px rgba(248, 79, 50, .9), 0 0 40px rgba(248, 79, 50, .4); }
+.noeud-repaire.noeud-source:not(.inconnu) .noeud-coeur { background: radial-gradient(circle, #e0cfd8, #50335d 70%); box-shadow: 0 0 18px rgba(171, 135, 183, .9), 0 0 40px rgba(171, 135, 183, .4); }
 .noeud-repaire.abattu .noeud-coeur { filter: grayscale(.8) brightness(.8); box-shadow: 0 0 0 2px var(--secteur), 0 0 16px var(--secteur); }
-.noeud-secret:not(.inconnu) .noeud-coeur { color: #0b0d12; background: radial-gradient(circle, #f4fdff, #7fc8ff 70%); box-shadow: 0 0 14px rgba(127, 200, 255, .9); }
+.noeud-secret:not(.inconnu) .noeud-coeur { color: #0c0d0e; background: radial-gradient(circle, #fdfcef, #a9c5d1 70%); box-shadow: 0 0 14px rgba(169, 197, 209, .9); }
 .secteur-noeud.choisi .noeud-bouton::after {
   content: ''; position: absolute; inset: -7px; border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--secteur) 70%, #fff); animation: carte-respire 2.4s ease-in-out infinite;
+  border: 2px solid color-mix(in srgb, var(--secteur) 70%, #ffffff); animation: carte-respire 2.4s ease-in-out infinite;
 }
 .secteur-noeud.depart .noeud-bouton::before {
   content: ''; position: absolute; inset: -12px; border-radius: 50%;
@@ -113,12 +113,12 @@
 .noeud-etiquette {
   position: absolute; left: 0; top: 30px; transform: translateX(-50%);
   display: grid; justify-items: center; gap: 0; white-space: nowrap; pointer-events: none;
-  font-family: var(--police-ui); text-shadow: 0 1px 3px #000, 0 0 8px #000;
+  font-family: var(--police-ui); text-shadow: 0 1px 3px #000000, 0 0 8px #000000;
 }
-.noeud-etiquette strong { font-size: 1rem; font-weight: 600; color: #fff; }
-.noeud-etiquette span { color: color-mix(in srgb, var(--secteur) 55%, #fff); }
+.noeud-etiquette strong { font-size: 1rem; font-weight: 600; color: #ffffff; }
+.noeud-etiquette span { color: color-mix(in srgb, var(--secteur) 55%, #ffffff); }
 .secteur-noeud.inconnu .noeud-etiquette span { color: var(--texte-2); }
-.noeud-repaire:not(.inconnu) .noeud-etiquette strong { color: #ffb08a; }
+.noeud-repaire:not(.inconnu) .noeud-etiquette strong { color: #fbb28a; }
 .secteur-noeud.inconnu .noeud-etiquette strong { color: var(--texte-2); }
 .noeud-tags { position: absolute; left: 0; bottom: 34px; transform: translateX(-50%); display: flex; gap: .3rem; white-space: nowrap; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .secteur-noeud .noeud-bouton::after, .secteur-noeud .noeud-bouton::before { animation: none; } }
@@ -129,10 +129,10 @@
   padding: .7rem .85rem; background: rgba(255, 255, 255, .03);
   border: 1px solid var(--ligne); border-top: 3px solid var(--secteur); border-radius: var(--rayon);
 }
-.detail-genre { font: 600 1rem/1.2 var(--police-ui); letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--secteur) 70%, #fff); }
+.detail-genre { font: 600 1rem/1.2 var(--police-ui); letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--secteur) 70%, #ffffff); }
 .detail-nom { font-size: 1.35rem; }
 .detail-meta { color: var(--texte-2); }
-.detail-recit { color: #d6ddd8; }
+.detail-recit { color: #dddcce; }
 .detail-defile { display: grid; align-content: start; gap: .45rem; flex: 1 1 auto; min-height: 0; overflow: auto; }
 .detail-actions { flex: none; display: grid; gap: .3rem; padding-top: .3rem; }
 .carto-partir[aria-pressed="true"] { border-color: var(--lampe); color: var(--lampe); }
@@ -145,7 +145,7 @@
   border: 1px solid var(--ligne-claire); border-radius: var(--rayon); color: var(--console); font-weight: 700;
 }
 .objectif-coche .icone { width: 1rem; height: 1rem; color: var(--texte-2); }
-.fait > .objectif-coche { border-color: var(--console); background: rgba(98, 227, 108, .12); }
+.fait > .objectif-coche { border-color: var(--console); background: rgba(155, 217, 148, .12); }
 .objectif-textes { display: grid; min-width: 0; }
 .objectif-textes strong { font-family: var(--police-ui); font-weight: 600; }
 .fait .objectif-textes strong { color: var(--texte-2); }
@@ -161,7 +161,7 @@
 .secteur-bilan strong { font-family: var(--police-ui); font-weight: 600; overflow-wrap: anywhere; }
 .bilan-crans { display: flex; gap: 3px; }
 .bilan-crans i { flex: 1; height: .55rem; min-width: .5rem; border-radius: 2px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .12); }
-.bilan-crans i.plein { background: var(--lampe); border-color: var(--lampe); box-shadow: 0 0 6px rgba(255, 217, 154, .6); }
+.bilan-crans i.plein { background: var(--lampe); border-color: var(--lampe); box-shadow: 0 0 6px rgba(251, 218, 162, .6); }
 .bilan-question { border-left: 3px solid var(--secteur) !important; }
 
 /* --- Journal du chapitre ----------------------------------------------------------------- */
@@ -171,9 +171,9 @@
 .journal-onglets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .journal-tete { display: grid; gap: .2rem; padding-left: .7rem; border-left: 3px solid var(--secteur, var(--lampe)); }
 .journal-tete h3 { font-size: 1.4rem; }
-.journal-recit { color: #d6ddd8; max-width: 70rem; }
+.journal-recit { color: #dddcce; max-width: 70rem; }
 .journal-menace { color: var(--texte-2); }
-.journal-menace strong { color: #ffb08a; font-family: var(--police-ui); font-weight: 600; }
+.journal-menace strong { color: #fbb28a; font-family: var(--police-ui); font-weight: 600; }
 .journal-corps { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: .7rem; align-items: start; }
 .journal-galaxies { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: .5rem; }
 .journal-galaxies-aide { grid-column: 1 / -1; }
@@ -181,7 +181,7 @@
   display: grid; align-content: start; gap: .35rem; padding: .5rem .65rem; min-width: 0;
   background: rgba(255, 255, 255, .03); border: 1px solid var(--ligne); border-radius: var(--rayon);
 }
-.journal-galaxie.terminee { border-color: rgba(98, 227, 108, .45); }
+.journal-galaxie.terminee { border-color: rgba(155, 217, 148, .45); }
 .journal-galaxie.ici { box-shadow: inset 0 0 0 1px var(--console); }
 .journal-galaxie header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 .5rem; align-items: baseline; }
 .journal-galaxie-etat { grid-column: 1 / -1; }
@@ -201,13 +201,13 @@
   background: rgba(255, 255, 255, .03); border: 1px solid var(--ligne); border-radius: var(--rayon);
 }
 .journal-cote h4 { display: flex; align-items: center; gap: .4rem; font-size: 1.05rem; }
-.journal-gardien.revele { border-color: rgba(255, 90, 60, .6); }
-.journal-gardien.revele h4 { color: #ffb08a; }
+.journal-gardien.revele { border-color: rgba(247, 98, 68, .6); }
+.journal-gardien.revele h4 { color: #fbb28a; }
 .journal-gardien.abattu { border-color: var(--secteur); }
 .journal-secrets, .journal-mysteres { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
 .journal-secrets li { display: flex; justify-content: space-between; gap: .5rem; }
 .journal-secrets li > span { text-align: right; }
-.journal-secrets li.connu strong { color: #9fd8ff; }
+.journal-secrets li.connu strong { color: #c0d5d9; }
 .journal-mysteres li { display: grid; gap: .1rem; padding-left: .5rem; border-left: 2px solid rgba(255, 255, 255, .12); }
 .journal-mysteres li.repondue { border-left-color: var(--secteur); }
 .journal-mysteres strong, .journal-mysteres summary { font-family: var(--police-ui); font-weight: 600; }
@@ -246,5 +246,5 @@
 /* E11 : le voyage en quelques chiffres (fenêtre de la Source). */
 .secteurs-fin { display: grid; gap: .4rem; }
 .secteurs-fin ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
-.secteurs-fin li { display: grid; gap: .15rem; padding: .5rem .7rem; border: 1px solid #3a3128; border-radius: 4px; background: rgba(10, 8, 6, .5); }
+.secteurs-fin li { display: grid; gap: .15rem; padding: .5rem .7rem; border: 1px solid #393128; border-radius: 4px; background: rgba(10, 8, 6, .5); }
 .secteurs-fin strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }

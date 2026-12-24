@@ -70,9 +70,9 @@ function pastillesGains(gains, classe = 'ba-gains') {
 }
 
 // --- Portrait (SVG tiré de la graine) ---------------------------------------------------------
-const TENUES = ['#4a433c', '#3d464d', '#4d3f33', '#36403a', '#46403f', '#3b3a44'];
-const PEAUX = ['#b08d74', '#8c6a55', '#c9a58a', '#6e4f3e', '#a37b62', '#7d5d4a'];
-const LUEURS = ['#ffb347', '#62e36c', '#9fd3ff', '#e0453a', '#ffd99a'];
+const TENUES = ['#4a433b', '#434544', '#4b4034', '#3b3f39', '#47403c', '#3c3b3b'];
+const PEAUX = ['#ac8f75', '#876c57', '#c5a68b', '#6c503e', '#9e7d65', '#795f4c'];
+const LUEURS = ['#f4b761', '#9bd994', '#bed0d7', '#d94d3f', '#fbdaa2'];
 let numeroPortrait = 0; // identifiants SVG uniques (un même portrait peut être affiché deux fois)
 export function portraitRecrue(recrue, classe = 'ba-portrait') {
   const a = creerAlea((recrue.graine >>> 0) || 1);
@@ -81,7 +81,7 @@ export function portraitRecrue(recrue, classe = 'ba-portrait') {
   const id = `bp${(recrue.graine >>> 0).toString(36)}n${(numeroPortrait += 1)}`;
   const yeux = (y, c = '#120f0d') => `<ellipse cx="42" cy="${y}" rx="3" ry="2" fill="${c}"/><ellipse cx="58" cy="${y}" rx="3" ry="2" fill="${c}"/>`;
   const tete = `<rect x="44" y="66" width="12" height="12" fill="${peau}" opacity=".85"/><ellipse cx="50" cy="52" rx="16" ry="20" fill="${peau}"/>
-    <path d="M36 58c4 10 24 10 28 0" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="3"/>`;
+    <path d="M36 58c4 10 24 10 28 0" fill="none" stroke="#000000" stroke-opacity=".18" stroke-width="3"/>`;
   const coiffes = [
     // Casque fermé à visière.
     `<path d="M29 60c0-30 42-30 42 0v8c0 8-42 8-42 0z" fill="url(#${id}m)" stroke="#191512"/>
@@ -90,44 +90,44 @@ export function portraitRecrue(recrue, classe = 'ba-portrait') {
      <path d="M31 62h38M50 30v6" stroke="#1d1916" stroke-width="2"/><circle cx="66" cy="38" r="2" fill="${lueur}"/>`,
     // Capuche, visage dans l'ombre, yeux qui luisent.
     `${tete}<path d="M22 74c-4-44 60-44 56 0-6-14-14-28-28-28S28 60 22 74z" fill="#1d1a18" stroke="#0e0c0b"/>
-     <path d="M34 40c4-6 28-6 32 0v10H34z" fill="#000" opacity=".55"/>${yeux(50, lueur)}`,
+     <path d="M34 40c4-6 28-6 32 0v10H34z" fill="#000000" opacity=".55"/>${yeux(50, lueur)}`,
     // Casque ouvert et respirateur.
     `${tete}${yeux(48)}<path d="M31 50c0-26 38-26 38 0h-5c0-18-28-18-28 0z" fill="url(#${id}m)" stroke="#191512"/>
-     <rect x="38" y="56" width="24" height="14" rx="5" fill="#2b2622" stroke="#15120f"/>
-     <path d="M43 60v6M48 60v6M53 60v6M58 60v6" stroke="#4d453e" stroke-width="1.5"/><circle cx="62" cy="58" r="1.6" fill="${lueur}"/>`,
+     <rect x="38" y="56" width="24" height="14" rx="5" fill="#2b2621" stroke="#15120f"/>
+     <path d="M43 60v6M48 60v6M53 60v6M58 60v6" stroke="#4d453d" stroke-width="1.5"/><circle cx="62" cy="58" r="1.6" fill="${lueur}"/>`,
     // Crâne ras, cicatrice, lampe frontale.
-    `${tete}${yeux(50)}<path d="M34 44c0-16 32-16 32 0-6-6-26-6-32 0z" fill="#2a2420"/>
-     <path d="M34 44h32" stroke="#3a332d" stroke-width="4"/><circle cx="50" cy="42" r="3.2" fill="${lueur}" filter="url(#${id}f)"/>
-     <path d="M57 50l5 12" stroke="#7a3b22" stroke-width="1.6" opacity=".8"/>`,
+    `${tete}${yeux(50)}<path d="M34 44c0-16 32-16 32 0-6-6-26-6-32 0z" fill="#29241f"/>
+     <path d="M34 44h32" stroke="#3a332c" stroke-width="4"/><circle cx="50" cy="42" r="3.2" fill="${lueur}" filter="url(#${id}f)"/>
+     <path d="M57 50l5 12" stroke="#763d26" stroke-width="1.6" opacity=".8"/>`,
   ];
   return svg(`
     <defs>
-      <radialGradient id="${id}b" cx=".5" cy=".25" r=".85"><stop offset="0" stop-color="#3a3026"/><stop offset=".6" stop-color="#14181b"/><stop offset="1" stop-color="#090b0d"/></radialGradient>
-      <linearGradient id="${id}m" x1="0" x2="1"><stop offset="0" stop-color="#2a2521"/><stop offset=".45" stop-color="#6b6158"/><stop offset="1" stop-color="#221e1b"/></linearGradient>
+      <radialGradient id="${id}b" cx=".5" cy=".25" r=".85"><stop offset="0" stop-color="#393027"/><stop offset=".6" stop-color="#161818"/><stop offset="1" stop-color="#090b0d"/></radialGradient>
+      <linearGradient id="${id}m" x1="0" x2="1"><stop offset="0" stop-color="#2a2520"/><stop offset=".45" stop-color="#6b6156"/><stop offset="1" stop-color="#221e1a"/></linearGradient>
       <filter id="${id}f" x="-50%" y="-80%" width="200%" height="260%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     </defs>
     <rect width="100" height="110" fill="url(#${id}b)"/>
-    <path d="M0 18h100M0 40h100M0 62h100M0 84h100" stroke="#fff" stroke-opacity=".025"/>
+    <path d="M0 18h100M0 40h100M0 62h100M0 84h100" stroke="#ffffff" stroke-opacity=".025"/>
     <path d="M6 110c2-22 20-32 44-32s42 10 44 32z" fill="${tenue}" stroke="#151210"/>
-    <path d="M24 92l10 18M76 92l-10 18" stroke="#c8642c" stroke-opacity=".7" stroke-width="3"/>
-    <ellipse cx="50" cy="80" rx="19" ry="6" fill="#26221f" stroke="#120f0d"/>
+    <path d="M24 92l10 18M76 92l-10 18" stroke="#c26834" stroke-opacity=".7" stroke-width="3"/>
+    <ellipse cx="50" cy="80" rx="19" ry="6" fill="#26221e" stroke="#120f0d"/>
     ${coiffes[coiffe]}
-    <path d="M30 70c-6-20 2-40 18-46" fill="none" stroke="#ffb347" stroke-opacity=".35" stroke-width="1.5"/>`,
+    <path d="M30 70c-6-20 2-40 18-46" fill="none" stroke="#f4b761" stroke-opacity=".35" stroke-width="1.5"/>`,
   `viewBox="0 0 100 110" class="${classe}"`);
 }
 
 // Navette amarrée à la couchette (cachée quand elle est dehors : pinces vides, feu ambre).
 const NAVETTE = `
-  <path d="M6 48h108M14 48v-6M106 48v-6" stroke="#3e4a55" stroke-width="2" fill="none"/>
-  <path d="M30 44l-6 4M90 44l6 4" stroke="#5d6870" stroke-width="2.5"/>
+  <path d="M6 48h108M14 48v-6M106 48v-6" stroke="#46494a" stroke-width="2" fill="none"/>
+  <path d="M30 44l-6 4M90 44l6 4" stroke="#646765" stroke-width="2.5"/>
   <g class="ba-nav-corps">
-    <path d="M18 30c6-12 22-16 48-16h22c10 0 18 6 20 16-2 9-10 14-20 14H40c-12 0-20-6-22-14z" fill="#2f363c" stroke="#6b767e"/>
-    <path d="M70 15h18c8 0 14 5 16 12H74z" fill="#ffb347" opacity=".75"/>
-    <path d="M40 22h28M36 36h44" stroke="#4a555e" stroke-width="1.5"/>
-    <path d="M24 26h10v10H24z" fill="#c8642c" opacity=".8"/>
-    <path d="M12 28h8v6h-8z" fill="#1c2125" stroke="#6b767e"/><path d="M4 29h8v4H4z" fill="#ffb347" opacity=".35"/>
+    <path d="M18 30c6-12 22-16 48-16h22c10 0 18 6 20 16-2 9-10 14-20 14H40c-12 0-20-6-22-14z" fill="#343635" stroke="#737572"/>
+    <path d="M70 15h18c8 0 14 5 16 12H74z" fill="#f4b761" opacity=".75"/>
+    <path d="M40 22h28M36 36h44" stroke="#515453" stroke-width="1.5"/>
+    <path d="M24 26h10v10H24z" fill="#c26834" opacity=".8"/>
+    <path d="M12 28h8v6h-8z" fill="#1f2120" stroke="#737572"/><path d="M4 29h8v4H4z" fill="#f4b761" opacity=".35"/>
   </g>
-  <circle class="ba-nav-feu" cx="60" cy="52" r="2.6" fill="#ffb347"/>`;
+  <circle class="ba-nav-feu" cx="60" cy="52" r="2.6" fill="#f4b761"/>`;
 const navette = () => svg(NAVETTE, 'viewBox="0 0 120 60" class="ba-navette"');
 
 // --- Annonces ---------------------------------------------------------------------------

@@ -35,6 +35,7 @@
 // qu'au changement d'armes ; si l'affichage peine, l'allègement automatique de l'exploration
 // (fluidite.js) baisse la définition puis coupe les ombres (CRANS).
 
+import { tirer } from './pellicule.js';
 import { creerObjets } from './objets3d.js';
 import { horloge } from './horloge.js';
 import { creerFluidite } from './fluidite.js';
@@ -140,6 +141,7 @@ function texture(THREE, taille, dessin, repeter = 1) {
 function construire(THREE, RoomEnvironment, mergeGeometries) {
   const canvas = document.createElement('canvas');
   canvas.className = 'hangar-canvas';
+  tirer(THREE);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;

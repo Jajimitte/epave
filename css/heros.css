@@ -20,15 +20,15 @@
 .hr-xp-texte { color: var(--texte-2); font: 500 1rem/1.2 var(--police-ui); font-variant-numeric: tabular-nums; }
 .hr-xp {
   display: block; position: relative; height: 8px; overflow: hidden;
-  border: 1px solid #3e4a55; border-radius: 2px; background: #0b0e11;
+  border: 1px solid #46494a; border-radius: 2px; background: #0d0e0e;
 }
 .hr-xp-rempli {
   position: absolute; inset: 0 auto 0 0;
-  background: linear-gradient(90deg, #b8691f, #ffd99a);
-  box-shadow: 0 0 8px rgba(255, 217, 154, .5);
+  background: linear-gradient(90deg, #ad6e34, #fbdaa2);
+  box-shadow: 0 0 8px rgba(251, 218, 162, .5);
 }
 .hr-points { font: 600 1rem/1.2 var(--police-ui); color: var(--texte-2); }
-.hr-points-libres { color: var(--console); text-shadow: 0 0 10px rgba(98, 227, 108, .35); }
+.hr-points-libres { color: var(--console); text-shadow: 0 0 10px rgba(155, 217, 148, .35); }
 
 /* --- Statistiques -------------------------------------------------------------------- */
 .hr-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem .9rem; margin: 0; }
@@ -39,7 +39,7 @@
 .hr-stats dt { color: var(--texte-2); font-family: var(--police-ui); }
 .hr-stats dd { margin: 0; font: 600 1rem/1.2 var(--police-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hr-apercu { font-weight: 700; }
-.hr-mieux .hr-apercu { color: var(--console); text-shadow: 0 0 10px rgba(98, 227, 108, .35); }
+.hr-mieux .hr-apercu { color: var(--console); text-shadow: 0 0 10px rgba(155, 217, 148, .35); }
 .hr-moins .hr-apercu { color: var(--alerte); }
 
 /* --- Voies --------------------------------------------------------------------------- */
@@ -47,9 +47,9 @@
 .hr-voie {
   display: grid; grid-template-rows: auto 1fr; gap: .4rem; min-height: 0;
   padding: .55rem .6rem .6rem;
-  border: 1px solid #3a434a; border-top: 3px solid var(--voie);
+  border: 1px solid #404242; border-top: 3px solid var(--voie);
   border-radius: var(--rayon);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--voie) 10%, transparent), transparent 35%), linear-gradient(180deg, #1f262b, #121619);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--voie) 10%, transparent), transparent 35%), linear-gradient(180deg, #232525, #141616);
   box-shadow: 0 6px 14px rgba(0, 0, 0, .45);
 }
 .hr-voie-tete { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; gap: .1rem .5rem; }
@@ -61,19 +61,19 @@
 .hr-comp {
   display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); column-gap: .4rem;
   padding: .12rem .3rem; border-radius: 2px;
-  color: #6f7b80; line-height: 1.15;
+  color: #777a75; line-height: 1.15;
 }
 .hr-comp-rang {
   grid-row: 1 / 3; align-self: center; justify-self: center;
   width: 1.55rem; height: 1.55rem; display: grid; place-items: center;
-  border: 1px solid #3e4a55; border-radius: 2px;
+  border: 1px solid #46494a; border-radius: 2px;
   font: 600 1rem/1 var(--police-ui); font-variant-numeric: tabular-nums;
 }
 .hr-comp-nom { font: 600 1rem/1.15 var(--police-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hr-comp-effet { font: 400 1rem/1.15 var(--police-ui); color: #59646a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hr-comp-effet { font: 400 1rem/1.15 var(--police-ui); color: #606360; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hr-active .hr-comp-rang { border-radius: 50%; }
 .hr-acquise { color: var(--texte); background: color-mix(in srgb, var(--voie) 9%, transparent); }
-.hr-acquise .hr-comp-rang { border-color: var(--voie); background: var(--voie); color: #0b0e11; box-shadow: 0 0 8px color-mix(in srgb, var(--voie) 60%, transparent); }
+.hr-acquise .hr-comp-rang { border-color: var(--voie); background: var(--voie); color: #0d0e0e; box-shadow: 0 0 8px color-mix(in srgb, var(--voie) 60%, transparent); }
 .hr-acquise .hr-comp-effet { color: var(--texte-2); }
 
 /* --- Atelier : le héros (gauche) ----------------------------------------------------- */
@@ -82,7 +82,7 @@
 .at-identite-texte { display: grid; gap: .25rem; align-content: end; padding-bottom: .2rem; }
 .at-portrait, .hr-portrait {
   width: 9.5rem; height: 12rem; display: block; flex: none;
-  border: 1px solid #3a434a; border-top-color: #5d6870; border-radius: 2px;
+  border: 1px solid #404242; border-top-color: #646765; border-radius: 2px;
   box-shadow: inset 0 0 20px rgba(0, 0, 0, .8), 0 6px 14px rgba(0, 0, 0, .5);
 }
 .at-portrait { height: clamp(12rem, 22vh, 15rem); width: auto; aspect-ratio: 4 / 5; }
@@ -90,7 +90,7 @@
 .hr-metier { color: var(--texte-2); font: 500 1rem/1.2 var(--police-ui); letter-spacing: .06em; }
 .at-legende {
   margin-top: auto; min-height: 4.4rem;
-  padding: .55rem .8rem; border-left: 3px solid var(--lampe); background: rgba(255, 217, 154, .05);
+  padding: .55rem .8rem; border-left: 3px solid var(--lampe); background: rgba(251, 218, 162, .05);
   color: var(--texte-2); line-height: 1.35;
 }
 .at-legende strong { color: var(--lampe); font: 600 1rem/1.2 var(--police-ui); letter-spacing: .06em; text-transform: uppercase; }
@@ -104,9 +104,9 @@
 .at-emplacement {
   display: grid; grid-template-rows: auto 1fr; gap: .35rem; min-height: 0;
   padding: .5rem .6rem .55rem;
-  border: 1px solid #3a434a; border-top-color: #58636b; border-radius: var(--rayon);
-  background: linear-gradient(180deg, rgba(255, 255, 255, .03), transparent 40%), linear-gradient(180deg, #232a2f, #13171a);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, .45), inset 0 -12px 20px -14px rgba(255, 217, 154, .12);
+  border: 1px solid #404242; border-top-color: #5f6260; border-radius: var(--rayon);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .03), transparent 40%), linear-gradient(180deg, #272929, #151717);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .45), inset 0 -12px 20px -14px rgba(251, 218, 162, .12);
 }
 .at-empl-titre { display: flex; align-items: center; gap: .45rem; font-size: 1.05rem; letter-spacing: .12em; text-transform: uppercase; }
 .at-empl-titre .icone { width: 1.4rem; height: 1.4rem; color: var(--lampe); }
@@ -117,8 +117,8 @@
   padding: .2rem .45rem; border: 1px solid transparent; border-radius: 2px;
   background: rgba(0, 0, 0, .22);
 }
-.at-objet:hover, .at-objet:focus-within { border-color: #4a555e; background: rgba(255, 255, 255, .03); }
-.at-objet.at-equipe { border-color: rgba(98, 227, 108, .45); background: rgba(98, 227, 108, .07); }
+.at-objet:hover, .at-objet:focus-within { border-color: #515453; background: rgba(255, 255, 255, .03); }
+.at-objet.at-equipe { border-color: rgba(155, 217, 148, .45); background: rgba(155, 217, 148, .07); }
 .at-objet-texte { display: contents; }
 .at-objet-nom { grid-area: nom; }
 .at-objet-effet { grid-area: effet; }
@@ -134,8 +134,8 @@
 .at-conso {
   display: grid; gap: .55rem; align-content: start;
   padding: .7rem .8rem;
-  border: 1px solid #3a434a; border-top-color: #58636b; border-radius: var(--rayon);
-  background: radial-gradient(ellipse at 50% 0%, rgba(255, 217, 154, .08), transparent 60%), linear-gradient(180deg, #232a2f, #13171a);
+  border: 1px solid #404242; border-top-color: #5f6260; border-radius: var(--rayon);
+  background: radial-gradient(ellipse at 50% 0%, rgba(251, 218, 162, .08), transparent 60%), linear-gradient(180deg, #272929, #151717);
   box-shadow: 0 6px 14px rgba(0, 0, 0, .45);
 }
 .at-conso-tete { display: grid; gap: .35rem; }
@@ -144,14 +144,14 @@
 .at-conso-desc { color: var(--texte-2); line-height: 1.35; min-height: 4em; }
 .at-conso-visuel {
   display: grid; place-items: center; height: 7.5rem;
-  border: 1px solid #1f272d; border-radius: 2px;
-  background: radial-gradient(ellipse at 50% 55%, rgba(255, 217, 154, .12), transparent 65%), #0a0d10;
+  border: 1px solid #242627; border-radius: 2px;
+  background: radial-gradient(ellipse at 50% 55%, rgba(251, 218, 162, .12), transparent 65%), #0c0d0d;
   box-shadow: inset 0 0 24px rgba(0, 0, 0, .8); color: var(--lampe);
 }
-.at-conso-visuel svg { width: 4.6rem; height: 4.6rem; filter: drop-shadow(0 0 8px rgba(255, 179, 71, .35)); }
+.at-conso-visuel svg { width: 4.6rem; height: 4.6rem; filter: drop-shadow(0 0 8px rgba(244, 183, 97, .35)); }
 .at-panneau-consommables { display: grid; grid-template-rows: auto auto; align-content: start; gap: .9rem; }
-.at-encart { display: grid; gap: .3rem; padding: .7rem .9rem; border-left: 3px solid var(--console); background: rgba(98, 227, 108, .06); color: var(--texte-2); line-height: 1.4; }
-.at-encart strong { color: #a9f0ae; font: 600 1rem/1.2 var(--police-ui); letter-spacing: .06em; text-transform: uppercase; }
+.at-encart { display: grid; gap: .3rem; padding: .7rem .9rem; border-left: 3px solid var(--console); background: rgba(155, 217, 148, .06); color: var(--texte-2); line-height: 1.4; }
+.at-encart strong { color: #cae8bd; font: 600 1rem/1.2 var(--police-ui); letter-spacing: .06em; text-transform: uppercase; }
 .at-bonus { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .2rem .9rem; }
 .at-bonus li { display: flex; justify-content: space-between; gap: .5rem; padding: .1rem 0; border-bottom: 1px solid var(--ligne); font-family: var(--police-ui); }
 .at-bonus li span:first-child { color: var(--texte-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -160,8 +160,8 @@
 .at-bonus-vide { color: var(--texte-2); }
 .at-stock { display: grid; gap: .3rem; }
 .at-crans { display: flex; gap: 3px; }
-.at-crans i { width: 12px; height: 16px; border: 1px solid #3e4a55; background: #0b0e11; transform: skewX(-12deg); }
-.at-crans i.plein { border-color: #ffd99a; background: linear-gradient(180deg, #ffd99a, #b8691f); box-shadow: 0 0 6px rgba(255, 217, 154, .4); }
+.at-crans i { width: 12px; height: 16px; border: 1px solid #46494a; background: #0d0e0e; transform: skewX(-12deg); }
+.at-crans i.plein { border-color: #fbdaa2; background: linear-gradient(180deg, #fbdaa2, #ad6e34); box-shadow: 0 0 6px rgba(251, 218, 162, .4); }
 .at-stock-texte { font: 600 1rem/1.2 var(--police-ui); font-variant-numeric: tabular-nums; }
 .at-conso .ch-pied .at-bouton { margin-left: auto; }
 .at-panneau-competences .hr-voies { height: 100%; }
@@ -192,7 +192,7 @@
   display: inline-flex; align-items: center; gap: .45rem;
   min-height: var(--cible); padding: .3rem .8rem;
   border: 1px solid var(--ligne); border-radius: var(--rayon);
-  background: linear-gradient(180deg, rgba(52, 59, 65, .94), rgba(23, 26, 30, .94));
+  background: linear-gradient(180deg, rgba(57, 59, 58, .94), rgba(25, 26, 26, .94));
   color: var(--texte); font: 600 1rem/1.2 var(--police-ui); cursor: pointer; white-space: nowrap;
 }
 .phare-heros:hover { border-color: var(--ligne-claire); }
@@ -213,15 +213,15 @@
   position: absolute; bottom: 12px; right: -96px; z-index: 2;
   display: grid; place-items: center;
   width: var(--cible); height: var(--cible); padding: 0;
-  border: 1px solid #3e4a55; border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, rgba(46, 53, 58, .95), rgba(14, 17, 20, .95));
+  border: 1px solid #46494a; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, rgba(50, 52, 52, .95), rgba(16, 17, 17, .95));
   color: var(--texte); cursor: pointer; pointer-events: auto;
 }
 .hr-kit .icone { width: 1.35rem; height: 1.35rem; color: var(--lampe); }
 .hr-kit:hover, .hr-kit:focus-visible { border-color: var(--lampe); }
 .hr-kit-n {
   position: absolute; right: -6px; bottom: -6px; min-width: 1.3rem; padding: 0 .2rem;
-  border-radius: .6rem; background: #14181b; border: 1px solid var(--lampe);
+  border-radius: .6rem; background: #161818; border: 1px solid var(--lampe);
   font: 700 1rem/1.2rem var(--police-ui); text-align: center; font-variant-numeric: tabular-nums; color: var(--lampe);
 }
 @media (max-width: 1180px) { .hr-kit { right: -80px; } }
@@ -245,7 +245,7 @@
 .hr-active-bouton {
   position: relative; display: grid; place-items: center; width: 4.2rem; height: 4.2rem;
   border: 2px solid var(--voie); border-radius: 50%; overflow: hidden;
-  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--voie) 30%, #1a1f23), #0b0e11);
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--voie) 30%, #1d1f1f), #0d0e0e);
   color: var(--texte); cursor: pointer; font: 600 .8rem/1 var(--police-ui);
 }
 .hr-active-nom { font-size: 0; }

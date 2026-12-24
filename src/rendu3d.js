@@ -74,6 +74,7 @@
 //   de l'écran.
 
 import { surveillerContexte } from './contexte3d.js';
+import { tirer, GRAIN, imageDuFilm } from './pellicule.js';
 import { creerObjets } from './objets3d.js';
 import { creerEffetsSaut } from './saut3d.js';
 import { creerEffets3D } from './effets3d.js';
@@ -83,7 +84,7 @@ import { creerAlea, deriver } from './alea.js';
 import { attenuationBord, densiteEtoiles } from './galaxie.js';
 import { ALPHA_INCONNU } from './brouillard.js';
 import { TYPES_POI, SORTIES, FIN_GALAXIE, TIR } from '../data/galaxies.js';
-import { RENDU, ALLEGEMENT, FOND, CAMERA_3D, OBJETS, AMBIANCES, VOILE, MATIERES } from '../data/rendu3d.js';
+import { RENDU, ALLEGEMENT, FOND, CAMERA_3D, OBJETS, AMBIANCES, PELLICULE, VOILE, MATIERES } from '../data/rendu3d.js';
 
 const echelleType = (type) => OBJETS.echelles[type] ?? OBJETS.poi;
 // RT : une épave légendaire est plus grande ; emportée par le faisceau, elle rapetisse (ref.part).
@@ -101,6 +102,7 @@ const LUMIERES = 3;
 
 export function creerRendu3D(THREE, extras, { canvas, etiquettes, modele = null }) {
   const Q = RENDU;
+  tirer(THREE);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   surveillerContexte(canvas);
   renderer.setPixelRatio(1); // le canvas est dimensionné à la main (densité de l'allègement)
@@ -158,11 +160,11 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, modele = null 
   // existait déjà : aucun coût de passe en plus.
   const ETALONNAGE = 'uniform vec3 uOmbres;uniform vec3 uGain;uniform float uSat;uniform float uContraste;uniform float uVignette;uniform float uFlash;'
     + 'vec3 etalonner(vec3 c){c=c*uGain+uOmbres*(1.-clamp(dot(c,vec3(.3333))*3.,0.,1.));float l=dot(c,vec3(.2126,.7152,.0722));return max(vec3(0.),mix(vec3(l),c,uSat))*(1.+uFlash)+uFlash*.012;}'
-    + 'vec3 finir(vec3 c,vec2 u){c=clamp((c-.5)*uContraste+.5,0.,1.);vec2 d=u-.5;d.x*=1.25;float v=1.-uVignette*smoothstep(.25,.95,dot(d,d)*2.2);return c*v;}';
-  const fragFinal = 'uniform sampler2D uScene;uniform sampler2D uProche;uniform sampler2D uLoin;uniform float uForce;uniform float uPoidsProche;uniform float uPoidsLoin;varying vec2 vU;' + ETALONNAGE + 'void main(){'
-    + 'vec3 c=texture2D(uScene,vU).rgb+uForce*(uPoidsProche*texture2D(uProche,vU).rgb+uPoidsLoin*texture2D(uLoin,vU).rgb);'
+    + GRAIN + 'vec3 finir(vec3 c,vec2 u){c=clamp((c-.5)*uContraste+.5,0.,1.);vec2 d=u-.5;d.x*=1.25;float v=1.-uVignette*smoothstep(.25,.95,dot(d,d)*2.2);return grainer(c*v);}';
+  const fragFinal = 'uniform sampler2D uScene;uniform sampler2D uProche;uniform sampler2D uLoin;uniform float uForce;uniform vec3 uTeinteHalo;uniform float uPoidsProche;uniform float uPoidsLoin;varying vec2 vU;' + ETALONNAGE + 'void main(){'
+    + 'vec3 c=texture2D(uScene,vU).rgb+uTeinteHalo*uForce*(uPoidsProche*texture2D(uProche,vU).rgb+uPoidsLoin*texture2D(uLoin,vU).rgb);'
     + 'gl_FragColor=vec4(etalonner(c),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\ngl_FragColor.rgb=finir(gl_FragColor.rgb,vU);}';
-  const uEtal = { uOmbres: { value: new THREE.Vector3() }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1 }, uContraste: { value: 1 }, uVignette: { value: 0 }, uFlash: { value: 0 } };
+  const uEtal = { uOmbres: { value: new THREE.Vector3() }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1 }, uContraste: { value: 1 }, uVignette: { value: 0 }, uFlash: { value: 0 }, uGrain: { value: 0 } };
   const v2 = () => ({ value: new THREE.Vector2() });
   const matSeuil = passe(fragReduire, { uTex: { value: rtScene.texture }, uTexel: v2(), uSeuil: { value: B.seuil } });
   const matReduire = passe(fragReduire, { uTex: { value: rtQuart[0].texture }, uTexel: v2(), uSeuil: { value: 0 } });
@@ -172,7 +174,7 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, modele = null 
   ];
   const matFinal = passe(fragFinal, {
     uScene: { value: rtScene.texture }, uProche: { value: rtQuart[0].texture }, uLoin: { value: rtHuit[0].texture },
-    uForce: { value: B.force }, uPoidsProche: { value: B.proche }, uPoidsLoin: { value: B.loin }, ...uEtal,
+    uForce: { value: B.force }, uTeinteHalo: { value: new THREE.Vector3(...PELLICULE.halation) }, uPoidsProche: { value: B.proche }, uPoidsLoin: { value: B.loin }, ...uEtal,
   }, true);
   // Sans halo, la passe finale ne lit que la scène (une lecture par pixel au lieu de trois :
   // sensible quand le navigateur calcule l'image sans la carte graphique).
@@ -194,6 +196,7 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, modele = null 
     flous[2].uniforms.uDir.value.set(1 / hw, 0); flous[3].uniforms.uDir.value.set(0, 1 / hh);
   }
   function rendre() {
+    uEtal.uGrain.value = imageDuFilm(performance.now() / 1000);
     renderer.setRenderTarget(rtScene);
     renderer.render(scene, camera);
     const halo = bloomActif && !sansBloomEssai;
@@ -301,7 +304,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   function paramsFond(gx) {
     const amb = AMBIANCES[gx.particularite.id] || AMBIANCES.lourde;
     const a = creerAlea(deriver(gx.graine, 77));
-    // Nébuleuses violacées (teinte de la particularité, variée par la graine).
+    // Nébuleuses (teinte de la particularité, variée par la graine).
     const h = (((amb.teinte + (a() - 0.5) * amb.ecart) % 360) + 360) % 360 / 360;
     const s = amb.saturation ?? 0.7;
     const c1 = new THREE.Color().setHSL(h, s, 0.16);

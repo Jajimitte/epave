@@ -1,13 +1,17 @@
-// Musique composée en code (E12) : réglages de chaque situation. Aucune logique ici ; on
-// retouche ces chiffres pour changer le caractère d'un morceau sans toucher au code.
-// Lus par src/musiqueTimbres.js (timbres), src/musiqueMoteur.js (composition) et
-// src/musique.js (situations et fondus).
+// Musique du jeu, « Coque » (choix d'Andreas, 24 déc.) : de vrais instruments, enregistrés note par
+// note par des musiciens (banque VSCO 2 CE, domaine public CC0), joués et mis dans une même salle
+// par outils/musique/fragments.py, puis assemblés en direct par src/musiqueMoteur.js.
+// Aucune logique ici : ces chiffres règlent le caractère de chaque situation.
 //
-// Hauteurs en notes MIDI (60 = do central, 69 = la 440). Un accord : { basse, notes } en
-// demi-tons depuis la tonique du morceau (la basse est jouée une octave plus bas).
-// Les gammes (mode) sont des demi-tons depuis la tonique. Tempos en noires par minute.
-// niveau : gain de la couche (1 = plein) ; sec et hum : part envoyée telle quelle et part
-// envoyée à la réverbération d'espace. Tout est original : aucune mélodie reprise.
+// Une situation : { couches, gestes } ou { couches, bloc, mesures, blocs } (ou les deux).
+// - niveau : de toute la situation (l'exploration murmure, le combat remplit la pièce) ;
+// - couches : niveau de chacune (1 = tel qu'enregistré) ; montee : [part au départ, secondes].
+// - gestes : sons qui vivent seuls, placés au hasard. premier et intervalle : secondes, au
+//   hasard entre deux bornes ; vitesse (hauteur), vel (force) et pan : pareil.
+// - bloc : durée (s) d'une phrase à tempo fixe, coupée en `mesures` ; blocs : ce que chaque
+//   couche y joue. des : à partir de la combientième phrase ; proba : chance d'y jouer ;
+//   suite : les fichiers dans l'ordre au lieu du hasard. La queue de chaque prise (la salle qui
+//   résonne) déborde sur la phrase suivante : aucune couture.
 
 // Mixage commun. Les gains sont en décibels.
 export const MIXAGE = {
@@ -20,13 +24,13 @@ export const MIXAGE = {
   esquive: { db: -5, attaque: 0.08, tenue: 0.6, relache: 1.6 },
   // ES : compresseur doux de sortie (avant le limiteur) : il rapproche les situations.
   sortie: { seuil: -18, ratio: 2, genou: 12, attaque: 0.02, relache: 0.4 },
-  reverb: { duree: 4, rt60: 3.4, preDelai: 0.035, aigusDebut: 8500, aigusFin: 700, eclosion: 0.07, retour: 0.85 },
-  echo: { gauche: 0.47, droite: 0.71, retour: 0.3, filtre: 2400, niveau: 0.18 },
-  egaliseur: { passeHautHz: 42, gravesHz: 130, gravesDb: -3.5, aigusHz: 4800, aigusDb: -6.5 }, // ES : moins de boue dans le grave, aigus plus doux
+  egaliseur: { passeHautHz: 32, aigusHz: 6500, aigusDb: -2 }, // la salle est déjà dans les prises : presque rien à corriger
   compresseur: { seuil: -20, ratio: 2.2, genou: 14, attaque: 0.04, relache: 0.6 },
   limiteur: { seuil: -3, ratio: 20, genou: 2, attaque: 0.002, relache: 0.25 },
   coupure: 0.15,        // secondes : coupure et retour du son (touches N et M), en fondu
-  voixMax: 48,          // voix simultanées au plus par morceau (au-delà, une note est sautée)
+  voixMax: 24,          // fragments simultanés au plus par morceau (au-delà, un geste est sauté)
+  frequence: 32000,     // Hz : fragments décodés à cette fréquence (musique sombre, moins de mémoire)
+  situationsGardees: 4, // situations décodées gardées en mémoire (les autres se redécodent)
   avance: 1.5,          // secondes de musique planifiées d'avance
   pas: 0.1,             // secondes entre deux passages du planificateur
 };
@@ -57,192 +61,82 @@ export const FONDUS = {
   sautCoupe: 1.5,
 };
 
-// Timbres préparés une fois (src/musiqueTimbres.js).
-export const TIMBRES = {
-  // Piano feutré : une note enregistrée tous les `pas` demi-tons, transposée entre deux.
-  piano: { de: 36, a: 96, pas: 4, duree: 5.5, inharmonie: 0.0003, desaccord: 0.0004, feutre: 0.11, marteau: 0.03 }, // ES : marteau plus feutré
-  // Cloche lointaine : partiels inharmoniques [rapport, amplitude, tenue relative].
-  cloche: {
-    hauteurs: [48, 60, 72, 84], duree: 8, tenue: 6.5,
-    partiels: [[0.5, 0.55, 1.3], [1, 1, 1], [1.19, 0.55, 0.8], [1.5, 0.32, 0.7], [2, 0.42, 0.6], [2.51, 0.2, 0.42], [2.66, 0.16, 0.38], [3.01, 0.14, 0.32], [4.07, 0.08, 0.22], [5.43, 0.05, 0.16]],
-  },
-  // Frappe métallique sourde (plaque) : boss.
-  frappe: { hauteur: 40, duree: 4, partiels: [[1, 1, 1.6], [2.76, 0.5, 0.9], [5.4, 0.3, 0.5], [8.93, 0.15, 0.3], [1.5, 0.25, 1.2]] },
-  // Tambours sourds : fondamentale (Hz), départ (multiple), tenue (s).
-  tambours: { sourd: [62, 1.9, 0.26], grave: [50, 2.2, 0.4], tom: [92, 1.6, 0.2] },
-  // Pulsation grave (la 1, transposée).
-  pouls: { hauteur: 33, tenue: 0.17, duree: 0.9 },
-  // Grincements métalliques (frottement) : nombre de variantes, durée, modes résonants (Hz).
-  grincements: { variantes: 5, duree: 2.6, modes: [290, 470, 810, 1230, 1960, 2870] },
-};
-
-// Ondes des nappes : amplitude de chaque harmonique = 1 / n^pente, pairs multipliés par pairs.
-export const ONDES = {
-  chaude: { harmoniques: 24, pente: 1.7, pairs: 0.6 },
-  froide: { harmoniques: 32, pente: 1.05, pairs: 1.25, fondamentale: 0.55 },
-  sombre: { harmoniques: 28, pente: 1.25, pairs: 0.85 },
-  verre: { harmoniques: 9, pente: 2.4, pairs: 1.6 },
-};
-
-// Rythmes de phrases (durées en temps) et pas de mélodie (degrés de la gamme).
-const RYTHMES_LENTS = [[1, 1, 2], [2, 1, 1, 2], [1.5, 0.5, 2], [1, 0.5, 0.5, 2], [0.5, 0.5, 1, 1, 3], [3, 1, 2], [1, 1, 1, 1, 2]];
-const PAS_MELODIE = [-2, -1, -1, -1, 1, 1, 2, 0, 3, -3, 4];
+const serie = (nom, n) => Array.from({ length: n }, (_, i) => `${nom}${i + 1}`);
 
 export const SITUATIONS = {
-  // Le Phare : piano lent et lointain sur nappes chaudes. Ré majeur, couleurs maj7 et 9.
+  // Le Phare : un piano droit et un violoncelle dans une pièce vide. Le seul endroit où une
+  // mélodie va jusqu'au bout ; la ferraille travaille encore, loin derrière.
   phare: {
-    tempo: [54, 62], temps: 4, mesuresParAccord: 2, tonique: 62,
-    mode: [0, 2, 4, 5, 7, 9, 11],
-    accords: {
-      I: { basse: 0, notes: [4, 7, 11, 14] },
-      vi: { basse: -3, notes: [0, 4, 7, 11] },
-      IV: { basse: -7, notes: [-3, 0, 4, 7] },
-      V: { basse: -5, notes: [-3, 0, 2, 7] },
-      iii: { basse: -8, notes: [-5, -1, 2, 4] },
-      ii: { basse: -10, notes: [-7, -3, 0, 4] },
-    },
-    progressions: [['IV', 'V', 'iii', 'vi'], ['I', 'vi', 'IV', 'V'], ['vi', 'IV', 'I', 'V'], ['IV', 'iii', 'ii', 'V'], ['I', 'iii', 'IV', 'IV']],
-    changeProgression: 0.35, changeMotif: 0.4,
-    melodie: { registre: [67, 86], phrase: 0.62, vel: [0.24, 0.4], rythmes: RYTHMES_LENTS, pas: PAS_MELODIE, notes: [3, 6], echo: 0.25, rubato: 0.025 },
-    arpege: { proba: 0.3, registre: [50, 66], vel: [0.1, 0.17] },
-    couches: {
-      piano: { niveau: 0.95, sec: 0.34, hum: 1, coupure: 3000 },
-      basse: { niveau: 0.62, sec: 0.5, hum: 0.65, coupure: 1300 },
-      nappe: { niveau: 0.1, sec: 0.6, hum: 0.6, coupure: 1200 },
-    },
-    nappe: { onde: 'chaude', octave: 0, attaque: 4, relache: 5.5, desaccord: 6, vel: 0.5, coupure: [650, 1300], respire: 0.3 },
+    niveau: 0.32,
+    couches: { piano: { niveau: 1 }, cordes: { niveau: 0.9 }, metal: { niveau: 0.5 } },
+    bloc: 16 * 60 / 54, mesures: 4,
+    blocs: [
+      { couche: 'piano', fichiers: serie('phare-piano', 4), suite: true },
+      { couche: 'cordes', fichiers: ['phare-corde3', 'phare-corde4', 'phare-corde1', 'phare-corde2'], suite: true, des: 1, proba: 0.8 },
+    ],
+    gestes: [{ couche: 'metal', fichiers: ['expl-metal1', 'expl-metal2', 'expl-metal4', 'expl-souffle1'], premier: [14, 25], intervalle: [25, 50], vel: [0.5, 1], pan: [-0.5, 0.5], vitesse: [0.9, 1] }],
   },
-
-  // Exploration : nappes froides, cloches lointaines, une note grave qui revient. Mi éolien.
+  // Exploration : presque pas de musique. La coque travaille, un cœur bat trop lentement, deux
+  // notes appellent et rien ne répond.
   exploration: {
-    tonique: 52, mode: [0, 2, 3, 5, 7, 8, 10], pentatonique: [0, 3, 5, 7, 10],
-    accords: [
-      { basse: 0, notes: [7, 12, 14, 19] },
-      { basse: -4, notes: [7, 12, 15, 19] },
-      { basse: -7, notes: [3, 7, 12, 14] },
-      { basse: -2, notes: [5, 10, 12, 17] },
-      { basse: -5, notes: [2, 7, 10, 14] },
+    niveau: 0.3,
+    couches: { nappe: { niveau: 1 }, metal: { niveau: 0.9 }, coeur: { niveau: 0.9 }, appel: { niveau: 1 }, souffle: { niveau: 0.7 } },
+    gestes: [
+      { couche: 'nappe', fichiers: serie('expl-nappe', 5), premier: [0, 0], intervalle: [10.5, 12.5], vel: [0.8, 1], pan: [-0.2, 0.2], vitesse: [1, 1] },
+      { couche: 'metal', fichiers: serie('expl-metal', 7), premier: [5, 11], intervalle: [8, 21], vel: [0.45, 1], pan: [-0.6, 0.6], vitesse: [0.88, 1.06] },
+      { couche: 'coeur', fichiers: serie('expl-coeur', 2), premier: [4, 9], intervalle: [7, 19], vel: [0.6, 1], pan: [0, 0], vitesse: [0.97, 1] },
+      { couche: 'appel', fichiers: serie('expl-appel', 6), premier: [12, 22], intervalle: [19, 44], vel: [0.6, 1], pan: [-0.4, 0.4], vitesse: [1, 1] },
+      { couche: 'souffle', fichiers: serie('expl-souffle', 2), premier: [0, 6], intervalle: [32, 65], vel: [0.6, 1], pan: [-0.3, 0.3], vitesse: [0.9, 1] },
     ],
-    accordDuree: [13, 19],
-    cloches: { intervalle: [5.5, 12], registre: [72, 88], vel: [0.1, 0.2], figure: 0.3 },
-    grave: { intervalle: [17, 27], notes: [40, 47], voisine: -2, proba: 0.35, tenue: 5 },
-    souffle: { frequence: [900, 2800], q: 0.8, vel: 0.06 },
-    pianoLointain: { intervalle: [35, 70], proba: 0.5, registre: [69, 84], vel: [0.14, 0.22] },
-    couches: {
-      nappe: { niveau: 0.2, sec: 0.5, hum: 0.8, coupure: 2400 },
-      cloches: { niveau: 0.8, sec: 0.15, hum: 1, coupure: 4200 },
-      grave: { niveau: 0.08, sec: 0.7, hum: 0.5, coupure: 420 },
-      souffle: { niveau: 1.58, sec: 0.5, hum: 0.6, coupure: 6000 },
-      piano: { niveau: 0.5, sec: 0.2, hum: 1, coupure: 2600 },
-    },
-    nappe: { onde: 'froide', octave: 0, attaque: 5, relache: 6.5, desaccord: 9, vel: 0.5, coupure: [1100, 2400], respire: 0.35 },
   },
-
-  // Abordage : drones sombres, grincements métalliques, silence tendu. Do dièse.
+  // Abordage : l'orgue au plus bas, et quelque chose qui gratte de l'autre côté de la cloison.
   abordage: {
-    tonique: 37,
-    bourdon: { notes: [0, 7, 13], vel: [0.5, 0.3, 0.12], coupure: [120, 280], intervalle: [3, 6] },
-    silence: { apres: [22, 38], tenue: [6, 10], niveau: 0.12 },
-    grincements: { intervalle: [5, 14], vitesse: [0.6, 1.15], vel: [0.25, 0.55] },
-    aigu: { intervalle: [20, 36], registre: [84, 91], vel: 0.16, tenue: 7 },
-    glas: { intervalle: [40, 75], note: 43, vel: 0.22 },
-    souffle: { frequence: [100, 180], q: 1.4, vel: 0.22 },
-    couches: {
-      bourdon: { niveau: 0.09, sec: 0.8, hum: 0.35, coupure: 520 },
-      grincements: { niveau: 1.12, sec: 0.3, hum: 0.9, coupure: 4200 },
-      aigu: { niveau: 0.06, sec: 0.3, hum: 1, coupure: 6000 },
-      glas: { niveau: 0.67, sec: 0.3, hum: 1, coupure: 2500 },
-      souffle: { niveau: 1.33, sec: 0.6, hum: 0.4, coupure: 800 },
-      coup: { niveau: 0.75, sec: 0.7, hum: 0.5, coupure: 900 },
-    },
+    niveau: 0.5,
+    couches: { nappe: { niveau: 1 }, metal: { niveau: 1 }, aigu: { niveau: 0.8 }, coeur: { niveau: 0.9 }, glas: { niveau: 0.9 } },
+    gestes: [
+      { couche: 'nappe', fichiers: serie('abord-nappe', 4), premier: [0, 0], intervalle: [11, 14], vel: [0.75, 1], pan: [0, 0], vitesse: [1, 1] },
+      { couche: 'metal', fichiers: serie('abord-metal', 7), premier: [3, 7], intervalle: [6, 17], vel: [0.35, 1], pan: [-0.8, 0.8], vitesse: [0.8, 1.05] },
+      { couche: 'aigu', fichiers: serie('abord-aigu', 2), premier: [12, 25], intervalle: [22, 45], vel: [0.6, 1], pan: [-0.2, 0.2], vitesse: [1, 1] },
+      { couche: 'coeur', fichiers: serie('expl-coeur', 2), premier: [6, 12], intervalle: [8, 24], vel: [0.7, 1], pan: [0, 0], vitesse: [0.94, 1] },
+      { couche: 'glas', fichiers: ['abord-glas1'], premier: [20, 40], intervalle: [40, 75], vel: [0.7, 1], pan: [0, 0], vitesse: [0.94, 1] },
+    ],
   },
-
-  // Combat : pulsations graves et percussions sourdes, sans perdre la mélancolie. La mineur.
+  // Combat : cinq temps qui boitent, tambour géant, enclume, grappes de cuivres.
   combat: {
-    tempo: [92, 100], temps: 4, mesuresParAccord: 2, tonique: 57,
-    mode: [0, 2, 3, 5, 7, 8, 10],
-    accords: {
-      i: { basse: 0, notes: [3, 7, 10, 14] },
-      VI: { basse: -4, notes: [3, 7, 12, 15] },
-      III: { basse: -9, notes: [5, 7, 10, 15] },
-      VII: { basse: -2, notes: [2, 5, 7, 10] },
-      iv: { basse: -7, notes: [0, 5, 8, 12] },
-    },
-    progressions: [['i', 'VI', 'III', 'VII'], ['i', 'iv', 'VI', 'VII'], ['VI', 'VII', 'i', 'i'], ['i', 'VII', 'VI', 'VII']],
-    changeProgression: 0.4, changeMotif: 0.45,
-    melodie: { registre: [69, 84], phrase: 0.55, vel: [0.22, 0.36], rythmes: [[2, 2, 4], [3, 1, 4], [2, 1, 1, 4], [4, 2, 2]], pas: PAS_MELODIE, notes: [3, 4], echo: 0.15, rubato: 0.012 },
-    pouls: { motif: [1, 0.42, 0.68, 0.42, 0.9, 0.42, 0.68, 0.55], trou: 0.08, souffle: 8 },
-    tambours: {
-      motifs: [[[0, 'sourd', 1], [2.5, 'sourd', 0.6]], [[0, 'sourd', 1], [1.5, 'tom', 0.4], [2, 'sourd', 0.75]], [[0, 'sourd', 1], [2, 'sourd', 0.7], [3.5, 'tom', 0.45]]],
-      relance: [[0, 'sourd', 0.9], [2, 'tom', 0.5], [2.5, 'tom', 0.55], [3, 'tom', 0.6], [3.5, 'sourd', 0.8]],
-    },
-    couches: {
-      nappe: { niveau: 0.095, sec: 0.6, hum: 0.55, coupure: 1300 },
-      pouls: { niveau: 0.21, sec: 0.9, hum: 0.15, coupure: 300 },
-      tambours: { niveau: 0.24, sec: 0.75, hum: 0.4, coupure: 950 },
-      melodie: { niveau: 0.5, sec: 0.3, hum: 0.95, coupure: 2800 },
-      cloches: { niveau: 0.34, sec: 0.2, hum: 1, coupure: 4000 },
-    },
-    // ES : montée progressive : [part du niveau au départ, secondes pour l'atteindre].
-    montee: { tambours: [0.15, 12], pouls: [0.35, 8], melodie: [0.4, 10], cloches: [0.3, 10] },
-    nappe: { onde: 'sombre', octave: 0, attaque: 2, relache: 3.5, desaccord: 7, vel: 0.5, coupure: [700, 1300], respire: 0.2 },
+    niveau: 0.75,
+    couches: { tambours: { niveau: 0.8 }, frisson: { niveau: 0.8 }, basse: { niveau: 0.8, montee: [0.35, 6] }, enclume: { niveau: 0.7 }, cuivres: { niveau: 0.7 } },
+    bloc: 20 * 60 / 92, mesures: 4,
+    blocs: [
+      { couche: 'tambours', fichiers: serie('combat-tambour', 3) },
+      { couche: 'frisson', fichiers: serie('combat-frisson', 2), proba: 0.7 },
+      { couche: 'basse', fichiers: serie('combat-basse', 3) },
+      { couche: 'enclume', fichiers: serie('combat-enclume', 2), des: 1, proba: 0.7 },
+      { couche: 'cuivres', fichiers: serie('combat-cuivre', 4), des: 1, proba: 0.8 },
+    ],
   },
-
-  // Boss : plus lourd, dissonant. Ré phrygien, grappes, tambours lents, frappes de métal.
+  // Boss : l'appel de deux notes de l'exploration revient, hurlé par les cuivres sur l'orgue.
   boss: {
-    tempo: [70, 76], temps: 4, mesuresParAccord: 2, tonique: 50,
-    accords: [
-      { basse: 0, notes: [1, 7, 12, 13] },
-      { basse: -4, notes: [3, 6, 10, 13] },
-      { basse: 1, notes: [6, 10, 13, 16] },
-      { basse: -6, notes: [0, 6, 10, 13] },
+    niveau: 0.52,
+    couches: { tambours: { niveau: 0.8 }, orgue: { niveau: 0.8 }, cuivres: { niveau: 0.8 }, cordes: { niveau: 0.8 } },
+    bloc: 16 * 60 / 66, mesures: 4,
+    blocs: [
+      { couche: 'tambours', fichiers: serie('boss-tambour', 3) },
+      { couche: 'orgue', fichiers: serie('boss-orgue', 2), proba: 0.85 },
+      { couche: 'cuivres', fichiers: serie('boss-cuivre', 3), proba: 0.85 },
+      { couche: 'cordes', fichiers: serie('boss-cordes', 2), des: 1, proba: 0.8 },
     ],
-    bourdon: { notes: [-12, -11], vel: [0.5, 0.3], coupure: [150, 320] },
-    pouls: { motif: [0, 0, 1, 0, 0, 0, 1, 6], vel: [1, 0.5, 0.7, 0.5, 0.85, 0.5, 0.7, 0.6] },
-    tambours: [[0, 'grave', 1], [2, 'sourd', 0.7], [3.5, 'sourd', 0.5]],
-    glas: { toutesLes: 4, notes: [74, 80], vel: 0.24 },
-    couches: {
-      bourdon: { niveau: 0.075, sec: 0.8, hum: 0.3, coupure: 450 },
-      nappe: { niveau: 0.075, sec: 0.6, hum: 0.55, coupure: 1000 },
-      pouls: { niveau: 0.23, sec: 0.9, hum: 0.15, coupure: 290 },
-      tambours: { niveau: 0.27, sec: 0.75, hum: 0.45, coupure: 850 },
-      frappe: { niveau: 0.3, sec: 0.35, hum: 0.9, coupure: 2000 },
-      glas: { niveau: 0.42, sec: 0.2, hum: 1, coupure: 2800 },
-      grincements: { niveau: 0.45, sec: 0.3, hum: 0.9, coupure: 3500 },
-    },
-    montee: { tambours: [0.2, 10], pouls: [0.4, 6], frappe: [0.2, 10] },
-    nappe: { onde: 'sombre', octave: 0, attaque: 1.8, relache: 3.5, desaccord: 12, vel: 0.5, coupure: [500, 1000], respire: 0.2 },
   },
-
-  // Crise : lourd et inquiet, une alarme lointaine en triton. Do mineur à septième majeure.
+  // Crise : un cœur, une alarme de deux notes, des archets qui tremblent.
   crise: {
-    tempo: [64, 70], temps: 4, mesuresParAccord: 2, tonique: 48,
-    accords: [
-      { basse: 0, notes: [3, 7, 11, 14] },
-      { basse: -4, notes: [0, 4, 8, 11] },
-      { basse: -7, notes: [8, 12, 16, 17] },
-      { basse: -11, notes: [5, 8, 12, 13] },
+    niveau: 0.4,
+    couches: { coeur: { niveau: 1 }, cordes: { niveau: 1 }, alarme: { niveau: 0.8 } },
+    bloc: 16, mesures: 4,
+    blocs: [
+      { couche: 'coeur', fichiers: serie('crise-coeur', 2) },
+      { couche: 'cordes', fichiers: serie('crise-cordes', 2) },
+      { couche: 'alarme', fichiers: serie('crise-alarme', 3), proba: 0.75 },
     ],
-    alarme: { notes: [81, 87], vel: 0.15, repos: 0.3 },
-    coeur: { decalage: 0.42, vel: [0.85, 0.55] },
-    bourdon: { notes: [-12], vel: [0.4], coupure: [130, 240] },
-    couches: {
-      nappe: { niveau: 0.08, sec: 0.6, hum: 0.6, coupure: 1100 },
-      alarme: { niveau: 0.42, sec: 0.12, hum: 1, coupure: 3200 },
-      pouls: { niveau: 0.22, sec: 0.9, hum: 0.2, coupure: 290 },
-      bourdon: { niveau: 0.1, sec: 0.8, hum: 0.3, coupure: 450 },
-      grincements: { niveau: 0.5, sec: 0.3, hum: 0.9, coupure: 3500 },
-    },
-    nappe: { onde: 'sombre', octave: 0, attaque: 3, relache: 4.5, desaccord: 10, vel: 0.5, coupure: [550, 1050], respire: 0.25 },
   },
-
-  // Saut : montée courte (souffle qui s'ouvre, grappe qui monte d'une octave, éclat de cloches).
-  saut: {
-    duree: 2.3, tonique: 45, grappe: [0, 7, 14], montee: 12, cloches: [81, 88, 93],
-    couches: {
-      souffle: { niveau: 0.38, sec: 0.6, hum: 0.8, coupure: 7000 },
-      grappe: { niveau: 0.2, sec: 0.6, hum: 0.8, coupure: 3500 },
-      cloches: { niveau: 0.32, sec: 0.25, hum: 1, coupure: 4500 }, // ES : éclat moins pointu (le bruitage du saut porte l'arrivée)
-    },
-  },
+  // Saut : une seule prise (2,3 s de montée, le choc, puis le vide).
+  saut: { niveau: 0.8, couches: { saut: { niveau: 0.8 } }, gestes: [{ couche: 'saut', fichiers: ['saut1'], premier: [0, 0], intervalle: null, vel: [1, 1], pan: [0, 0], vitesse: [1, 1] }] },
 };

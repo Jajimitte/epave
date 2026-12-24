@@ -47,7 +47,7 @@ export const RANG_MAX_VOIE = 10;
 
 export const VOIES = [
   {
-    id: 'combat', nom: 'Combat', couleur: '#c8642c',
+    id: 'combat', nom: 'Combat', couleur: '#c26834',
     description: 'Tenir debout plus longtemps que ce qui vit dans les épaves.',
     competences: [
       { rang: 1, id: 'poigne', nom: 'Poigne ferme', bonus: { degatsHeros: 10 } },
@@ -65,7 +65,7 @@ export const VOIES = [
     ],
   },
   {
-    id: 'technique', nom: 'Technique', couleur: '#62e36c',
+    id: 'technique', nom: 'Technique', couleur: '#9bd994',
     description: 'Piratage, drones, et ce qu\'on tire d\'une carcasse quand on sait où couper.',
     competences: [
       { rang: 1, id: 'bricoleur', nom: 'Bricoleur', bonus: { butin: 5 } },
@@ -83,7 +83,7 @@ export const VOIES = [
     ],
   },
   {
-    id: 'psi', nom: 'Psi', couleur: '#9d8cff',
+    id: 'psi', nom: 'Psi', couleur: '#a196bc',
     description: 'Voir dans le noir. Entendre ce qui ne devrait plus parler, et le faire taire.',
     competences: [
       { rang: 1, id: 'nyctalope', nom: 'Œil de nuit', bonus: { porteeLampe: 15 } },

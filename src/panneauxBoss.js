@@ -16,7 +16,7 @@ import { TEXTES_BOSS } from '../data/textesBoss.js';
 const T = TEXTES_BOSS.panneau;
 
 function vignetteBoss(type) {
-  return el('span', { class: 'panneau-vignette vignette-icone vignette-boss', style: `color:${type === 'nidmere' ? '#ff4a4a' : type === 'source' ? '#c070ff' : '#ff7a3a'}`, 'aria-hidden': 'true' },
+  return el('span', { class: 'panneau-vignette vignette-icone vignette-boss', style: `color:${type === 'nidmere' ? '#f7534f' : type === 'source' ? '#ac89b7' : '#f77f44'}`, 'aria-hidden': 'true' },
     svg(ICONES[type === 'nidmere' || type === 'source' ? type : 'gardien'], 'viewBox="0 0 24 24" class="icone"'));
 }
 

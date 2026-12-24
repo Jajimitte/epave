@@ -23,13 +23,13 @@
 /* Le verre : bombé, un reflet, des lignes de balayage. */
 .forgee .exp-console .ecran-vert, .forgee .portrait-console {
   border: none; border-radius: 10px;
-  box-shadow: inset 0 0 26px rgba(0, 0, 0, .95), inset 0 0 0 1px rgba(98, 227, 108, .16), inset 0 10px 18px -8px rgba(0, 0, 0, .9);
+  box-shadow: inset 0 0 26px rgba(0, 0, 0, .95), inset 0 0 0 1px rgba(155, 217, 148, .16), inset 0 10px 18px -8px rgba(0, 0, 0, .9);
 }
-.forgee .exp-console .ecran-vert { background: linear-gradient(158deg, rgba(210, 255, 220, .075) 0 24%, transparent 24.6%), repeating-linear-gradient(0deg, rgba(98, 227, 108, .06) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 42%, #0f2a19, #020604 84%); }
+.forgee .exp-console .ecran-vert { background: linear-gradient(158deg, rgba(233, 249, 220, .075) 0 24%, transparent 24.6%), repeating-linear-gradient(0deg, rgba(155, 217, 148, .06) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 42%, #1b281e, #020604 84%); }
 .forgee .console-portrait::after {
   content: ''; position: absolute; inset: 24px 15px 18px; border-radius: 10px; pointer-events: none;
-  background: linear-gradient(158deg, rgba(255, 240, 215, .1) 0 22%, transparent 22.6%), repeating-linear-gradient(0deg, rgba(0, 0, 0, .24) 0 1px, transparent 1px 3px);
-  box-shadow: inset 0 0 24px rgba(0, 0, 0, .9), inset 0 0 0 1px rgba(255, 180, 90, .14);
+  background: linear-gradient(158deg, rgba(255, 240, 210, .1) 0 22%, transparent 22.6%), repeating-linear-gradient(0deg, rgba(0, 0, 0, .24) 0 1px, transparent 1px 3px);
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, .9), inset 0 0 0 1px rgba(244, 184, 111, .14);
 }
 .forgee .portrait-console { display: block; width: 100%; height: 100%; }
 .forgee .console-horloge { left: 26px; top: 38px; }
@@ -54,24 +54,24 @@
   width: 56px; height: 56px; border: none; border-radius: 0;
   clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
   background:
-    linear-gradient(135deg, rgba(190, 255, 200, .5) 0 7px, transparent 7.6px),
-    linear-gradient(180deg, rgba(190, 255, 200, .34), transparent 3px),
+    linear-gradient(135deg, rgba(221, 247, 209, .5) 0 7px, transparent 7.6px),
+    linear-gradient(180deg, rgba(221, 247, 209, .34), transparent 3px),
     linear-gradient(0deg, rgba(0, 0, 0, .75), transparent 4px),
-    radial-gradient(ellipse at 50% 35%, #2b5f33, #102916 75%), linear-gradient(180deg, #1b3a21, #07130a);
+    radial-gradient(ellipse at 50% 35%, #425b41, #1b271c 75%), linear-gradient(180deg, #293728, #0c120d);
   box-shadow: none;
 }
 .forgee .cmd-bouton { border-radius: 0; }
 .forgee .cmd-bouton svg { width: 32px; height: 32px; margin: 8px 0 0 6px; }
-.forgee .cmd-bouton::after { content: attr(data-touche); position: absolute; left: 6px; top: 3px; font: 700 1rem/1 var(--police-ui); color: #ffe2a8; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none; }
+.forgee .cmd-bouton::after { content: attr(data-touche); position: absolute; left: 6px; top: 3px; font: 700 1rem/1 var(--police-ui); color: #fde2ad; text-shadow: 0 1px 2px #000000, 0 0 4px #000000; pointer-events: none; }
 .forgee .cmd-bouton:hover .o, .forgee .cmd-bouton:focus-visible .o { box-shadow: none; filter: brightness(1.55); }
-.forgee .cmd-bouton[aria-pressed="true"] .o { box-shadow: none; background: linear-gradient(135deg, #fff2c8 0 7px, transparent 7.6px), linear-gradient(0deg, #ffb347, transparent 5px), radial-gradient(ellipse at 50% 35%, #4f9a55, #143a1b 80%); }
-.forgee .cmd-bouton[aria-disabled="true"] .o { background: linear-gradient(180deg, #23282b, #0c0e10); filter: none; }
-.forgee .bouton-rentrer .o { background: linear-gradient(135deg, rgba(255, 220, 160, .6) 0 7px, transparent 7.6px), linear-gradient(0deg, rgba(0, 0, 0, .75), transparent 4px), radial-gradient(ellipse at 50% 35%, #a3601f, #351a06 80%); }
+.forgee .cmd-bouton[aria-pressed="true"] .o { box-shadow: none; background: linear-gradient(135deg, #fff2c7 0 7px, transparent 7.6px), linear-gradient(0deg, #f4b761, transparent 5px), radial-gradient(ellipse at 50% 35%, #70936b, #253725 80%); }
+.forgee .cmd-bouton[aria-disabled="true"] .o { background: linear-gradient(180deg, #262827, #0c0e10); filter: none; }
+.forgee .bouton-rentrer .o { background: linear-gradient(135deg, rgba(252, 221, 167, .6) 0 7px, transparent 7.6px), linear-gradient(0deg, rgba(0, 0, 0, .75), transparent 4px), radial-gradient(ellipse at 50% 35%, #9a6431, #311c0c 80%); }
 
 /* Panneaux du haut : la même tôle, en petit. */
 .plaques .onglet, .plaques .exp-cargaison, .plaques .exp-cote, .plaques .exp-bandeau, .plaques .greffes-barre {
   border: 9px solid transparent; border-image: var(--plaque) 44 / 22px / 7px stretch;
-  background: linear-gradient(180deg, rgba(20, 25, 27, .94), rgba(8, 10, 11, .94)) padding-box;
+  background: linear-gradient(180deg, rgba(23, 25, 24, .94), rgba(8, 10, 11, .94)) padding-box;
   border-radius: 0; box-shadow: none;
 }
 .plaques .onglet { padding: .1rem .6rem; }
@@ -87,9 +87,9 @@
   box-shadow: none; --trait: var(--type, var(--console));
 }
 .plaques .exp-repere::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--trait), color-mix(in srgb, var(--trait) 35%, transparent) 55%, transparent); }
-.plaques .exp-repere:hover { background: linear-gradient(90deg, rgba(16, 30, 26, .95), rgba(8, 16, 14, .7) 70%, transparent); }
-.plaques .repere-echo { --trait: #b9bdf0; }
-.plaques .repere-galaxie { --trait: #ffb347; }
+.plaques .exp-repere:hover { background: linear-gradient(90deg, rgba(22, 29, 25, .95), rgba(12, 15, 13, .7) 70%, transparent); }
+.plaques .repere-echo { --trait: #c1bfc9; }
+.plaques .repere-galaxie { --trait: #f4b761; }
 .plaques .repere-nom { font-weight: 700; }
 .plaques .etiquette-3d .etiquette-nom { border: none; border-left: 2px solid var(--type, var(--console)); border-radius: 0; background: linear-gradient(90deg, rgba(2, 5, 5, .9), rgba(2, 5, 5, .55) 75%, transparent); padding-right: .9rem; }
 

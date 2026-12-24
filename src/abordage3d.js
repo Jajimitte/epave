@@ -20,6 +20,7 @@
 // relief des plaques est peint dans les textures (biseaux, rivets, ombres) : pas de carte de
 // relief, trop coûteuse quand l'écran entier est couvert de parois.
 
+import { tirer } from './pellicule.js';
 import { CASE, PONT, LAMPE, ORGANIQUE } from '../data/abordage.js';
 import { ENNEMIS_ABORDAGE } from '../data/ennemisAbordage.js';
 import { creerAlea, deriver } from './alea.js';
@@ -208,6 +209,7 @@ function modeleEnnemi(THREE, type, mats, fondre = null) {
 export function creerRenduAbordage(THREE, { canvas, calque, mergeGeometries, creerModeleHeros = null }) {
   // Comme l'exploration : sans multi-échantillonnage, au plus 1,5 pixel de rendu par pixel CSS ;
   // r.alleger(part) baisse la définition si l'appareil peine (ecranAbordage.js, fluidite.js).
+  tirer(THREE);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   surveillerContexte(canvas);
   const densiteMax = Math.min(window.devicePixelRatio || 1, 1.5);

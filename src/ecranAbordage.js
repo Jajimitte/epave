@@ -78,14 +78,14 @@ function portraitProvisoire(c) {
   const x = c.getContext('2d');
   const l = c.width, h = c.height;
   const g = x.createRadialGradient(l / 2, h * 0.35, 4, l / 2, h / 2, l * 0.7);
-  g.addColorStop(0, '#2a2418'); g.addColorStop(1, '#090b0c');
+  g.addColorStop(0, '#29241a'); g.addColorStop(1, '#090b0c');
   x.fillStyle = g; x.fillRect(0, 0, l, h);
-  x.fillStyle = '#1d2124';
+  x.fillStyle = '#202120';
   x.beginPath(); x.ellipse(l / 2, h * 1.02, l * 0.42, h * 0.38, 0, Math.PI, 0); x.fill();
-  x.fillStyle = '#2b3034'; x.beginPath(); x.arc(l / 2, h * 0.42, l * 0.22, 0, 6.3); x.fill();
-  x.fillStyle = '#ffb347'; x.fillRect(l * 0.36, h * 0.38, l * 0.28, h * 0.07);
-  x.fillStyle = 'rgba(255,217,154,.25)'; x.fillRect(l * 0.36, h * 0.45, l * 0.28, h * 0.02);
-  x.strokeStyle = '#8a4e2a'; x.lineWidth = 3; x.beginPath(); x.arc(l / 2, h * 0.42, l * 0.22, Math.PI * 1.1, Math.PI * 1.9); x.stroke();
+  x.fillStyle = '#2e302f'; x.beginPath(); x.arc(l / 2, h * 0.42, l * 0.22, 0, 6.3); x.fill();
+  x.fillStyle = '#f4b761'; x.fillRect(l * 0.36, h * 0.38, l * 0.28, h * 0.07);
+  x.fillStyle = 'rgba(251, 218, 162,.25)'; x.fillRect(l * 0.36, h * 0.45, l * 0.28, h * 0.02);
+  x.strokeStyle = '#815234'; x.lineWidth = 3; x.beginPath(); x.arc(l / 2, h * 0.42, l * 0.22, Math.PI * 1.1, Math.PI * 1.9); x.stroke();
 }
 
 const PICTO = {

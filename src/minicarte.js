@@ -13,8 +13,8 @@
 import { MINICARTE } from '../data/rendu3d.js';
 
 const COULEURS = {
-  epave: '#ffb347', planete: '#8fdcff', marchand: '#62e36c', nid: '#ff4a3d', nidmere: '#ff2a20',
-  signal: '#ffd99a', anomalie: '#b9bdf0', sortie: '#c9a2ff', gardien: '#ff7a3a', source: '#c070ff',
+  epave: '#f4b761', planete: '#bad7da', marchand: '#9bd994', nid: '#f75344', nidmere: '#fa352a',
+  signal: '#fbdaa2', anomalie: '#c1bfc9', sortie: '#c1adc7', gardien: '#f77f44', source: '#ac89b7',
 };
 
 export function creerMinicarte(canvas, { designer }) {
@@ -51,7 +51,7 @@ export function creerMinicarte(canvas, { designer }) {
       dimensionner();
       if (!L || !H) return;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = '#03060a';
+      ctx.fillStyle = '#050607';
       ctx.fillRect(0, 0, L, H);
       const rayon = vue === 'locale' ? MINICARTE.rayonLocal : g.rayon * 1.08;
       echelle = Math.min(L, H) / (2 * rayon);
@@ -84,7 +84,7 @@ export function creerMinicarte(canvas, { designer }) {
       }
       // Bord de la galaxie (vue galaxie) : cercle discret.
       if (vue === 'galaxie') {
-        ctx.strokeStyle = 'rgba(159,176,166,.25)';
+        ctx.strokeStyle = 'rgba(169, 174, 160,.25)';
         ctx.lineWidth = 1;
         ctx.beginPath(); ctx.arc(...versCarte(0, 0), g.rayon * echelle, 0, Math.PI * 2); ctx.stroke();
       }
@@ -99,7 +99,7 @@ export function creerMinicarte(canvas, { designer }) {
       for (const { p, etat, visite } of e.pois) {
         if (!etat) continue;
         ctx.globalAlpha = visite ? 0.5 : 1;
-        point(p.x, p.y, etat === 1 ? '#a5a08f' : COULEURS[p.type], p.type === 'nidmere' || p.type === 'gardien' || p.type === 'source' ? t + 2 : t);
+        point(p.x, p.y, etat === 1 ? '#a7a08b' : COULEURS[p.type], p.type === 'nidmere' || p.type === 'gardien' || p.type === 'source' ? t + 2 : t);
       }
       ctx.globalAlpha = 1;
       for (const { s, etat } of e.sorties) {
@@ -113,7 +113,7 @@ export function creerMinicarte(canvas, { designer }) {
       for (const r of e.reperes) {
         let [px, py] = versCarte(r.x, r.y);
         px = Math.min(L - 3, Math.max(3, px)); py = Math.min(H - 3, Math.max(3, py));
-        ctx.strokeStyle = '#62e36c';
+        ctx.strokeStyle = '#9bd994';
         ctx.lineWidth = 1.5;
         ctx.strokeRect(px - 3, py - 3, 6, 6);
       }
@@ -122,7 +122,7 @@ export function creerMinicarte(canvas, { designer }) {
         const [sx, sy] = versCarte(e.x, e.y);
         const d = Math.min(L, H) / 2 - 6;
         const px = sx + Math.cos(a) * d, py = sy + Math.sin(a) * d;
-        ctx.strokeStyle = '#b9bdf0';
+        ctx.strokeStyle = '#c1bfc9';
         ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(px, py, 4, a + Math.PI / 2, a - Math.PI / 2, true); ctx.stroke();
       }
@@ -130,8 +130,8 @@ export function creerMinicarte(canvas, { designer }) {
       if (e.faisceau) {
         let [px, py] = versCarte(e.faisceau.x, e.faisceau.y);
         px = Math.min(L - 7, Math.max(7, px)); py = Math.min(H - 7, Math.max(7, py));
-        ctx.strokeStyle = '#ffd99a';
-        ctx.fillStyle = 'rgba(255,217,154,.4)';
+        ctx.strokeStyle = '#fbdaa2';
+        ctx.fillStyle = 'rgba(251, 218, 162,.4)';
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
@@ -140,8 +140,8 @@ export function creerMinicarte(canvas, { designer }) {
         let [px, py] = versCarte(e.quete.x, e.quete.y);
         const dehors = px < 6 || py < 6 || px > L - 6 || py > H - 6;
         px = Math.min(L - 7, Math.max(7, px)); py = Math.min(H - 7, Math.max(7, py));
-        ctx.strokeStyle = '#ff5a4a';
-        ctx.fillStyle = 'rgba(224,69,58,.35)';
+        ctx.strokeStyle = '#f7624f';
+        ctx.fillStyle = 'rgba(217, 77, 63,.35)';
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(px, py - 6); ctx.lineTo(px + 6, py); ctx.lineTo(px, py + 6); ctx.lineTo(px - 6, py); ctx.closePath();
         ctx.fill(); ctx.stroke();
@@ -149,7 +149,7 @@ export function creerMinicarte(canvas, { designer }) {
       }
       // Cadre de la vue (trapèze au sol) et vaisseau.
       if (e.empreinte) {
-        ctx.strokeStyle = 'rgba(255,255,255,.85)';
+        ctx.strokeStyle = 'rgba(255, 255, 255,.85)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         e.empreinte.forEach((c, k) => { const [px, py] = versCarte(c.x, c.y); if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
@@ -158,14 +158,14 @@ export function creerMinicarte(canvas, { designer }) {
       const [vx, vy] = versCarte(e.x, e.y);
       ctx.save();
       ctx.translate(vx, vy); ctx.rotate(e.angle);
-      ctx.fillStyle = '#62e36c';
+      ctx.fillStyle = '#9bd994';
       ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-4, -4); ctx.lineTo(-2, 0); ctx.lineTo(-4, 4); ctx.closePath(); ctx.fill();
       ctx.restore();
       // Dans la zone morte (vue locale) : direction de la galaxie.
       if (e.zoneMorte && vue === 'locale') {
         const a = Math.atan2(-e.y, -e.x);
         const d = Math.min(L, H) / 2 - 8;
-        ctx.fillStyle = '#ffb347';
+        ctx.fillStyle = '#f4b761';
         ctx.save(); ctx.translate(L / 2 + Math.cos(a) * d, H / 2 + Math.sin(a) * d); ctx.rotate(a);
         ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-4, -5); ctx.lineTo(-4, 5); ctx.closePath(); ctx.fill();
         ctx.restore();

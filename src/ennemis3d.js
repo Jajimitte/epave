@@ -239,7 +239,7 @@ gUv=plan3();gM=step(.5,vAv.w);vec3 tx=gM>.5?texture2D(uTole,gUv*.24).rgb*3.4:tex
 normal=relief(-vViewPosition,normal,1.7);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 float fr=pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),uFin);float ve=texture2D(uVeines,gUv*.42).r;
-totalEmissiveRadiance+=uBord*fr*(.5+.6*vAi.z)+uLueur*vAv.x*(.07+ve*1.5)*(.55+.25*sin(uT*3.+vAi.x*6.28)+.5*vAi.z)+vec3(1.6,1.2,.9)*vAi.y;${fixe ? 'totalEmissiveRadiance*=1.-uMort;' : ''}`);
+totalEmissiveRadiance+=uBord*fr*(.5+.6*vAi.z)+uLueur*vAv.x*(.07+ve*1.5)*(.55+.25*sin(uT*3.+vAi.x*6.28)+.5*vAi.z)+vec3(.62,.42,.3)*vAi.y;${fixe ? 'totalEmissiveRadiance*=1.-uMort;' : ''}`);
       if (fixe) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMort;').replace('diffuseColor.a*=1.-vAv.z;', 'diffuseColor.a*=1.-vAv.z;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*.6,uMort);');
     };
     if (fixe) mat.customProgramCacheKey = () => 'boss';

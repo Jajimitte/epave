@@ -128,7 +128,14 @@ function materiaux() {
     sangle: std({ color: 0x2e2a22, roughness: 0.9, metalness: 0.05 }),
     cuivre: std({ color: 0x9a5a2c, roughness: 0.4, metalness: 0.9 }),
     visiere: std({ map: vitre, emissiveMap: vitre, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.1, metalness: 0.4, envMapIntensity: 2 }),
-    lentille: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 1.35, 0.7) }),
+    // Verre de lampe : ampoule brûlée au centre, réflecteur cannelé, bord qui s'éteint.
+    lentille: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.75, 1), map: toile(128, (g, t) => {
+      const d = g.createRadialGradient(t / 2, t / 2, 0, t / 2, t / 2, t / 2);
+      d.addColorStop(0, '#fff'); d.addColorStop(0.2, '#fff'); d.addColorStop(0.32, '#a08d70'); d.addColorStop(0.7, '#57482f'); d.addColorStop(0.9, '#2a2014'); d.addColorStop(1, '#0c0906');
+      g.fillStyle = d; g.fillRect(0, 0, t, t);
+      g.strokeStyle = 'rgba(255,240,210,.22)'; g.lineWidth = 2;
+      for (let k = 0; k < 18; k++) { const w = k / 18 * Math.PI * 2; g.beginPath(); g.moveTo(t / 2 + Math.cos(w) * t * 0.2, t / 2 + Math.sin(w) * t * 0.2); g.lineTo(t / 2 + Math.cos(w) * t * 0.44, t / 2 + Math.sin(w) * t * 0.44); g.stroke(); }
+    }) }),
     vert: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 2.4, 0.7) }),
     plasma: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.6, 1.6, 0.5) }),
     arc: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 1.9, 3.4) }),
@@ -407,11 +414,11 @@ export function creerModeleHeros(equipement) {
     for (let k = 0; k < 3; k++) lampe.add(boite(0.008, 0.07, 0.1, X.acier, 0.085, 0.06 - 0.025 + k * 0.025, 0));
     lentille = boite(0.006, 0.07, 0.085, X.lentille, 0.08, 0.06, 0);
   } else if (A.lampe === 'torche') {
-    const c = cylindre(0.035, 0.045, 0.16, X.sombre, 0.04, 0.06, 0, 14); c.rotation.z = Math.PI / 2; lampe.add(c);
-    lentille = cylindre(0.04, 0.04, 0.008, X.lentille, 0.123, 0.06, 0, 14);
+    const c = cylindre(0.035, 0.045, 0.16, X.sombre, 0.04, 0.06, 0, 40); c.rotation.z = Math.PI / 2; lampe.add(c);
+    lentille = cylindre(0.04, 0.04, 0.008, X.lentille, 0.123, 0.06, 0, 40);
   } else {
-    const c = cylindre(0.03, 0.035, 0.09, X.sombre, 0.03, 0.05, 0, 12); c.rotation.z = Math.PI / 2; lampe.add(c);
-    lentille = cylindre(0.028, 0.028, 0.008, X.lentille, 0.078, 0.05, 0, 12);
+    const c = cylindre(0.03, 0.035, 0.09, X.sombre, 0.03, 0.05, 0, 40); c.rotation.z = Math.PI / 2; lampe.add(c);
+    lentille = cylindre(0.028, 0.028, 0.008, X.lentille, 0.078, 0.05, 0, 40);
   }
   lentille.rotation.z = Math.PI / 2;
   lampe.add(lentille);

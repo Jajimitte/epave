@@ -33,7 +33,7 @@ export const PARTICULARITES = [
     id: 'nebuleuse', nom: 'Nébuleuse', poidsTirage: 34,
     resume: 'Scanner réduit de moitié, deux fois plus d\'épaves.',
     scanner: 0.5, nombrePois: 1, poids: {}, doubler: ['epave'], butin: 1, chanceVide: 0.1, vitesseEnnemis: 1,
-    teinteNuages: [92, 70, 120],
+    teinteNuages: [74, 84, 80],
   },
   {
     id: 'lourde', nom: 'Gravité lourde', poidsTirage: 33,

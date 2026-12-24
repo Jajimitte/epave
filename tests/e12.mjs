@@ -1,4 +1,4 @@
-// Essai de l'étape E12 (musique composée en code) : node tests/e12.mjs [dossier-captures] [--minutes=N] [--heure]
+// Essai de l'étape E12 (musique : vrais instruments, assemblée en direct) : node tests/e12.mjs [dossier-captures] [--minutes=N] [--heure]
 // - aucun son avant le premier geste ; timbres préparés sans longue tâche (pas d'image figée) ;
 // - situations détectées depuis l'état du jeu : Phare, crise (au Phare), exploration, combat
 //   (et son maintien), boss, abordage (vrai abordage d'E5, combat à pied), saut (vrai saut
@@ -86,29 +86,38 @@ function monotone(releves, nom, sens) {
   ok(a.clics === 0 && b.clics >= 1, `détecteur de craquements : sinus propre ${a.clics} clic, saut de 0,06 trouvé (${b.clics})`);
 }
 
-// --- 0b. Préparation des timbres seule : aucune longue tâche ----------------------------------
+// --- 0b. Fragments : tous présents, décodés sans figer le jeu ; un fichier absent n'arrête rien ---
 {
   const { ctx: c0, page: p0 } = await ouvrir();
+  const fichiers = [...new Set(Object.values(SITUATIONS).flatMap((s) => [...(s.blocs || []), ...(s.gestes || [])].flatMap((x) => x.fichiers)))];
+  const absents = [];
+  for (const f of fichiers) { const r = await p0.request.get(`${URL}assets/musique/${f}.mp3`); if (!r.ok()) absents.push(f); }
+  ok(fichiers.length > 60 && !absents.length, `${fichiers.length} fragments de vrais instruments, tous présents ${JSON.stringify(absents)}`);
   await p0.goto(`${URL}tests/vide.html`);
+  await p0.route('**/expl-metal3.mp3', (r) => r.fulfill({ status: 404, body: '' }));
   const r = await p0.evaluate(async () => {
     const l = [];
     new PerformanceObserver((x) => { for (const e of x.getEntries()) l.push(Math.round(e.duration)); }).observe({ type: 'longtask' });
-    const { fabriquerTimbres } = await import('/src/musiqueTimbres.js');
-    const t0 = performance.now();
-    const p = fabriquerTimbres(new AudioContext());
+    const { creerMoteurMusique } = await import('/src/musiqueMoteur.js');
+    const ctx = new AudioContext(), t0 = performance.now(), m = creerMoteurMusique(ctx, ctx.destination, { graine: 5 });
     const sync = performance.now() - t0;
-    await p;
+    await m.pret;
     const total = performance.now() - t0;
-    await new Promise((f) => { setTimeout(f, 300); });
-    return { sync, total, l };
+    for (const s of ['phare', 'crise', 'abordage', 'boss', 'exploration']) { m.changer(s); await m.charger(s); m.planifier(ctx.currentTime + 1.5); }
+    await new Promise((f) => { setTimeout(f, 4500); }); // les fondus finissent : la mémoire se libère
+    m.planifier(ctx.currentTime + 1.5);
+    const e = m.etat(); m.liberer();
+    return { sync, total, l, chargees: e.chargees, voix: e.voix };
   });
-  ok(r.l.every((d) => d < 60) && r.sync < 30, `timbres préparés en ${Math.round(r.total)} ms, rendus hors du fil principal : ${r.sync.toFixed(0)} ms d'un coup au plus au départ, tâches longues ${JSON.stringify(r.l)}`);
+  ok(r.l.every((d) => d < 60) && r.sync < 30, `fragments décodés en ${Math.round(r.total)} ms hors du fil principal : ${r.sync.toFixed(0)} ms d'un coup au départ, tâches longues ${JSON.stringify(r.l)}`);
+  ok(r.voix > 0 && r.chargees.includes('exploration'), `un fragment absent (404) : la musique joue sans lui (${r.voix} voix)`);
+  ok(r.chargees.length <= MIXAGE.situationsGardees && r.chargees.includes('combat') && r.chargees.includes('saut'), `mémoire : ${r.chargees.length} situations gardées (${r.chargees.join(', ')}), combat et saut toujours prêts`);
   await c0.close();
 }
 
 const { ctx, page } = await ouvrir();
 
-// --- 1. Premier geste, préparation des timbres, Phare ------------------------------------------
+// --- 1. Premier geste, chargement des fragments, Phare ------------------------------------------
 {
   ok(await page.evaluate(() => window.EPAVE.audio.contexte === null), 'aucun contexte audio avant le premier geste du joueur');
   const longuesAvant = (await page.evaluate(() => window.__longues)).length;
@@ -117,7 +126,7 @@ const { ctx, page } = await ouvrir();
   await page.waitForFunction(() => window.EPAVE.musique.etat().pret, null, { timeout: 30000 });
   const prep = Date.now() - t0;
   const longues = (await page.evaluate(() => window.__longues)).slice(longuesAvant);
-  ok(prep < 15000, `timbres préparés en ${prep} ms après le premier clic (calculés hors du fil principal)`);
+  ok(prep < 15000, `fragments prêts ${prep} ms après le premier clic (décodés hors du fil principal)`);
   info(`tâches de plus de 50 ms après le premier clic, jeu compris : ${JSON.stringify(longues)}`);
   ok(await situation(page, 'phare'), 'Phare : musique du Phare');
   const e = await etatMusique(page);

@@ -122,13 +122,13 @@ export function ouvrirPanneauProfondeur(p, api) {
   if (p.type === 'source' || estSource(g.profondeur)) {
     const S = TEXTES_PROFONDEUR.source;
     const { montrer, fermer } = panneau(S.titre);
-    montrer([entete(vignetteIcone('source', '#c070ff'), S.titre, S.sousTitre, null), el('p', {}, S.texte)], [
+    montrer([entete(vignetteIcone('source', '#ac89b7'), S.titre, S.sousTitre, null), el('p', {}, S.texte)], [
       boutons([{ texte: T.fermer, principal: true, action: fermer }])]);
     return;
   }
   const G = TEXTES_PROFONDEUR.gardien;
   const { montrer, fermer } = panneau(G.titre);
-  montrer([entete(vignetteIcone('gardien', '#ff7a3a'), G.titre, G.sousTitre, null), el('p', {}, G.texte)], [
+  montrer([entete(vignetteIcone('gardien', '#f77f44'), G.titre, G.sousTitre, null), el('p', {}, G.texte)], [
     el('div', { class: 'encart' }, el('p', {}, el('strong', {}, G.aVenir))),
     el('p', { class: 'texte-secondaire saut-balise' }, svg(ICONES.balise, 'viewBox="0 0 24 24" class="icone"'), G.balise.replace('{n}', g.profondeur)),
     boutons([{ texte: T.fermer, principal: true, action: fermer }])]);

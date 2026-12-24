@@ -21,10 +21,10 @@
 // (même format) ; le combo se voit dans le choix, la console et le journal.
 
 export const CATEGORIES = [
-  { id: 'arme', nom: 'Arme', couleur: '#e07a4a' },
-  { id: 'systeme', nom: 'Système', couleur: '#62c9e3' },
-  { id: 'vaisseau', nom: 'Vaisseau', couleur: '#c9c9b0' },
-  { id: 'survie', nom: 'Survie', couleur: '#8fe36c' },
+  { id: 'arme', nom: 'Arme', couleur: '#da7e50' },
+  { id: 'systeme', nom: 'Système', couleur: '#99c3c4' },
+  { id: 'vaisseau', nom: 'Vaisseau', couleur: '#ccc8b0' },
+  { id: 'survie', nom: 'Survie', couleur: '#b4da97' },
 ];
 
 // Raretés : poids de tirage (base + parProfondeur x (profondeur - 1)).

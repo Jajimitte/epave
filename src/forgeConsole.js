@@ -13,6 +13,7 @@
 // - photoHologramme(modele) -> canvas : le vaisseau vu de dessus, façon écran de contrôle.
 
 import * as THREE from 'three';
+import { tirer } from './pellicule.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { creerObjets } from './objets3d.js';
 import { creerTolerie } from './tolerie.js';
@@ -25,6 +26,7 @@ export const DEBORD = 64;   // pixels au-dessus de la console (cornes, conduites
 let O = null, T = null, mats = null;
 // Aussi pour forgePhare.js : mêmes tôles, mêmes outils.
 export function outils() {
+  tirer(THREE);
   if (O) return { O, T, mats };
   O = creerObjets(THREE, { fusion: mergeGeometries });
   T = creerTolerie(O.outils);

@@ -18,6 +18,7 @@
 // Aucun réflexe n'est demandé : quand on est repéré, le temps se fige et le joueur prépare sa
 // réponse avec ce que l'épave offre (portes, purge, plancher électrifié, fusée, leurre).
 
+import { tirer } from './pellicule.js';
 import { audio } from './audio.js';
 import { entree } from './entree.js';
 import { surveillerContexte } from './contexte3d.js';
@@ -75,6 +76,7 @@ THREE.ShaderChunk.bumpmap_pars_fragment=THREE.ShaderChunk.bumpmap_pars_fragment
  .replace('vec3 vSigmaY = normalize( dFdy( surf_pos.xyz ) );','vec3 vSigmaY = dFdy( surf_pos.xyz ); vSigmaY *= inversesqrt( max( dot( vSigmaY, vSigmaY ), 1e-20 ) );')
  .replace('return normalize( abs( fDet ) * surf_norm - vGrad );','vec3 nB = abs( fDet ) * surf_norm - vGrad; return dot( nB, nB ) > 1e-12 ? normalize( nB ) : surf_norm;');
   const canvas = $('gl');
+tirer(THREE);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});surveillerContexte(canvas);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;

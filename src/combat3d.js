@@ -51,15 +51,17 @@ export function creerCombat3D(rendu, combat, { secteur = () => 1 } = {}) {
   // Bouclier : bulle aplatie, bord plus lumineux que le centre (couleur froide).
   const bulle = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 14), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    // EG : maille hexagonale et onde qui part du point touché (uDir, uOnde de 0 à 1).
-    uniforms: { uA: { value: 0 }, uC: { value: new THREE.Color(0.35, 1.15, 1.5) }, uT: { value: 0 }, uDir: { value: new THREE.Vector3(1, 0, 0) }, uOnde: { value: 1 } },
+    // Onde qui part du point touché (uDir, uOnde de 0 à 1).
+    uniforms: { uA: { value: 0 }, uC: { value: new THREE.Color(0.72, 0.95, 1.02) }, uT: { value: 0 }, uDir: { value: new THREE.Vector3(1, 0, 0) }, uOnde: { value: 1 } },
     vertexShader: 'varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){vec4 w=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-w.xyz);vP=position;gl_Position=projectionMatrix*w;}',
     fragmentShader: 'uniform float uA;uniform vec3 uC;uniform float uT;uniform vec3 uDir;uniform float uOnde;varying vec3 vN;varying vec3 vV;varying vec3 vP;'
-      + 'vec2 hx(vec2 p){vec2 r=vec2(1.,1.732),h=r*.5;vec2 a=mod(p,r)-h,b=mod(p-h,r)-h;return dot(a,a)<dot(b,b)?a:b;}'
-      + 'void main(){float f=1.-abs(dot(vN,vV));f=pow(f,2.2);float h=.75+.25*sin(vP.x*9.+vP.z*7.+uT*6.);'
-      + 'vec2 g=abs(hx(vP.xz*7.+vP.y*2.));float maille=smoothstep(.4,.48,max(g.x*.866+g.y*.5,g.y));'
-      + 'float d=distance(normalize(vP),uDir);float o=1.-uOnde;float onde=exp(-pow((d-uOnde*1.7)*5.,2.))*o;float tache=exp(-d*d*7.)*o*o;'
-      + 'gl_FragColor=vec4(uC*((f*1.2+.035)*h+maille*(.18+f*.4+onde*2.2+tache*1.6)+onde*.5+tache*.9)*uA,1.);}',
+      // Un film de gaz : à peine un liseré au repos, des filets qui s'arrachent là où ça touche.
+      + 'float a3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}'
+      + 'float br(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(a3(i),a3(i+vec3(1,0,0)),f.x),mix(a3(i+vec3(0,1,0)),a3(i+vec3(1,1,0)),f.x),f.y),mix(mix(a3(i+vec3(0,0,1)),a3(i+vec3(1,0,1)),f.x),mix(a3(i+vec3(0,1,1)),a3(i+vec3(1,1,1)),f.x),f.y),f.z);}'
+      + 'void main(){float f=pow(1.-abs(dot(vN,vV)),3.2);vec3 q=vP*vec3(4.5,3.,4.5)+20.;float n=br(q+vec3(0.,uT*1.4,0.));float m=br(q*2.7+n*2.2-uT*.8);'
+      + 'float filet=pow(1.-abs(2.*m-1.),7.);'
+      + 'float d=distance(normalize(vP),uDir);float o=1.-uOnde;float onde=exp(-pow((d-uOnde*1.7)*4.5,2.))*o;float tache=exp(-d*d*6.)*o*o;'
+      + 'gl_FragColor=vec4(uC*(f*(.35+.75*n)+onde*(.16+filet*1.5)+tache*(.4+filet*1.8+n*.4))*uA,1.);}',
   }));
   bulle.visible = false; bulle.renderOrder = 38; bulle.frustumCulled = false;
   scene.add(bulle);
