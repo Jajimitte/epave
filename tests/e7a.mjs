@@ -115,7 +115,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   // --- 5. Armement : laser acheté et monté d'office ----------------------------------------
   await page.getByRole('tab', { name: 'Armement' }).click();
   ok(await page.locator('#ch-panneau-armement').isVisible(), 'onglet Armement');
-  ok(await page.locator('.ch-arme-bientot').count() === 2, 'roquettes et arc : « bientôt »');
+  ok(await page.locator('.ch-arme-bientot').count() === 0 && await page.locator('.ch-arme .ch-acheter').count() === 3, 'laser, roquettes et arc : en vente, plus rien « bientôt »');
   await page.locator('[data-arme="laser"]').click();
   ok((await page.locator('.ch-arme[data-id="laser"] .ch-refus').textContent()).includes('il manque'), 'laser sans ressources : refus clair');
   await donner(page, { ferraille: prixLaser.ferraille + 5, minerai: 0 });

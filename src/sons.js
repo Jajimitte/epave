@@ -27,7 +27,7 @@ const pause = () => new Promise((r) => { setTimeout(r, 0); });
 const borne = (x, a, b) => Math.max(a, Math.min(b, x));
 
 // Ordre de calcul : l'interface d'abord (elle sert tout de suite), puis le vaisseau.
-const ORDRE = ['survol', 'clic', 'fenetre', 'achat', 'refus', 'canon', 'impact-ennemi', 'impact-bouclier', 'impact-coque', 'explosion', 'boost', 'distorsion-charge', 'distorsion-depart', 'distorsion-fin'];
+const ORDRE = ['survol', 'clic', 'fenetre', 'achat', 'refus', 'canon', 'roquette', 'roquette-impact', 'arc', 'impact-ennemi', 'impact-bouclier', 'impact-coque', 'explosion', 'boost', 'distorsion-charge', 'distorsion-depart', 'distorsion-fin'];
 // Coupure douce de chaque son (passe-bas, Hz) : rien de sifflant.
 const COUPE = { survol: 6000, clic: 6500, achat: 6000, refus: 4000, explosion: 6500, 'explosion-grosse': 5500, 'explosion-vaisseau': 5000, 'boss-mort': 5000, 'station-tic': 2600, grincement: 4200, goutte: 5000 };
 
@@ -138,6 +138,24 @@ const R = {
     k.souffle({ gain: 0.45, tau: 0.03, type: 'bandpass', f: 1050 * v, q: 0.9 });
     k.souffle({ gain: 0.16, att: 0.004, tau: 0.11, f: 650 });
     k.metal({ t: 0.004, f: 760 * v, partiels: [[1, 0.22, 0.045], [2.3, 0.1, 0.03]], gain: 0.4 });
+  },
+  // Roquette : le coup sourd du tube, puis le moteur qui s'éloigne en souffle grave.
+  roquette(k, a, v) {
+    k.ton({ f: 110 * v, f2: 46, glisse: 0.09, gain: 0.7, att: 0.003, tau: 0.07 });
+    k.souffle({ gain: 0.5, att: 0.03, tau: 0.2, type: 'bandpass', f: 1300 * v, f2: 380, glisse: 0.7, q: 0.8 });
+    k.souffle({ gain: 0.3, att: 0.05, tau: 0.16, f: 420 });
+  },
+  'roquette-impact'(k, a, v) {
+    k.ton({ f: 105 * v, f2: 36, glisse: 0.22, gain: 0.85, att: 0.003, tau: 0.17 });
+    k.souffle({ gain: 0.7, att: 0.003, tau: 0.17, f: 2300 * v, f2: 260, glisse: 0.5 });
+    k.craquements({ t: 0.04, n: 5, sur: 0.4, gain: 0.12, f: [700, 1800], a });
+  },
+  // Arc : claquement sec, grésillement haché, bourdon de transformateur dessous.
+  arc(k, a, v) {
+    k.souffle({ gain: 0.65, tau: 0.025, type: 'bandpass', f: 1900 * v, q: 0.8 });
+    k.craquements({ t: 0.01, n: 14, sur: 0.26, gain: 0.34, f: [900, 2700], q: 1.6, a });
+    k.ton({ f: 98 * v, onde: 'sawtooth', gain: 0.32, att: 0.006, tau: 0.11, filtre: ['lowpass', 620, 1.5] });
+    k.ton({ f: 72 * v, f2: 44, glisse: 0.1, gain: 0.5, tau: 0.08 });
   },
   'tir-sentinelle'(k, a, v) {
     k.ton({ f: 520 * v, f2: 170, glisse: 0.35, onde: 'triangle', gain: 0.45, att: 0.012, tau: 0.17, filtre: ['lowpass', 1700, 2] });

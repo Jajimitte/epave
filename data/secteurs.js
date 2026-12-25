@@ -28,7 +28,8 @@
 // retrouver un survivant, dans un champ de débris ; debris : retrouver des débris, sur une
 // anomalie), titre, recit (ce que le panneau raconte), indice (1 par défaut : ce que l'objectif
 // rapporte vers le gardien), recompense (ressources de l'expédition ; noyaux : versés tout de
-// suite aux réserves du Phare, comme ceux des nids-mères), revele (id d'un secret).
+// suite aux réserves du Phare, comme ceux des nids-mères), revele (id d'un secret), vaisseau (id de
+// data/vaisseaux.js : l'objectif fait, il attend au hangar).
 
 export const SECTEURS = [
   {
@@ -201,7 +202,7 @@ export const SECTEURS = [
         recit: 'Le journal de la capsule-mère donne une position : celle de la capsule manquante.',
         objectifs: [
           { id: 's3x-debris', type: 'debris', titre: 'La capsule de l\'enfant', recit: 'Une capsule ouverte, et un nom gravé à l\'intérieur. Ce n\'est pas celui de Kael.', recompense: { donnees: 6, noyaux: 1 } },
-          { id: 's3x-epave', type: 'epave', titre: 'Le navire-berceau', recit: 'Le navire qui a escorté la capsule, jusqu\'à ce qu\'il ne puisse plus.', recompense: { ferraille: 40, minerai: 20 } },
+          { id: 's3x-epave', type: 'epave', titre: 'Le navire-berceau', recit: 'Le navire qui a escorté la capsule, jusqu\'à ce qu\'il ne puisse plus. Ses moteurs sont encore chauds. Quelqu\'un est passé avant vous, et il l\'a réparé.', recompense: { ferraille: 40, minerai: 20 }, vaisseau: 'epave' },
         ] },
     ],
   },

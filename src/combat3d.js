@@ -4,6 +4,7 @@
 //   ondulations dans ennemis3d.js ; ici, leur place, leurs yeux et la lueur avant chaque tir.
 // - Projectiles des Sentinelles : boules rouge orangé, lentes, avec une traîne : bien visibles.
 // - Laser minier : rayon continu ambre depuis la tourelle dorsale, point d'impact qui grésille.
+// - Roquettes et arc électrique : armes3d.js.
 // - Bouclier : bulle froide autour du vaisseau, qui s'allume quand elle encaisse.
 // - Impacts (étincelles), éclatement des ennemis (rouge pour la chair, ambre pour le métal),
 //   chiffres de dégâts discrets, explosion du vaisseau à la chute.
@@ -12,10 +13,11 @@
 //
 // const c3 = creerCombat3D(rendu, combat, { secteur }) ; secteur() -> 1 à 4 ; c3.toucheBouclier(), c3.toucheCoque(),
 // c3.impact(x, y, genre), c3.eclater(objet, genre), c3.chiffre(x, y, n, genre),
-// c3.exploserVaisseau(x, y), c3.remettre() (nouvelle galaxie, vaisseau visible).
+// c3.roquette(m) (départ d'un missile), c3.arc(points, n), c3.exploserVaisseau(x, y), c3.remettre() (nouvelle galaxie, vaisseau visible).
 
 import { creerModelesEnnemis } from './ennemis3d.js';
 import { creerTolerie } from './tolerie.js';
+import { creerArmes3D } from './armes3d.js';
 import { ESPECES, ESPECES_PAR_SECTEUR, PART_ETRANGERE } from '../data/especes.js';
 
 const MAX_REJETONS = 72, MAX_SENTINELLES = 24, MAX_LUEURS = 460, MAX_ETINCELLES = 260, MAX_CHIFFRES = 24;
@@ -114,6 +116,8 @@ export function creerCombat3D(rendu, combat, { secteur = () => 1 } = {}) {
     }
   }
 
+  const armes3 = creerArmes3D(I, { lueur, eclair, gerbe, alea });
+
   // --- Une image -----------------------------------------------------------------------------
   let tBouclier = 0, tCoque = 0, vaisseauDetruit = false, vx = 0, vy = 0;
   // EG : direction du coup sur le bouclier : projectile ou ennemi le plus proche du vaisseau.
@@ -173,11 +177,13 @@ export function creerCombat3D(rendu, combat, { secteur = () => 1 } = {}) {
     const L = combat.laser;
     const lc = L.actif ? L.cible : null;
     laserCoeur.visible = laserGaine.visible = Boolean(lc) && !vaisseauDetruit;
+    // Bouche de la tourelle dorsale : le laser et l'arc en partent.
+    vaisseau.updateMatrixWorld(true);
+    const ud = vaisseau.userData;
+    bouche.copy(ud.bouches[ud.bouches.length - 1]);
+    ud.tourelle.localToWorld(bouche);
+    armes3.dessiner(combat.missiles, bouche, dt, t);
     if (laserCoeur.visible) {
-      vaisseau.updateMatrixWorld(true);
-      const ud = vaisseau.userData;
-      bouche.copy(ud.bouches[ud.bouches.length - 1]);
-      ud.tourelle.localToWorld(bouche);
       cible3.set(lc.x + Math.sin(t * 0.05 + (lc.ph || 0)) * (lc.d || 0) * 4 - camMonde.x, lc.h ?? 0, lc.y - camMonde.y);
       dir.subVectors(cible3, bouche);
       const l = dir.length();
@@ -253,7 +259,10 @@ export function creerCombat3D(rendu, combat, { secteur = () => 1 } = {}) {
   return {
     toucheBouclier() { tBouclier = 1; directionCoup(); },
     toucheCoque(x, y) { tCoque = 1; gerbe(x, y, 8, 10, 220, 0.5, 3.2, 1.2, 0.4); eclair(x, y, 10, 70, 0.22, 2.5, 0.7, 0.3); },
+    roquette(m) { armes3.depart(m); },
+    arc(points, n) { armes3.decharge(points, n); },
     impact(x, y, genre) {
+      if (genre === 'roquette') { armes3.eclater(x, y); return; }
       if (genre === 'ennemi' || genre === 'nid') { gerbe(x, y, 8, 4, 130, 0.35, 2.6, 0.35, 0.25); eclair(x, y, 9, 26, 0.12, 2.2, 0.6, 0.35); } else if (genre === 'rocher') eclair(x, y, 4, 18, 0.1, 2, 1.1, 0.5);
       else if (genre === 'projectile') { gerbe(x, y, 9, 12, 200, 0.45, 3, 0.9, 0.3); eclair(x, y, 10, 90, 0.25, 3, 0.9, 0.3); }
       // E6 : explosion d'une charge volatile (rouille vive), onde du bouclier (bleu pâle, large).
@@ -290,6 +299,6 @@ export function creerCombat3D(rendu, combat, { secteur = () => 1 } = {}) {
       I.effets?.momentFort('vaisseau');
       vaisseauDetruit = true;
     },
-    remettre() { vaisseauDetruit = false; vaisseau.visible = true; tBouclier = 0; for (const c of chiffres) { c.age = 1; c.e.hidden = true; } },
+    remettre() { armes3.effacer(); vaisseauDetruit = false; vaisseau.visible = true; tBouclier = 0; for (const c of chiffres) { c.age = 1; c.e.hidden = true; } },
   };
 }

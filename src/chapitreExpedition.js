@@ -29,6 +29,7 @@ import { survivantDeObjectif, planDeObjectif } from './phareVivant.js'; // Phare
 import { TEXTES_PHARE_VIVANT as TPV } from '../data/phareVivant.js';
 import { lieuParGraine, lieu, secteur, objectif, visiter, completer, liberer, verrouSortie, secretConnu, recompense, indices, gardienBattu } from './secteurs.js';
 import { RESSOURCES } from '../data/ressources.js';
+import { debloquerModele, ficheModele } from './flotte.js';
 import { TYPES_POI } from '../data/galaxies.js';
 import { CHAPITRES } from '../data/secteurs.js';
 import { TEXTES_SECTEURS } from '../data/textesSecteurs.js';
@@ -66,7 +67,8 @@ export function creerChapitreExpedition(hote) {
   function atteindre(objId, attente = 0) {
     if (fait(objId)) return null;
     let r = null;
-    partie.modifier((e) => { r = completer(e, objId); });
+    let navire = null;
+    partie.modifier((e) => { r = completer(e, objId); const w = objectif(objId)?.vaisseau; if (r.nouveau && w && debloquerModele(e, w)) navire = ficheModele(w); });
     if (!r?.nouveau) return null;
     const o = objectif(objId);
     const verse = verser(recompense(objId));
@@ -99,6 +101,12 @@ export function creerChapitreExpedition(hote) {
       const t = TPV.planExpedition.replace('{nom}', pl.nom);
       hote.journal(t, 'gain');
       plusTard(sv ? tard + 6200 : tard, () => hote.annoncer(TPV.planTitre, t, 6000));
+    }
+    // 0.22 : un vaisseau de l'histoire suit le nôtre jusqu'au Phare.
+    if (navire) {
+      const t = T.navireTexte.replace('{nom}', navire.nom);
+      hote.journal(t, 'gain');
+      plusTard(tard, () => { if (hote.expedition()) jouer('revelation'); hote.annoncer(T.navireTitre, t, 8000); });
     }
     majCible(true);
     return verse;

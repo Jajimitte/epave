@@ -26,7 +26,7 @@ import { remiseChantier, serviceActif, remiseMecanique } from './phareVivant.js'
 import { TEXTES_PHARE_VIVANT } from '../data/phareVivant.js';
 import { MODULES_VAISSEAU, ARMES_CHANTIER, NIVEAU_MAX, TEXTES_CHANTIER as T } from '../data/chantier.js';
 import { RESSOURCES } from '../data/ressources.js';
-import { creerOngletVaisseaux } from './hangarVaisseaux.js'; // EV
+import { creerOngletVaisseaux, pisteHistoire } from './hangarVaisseaux.js'; // EV
 import { modeleDe, ficheModele } from './flotte.js';
 import { TEXTES_VAISSEAUX } from '../data/vaisseaux.js';
 
@@ -163,7 +163,7 @@ export function creerChantier({ retour }) {
       if (!f) { majLegende(null); return; }
       const cache = st?.statut === 'histoire';
       legendeNom.textContent = cache ? TEXTES_VAISSEAUX.inconnu : `${f.nom} · ${f.classe}`;
-      legendeTexte.textContent = cache ? TEXTES_VAISSEAUX.histoire
+      legendeTexte.textContent = cache ? pisteHistoire(partie.etat, f.id)
         : st?.statut === 'plans' && !st.planTrouve ? `${f.description} ${TEXTES_VAISSEAUX.planManque}` : f.description;
     },
   });

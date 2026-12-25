@@ -18,6 +18,9 @@
 export const SONS = {
   // Vaisseau et armes.
   canon: { bus: 'effets', gain: -15, variantes: 4, duree: 0.45, voix: 3, ecart: 0.06, hauteur: 0.7, volumeAlea: 1.5, espace: 0.12, rafale: { fenetre: 0.5, baisse: 2.5, plancher: -8 } },
+  roquette: { bus: 'effets', gain: -17, variantes: 4, duree: 0.9, voix: 4, ecart: 0.05, hauteur: 1.2, volumeAlea: 1.5, espace: 0.2, rafale: { fenetre: 0.4, baisse: 1.5, plancher: -5 } },
+  'roquette-impact': { bus: 'effets', gain: -14, variantes: 4, duree: 1.3, voix: 3, ecart: 0.06, hauteur: 1.5, volumeAlea: 1.5, espace: 0.3, rafale: { fenetre: 0.4, baisse: 2, plancher: -6 } },
+  arc: { bus: 'effets', gain: -16, variantes: 4, duree: 0.7, voix: 2, ecart: 0.1, hauteur: 1, volumeAlea: 1.5, espace: 0.25 },
   'tir-sentinelle': { bus: 'effets', gain: -16, variantes: 3, duree: 0.7, voix: 3, ecart: 0.1, hauteur: 1, espace: 0.25 },
   boost: { bus: 'effets', gain: -20, variantes: 2, duree: 1.1, voix: 1, ecart: 0.6, hauteur: 0.5, espace: 0.2 },
   'distorsion-charge': { bus: 'effets', gain: -15, variantes: 1, duree: 1.8, voix: 1, ecart: 0.5, espace: 0.3 },

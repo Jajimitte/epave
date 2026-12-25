@@ -23,12 +23,22 @@ import { silhouette } from './silhouettes.js';
 import { VAISSEAUX, TEXTES_VAISSEAUX as T } from '../data/vaisseaux.js';
 import { ARMES_CHANTIER } from '../data/chantier.js';
 import { RESSOURCES } from '../data/ressources.js';
+import { tousObjectifs, lieu, secteur, ouvert, secretConnu } from './secteurs.js';
 
 const remplir = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const nomRes = (id) => RESSOURCES.find((r) => r.id === id)?.nom.toLowerCase() || id;
 
 function payer(e, cout) {
   for (const [id, q] of Object.entries(cout)) e.ressources[id] -= q;
+}
+
+// Vaisseau de l'histoire : où le chercher, selon ce que la partie sait déjà.
+export function pisteHistoire(etat, id) {
+  const o = tousObjectifs().find((x) => x.vaisseau === id);
+  if (!o || !ouvert(etat, o.secteur)) return T.histoireCourt;
+  const L = lieu(o.lieu);
+  if (L.genre === 'secret' && !secretConnu(etat, L.id)) return remplir(T.pisteSecteur, { secteur: secteur(o.secteur).nom });
+  return remplir(T.pisteGalaxie, { galaxie: L.nom, hote: lieu(L.hote)?.nom || '' });
 }
 
 export function piloterModele(id) {
@@ -163,7 +173,7 @@ export function creerOngletVaisseaux({ vue, annoncer, legende }) {
         el('header', { class: 'hv-tete' },
           el('h3', { id: `hv-nom-${f.id}`, class: 'hv-nom' }, cache ? T.inconnu : f.nom),
           cache ? null : el('span', { class: 'hv-classe' }, f.classe)),
-        el('p', { class: 'hv-forces' }, cache ? T.histoireCourt : f.forces.join(' · ')),
+        el('p', { class: 'hv-forces' }, cache ? pisteHistoire(etat, f.id) : f.forces.join(' · ')),
         // Le message de refus prend la place du pied le temps qu'on le lise.
         el('div', { class: `hv-pied${message ? ' refus' : ''}` }, ...[pied].flat().filter(Boolean)),
         el('p', { class: 'ch-refus', role: 'status' }, message)),

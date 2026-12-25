@@ -12,6 +12,9 @@
 //   modèles connus seulement, modèle piloté possédé).
 // - debloquerModele(etat, id) : ajoute id aux modèles possédés (à appeler dans
 //   partie.modifier ; pour l'histoire, l'épave relevée). Renvoie true s'il est nouveau.
+// - vaisseauxHistoire(etat, tousObjectifs) : débloque ceux dont l'objectif (champ vaisseau de
+//   data/secteurs.js) est fait ; à la lecture d'une sauvegarde, pour une partie qui l'avait
+//   déjà fait avant la 0.22. Renvoie les ids débloqués.
 // - Source de modificateurs « vaisseaux » (contrat commun) : les bonus du vaisseau piloté,
 //   même objet gelé tant qu'on garde le même vaisseau (rien n'est créé à chaque image).
 
@@ -63,6 +66,11 @@ export function debloquerModele(etat, id) {
   if (l.includes(id)) return false;
   l.push(id);
   return true;
+}
+
+export function vaisseauxHistoire(etat, tousObjectifs) {
+  const faits = etat?.secteurs?.objectifs || [];
+  return tousObjectifs.filter((o) => o.vaisseau && faits.includes(o.id) && debloquerModele(etat, o.vaisseau)).map((o) => o.vaisseau);
 }
 
 enregistrerSource('vaisseaux', (etat) => BONUS.get(modeleDe(etat)) || null);

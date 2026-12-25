@@ -33,7 +33,8 @@ import { criseDepart, validerCrise } from './crises.js';
 import { baieDepart, validerBaie } from './baieEtat.js';
 import { nouvelleGraine } from './alea.js';
 import { validerGreffes } from './greffes.js';
-import { secteursDepart, validerSecteurs, migrerSecteurs } from './secteurs.js'; // EC
+import { secteursDepart, validerSecteurs, migrerSecteurs, tousObjectifs } from './secteurs.js'; // EC
+import { vaisseauxHistoire } from './flotte.js';
 import { phareDepart, validerPhare } from './phareVivant.js'; // Phare vivant
 import { validerTracteur } from './tracteur.js'; // RT
 
@@ -220,7 +221,7 @@ function valider(d) {
   for (const id of Object.keys(base.ressources)) res[id] = entier(d.ressources?.[id], base.ressources[id]);
   const modules = {};
   for (const m of MODULES) modules[m.id] = { construit: Boolean(d.modules?.[m.id]?.construit ?? base.modules[m.id].construit) };
-  return {
+  const etat = {
     version: VERSION_SAUVEGARDE,
     creeLe: entier(d.creeLe, base.creeLe),
     derniereHeure: entier(d.derniereHeure, base.derniereHeure),
@@ -236,6 +237,8 @@ function valider(d) {
     secteurs: validerSecteurs(d.secteurs), // EC : secteurs et chapitres
     phare: validerPhare(d.phare), // Phare vivant : survivants, plans, faisceaux, journal
   };
+  vaisseauxHistoire(etat, tousObjectifs()); // 0.22 : l'épave relevée, si son objectif était déjà fait
+  return etat;
 }
 
 // Champs d'E3 (expédition, départ, descente) et vaisseau (E4, règles du Chantier E7a) ; la

@@ -17,11 +17,13 @@
 //   effets() facultatif (effets spéciaux des greffes, effetsGreffes de src/greffes.js) :
 //   critique, premierCoup, elan, souffle, explosion à la mort, onde du bouclier, épines,
 //   vol de bouclier, recharge après minage, coque qui se répare (voir data/greffes.js) ;
+//   roquette(m), arc(points, n) facultatifs (0.22) : un missile part ; une décharge passe par
+//   les n premiers points ({ x, y, h }) d'un tableau réutilisé ;
 //   groupeVaincu(e) facultatif : le dernier Rejeton d'un essaim (ids « r… ») vient de tomber.
 // c.charger(etatCombat) / c.exporter() : état gardé dans ex.combat (sauvegarde.js).
 // c.maj(dt, { peutTirer, ennemisActifs, tirActif, tirAuto, t }) : une image.
 // c.cible (objet visé : ennemi, nid ou rocher, avec x, y, h, s), c.laser ({ actif, cible }),
-// c.ennemis (ennemis présents), c.projectiles (pool fixe), c.coque, c.bouclier, c.max().
+// c.missiles (pool fixe : { actif, x, y, h, angle, age }), c.ennemis (ennemis présents), c.projectiles (pool fixe), c.coque, c.bouclier, c.max().
 // c.renfort(k, n, d) (RT) : la vague k qui suit une épave remorquée : n Rejetons (multipliés par
 // le nombre de danger()) déjà agressifs, à la distance d du vaisseau ; ids « t<k>.<m> ».
 // c.essai (essais automatiques seulement) : ajouter(type, x, y, n, agressif) -> ids,
@@ -59,7 +61,7 @@ import { creerBoss } from './boss.js';
 import { ETEINTE } from '../data/boss.js';
 import { ELAN, SOUFFLE, REGEN } from '../data/greffes.js';
 
-const PROJECTILES_MAX = 64, VOL_MAX = 72, EXPLOSIONS_MAX = 24;
+const PROJECTILES_MAX = 64, VOL_MAX = 72, EXPLOSIONS_MAX = 24, MISSILES_MAX = 24;
 const SANS_EFFETS = Object.freeze({});
 const entre = (a, [min, max]) => min + Math.floor(a() * (max - min + 1));
 
@@ -93,6 +95,10 @@ export function creerCombat(hote) {
   let cible = null, nidForce = null, tRecherche = 0, sansLaserSignale = false, tombe = false;
   const laser = { actif: false, cible: null, puissance: 0 };
   const canon = { t: 0, restant: 0, bouche: 0 };
+  // 0.22 : roquettes (missiles en vol, salve en cours) et arc (points de la dernière décharge).
+  const missiles = Array.from({ length: MISSILES_MAX }, () => ({ actif: false, x: 0, y: 0, h: 8, angle: 0, vit: 0, age: 0, degats: 0, cible: null }));
+  const salve = { t: 0, reste: 0, cote: 1, n: 0 };
+  const eclairArc = { t: 0, points: Array.from({ length: ARMES.arc.sauts + 2 }, () => ({ x: 0, y: 0, h: 8 })), touches: [] };
   // E6 : effets des greffes. Explosions et épines attendent la fin de l'image (pool fixe).
   const fx = () => hote.effets?.() || SANS_EFFETS;
   const explosions = Array.from({ length: EXPLOSIONS_MAX }, () => ({ actif: false, x: 0, y: 0, r: 0, d: 0, cible: null, genre: '' }));
@@ -361,19 +367,20 @@ export function creerCombat(hote) {
 
   // --- Armes et visée --------------------------------------------------------------------
   function armesPretes() {
-    let c = null, l = null;
+    let c = null, l = null, r = null, a = null;
     for (const id of hote.armes()) {
       if (!id || !ARMES[id]?.disponible) continue;
       if (id === 'canon') c = ARMES.canon;
       if (id === 'laser') l = ARMES.laser;
+      if (id === 'roquettes') r = ARMES.roquettes;
+      if (id === 'arc') a = ARMES.arc;
     }
-    return { c, l };
+    return { c, l, r, a, portee: Math.max(c?.portee || 0, l?.portee || 0, r?.portee || 0, a?.portee || 0) };
   }
   function enVolSur(o) { let n = 0; for (const t of enVol) if (t.actif && t.cible === o) n += t.degats; return n; }
   const pvDe = (o) => (o.genre ? o.pv : pvRochers.get(o.id) ?? o.s * TIR.pvParTaille);
 
-  function choisirCible(v, tirActif, tirAuto, { c, l }) {
-    const porteeE = Math.max(c ? c.portee : 0, l ? l.portee : 0);
+  function choisirCible(v, tirActif, tirAuto, { l, portee: porteeE }) {
     const decroche = Math.max(porteeE, TIR.decroche);
     // 1. Ennemis agressifs à portée : l'attaquant récent d'abord, puis le plus proche.
     if (porteeE && (tirAuto || tirActif)) {
@@ -395,7 +402,7 @@ export function creerCombat(hote) {
     }
     if (!tirActif) return null;
     // 2. Cibles passives (Tir) : le nid désigné, puis le nid le plus proche, puis les rochers (laser).
-    const porteeNid = Math.max(c ? c.portee : 0, l ? l.portee : 0);
+    const porteeNid = porteeE;
     if (cible && cible.genre !== 'ennemi' && vivant(cible) && d2(cible, v) < decroche * decroche) {
       if (cible.genre === 'nid' || l) return cible;
     }
@@ -414,6 +421,92 @@ export function creerCombat(hote) {
     return null;
   }
 
+  // Dégâts d'un coup de roquette ou d'arc sur o : greffes et coup critique compris.
+  const coup = (o, n) => n * kGreffes(o) * (fx().critique && Math.random() * 100 < fx().critique ? 2 : 1);
+
+  // --- Roquettes ---------------------------------------------------------------------------
+  // Le missile k d'une salve : la cible d'abord, puis les agressifs autour d'elle, à tour de rôle.
+  function cibleSalve(k, R) {
+    if (cible.genre !== 'ennemi') return cible;
+    let n = 0;
+    const autour = (e) => e.etat === 'agressif' && d2(e, cible) < R.dispersion * R.dispersion;
+    for (const e of ennemis) if (autour(e)) n++;
+    let i = n ? k % n : 0;
+    if (!i) return cible;
+    for (const e of ennemis) if (e !== cible && autour(e) && --i === 0) return e;
+    return cible;
+  }
+  function lancer(v, R, kArmes) {
+    const m = missiles.find((x) => !x.actif);
+    if (!m) return;
+    m.cible = cibleSalve(salve.n++, R);
+    const a = Math.atan2(m.cible.y - v.y, m.cible.x - v.x);
+    // Ils partent en éventail, de part et d'autre, puis se rabattent.
+    salve.cote = -salve.cote;
+    m.actif = true; m.age = 0; m.vit = R.vitesse * 0.35; m.degats = R.degats * kArmes;
+    m.angle = a + salve.cote * (0.75 + 0.25 * (salve.n % 3));
+    m.x = v.x - Math.sin(a) * 26 * salve.cote; m.y = v.y + Math.cos(a) * 26 * salve.cote; m.h = 10;
+    hote.roquette?.(m);
+  }
+  function majMissiles(dt) {
+    const R = ARMES.roquettes;
+    for (const m of missiles) {
+      if (!m.actif) continue;
+      m.age += dt;
+      if (m.age > R.vie) { m.actif = false; hote.impact(m.x, m.y, 'roquette'); continue; }
+      if (!vivant(m.cible)) {
+        m.cible = null;
+        let dm = R.reprise * R.reprise;
+        for (const e of ennemis) if (e.etat === 'agressif' && d2(e, m) < dm) { dm = d2(e, m); m.cible = e; }
+      }
+      m.vit = Math.min(R.vitesse, m.vit + R.vitesse * 2.2 * dt);
+      const o = m.cible;
+      if (o) {
+        // Il tourne de plus en plus serré : il finit toujours par toucher.
+        let da = Math.atan2(o.y - m.y, o.x - m.x) - m.angle;
+        da = Math.atan2(Math.sin(da), Math.cos(da));
+        const tour = (3 + m.age * 16) * dt;
+        m.angle += Math.max(-tour, Math.min(tour, da));
+        const pas = m.vit * dt, contact = (o.genre === 'boss' ? 14 : (o.rayon || 16) * 0.7) + pas;
+        if (d2(o, m) < contact * contact) { eclaterMissile(m, o, R); continue; }
+      }
+      m.x += Math.cos(m.angle) * m.vit * dt; m.y += Math.sin(m.angle) * m.vit * dt;
+    }
+  }
+  function eclaterMissile(m, o, R) {
+    m.actif = false; m.cible = null;
+    hote.impact(m.x, m.y, 'roquette');
+    const x = o.x, y = o.y;
+    frapper(o, coup(o, m.degats), false);
+    for (let i = ennemis.length - 1; i >= 0; i--) {
+      const e = ennemis[i];
+      if (e && e !== o && (e.x - x) ** 2 + (e.y - y) ** 2 < R.rayon * R.rayon) frapper(e, coup(e, m.degats * R.part), false);
+    }
+  }
+
+  // --- Arc -----------------------------------------------------------------------------------
+  function decharger(v, A, kArmes) {
+    const P = eclairArc.points, T = eclairArc.touches;
+    P[0].x = v.x; P[0].y = v.y; P[0].h = 12;
+    T.length = 0;
+    let o = cible;
+    while (o && T.length <= A.sauts) {
+      T.push(o);
+      const p = P[T.length]; p.x = o.x; p.y = o.y; p.h = o.h ?? 8;
+      let suivant = null, dm = A.saut * A.saut;
+      for (const e of ennemis) {
+        if (e.etat !== 'agressif' || T.includes(e)) continue;
+        const dd = d2(e, o);
+        if (dd < dm) { dm = dd; suivant = e; }
+      }
+      o = suivant;
+    }
+    hote.arc?.(P, T.length + 1);
+    let n = A.degats * kArmes;
+    for (const e of T) { frapper(e, coup(e, n * (e.type === 'sentinelle' ? A.machine : 1)), false); n *= A.perte; }
+    T.length = 0;
+  }
+
   function majArmes(dt, v, { peutTirer, tirActif, tirAuto }) {
     // Tirs en vol : dégâts à l'arrivée.
     for (const t of enVol) {
@@ -424,7 +517,9 @@ export function creerCombat(hote) {
     laser.actif = false;
     const kArmes = 1 + ((hote.mods?.().degatsArmes) || 0) / 100; // E8 : héros, greffes...
     const armes = armesPretes();
-    if (!peutTirer || (!armes.c && !armes.l)) { cible = null; laser.cible = null; return; }
+    majMissiles(dt);
+    salve.t = Math.max(0, salve.t - dt); eclairArc.t = Math.max(0, eclairArc.t - dt); // elles rechargent même sans cible
+    if (!peutTirer || !armes.portee) { cible = null; laser.cible = null; salve.reste = 0; return; }
     const avant = cible;
     cible = choisirCible(v, tirActif, tirAuto, armes);
     if (cible !== avant) { canon.t = Math.min(canon.t, 0.12); }
@@ -436,7 +531,7 @@ export function creerCombat(hote) {
         if (hote.rocherProche(v.x, v.y, TIR.portee, TIR.tailleMin)) { sansLaserSignale = true; hote.message('sansLaser'); }
       }
     }
-    if (!cible) { laser.cible = null; return; }
+    if (!cible) { laser.cible = null; if (salve.reste) finSalve(armes.r); return; }
     const genre = cible.genre || 'rocher';
     const dist = Math.sqrt(d2(cible, v));
     // Canon : rafales de traits par les canons d'aile (ennemis et nids ; jamais les rochers).
@@ -455,6 +550,17 @@ export function creerCombat(hote) {
         if (--canon.restant > 0) canon.t += 1 / C.cadence; else { canon.restant = C.rafale; canon.t += C.pause + 1 / C.cadence; }
       }
     } else canon.t = Math.max(0, canon.t - dt);
+    // Roquettes et arc : ennemis, nids et boss, jamais les rochers.
+    if (armes.r && genre !== 'rocher') {
+      const R = armes.r;
+      if (!salve.reste && salve.t <= 0 && dist <= R.portee) { salve.reste = R.salve; salve.n = 0; }
+      while (salve.reste && salve.t <= 0) {
+        lancer(v, R, kArmes);
+        if (--salve.reste) salve.t += R.ecart; else finSalve(R);
+      }
+    }
+    if (armes.a && genre !== 'rocher' && eclairArc.t <= 0 && dist <= armes.a.portee) { eclairArc.t = armes.a.recharge; decharger(v, armes.a, kArmes); }
+    if (!vivant(cible)) { laser.cible = null; return; } // l'arc vient de l'achever
     // Laser : rayon continu depuis la tourelle (fort contre les rochers, faible contre l'essaim).
     if (armes.l && dist <= armes.l.portee) {
       laser.actif = true; laser.cible = cible;
@@ -462,6 +568,8 @@ export function creerCombat(hote) {
       frapper(cible, (armes.l.dps[genre] ?? armes.l.dps.ennemi) * kLaser * kGreffes(cible) * dt, false);
     } else laser.cible = null;
   }
+
+  function finSalve(R) { salve.reste = 0; salve.t = (R || ARMES.roquettes).recharge; }
 
   function frapper(o, n, trait) {
     if (!o || !vivant(o)) return;
@@ -552,6 +660,7 @@ export function creerCombat(hote) {
   return {
     get ennemis() { return ennemis; },
     get projectiles() { return projectiles; },
+    get missiles() { return missiles; },
     get cible() { return cible; },
     get laser() { return laser; },
     get coque() { return coque; },
@@ -589,6 +698,8 @@ export function creerCombat(hote) {
       ennemis.length = 0; parId.clear(); morts.clear(); nids.clear(); amasPeuples.clear();
       for (const p of projectiles) p.actif = false;
       for (const t of enVol) t.actif = false;
+      for (const m of missiles) { m.actif = false; m.cible = null; }
+      salve.t = 0; salve.reste = 0; eclairArc.t = 0;
       pvRochers.clear(); aChiffrer.length = 0;
       cible = null; nidForce = null; laser.cible = null; laser.actif = false; canon.t = 0; canon.restant = ARMES.canon.rafale;
       tombe = false; tDepuisDegat = 99; tAmas = 0; temps = 0;
@@ -685,7 +796,7 @@ export function creerCombat(hote) {
       frapper(id, n) { const e = parId.get(id); if (e) frapper(e, n, false); }, // E6 : coup direct (greffes)
       get tMinage() { return tMinage; },
       reparer() { const M = max(); coque = M.coque; bouclier = M.bouclier; tombe = false; },
-      vider() { for (let i = ennemis.length - 1; i >= 0; i--) retirer(i); for (const p of projectiles) p.actif = false; },
+      vider() { for (let i = ennemis.length - 1; i >= 0; i--) retirer(i); for (const p of projectiles) p.actif = false; for (const m of missiles) m.actif = false; },
       get invulnerable() { return invulnerable; },
       set invulnerable(s) { invulnerable = s; },
     },

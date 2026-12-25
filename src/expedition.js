@@ -1463,6 +1463,8 @@ export function creerExpedition({ terminer }) {
     tirer: (b, c, d) => rendu?.tirer(b, c, d),
     exploser: (o, texte, genre) => { rendu?.exploser(o, texte); combat3d?.eclater(o, genre); herosExp.xp(genre); }, // E8 : XP du combat
     impact: (x, y, genre) => combat3d?.impact(x, y, genre),
+    roquette: (m) => combat3d?.roquette(m), // 0.22
+    arc: (points, n) => combat3d?.arc(points, n),
     chiffre: (x, y, n, genre) => combat3d?.chiffre(x, y, n, genre),
     touche: ({ surBouclier, surCoque }) => {
       if (surCoque > 0) kaelReagit('douleur');

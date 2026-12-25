@@ -70,6 +70,8 @@ export const TEXTES_SECTEURS = {
     revelationTexte: 'Les indices concordent : {nom}. Une faille de chaque galaxie du secteur y mène maintenant.',
     secretTitre: 'Coordonnées trouvées',
     secretTexte: 'Une galaxie secrète : {nom}. Une porte ancienne de {hote} y mène.',
+    navireTitre: 'Un navire se réveille',
+    navireTexte: '{nom} : ses moteurs ont démarré tout seuls. Elle vous suit. Elle attend au hangar du Phare.',
     epaveCle: 'Épave clé ({titre}) : fouillez-la entièrement pour l\'indice.',
     nidmereCle: 'Ce nid-mère est un indice du chapitre ({titre}).',
     arriveeTitre: '{secteur} · {nom}',

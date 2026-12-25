@@ -6,9 +6,12 @@
 // fx.explosion(x, y, h, taille, genre) : explosion en couches, taille = diamètre de la boule de
 //   feu (unités du monde) ; genre : 'feu' (métal, défaut), 'roche' (éclats et poussière),
 //   'chair' (giclée organique, brume rouge qui se dissout), 'nid' et 'boss' (chair, en grand,
-//   avec onde de choc), 'vaisseau' (le vaisseau du joueur).
+//   avec onde de choc), 'vaisseau' (le vaisseau du joueur), 'roquette' (feu bref et léger : il
+//   en tombe quatre à la fois).
 //   Couches : éclair blanc, boule de feu qui roule et se dissout dans le bruit, fumée sombre qui
 //   gonfle et monte, débris de métal qui tournent et brillent encore, onde de choc au sol.
+// fx.panache(x, y, h, t0, t1) : une bouffée de fumée grise d'un missile (réserve à part : elle
+//   ne vole pas la fumée des explosions).
 // fx.onde(x, y, h, rayon, r, g, b) : anneau qui s'élargit (choc, bouclier qui tombe...).
 // fx.momentFort(genre) : petite secousse et ralenti très court (nid détruit, boss vaincu).
 // fx.secousse : secousse en cours (pixels), ajoutée à celle du jeu par rendu3d.js.
@@ -18,7 +21,7 @@
 // fx.qualite(n) : 0 (plein) à 2 (allégé : moins de fumée et de débris, EG : les paliers bas
 //   de l'allègement automatique coupent ce qui coûte).
 
-const MAX_FEU = 64, MAX_FUMEE = 72, MAX_DEBRIS = 140, MAX_CHAIR = 120, MAX_ONDES = 16;
+const MAX_PANACHE = 96, MAX_FEU = 64, MAX_FUMEE = 72, MAX_DEBRIS = 140, MAX_CHAIR = 120, MAX_ONDES = 16;
 
 export function creerEffets3D(THREE, { scene, camMonde, bruit, materiaux }) {
   let alea = 98765;
@@ -57,13 +60,14 @@ export function creerEffets3D(THREE, { scene, camMonde, bruit, materiaux }) {
     vec3 c=mix(vec3(.45,.05,.02),vec3(1.9,.62,.12),smoothstep(.05,.45,ch));c=mix(c,vec3(4.2,3.,1.9),smoothstep(.42,.85,ch));
     gl_FragColor=vec4(c*vC*a,a);}`, true, 46);
   // Fumée : volute sombre (normale, pas additive) qui gonfle et monte ; éclairée de feu au début.
-  const fumee = pool(MAX_FUMEE, `uniform sampler2D uBruit;uniform float uT;varying vec2 vU;varying float vVie;varying float vG;varying vec3 vC;void main(){
+  const FUMEE = `uniform sampler2D uBruit;uniform float uT;varying vec2 vU;varying float vVie;varying float vG;varying vec3 vC;void main(){
     vec2 q=vU-.5;float r=length(q)*2.;
     float n=texture2D(uBruit,q*.7+vec2(vG*2.3,vG)+uT*.015).r;float n2=texture2D(uBruit,q*1.8-vec2(vG,vG*2.)).r;
     float a=(1.-smoothstep(.35+.3*n,.95,r))*smoothstep(.25,.6,n*.6+n2*.6);
     a*=(1.-vVie)*(1.-vVie)*.8*smoothstep(0.,.08,vVie);if(a<.01)discard;
     vec3 c=vC*(.55+.45*n2)+vec3(.9,.35,.08)*pow(max(0.,1.-vVie*3.),2.)*(1.-r);
-    gl_FragColor=vec4(c,a);}`, false, 45);
+    gl_FragColor=vec4(c,a);}`;
+  const fumee = pool(MAX_FUMEE, FUMEE, false, 45), panaches = pool(MAX_PANACHE, FUMEE, false, 42);
   // Onde de choc : anneau fin et vif qui s'élargit à plat, avec un voile léger à l'intérieur.
   const ondes = pool(MAX_ONDES, `varying vec2 vU;varying float vVie;varying float vG;varying vec3 vC;void main(){
     float r=length(vU-.5)*2.;float anneau=smoothstep(.86,.97,r)*(1.-smoothstep(.97,1.,r));float voile=smoothstep(.45,.97,r)*(1.-smoothstep(.97,1.,r))*.07;
@@ -156,6 +160,14 @@ export function creerEffets3D(THREE, { scene, camMonde, bruit, materiaux }) {
         onde(x, y, 3, T * 1.6, 1.7, 0.32, 0.24, 0.8);
         for (let k = 0; k < 4; k++) plan(feu, x + (A() - 0.5) * T * 0.8, y + (A() - 0.5) * T * 0.8, h + 6, T * 0.3, T * (0.8 + A() * 0.5), 0.6 + A() * 0.4, 1.4, 0.4, 0.25);
       }
+      return;
+    }
+    if (genre === 'roquette') {
+      plan(feu, x, y, h + 6, T * 0.5, T * 1.2, 0.14, 2, 2, 2);
+      for (let k = 0; k < 2; k++) plan(feu, x + (A() - 0.5) * T * 0.3, y + (A() - 0.5) * T * 0.3, h + 4 + k, T * 0.45, T * (1.05 + A() * 0.35), 0.45 + A() * 0.25, 1, 1, 1);
+      plan(fumee, x, y, h + 2, T * 0.4, T * 1.5, 1.3, 0.07, 0.06, 0.06, 0, 0, T * 0.2);
+      for (let k = 0; k < 4 * peu; k++) solide(debris, x, y, h + 2, T * 0.04, T * 3, 1.1, 1);
+      onde(x, y, 3, T * 1.1, 1.5, 0.9, 0.4, 0.35);
       return;
     }
     // Feu (métal) : éclair, boules de feu décalées, fumée, débris, onde.
@@ -269,6 +281,7 @@ export function creerEffets3D(THREE, { scene, camMonde, bruit, materiaux }) {
 
   return {
     explosion, onde, momentFort,
+    panache(x, y, h, t0, t1) { if (niveau < 2 || A() < 0.5) plan(panaches, x, y, h, t0, t1, 0.75 + A() * 0.35, 0.3, 0.28, 0.26, (A() - 0.5) * 14, (A() - 0.5) * 14, 4); },
     get secousse() { return secousse; },
     get flash() { return flash; },
     echelleTemps(dt) {
@@ -280,9 +293,10 @@ export function creerEffets3D(THREE, { scene, camMonde, bruit, materiaux }) {
     },
     qualite(n) { niveau = n; },
     maj(dt, t, quatCam, { vaisseau, v, zoom, boost = 0, distorsion = 0 }) {
-      feu.m.material.uniforms.uT.value = t; fumee.m.material.uniforms.uT.value = t;
+      feu.m.material.uniforms.uT.value = t; fumee.m.material.uniforms.uT.value = t; panaches.m.material.uniforms.uT.value = t;
       majPlans(feu, dt, quatCam, 1);
       majPlans(fumee, dt, quatCam, 1);
+      majPlans(panaches, dt, quatCam, 1);
       majPlans(ondes, dt, quatCam, 0);
       majSolides(debris, dt, 30);
       majSolides(chair, dt, 60);
@@ -293,11 +307,11 @@ export function creerEffets3D(THREE, { scene, camMonde, bruit, materiaux }) {
     // Préchauffage : réserves visibles le temps de compiler leurs shaders (rendu3d, prechauffer),
     // au lieu d'un à-coup à la première explosion.
     prechauffe(oui) {
-      for (const P of [feu, fumee, ondes, debris, chair]) P.m.visible = oui || P.m.count > 0;
+      for (const P of [feu, fumee, panaches, ondes, debris, chair]) P.m.visible = oui || P.m.count > 0;
       if (oui) trainees.visible = true;
     },
     effacer() {
-      for (const P of [feu, fumee, ondes, debris, chair]) for (const p of P.etats) p.age = 1;
+      for (const P of [feu, fumee, panaches, ondes, debris, chair]) for (const p of P.etats) p.age = 1;
       for (const H of histo) H.n = 0;
       secousse = 0; ralenti = 0; flash = 0;
     },

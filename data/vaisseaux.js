@@ -12,8 +12,8 @@
 // - forces : les lignes courtes montrées sur la carte du hangar (deux lignes au plus) ;
 // - obtention : 'depart' (possédé dès le début), 'achat' (prix), 'plans' (fabrication : le
 //   plan doit avoir été trouvé, identifiant d'E5 « plan.xxx » dans le champ plans de la
-//   partie, puis on paie fabrication), 'histoire' (verrouillé : un signal de l'histoire le
-//   débloquera ; debloquerModele(etat, id) de src/flotte.js) ;
+//   partie, puis on paie fabrication), 'histoire' (verrouillé : l'objectif de
+//   data/secteurs.js dont le champ vaisseau porte son id le débloque) ;
 // - teinte : couleur de la vignette du hangar.
 
 export const VAISSEAUX = [
@@ -73,6 +73,9 @@ export const TEXTES_VAISSEAUX = {
   planTrouve: 'Plan trouvé',
   planAbsent: 'Plan manquant',
   histoireCourt: 'Un signal mènera jusqu’à lui.',
+  // La piste se précise avec l'histoire (src/hangarVaisseaux.js, pisteHistoire).
+  pisteSecteur: 'Un signal faible, quelque part dans {secteur}.',
+  pisteGalaxie: 'Le signal vient de {galaxie}. Une porte de {hote} y mène.',
   planManque: 'Plan à trouver : en abordage, dans les caisses des épaves.',
   achatAide: 'En vente au Chantier.',
   change: '{nom} amarré : c’est lui que vous piloterez.',

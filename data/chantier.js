@@ -124,12 +124,12 @@ export const ARMES_CHANTIER = [
     description: 'Un rayon continu qui découpe la roche. La seule arme qui mine les astéroïdes.',
   },
   {
-    id: 'roquettes', nom: 'Roquettes', prix: null, bientot: !ARMES.roquettes.disponible,
-    description: 'Salves de projectiles lourds, lents à recharger.',
+    id: 'roquettes', nom: 'Roquettes', prix: { ferraille: 70, minerai: 35, donnees: 1 }, bientot: !ARMES.roquettes.disponible,
+    description: 'Quatre missiles qui cherchent leur proie et explosent en zone. Longue portée, recharge lente.',
   },
   {
-    id: 'arc', nom: 'Arc électrique', prix: null, bientot: !ARMES.arc.disponible,
-    description: 'Une décharge qui saute d’une cible à l’autre.',
+    id: 'arc', nom: 'Arc électrique', prix: { ferraille: 55, minerai: 25, donnees: 3 }, bientot: !ARMES.arc.disponible,
+    description: 'Une décharge qui saute sur quatre cibles. Terrible contre les Sentinelles et leurs circuits.',
   },
 ];
 

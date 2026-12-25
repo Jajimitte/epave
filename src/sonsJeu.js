@@ -52,9 +52,12 @@ export function sonsCombat(hote, { ecran, vaisseau, combat }) {
   return envelopper(hote, {
     tirer: (bouche) => { const v = vaisseau(); if (v) jouerSon('canon', { ...ou(v.x, v.y), hauteur: bouche ? 0.4 : 0 }); },
     impact: (x, y, genre) => {
+      if (genre === 'roquette') { jouerSon('roquette-impact', ou(x, y)); return; }
       if (genre === 'projectile') return; // le coup reçu joue déjà son son (touche)
       jouerSon(genre === 'rocher' ? 'impact-rocher' : 'impact-ennemi', { ...ou(x, y), hauteur: genre === 'nid' ? -4 : 0 });
     },
+    roquette: (m) => jouerSon('roquette', ou(m.x, m.y)),
+    arc: (points, n) => { const p = points[Math.min(1, n - 1)]; jouerSon('arc', ou(p.x, p.y)); },
     touche: ({ surBouclier, surCoque, source }) => {
       const v = vaisseau(), p = v ? ou(v.x, v.y) : {};
       if (surCoque > 0) jouerSon('impact-coque', p);
