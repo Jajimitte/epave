@@ -21,6 +21,21 @@ const CARAPACE = [0.17, 0.075, 0.07], CHAIR = [0.36, 0.05, 0.05], NOIR = [0.03, 
 
 const DURS = new Set([NOIR, ACIER, ROUILLE, ORANGE]);
 
+// Range les facettes de haut en bas : la caméra est au-dessus, la carte graphique saute alors tout ce
+// qui est caché dessous au lieu de le peindre pour rien.
+function dessusDAbord(g) {
+  const p = g.attributes.position, idx = g.index, n = (idx ? idx.count : p.count) / 3, s = (k) => (idx ? idx.getX(k) : k);
+  const y = new Float32Array(n), ordre = new Uint32Array(n);
+  for (let f = 0; f < n; f++) { ordre[f] = f; y[f] = p.getY(s(f * 3)) + p.getY(s(f * 3 + 1)) + p.getY(s(f * 3 + 2)); }
+  ordre.sort((a, b) => y[b] - y[a] || a - b);
+  if (idx) {
+    const v = idx.array.slice(); ordre.forEach((f, i) => { for (let k = 0; k < 3; k++) idx.array[i * 3 + k] = v[f * 3 + k]; });
+  } else {
+    for (const a of Object.values(g.attributes)) { const v = a.array.slice(), t = a.itemSize * 3; ordre.forEach((f, i) => a.array.set(v.subarray(f * t, f * t + t), i * t)); }
+  }
+  return g;
+}
+
 export function creerModelesEnnemis(THREE, { fusion, scene, chair, metal }) {
   const V3 = THREE.Vector3;
   // Sommets identiques partagés : la carte en calcule quatre fois moins.
@@ -91,7 +106,7 @@ export function creerModelesEnnemis(THREE, { fusion, scene, chair, metal }) {
       for (let i = 1; i < n; i++) { const [x, y, z] = pts[i], q = new THREE.ConeGeometry(r * 0.42, r * 3.2, 4); q.rotateZ(0.9); q.translate(x - r * 0.9, y + r * 1.1, z); piece(q, OS); }
     }
     const fil = (pts, r, l = 0.55, s = 1) => tube(pts, r, 0.015, CHAIR, { lueur: l, souple: s });
-    return { a, piece, boite, boule, cylX, anneau, tube, plaque, ovoide, patte, fil, fin: (soude = true) => { const g = fusion(pieces, false); return soude ? souder(g) : g; } };
+    return { a, piece, boite, boule, cylX, anneau, tube, plaque, ovoide, patte, fil, fin: (soude = true) => { const g = fusion(pieces, false); return dessusDAbord(soude ? souder(g) : g); } };
   }
 
   const MODELES = {

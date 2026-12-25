@@ -203,15 +203,20 @@ export function creerLieux(O) {
   // --- Champs de débris (24 déc., à la place des planètes) : trois sortes, ce qui reste de gens ---
   // Le caillou de l'avant-poste : bosses en ondes, creux plus sombres.
   let roche = null;
-  function rocher(r, graine) {
+  function rocher(r, graine, detail) {
     roche ||= new THREE.MeshStandardMaterial({ color: 0x5d564c, vertexColors: true, roughness: 0.96, metalness: 0.04 });
-    const q = new THREE.IcosahedronGeometry(1, 24), p = q.attributes.position, v = new THREE.Vector3(), c = new Float32Array(p.count * 3), on = (x, y, z, f, d) => Math.sin(x * f + d) * Math.cos(z * f * 0.9 - d * 1.7) + Math.sin(y * f * 1.1 + x * f * 0.6 + d * 2.3) * 0.7;
+    const q = new THREE.IcosahedronGeometry(1, detail), p = q.attributes.position, v = new THREE.Vector3(), c = new Float32Array(p.count * 3), on = (x, y, z, f, d) => Math.sin(x * f + d) * Math.cos(z * f * 0.9 - d * 1.7) + Math.sin(y * f * 1.1 + x * f * 0.6 + d * 2.3) * 0.7;
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).normalize(); const { x, y, z } = v; let h = 0.13 * on(x, y, z, 2.1, graine) + 0.07 * on(y, z, x, 4.7, graine + 3) + 0.035 * on(z, x, y, 11, graine) + 0.018 * on(x, z, y, 23, graine) + 0.01 * on(y, x, z, 47, graine);
       const cr = Math.sin(x * 7.3 + graine) * Math.sin(y * 6.1 + 2) * Math.sin(z * 6.7 + 1); if (cr > 0.45) h -= (cr - 0.45) * 0.4;
       const k = Math.max(0.16, Math.min(1, 0.62 + h * 2.3 + 0.12 * on(x, y, z, 31, 5))); c.set([k, k * 0.95, k * 0.88], i * 3); v.multiplyScalar(r * (1 + h)); v.y *= 0.62; p.setXYZ(i, v.x, v.y, v.z);
     }
-    q.setAttribute('color', new THREE.BufferAttribute(c, 3)); q.computeVertexNormals(); return new THREE.Mesh(q, roche);
+    q.setAttribute('color', new THREE.BufferAttribute(c, 3)); q.computeVertexNormals();
+    // Normales adoucies entre facettes voisines : la rondeur vient de la lumière, pas du nombre de facettes.
+    const n = q.attributes.normal, somme = new Map(), cle = (i) => `${Math.round(p.getX(i) * 500)},${Math.round(p.getY(i) * 500)},${Math.round(p.getZ(i) * 500)}`;
+    for (let i = 0; i < p.count; i++) { const k = cle(i), s = somme.get(k) || [0, 0, 0]; s[0] += n.getX(i); s[1] += n.getY(i); s[2] += n.getZ(i); somme.set(k, s); }
+    for (let i = 0; i < p.count; i++) { const s = somme.get(cle(i)), l = Math.hypot(...s) || 1; n.setXYZ(i, s[0] / l, s[1] / l, s[2] / l); }
+    return new THREE.Mesh(q, roche);
   }
   const caisson = (x, y, z, ry, rx, rz, mat, e = 1) => {
     const q = new THREE.Group(); q.position.set(x, y, z); q.rotation.set(rx, ry, rz); q.scale.setScalar(e);
@@ -250,7 +255,7 @@ export function creerLieux(O) {
 
   // 2. Avant-poste mort : un caillou percé, sa foreuse, ses cuves et trois baraques boulonnées.
   function avantPoste(al) {
-    const g = new THREE.Group(), lampes = [], tourne = [], et = [], r = rocher(9.5, 3.1); r.position.y = -5.6; g.add(r);
+    const g = new THREE.Group(), lampes = [], tourne = [], et = [], r = rocher(9.5, 3.1, 15); r.position.y = -5.6; g.add(r);
     const y = 0.3; g.add(uv(P([[-6.4, -3.6], [2, -4.4], [5.6, -2.4], [6, 2.6], [1, 4.8], [-5.6, 3.8]], 0.6, M.noir, y - 0.7, 0.15), G)); g.add(uv(P([[-6, -3.2], [1.8, -4], [5.1, -2.1], [5.5, 2.3], [0.8, 4.3], [-5.2, 3.4]], 0.25, M.b, y - 0.1, 0.08), G)); details(g, al, 24, [-5, 4.4], [-2.8, 3], y + 0.24, 0.8);
     for (const [x, z] of [[-5.6, -3], [4.6, -2.4], [4.8, 2.6], [-5, 3.4], [0, 4.4], [0, -4]]) g.add(barre([x, y - 0.2, z], [x * 1.35, y - 4.4, z * 1.5], 0.24, M.c));
     // Foreuse : portique, tige, trépan, treuil.
@@ -260,7 +265,7 @@ export function creerLieux(O) {
     [[-3.4, 1.9, 0.1, M.c], [-0.2, 3, -0.15, M.toile]].forEach(([x, z, ry, mt]) => { const c = caisson(x, 1.3, z, ry, 0, 0, mt, 0.5); c.add(B(1.2, 0.8, 0.14, M.verre, 1.4, 0.3, 1.6)); c.add(B(1.2, 0.8, 0.14, m.noir, -1.2, 0.3, 1.6)); g.add(c); }); g.add(uv(B(2.4, 0.16, 1.8, M.b, 4.6, 1.4, 1.2, 0.3, 0.5, 0.2), G));
     // La galerie : un trou étayé, une braise au fond.
     const t = new THREE.Group(); t.position.set(-1, -3.4, 8.2); t.rotation.x = 0.5; t.add(new THREE.Mesh(new THREE.CircleGeometry(1.7, 24), m.noir)); const col = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.24, 8, 24), M.livree); t.add(col); for (let k = 0; k < 6; k++) { const a = (k / 6) * TOUR; t.add(B(0.4, 0.4, 0.8, M.noir, Math.cos(a) * 1.8, Math.sin(a) * 1.8, 0)); } const f = glow(0xff7a28, 4, 0.5); f.position.z = 0.2; t.add(f); g.add(t);
-    for (let i = 0; i < 5; i++) { const a = al() * TOUR, c = new THREE.Group(), q = rocher(0.7 + al() * 1.3, i * 2.7); c.position.set(Math.cos(a) * (12 + al() * 4), -3 + al() * 3, Math.sin(a) * (12 + al() * 4)); c.add(q); g.add(c); tourne.push({ objet: c, axe: 'y', vitesse: 0.05 - al() * 0.1 }); }
+    for (let i = 0; i < 5; i++) { const a = al() * TOUR, c = new THREE.Group(), q = rocher(0.7 + al() * 1.3, i * 2.7, 5); c.position.set(Math.cos(a) * (12 + al() * 4), -3 + al() * 3, Math.sin(a) * (12 + al() * 4)); c.add(q); g.add(c); tourne.push({ objet: c, axe: 'y', vitesse: 0.05 - al() * 0.1 }); }
     lampe(g, lampes, al, 1.6, 8.9, 0, 0xff4a2a, 4.4); lampe(g, lampes, al, -5.4, 1.4, 3.2, 0xffc070, 4); lampe(g, lampes, al, 4.8, 1.4, -2, 0xffc070, 4);
     nuage(g, tourne, al, 0, 0, 15, 14, 0.02); return finir(g, { rayon: 15, lampes, tourne, etincelles: et });
   }
