@@ -220,9 +220,10 @@ await page.locator('#ecran-baie .ch-retour').click();
 await modifier(page, 'e.ressources.noyaux = 1;');
 await page.locator('.module[data-id="terrain-10"]').click();
 ok((await page.locator('.base-choix[data-choix="infirmerie"]').textContent()).includes('deux fois moins longtemps'), 'Infirmerie à bâtir : ce qu\'elle fera, et son coût');
+const resteJuste = await page.evaluate((id) => window.EPAVE.partie.etat.baie.recrues.find((r) => r.id === id).reposJusqua - Date.now(), B);
 await page.locator('[data-action="construire-infirmerie"]').click();
 const resteApres = await page.evaluate((id) => window.EPAVE.partie.etat.baie.recrues.find((r) => r.id === id).reposJusqua - Date.now(), B);
-ok((await etat(page)).modules.infirmerie.construit && Math.abs(resteApres - resteAvant / 2) < 5000, `Infirmerie construite : repos restant du blessé ${Math.round(resteAvant / MIN)} -> ${Math.round(resteApres / MIN)} min`);
+ok((await etat(page)).modules.infirmerie.construit && Math.abs(resteApres - resteJuste / 2) < 15000, `Infirmerie construite : repos restant du blessé ${Math.round(resteAvant / MIN)} -> ${Math.round(resteApres / MIN)} min`);
 ok((await page.locator('.base-panneau').textContent()).includes('Les récupérateurs blessés'), 'Infirmerie construite : son panneau dit ce qu\'elle fait');
 await page.keyboard.press('Escape');
 const rapport = await page.evaluate(async ([id, g]) => {

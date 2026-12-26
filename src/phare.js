@@ -117,7 +117,7 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
   // Flèches : déplacement du focus entre modules (même grille que l'affichage).
   station.addEventListener('keydown', (e) => {
     const b = e.target.closest('.module');
-    if (!b) return;
+    if (!b || element.classList.contains('phare-base')) return; // la base a ses propres flèches
     const m = MODULES.find((x) => x.id === b.dataset.id);
     let cible = null;
     if (e.key === 'ArrowUp') cible = MODULES.find((x) => x.colonne === m.colonne && x.rang === m.rang - 1);
@@ -141,7 +141,7 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
   const bMenu = el('button', { class: 'bouton bouton-icone', type: 'button', onclick: menu },
     icone('menu'), el('span', { class: 'bouton-libelle' }, T.menu));
   bPartir.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowUp') { e.preventDefault(); boutons.get('marche').focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); boutons.get(element.classList.contains('phare-base') ? 'labo' : 'marche').focus(); }
   });
 
   // EC : secteur en cours, indices et départ (Cartographie), et le journal du chapitre (J).

@@ -261,7 +261,7 @@ await partirVers(page, 's1c');
   await page.screenshot({ path: `${dossier}/rt-10-arrivee.png` });
   await fermer(page);
   await page.waitForTimeout(700);
-  ok(await page.locator('.quais [data-legende="veuve"]').isVisible(), 'quai : silhouette amarrée au Phare');
+  ok(await page.locator('.module[data-id="quai-veuve"]').isVisible(), 'quai : silhouette amarrée au Phare');
   await page.screenshot({ path: `${dossier}/rt-11-phare.png` });
   let e = await partie(page);
   ok(e.phare.quais.veuve === 'amarree' && e.phare.journal.filter((l) => /La Veuve est à quai/.test(l.t)).length === 1, 'quai : journal du Phare');

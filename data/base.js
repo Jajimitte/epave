@@ -54,6 +54,9 @@ export const BATIMENTS = [
     { cout: n2(160, 120, { donnees: 6 }), bonus: { minerai: 18 }, effet: 'Minerai des astéroïdes +18 %' }] },
 ];
 
+// Où flottent les épaves légendaires, une fois remorquées (x, y, z).
+export const QUAIS = { veuve: [-50, 5, -34], cathedrale: [50, 5, -36], muette: [-33, 9, -52], aube: [33, 9, -54] };
+
 export const TEXTES_BASE = {
   niveau: 'Niveau {n}',
   niveauMax: 'Niveau maximal',
@@ -76,6 +79,7 @@ export const TEXTES_BASE = {
   phareTexte: 'Chaque gardien abattu rallume un faisceau. Tout le reste de la base en vit.',
   phareJournal: 'Faisceaux et journal',
   lentille: 'Monter la lentille',
+  sansModule: 'En attendant son bâtiment, {nom} travaille au pied du phare.',
   fermer: 'Fermer',
   aide: 'Glisser pour tourner, molette pour approcher',
   installer: 'Installer {nom}',

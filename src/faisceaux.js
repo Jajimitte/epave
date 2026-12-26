@@ -29,7 +29,7 @@ const rgb = (hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
 const moinsAnim = window.matchMedia('(prefers-reduced-motion: reduce)');
 // Direction de chaque faisceau (radians, 0 = droite, -π/2 = haut) : presque à l'horizontale,
 // de part et d'autre de la lanterne, pour passer dans le ciel entre les réserves et les modules.
-const ANGLES = { 1: -2.96, 2: -0.18, 3: -2.72, 4: -0.42 };
+export const ANGLES = { 1: -2.96, 2: -0.18, 3: -2.72, 4: -0.42 };
 const DUREE_FONDU = 2600;
 
 export function creerFaisceaux() {

@@ -170,7 +170,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   await page.locator('.base-panneau [data-troc="ferraille-minerai"]').click();
   await page.waitForTimeout(200);
   let r = (await partie(page)).ressources;
-  ok(r.ferraille === 15 && r.minerai === 0 && /Il manque 5 ferraille/.test(await page.locator('.base-panneau .pv-refus').textContent()), 'troc refusé : ce qui manque est dit, rien n\'est retiré');
+  ok(r.ferraille === 15 && r.minerai === 0 && /Il manque 5 ferraille/.test(await page.locator('.annonce').last().textContent()), 'troc refusé : ce qui manque est dit, rien n\'est retiré');
   await modifier(page, (e) => { e.ressources.ferraille = 45; });
   await page.locator('.base-panneau [data-troc="ferraille-minerai"]').click();
   await page.waitForTimeout(200);
@@ -207,7 +207,8 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   await page.waitForFunction(() => window.EPAVE.ecrans.actuel === 'phare');
   // Hesse : un stimpak par retour.
   await modifier(page, (e) => { e.ressources.echantillons = 10; e.consommables.stimpak = 1; });
-  await page.locator('.module[data-id="infirmerie"]').click();
+  // L'Infirmerie n'est pas bâtie : Hesse travaille au pied du phare, son service reste accessible.
+  await page.locator('.module[data-id="phare"]').click({ position: { x: 20, y: 60 } });
   await page.waitForSelector('.base-panneau .pv-service[data-service="soins"]');
   await page.locator('.base-panneau [data-soins]').click();
   await page.waitForTimeout(200);

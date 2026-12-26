@@ -58,7 +58,8 @@
 .phare-base .bouton-partir.bouton { position: absolute; z-index: 500; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: .9rem; width: auto; min-width: 23rem; min-height: 68px; padding: .5rem 2rem; }
 .phare-base .partir-textes { justify-items: start; text-align: left; font-size: 1.3rem; line-height: 1.15; }
 .phare-base .partir-sous { font: 600 1rem/1.2 var(--police-ui); text-transform: none; letter-spacing: 0; opacity: .85; }
-.phare-base.base-proche .bouton-partir, .phare-base.base-deplace .bouton-partir { display: none; }
+.phare-base.base-deplace .bouton-partir { display: none; }
+.phare-base.base-proche .bouton-partir.bouton { left: calc((100% - 460px) / 2); } /* toujours là, à côté du panneau */
 
 /* Le panneau. */
 .base-panneau { position: absolute; z-index: 600; top: 72px; right: 18px; bottom: 26px; width: 27rem; display: grid; grid-template-rows: auto minmax(0, 1fr); height: max-content; max-height: calc(100% - 98px); color: #e8e3d0; background: linear-gradient(180deg, rgba(26, 34, 32, .97), rgba(11, 15, 14, .97)); box-shadow: 0 0 0 1px #4d5853, 0 18px 50px rgba(0, 0, 0, .6); animation: base-glisse .26s cubic-bezier(.2, .8, .3, 1); }

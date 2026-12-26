@@ -274,8 +274,20 @@ export function creerBatiments(modele) {
     const g = k.finir(y + 12); g.userData.feu = y + 4.4; return g;
   }
 
+  // Les épaves légendaires à quai : coque de 16 de long, proue vers +x, leur feu encore allumé.
+  const EPAVES = {
+    veuve(k, feu) { k.bloc(15, 1, 1.6, M.acier, 0, 0, 0); for (let i = 0; i < 4; i++) k.bloc(2.7, 2, 2.6, [M.tole, M.orange, M.acier, M.tole][i], -2.6 + i * 2.9, 0.8 - (i & 1) * 0.3, 0); k.bloc(2.6, 3.4, 3, M.tole, -6.4, 0.4, 0); k.fenetres(3, -7.2, -5.6, 2.8, 1.52, feu); k.poutre([-7, 0.2, 0], [7.4, 0.2, 0], 1.9, M.boulon, 1.8); },
+    cathedrale(k, feu) { k.bloc(14, 2.2, 3.4, M.acier, -1, 0, 0); k.bloc(5, 1.4, 2, M.tole, 7, 0.3, 0); for (let i = 0; i < 5; i++) { const h = [3.4, 5.4, 6.6, 4.8, 3][i]; k.bloc(1.5, h, 1.8, i & 1 ? M.tole : M.acier, -6 + i * 2.4, 2, 0); k.cyl(0.05, 0.4, 2, M.boulon, -6 + i * 2.4, 2 + h, 0, 6); k.fenetres(1, -6 + i * 2.4, 0, 3.4, 0.95, feu, 0.4, 1.2); } for (const s of [-1, 1]) k.barre([-6, 2, s * 2.6], [6, 1, s * 1.6], 0.3, M.tole); },
+    muette(k, feu) { k.cyl(1.7, 1.7, 0.1, M.joint, 0, 0, 0); k.bloc(13, 3, 3.6, M.blanc, 0, 0, 0); k.bloc(3, 2, 2.6, M.blanc, 7.2, 0.4, 0); k.anneau(4.2, 0.5, M.tole, -1, 1.5, 0, 0, 30); k.bloc(1.4, 0.5, 0.2, M.croix, 2.6, 1.6, 1.85); k.bloc(0.5, 1.4, 0.2, M.croix, 2.6, 1.15, 1.85); k.fenetres(5, -5.5, -1, 2, 1.85, feu); },
+    aube(k, feu) { k.bloc(8, 2.6, 3.6, M.acier, -4, 0, 0); k.bloc(4, 1.6, 2.4, M.tole, -4.4, 2.6, 0); k.barre([-3, 1.5, 0], [10, 1.5, 0], 0.75, M.tole, 14); for (const x of [2, 5, 8]) k.barre([x, 1.5, 0], [x + 0.9, 1.5, 0], 1.15, M.orange, 14); k.fenetres(4, -7, -2, 1.6, 1.85, feu); },
+  };
+  function epave(id, couleur) {
+    const k = atelier(id.length * 17 + 3), feu = new THREE.MeshBasicMaterial({ color: new THREE.Color(couleur).multiplyScalar(1.5) }); EPAVES[id]?.(k, feu);
+    k.bloc(0.6, 1, 1.6, feu, -8, 0.6, 0); k.halo(-8.4, 1.1, 0, new THREE.Color(couleur).getHex(), 9, 0.5); return k.finir(6);
+  }
+
   return {
-    M, O, dalle, phare,
+    M, O, dalle, phare, epave,
     piloter(m) { modele = m; }, // le vaisseau montré au Chantier
     construire(id, n = 1) { const k = atelier(id.length * 31 + 7); return k.finir(B[id](k, n)); },
   };

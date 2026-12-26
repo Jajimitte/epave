@@ -175,6 +175,7 @@ const { ctx, page } = await ouvrir();
   // Chantier : refus (rien en réserve), puis achat.
   await page.evaluate(() => window.EPAVE.partie.modifier((e) => { e.ressources.ferraille = 0; e.ressources.minerai = 0; }));
   await page.getByRole('button', { name: /Chantier/ }).first().click({ timeout: 60000, noWaitAfter: true });
+  if (await page.locator('.phare-base').count()) await page.locator('.base-entrer').click({ timeout: 60000, noWaitAfter: true });
   await page.waitForFunction(() => window.EPAVE.ecrans.actuel === 'chantier', null, { timeout: 30000 }).catch(async () => {
     await page.screenshot({ path: `${dossier}/es-chantier-echec.png` });
     console.log('DIAG', await page.evaluate(() => [window.EPAVE.ecrans.actuel, document.activeElement?.outerHTML.slice(0, 200), [...document.querySelectorAll('dialog[open]')].map((d) => d.className)]));

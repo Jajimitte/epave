@@ -29,6 +29,8 @@ function bruitDe(graine) {
   return (x, y, o = 4) => { let s = 0, a = 0.5, f = 1; for (let k = 0; k < o; k++) { s += a * b(x * f + k * 17, y * f + k * 31); a *= 0.5; f *= 2; } return s; };
 }
 
+let courante = null;
+export const vueCourante = () => courante; // pour les essais
 export function creerBase3d(conteneur, { surCadre = () => {} } = {}) {
   const canvas = document.createElement('canvas');
   canvas.className = 'base-vue'; canvas.setAttribute('aria-hidden', 'true');
@@ -100,6 +102,26 @@ export function creerBase3d(conteneur, { surCadre = () => {} } = {}) {
     for (const s of [0, Math.PI]) { const c = new THREE.ConeGeometry(11, 150, 40, 1, true); c.rotateZ(-Math.PI / 2); c.translate(-75, 0, 0); const m = new THREE.Mesh(c, mat); m.rotation.y = s; m.rotation.z = s ? -0.03 : 0.03; faisceau.add(m); } scene.add(faisceau);
   }
 
+  // Les faisceaux rallumés, un par gardien abattu : fixes, à la couleur du secteur, ils respirent.
+  const rayons = new Map(); let vuRayons = false;
+  function rallumer(l) {
+    for (const { sid, couleur, angle } of l) {
+      if (rayons.has(sid)) continue;
+      const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uC: { value: new THREE.Color(couleur) }, uK: { value: vuRayons ? 0 : 1 } }, vertexShader: 'varying float vL;varying vec3 vN,vV;void main(){vL=position.x/130.;vec4 p=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: 'uniform vec3 uC;uniform float uK;varying float vL;varying vec3 vN,vV;void main(){float f=pow(abs(dot(vN,vV)),1.4);float l=pow(max(0.,1.-vL),1.5);gl_FragColor=vec4(uC*f*l*uK*.62,1.);}' });
+      const c = new THREE.ConeGeometry(5, 130, 28, 1, true); c.rotateZ(Math.PI / 2); c.translate(65, 0, 0);
+      const m = new THREE.Mesh(c, mat); m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(Math.cos(angle), -Math.sin(angle) + 0.12, -0.3).normalize());
+      scene.add(m); rayons.set(sid, { m, mat, k: vuRayons ? 0 : 1 });
+    }
+    for (const [sid, r] of rayons) if (!l.some((x) => x.sid === sid)) { scene.remove(r.m); r.m.geometry.dispose(); r.mat.dispose(); rayons.delete(sid); }
+    vuRayons = true; for (const r of rayons.values()) r.m.position.copy(faisceau.position);
+  }
+  // Les épaves légendaires remorquées flottent à quai, au bord du plateau.
+  const aQuai = new Map();
+  function amarrer(l) {
+    for (const { id, couleur, place } of l) if (!aQuai.has(id)) { const g = bat.epave(id, couleur); g.position.set(...place); g.rotation.y = place[0] < 0 ? 0.35 : Math.PI - 0.35; scene.add(g); aQuai.set(id, { g, y: place[1] }); ombre = true; }
+    for (const [id, e] of aQuai) if (!l.some((x) => x.id === id)) { jeter(e.g); aQuai.delete(id); }
+  }
+
   // --- Fumées et poussière : un même lot de sprites, jamais recréé -----------------------------------
   const texF = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(0.5, 'rgba(255,255,255,.25)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const bouffees = Array.from({ length: FUMEE }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texF, color: 0x8d8076, transparent: true, opacity: 0, depthWrite: false })); s.visible = false; scene.add(s); return { s, vie: 0, duree: 1, vx: 0, vy: 0, vz: 0, t: 1, op: 0.3 }; });
@@ -109,10 +131,11 @@ export function creerBase3d(conteneur, { surCadre = () => {} } = {}) {
   const debout = new Map(); // id -> { g, n, terrain, monte }
   let ombre = true, pilote = null, tFumee = 0;
   const jeter = (g) => { scene.remove(g); g.traverse((o) => { if (o.isMesh && !o.userData.partage) o.geometry.dispose(); }); };
-  function montrer(liste, { lentille = false, modele = 'canonniere', anime = null } = {}) {
+  function montrer(liste, { lentille = false, modele = 'canonniere', anime = null, faisceaux = [], epaves = [] } = {}) {
     if (modele !== pilote) { pilote = modele; bat.piloter(modele); const c = debout.get('chantier'); if (c) c.n = 0; cacheFantome.clear(); }
     const np = lentille ? 2 : 1;
     if (np !== nPhare) { if (phare) jeter(phare); phare = bat.phare(np); phare.position.set(PH[0], 0, PH[1]); scene.add(phare); nPhare = np; faisceau.position.set(PH[0], phare.userData.feu, PH[1]); ombre = true; }
+    rallumer(faisceaux); amarrer(epaves);
     const ids = new Set(liste.map((b) => b.id));
     for (const [id, e] of debout) if (!ids.has(id)) { jeter(e.g); debout.delete(id); ombre = true; }
     for (const { id, n, terrain } of liste) {
@@ -170,20 +193,22 @@ export function creerBase3d(conteneur, { surCadre = () => {} } = {}) {
     if (!fixe) {
       tFumee += dt; if (tFumee > 0.42) { tFumee = 0; for (const e of debout.values()) if (e.monte >= 1) for (const [x, y, z] of e.g.userData.fumees) if (Math.random() < 0.6) souffler(e.g.position.x + x, y, e.g.position.z + z, 0.5 + Math.random() * 0.4, 1.5, -0.2, 1.3, 4.4, 0.24, 0x9a8c82); }
       for (const b of bouffees) if (b.vie > 0) { b.vie -= dt; if (b.vie <= 0) { b.s.visible = false; continue; } const a = 1 - b.vie / b.duree; b.s.position.x += b.vx * dt; b.s.position.y += b.vy * dt; b.s.position.z += b.vz * dt; b.s.scale.setScalar(b.t * (1 + a * 2.4)); b.s.material.opacity = b.op * Math.min(1, a * 6) * (1 - a); }
+      let i = 0; for (const e of aQuai.values()) e.g.position.y = e.y + Math.sin(temps * 0.5 + i++ * 1.9) * 0.5;
       faisceau.rotation.y = temps * 0.32; loin.rotation.y = temps * 0.0035;
       for (const r of robots) { r.t += dt * r.v * r.s; if (r.t > 1) { r.t = 1; r.s = -1; } else if (r.t < 0) { r.t = 0; r.s = 1; r.route = veille[(veille.indexOf(r.route) + 5) % veille.length]; } const q = r.route, u = q.a + 0.6 + r.t * (q.l - 1.2); r.g.position.set(q.de[0] + q.dx * u + q.dz * 0.55 * r.s, -0.02, q.de[1] + q.dz * u - q.dx * 0.55 * r.s); r.g.rotation.y = Math.atan2(q.dx * r.s, q.dz * r.s); }
     }
+    if (rayons.size) { const attend = document.querySelector('dialog[open]'); for (const [sid, r] of rayons) { if (r.k < 1 && !attend) r.k = Math.min(1, r.k + dt / 2.4); r.mat.uniforms.uK.value = r.k * r.k * (3 - 2 * r.k) * (fixe ? 1 : 0.82 + 0.18 * Math.sin(temps * 0.9 + sid * 1.7)); } }
     holo.uniforms.uT.value = temps;
     if (ombre) { renderer.shadowMap.needsUpdate = true; ombre = false; }
     renderer.render(scene, camera); images++;
   }
   conteneur.prepend(canvas);
-  return {
+  return courante = {
     canvas, montrer, viser, apercu, projeter, tourner, approcher,
     survoler(t) { marque.visible = t >= 0; if (t >= 0) marque.position.set(TERRAINS[t][0], 0.45, TERRAINS[t][1]); },
     hauteur: (id) => (id === 'phare' ? phare.userData.h : debout.get(id)?.g.userData.h || 1),
     lancer() { fluidite.repartir(); bouge = true; stop ??= horloge.chaqueImage(image); },
     arreter() { stop?.(); stop = null; },
-    get etat() { return { images, cran, dessins: renderer.info.render.calls, triangles: renderer.info.render.triangles, enTravaux: [...debout].filter(([, e]) => e.monte < 1).map(([id]) => id), visee: Boolean(visee) }; },
+    get etat() { return { images, cran, dessins: renderer.info.render.calls, triangles: renderer.info.render.triangles, faisceaux: [...rayons].filter(([, r]) => r.k > 0.5).map(([sid]) => sid), epaves: [...aQuai.keys()], enTravaux: [...debout].filter(([, e]) => e.monte < 1).map(([id]) => id), visee: Boolean(visee) }; },
   };
 }

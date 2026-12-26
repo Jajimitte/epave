@@ -241,6 +241,9 @@ export function etiquetteModule(etat, moduleId) {
   return S ? `${S.nom} · ${S.service.nom}` : null;
 }
 
+// Le refus s'écrit sous l'échange ; si le panneau vient d'être redessiné, il s'annonce en bas de l'écran.
+const refuser = (refus, texte) => { refus.textContent = texte; if (texte && !refus.isConnected) ecrans.message(texte); };
+
 export function blocService(moduleId) {
   const etat = partie.etat;
   const S = occupant(etat, moduleId);
@@ -259,7 +262,7 @@ export function blocService(moduleId) {
           'aria-label': `${T.trocEchanger} ${texteRes(x.donne)} contre ${texteRes(x.recoit)}`, onclick: () => {
             let r = null;
             partie.modifier((y) => { r = troquer(y, x.id); });
-            if (r?.ok) { partie.sauverMaintenant(); ecrans.message(T.trocFait); dessiner(); } else if (r?.manque) refus.textContent = texteManque(r.manque);
+            if (r?.ok) { partie.sauverMaintenant(); ecrans.message(T.trocFait); dessiner(); } else if (r?.manque) refuser(refus, texteManque(r.manque));
           } }, T.trocEchanger))));
     } else if (S.service.id === 'soins') {
       const s = etatSoins(e);
@@ -268,7 +271,7 @@ export function blocService(moduleId) {
           let r = null;
           partie.modifier((y) => { r = soigner(y); });
           if (r?.ok) { partie.sauverMaintenant(); ecrans.message(T.soinsFait); dessiner(); return; }
-          refus.textContent = r?.manque ? texteManque(r.manque) : r?.raison === 'plein' ? T.soinsPlein : T.soinsDeja;
+          refuser(refus, r?.manque ? texteManque(r.manque) : r?.raison === 'plein' ? T.soinsPlein : T.soinsDeja);
         } }, T.soinsBouton),
         s === 'deja' ? el('span', { class: 'texte-secondaire' }, T.soinsDeja) : s === 'plein' ? el('span', { class: 'texte-secondaire' }, T.soinsPlein) : null);
     } else if (S.service.id === 'archives') {
