@@ -209,7 +209,7 @@ export function creerConsole(actions) {
       if (cle === cibleAff) return;
       cibleAff = cle; cibleEl.hidden = !c; info.classList.toggle('avec-cible', Boolean(c));
       if (!c) return;
-      cibleNom.textContent = c.nom; ciblePv.textContent = String(c.pv); cibleRempli.style.transform = `scaleX(${c.part.toFixed(3)})`;
+      cibleNom.textContent = c.nom; ciblePv.textContent = `${c.pv} PV`; cibleRempli.style.transform = `scaleX(${c.part.toFixed(3)})`;
       cibleNb.textContent = c.nombre > 1 ? C.cibleNombre.replace('{n}', c.nombre) : '';
     },
     majEtat({ etat, vitesse }) {

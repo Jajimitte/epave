@@ -206,7 +206,7 @@ Rejetons (essaim organique, nombreux), Carcasses (équipages morts relevés, ré
 - Commandes : chaque touche montre un petit objet 3D photographié à l'avance (outils/icones, assets/commandes, posé par src/iconesCommandes.js), pas un trait.
 
 ## Bruitages et mixage (ES, 8 décembre)
-- Depuis le 26 déc., les bruitages viennent d'une banque de vrais sons (assets/bruits/, crédits dans le README) ; les recettes en code (src/sons.js) servent de secours et aux quelques sons sans équivalent. 47 bruitages et 5 sons tenus (src/sons.js, réglages dans data/sons.js), joués par `jouerSon(nom, { pan, volume, hauteur, retard })` ; les sons tenus par `sonContinu(nom).regler({ niveau, ... })`.
+- Depuis le 26 déc., les bruitages viennent d'une banque de vrais sons (assets/bruits/, crédits dans le README) ; les recettes en code (src/sons.js) servent de secours seulement. 47 bruitages et 5 sons tenus (src/sons.js, réglages dans data/sons.js), joués par `jouerSon(nom, { pan, volume, hauteur, retard })` ; les sons tenus par `sonContinu(nom).regler({ niveau, ... })`.
 - Vaisseau : réacteur qui suit la vitesse (grondement et souffle qui s'ouvre), boost, distorsion (charge, départ, souffle tenu, retombée), canon, laser de minage (grain sur la roche). Combat : impacts sur coque et bouclier, bouclier qui tombe, morsures, explosions longues et graves (plus grosses pour un nid ou un vaisseau), vague de nid, gardiens (engagement, phase, exposé, mort). Saut : un son par sortie (trou noir, faille, porte). Abordage : pas (caillebotis, échelles), portes, caisses, consoles, grincements et gouttes de l'épave, tir à pied, coups, mort des créatures, stimpak. Phare : ambiance de station (bourdon, ventilation, petits tics). Interface de console militaire : survol, clic, fenêtre, achat, refus, offre de greffe, greffe, crise.
 - Stéréo selon la position à l'écran ; volume selon la distance au vaisseau.
 - Sans accroc : chaque son part de zéro (attaque d'au moins 2 ms) et finit en fondu ; plusieurs variantes par son, sans répétition immédiate, hauteur et volume un peu variés ; voix bornées par son (la plus ancienne s'efface en 10 ms), écart minimal entre deux coups et rafale adoucie (le tir automatique ne mitraille pas).
@@ -243,6 +243,16 @@ Demandée par Andreas : vaisseaux moins polis et plus détaillés, ennemis diff�
 - Une seule règle pour tous les écrans 3D (src/pellicule.js, chiffres dans data/rendu3d.js PELLICULE), glissée dans le rendu des couleurs : aucune passe en plus. En expédition : grain qui bouge 24 fois par seconde, lueur rougie autour des lumières fortes. Interface : couleurs passées au même tirage, à clarté égale (outils/tirage.py, à ne pas repasser deux fois sur un fichier).
 - Arkhal est une vraie étoile (granulation, taches, bord assombri), plus de veines fluo. Le bouclier est un film de gaz qui s'arrache là où ça touche, plus un damier.
 - Refaits la même semaine : le Phare en 3D (un bâtiment par module, échafaudages pour ce qui manque), les cinq boss, trois sortes d'épaves, le comptoir, la balise, la porte, l'écran titre (croiseur mort devant Arkhal), les cadres de tôle des fenêtres.
+
+## Combat lisible et console d'un bloc (26 déc., 0.24.0)
+
+Référence d'Andreas : la clarté de StarCraft II (rien n'en est copié).
+
+- On sait qui est qui : unités plus grandes, ombre sous chacune, cercle rouge et barre de vie en blocs pour chaque ennemi qui attaque (src/lisibilite3d.js). Nos tirs sont bleu pâle, les leurs rouges. Rochers éteints : ils restent au second plan. Chiffres de dégâts : la coque et les boss seulement.
+- La vue se rapproche seule en combat (CAMERA.combat) ; toucher au zoom rend la main au joueur. Le cercle du scanner s'efface.
+- Les Rejetons mordent au bord du vaisseau, plus dessus.
+- Console : une seule tôle continue, quatre écrans, deux fers orange. Touches de 68 px avec info-bulle (nom, touche, effet), armement monté, cible en cours, ennemis en rouge et quadrillage sur la minicarte.
+- Chaque ordre répond : anneau qui se referme, bip de radio, Kael qui parle. Face à un boss, E ne fait rien.
 
 ## Retours du 26 déc. (0.23.0)
 

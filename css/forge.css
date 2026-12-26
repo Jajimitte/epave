@@ -152,8 +152,10 @@
 /* L'info-bulle prend la place de la barre des greffes. */
 .forgee .console-cmd:has(.cmd-bulle:not([hidden])) .greffes-barre { visibility: hidden; }
 
-/* Écran étroit : le métier passe à la ligne au lieu d'être coupé. */
+/* Écran étroit. */
 @media (max-width: 1680px) {
   .forgee .info-ecran { grid-template-columns: minmax(10rem, 13rem) minmax(0, 1fr); gap: .8rem; padding-right: .5rem; }
-  .forgee .info-metier { white-space: normal; overflow: visible; line-height: 1.15; }
+  .forgee .info-cible .cible-bas { display: grid; }
 }
+/* Le métier passe à la ligne au lieu d'être coupé. */
+.forgee .info-metier { white-space: normal; overflow: visible; line-height: 1.15; }
