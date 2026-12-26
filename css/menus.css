@@ -138,3 +138,16 @@
 .cadres .bilan-ressources .icone { width: 2rem; height: 2rem; }
 .cadres .bilan-ressources strong { font-size: 1.5rem; }
 .cadres .cible-bas span { white-space: nowrap; }
+
+/* Vaisseau perdu : même acier, en rouge, et l'épave du combat reste visible derrière. */
+.cadres .combat-chute { background: radial-gradient(ellipse at center, rgba(60, 14, 8, .5), rgba(10, 3, 2, .82) 75%); }
+.cadres .chute-cadre {
+  width: min(44rem, 100%); padding: 1.6rem 2rem; font-size: 1.1rem; border: 9px solid transparent; border-image: var(--plaque) 44 / 22px / 7px stretch; border-radius: 0;
+  background: linear-gradient(180deg, rgba(217, 77, 63, .2), transparent 45%) padding-box, linear-gradient(180deg, #24110e, #0e0706) padding-box;
+}
+.cadres .chute-cadre h2 { font-size: 2.6rem; line-height: 1.05; }
+.cadres .chute-perdu ul { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .5rem; }
+.cadres .chute-perdu li { padding: .55rem .7rem; border: 1px solid #5a2a22; background: #1b0d0a; }
+.cadres .chute-perdu li strong { font-size: 1.4rem; }
+.cadres .chute-cadre .bouton { justify-self: stretch; min-height: 52px; border: 1px solid #ffc07a; border-radius: 0; box-shadow: none; text-shadow: none; font-weight: 700; color: #1f0b02; background: linear-gradient(180deg, #ff9b45, #c9541a); }
+.cadres .chute-cadre .bouton:is(:hover, :focus-visible) { background: linear-gradient(180deg, #ffb469, #dd6826); }

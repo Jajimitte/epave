@@ -248,6 +248,7 @@ Demandée par Andreas : vaisseaux moins polis et plus détaillés, ennemis diff�
 
 - La fenêtre d'une épave, d'un signal, de débris, d'un nid ou d'une sortie montre l'objet en gros plan (rendu.photo, src/rendu3d.js : la même scène cadrée serré, deux images calculées à l'ouverture, rien ensuite). Le jeu reste visible derrière.
 - Bilan : Kael en transmission à gauche (rouge après une chute), la sortie et le butin à droite.
+- « Vaisseau perdu » : cadre d'acier rouge, le lieu reste visible. Greffes « Étrange » : rouge chair (le violet est proscrit).
 - Crises : rouge d'alerte rétabli. Hangar : sol neutre et mat, plus de reflet bleu.
 
 ## Menus du Phare (26 déc., 0.25.0)
