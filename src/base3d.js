@@ -24,7 +24,7 @@ import { charger, forme, image, matiere, matiereOmbre, reglerDouceur } from './b
 import { creerFluidite } from './fluidite.js';
 import { creerAlea } from './alea.js';
 import { horloge } from './horloge.js';
-import { TERRAINS, CAMERA, COEUR_POSITION as CO, PLACES_VISITE } from '../data/base.js';
+import { TERRAINS, CAMERA, COEUR_POSITION as CO, PLACES_VISITE, PLACES_SIGNAL } from '../data/base.js';
 
 const DE = new THREE.Vector3(...CAMERA.de), VERS = new THREE.Vector3(...CAMERA.vers), FOV = 2 * Math.atan(Math.tan((CAMERA.angle * Math.PI) / 360) * 9 / 16) * 180 / Math.PI;
 const orbite = (x, y, z) => { const dx = DE.x - x, dy = DE.y - y, dz = DE.z - z, d = Math.hypot(dx, dy, dz); return { x, y, z, d, el: Math.asin(dy / d), az: Math.atan2(dx, dz) }; };
@@ -182,7 +182,7 @@ c*=.9+.2*g;l*=uPouls;gl_FragColor=vec4(1.-(1.-c)*(1.-min(l,1.)),1.);}`,
     epaves.forEach(({ id, place }, k) => { if (aQuai.has(id) || !Q[k]) return; const g = piece(id, Q[k]); g.position.set(...place); g.rotation.y = place[0] < 0 ? 0.35 : Math.PI - 0.35; g.scale.setScalar(1.25); const l = lueur(epaves[k].couleur, 12, 0.5, g); l.position.set(-9, 1.5, 0); scene.add(g); aQuai.set(id, { g, y: place[1] }); });
     for (const [id, e] of aQuai) if (!epaves.some((x) => x.id === id)) { oter(e.g); aQuai.delete(id); }
     for (const [id, h] of hotes) if (!visiteurs.some((v) => v.id === id)) { h.part = 0.001; hotes.delete(id); partants.push(h); }
-    for (const v of visiteurs) if (!hotes.has(v.id)) { const g = v.vaisseau ? vaisseau(v.vaisseau) : new THREE.Group(), p = PLACES_VISITE[v.place]; if (!v.vaisseau) scene.add(g); const l = lueur(v.vaisseau ? 0xffb45c : 0xff5a36, 9, 0.8, g); l.position.y = v.vaisseau ? 4.4 : 1; hotes.set(v.id, { g, p, l, vol: Boolean(v.vaisseau), arrive: moinsAnim.matches ? 1 : 0, part: 0 }); }
+    for (const v of visiteurs) if (!hotes.has(v.id)) { const g = v.vaisseau ? vaisseau(v.vaisseau) : new THREE.Group(), p = (v.vaisseau ? PLACES_VISITE : PLACES_SIGNAL)[v.place]; if (!v.vaisseau) scene.add(g); const l = lueur(v.vaisseau ? 0xffb45c : 0xff5a36, 9, 0.8, g); l.position.y = v.vaisseau ? 4.4 : 1; hotes.set(v.id, { g, p, l, vol: Boolean(v.vaisseau), arrive: moinsAnim.matches ? 1 : 0, part: 0 }); }
     if (vie.e > 0.8 && !vie.vide) charger('reine').catch(() => {}); // elle est prête avant qu'on la réveille
     for (const g of grues) { if (vie.f > 0.3) scene.add(g); else scene.remove(g); }
     bouge = true;
@@ -257,7 +257,7 @@ c*=.9+.2*g;l*=uPouls;gl_FragColor=vec4(1.-(1.-c)*(1.-min(l,1.)),1.);}`,
       e.monte = Math.min(1, e.monte + dt / DUREE); const q = 1 - (1 - e.monte) ** 3, [x, z, y] = TERRAINS[e.terrain]; e.g.position.y = y - (1 - q) * (e.g.userData.h + 1); if (e.g.userData.ombre) e.g.userData.ombre.material.uniforms.uK.value = q;
       if (Math.random() < dt * 40) { const a = Math.random() * 6.283; souffler(x + Math.cos(a) * 7, y + 0.6, z + Math.sin(a) * 7, Math.cos(a) * 2.4, 1 + Math.random(), Math.sin(a) * 2.4, 3.4, 1.6, 0.4, 0xb08a6a); }
     }
-    for (const h of hotes.values()) { h.arrive = Math.min(1, h.arrive + dt / 3); const q = 1 - (1 - h.arrive) ** 3; h.g.visible = true; h.g.position.set(h.p[0] + (h.vol ? (1 - q) * Math.sign(h.p[0]) * 130 : 0), h.p[1] + (h.vol ? Math.sin(temps * 0.8 + h.p[0]) * 0.5 : -h.p[1] + sol(h.p[0], h.p[2]) + 1), h.p[2]); h.g.rotation.y = h.p[0] < 0 ? -0.3 : Math.PI + 0.3; h.l.material.opacity = 0.45 + 0.4 * Math.sin(temps * 3); }
+    for (const h of hotes.values()) { h.arrive = Math.min(1, h.arrive + dt / 3); const q = 1 - (1 - h.arrive) ** 3; h.g.visible = true; h.g.position.set(h.p[0] + (h.vol ? (1 - q) * Math.sign(h.p[0]) * 130 : 0), h.p[1] + (h.vol ? Math.sin(temps * 0.8 + h.p[0]) * 0.5 : 0), h.p[2]); h.g.rotation.y = h.p[0] < 0 ? -0.3 : Math.PI + 0.3; h.l.material.opacity = 0.45 + 0.4 * Math.sin(temps * 3); }
     for (let i = partants.length - 1; i >= 0; i--) { const h = partants[i]; h.part += dt / 3; h.g.position.x += Math.sign(h.p[0]) * h.part * dt * 90; h.g.position.y += h.part * dt * 16; h.l.visible = false; if (h.part >= 1 || !h.vol) { scene.remove(h.g); partants.splice(i, 1); } }
     if (reine) volerReine(dt);
     if (!fixe) {

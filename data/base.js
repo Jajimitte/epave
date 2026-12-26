@@ -61,6 +61,8 @@ export const BATIMENTS = [
 export const QUAIS = { veuve: [-74, 6, -4], cathedrale: [75, 8, -8], muette: [-72, 24, -30], aube: [72, 26, -32] };
 // Où se présentent les visiteurs (x, y, z) : au-dessus du bord, côté joueur.
 export const PLACES_VISITE = [[-58, 9, 32], [58, 8, 33], [-24, 5, 44], [28, 5, 44]];
+// Les signaux qui n'ont pas de vaisseau sont dans la roche, devant la faille.
+export const PLACES_SIGNAL = [[-7, 5, -8], [10, 5, -8], [-24, 5, -5], [26, 5, -5]];
 
 export const TEXTES_BASE = {
   niveau: 'Niveau {n}',

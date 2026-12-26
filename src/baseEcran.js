@@ -21,7 +21,7 @@ import { secteur } from './secteurs.js';
 import { ANGLES } from './faisceaux.js';
 import { LEGENDES } from '../data/tracteur.js';
 import { MODULES } from '../data/modules.js';
-import { BATIMENTS, TERRAINS, COEUR_POSITION, NIVEAU_BASE_MAX, QUAIS, PLACES_VISITE, TEXTES_BASE as T } from '../data/base.js';
+import { BATIMENTS, TERRAINS, COEUR_POSITION, NIVEAU_BASE_MAX, QUAIS, PLACES_VISITE, PLACES_SIGNAL, TEXTES_BASE as T } from '../data/base.js';
 import { TEXTES_COEUR as TC, COEUR, BOUCLE_MAX } from '../data/coeur.js';
 import { jouerSon } from './sons.js';
 import { TEXTES_COMPTOIR as TV } from '../data/comptoir.js';
@@ -50,6 +50,7 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
   // Les visiteurs et les signaux : un repère qu'on voit sans survoler, tant qu'on n'a pas répondu.
   const visiteurs = Array.from({ length: PLACES_VISITEURS }, (_, k) => { const b = point('base-seul base-visite base-absent', `visite-${k}`, '', () => choisir(`visite-${k}`)); b.append(el('span', { class: 'base-appel-visite', 'aria-hidden': 'true' }, '!')); return b; });
   const auPoste = (k) => partie.etat?.comptoir?.visiteurs.find((v) => v.place === k) || null;
+  const lieu = (k) => (visite(auPoste(k)?.id)?.vaisseau ? PLACES_VISITE : PLACES_SIGNAL)[k];
   station.append(...autres.values(), ...terrains, ...epaves.values(), ...visiteurs);
   const signaux = new Map(); // petite icône au-dessus d'un bâtiment : seulement s'il y a quelque chose à y faire
   for (const [id, b] of [...boutons, ...autres]) { const s = el('span', { class: 'base-signal', hidden: true, 'aria-hidden': 'true' }); b.append(s); signaux.set(id, s); b.querySelector('.module-nom').after(el('span', { class: 'base-nv' })); }
@@ -69,7 +70,7 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
     if (!vue || !actif) return;
     for (const [id, b] of [...boutons, ...autres]) if (ou[id] !== undefined) { const [x, z, y] = TERRAINS[ou[id]]; poser(b, x, z, Math.max(3, vue.hauteur(id)), 6.6, y); }
     const pris = new Set(Object.values(ou)); terrains.forEach((b, k) => { if (!pris.has(k)) { const [x, z, y] = TERRAINS[k]; poser(b, x, z, 1, 7, y); } });
-    visiteurs.forEach((b, k) => { if (!b.classList.contains('base-absent')) { const [x, y, z] = PLACES_VISITE[k]; poser(b, x, z, 5, 7, y - 1); } });
+    visiteurs.forEach((b, k) => { if (!b.classList.contains('base-absent')) { const [x, y, z] = lieu(k); poser(b, x, z, 5, 7, y - 1); } });
     for (const [id, b] of epaves) if (!b.classList.contains('base-absent')) { const [x, y, z] = QUAIS[id]; poser(b, x, z, 6, 9, y - 2); }
     poser(autres.get('phare'), COEUR_POSITION[0], COEUR_POSITION[1] + 8, PORTE_H, 6.4, 4);
   }
@@ -200,7 +201,7 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
     if (enDeplacement) { const k = t >= 0 ? t : ou[id]; if (k !== undefined) finirDeplacement(k); return; }
     if (t < 0 && w < 0 && garder(id)) return; // une crise tient ce bâtiment
     ouvert = id; if (t < 0 && w < 0) dernier = id; vue.apercu(null);
-    const [x, z, y] = w >= 0 ? [PLACES_VISITE[w][0], PLACES_VISITE[w][2], PLACES_VISITE[w][1]] : t >= 0 ? TERRAINS[t] : id === 'phare' ? [COEUR_POSITION[0], COEUR_POSITION[1] + 8, 4] : TERRAINS[ou[id]];
+    const [x, z, y] = w >= 0 ? [lieu(w)[0], lieu(w)[2], lieu(w)[1]] : t >= 0 ? TERRAINS[t] : id === 'phare' ? [COEUR_POSITION[0], COEUR_POSITION[1] + 8, 4] : TERRAINS[ou[id]];
     vue.viser({ x, z, y, h: w >= 0 ? 5 : t >= 0 ? 7 : id === 'phare' ? PORTE_H : vue.hauteur(id), cote: LARGEUR, d: id === 'phare' ? 124 : 0 }); vue.survoler(t);
     panneau.hidden = false; ecran.classList.add('base-proche'); remplir();
     panneau.querySelector('.base-corps button, .bouton-fermer')?.focus({ preventScroll: true });
