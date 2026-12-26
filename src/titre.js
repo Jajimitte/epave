@@ -57,12 +57,15 @@ export function creerTitre({ commencer, continuer }) {
     el('nav', { class: 'titre-menu', 'aria-label': 'Menu principal' }, bContinuer, bNouvelle, bOptions),
     el('p', { class: 'titre-version', title: 'Version du jeu' }, texteVersion()));
   // Les cadres de tôle des fenêtres (forgeConsole.js), quand le navigateur est libre.
-  // Le croiseur mort derrière le titre (decorTitre.js).
+  // Le croiseur mort, tout de suite ; le vaisseau du joueur quand le navigateur est libre (decorTitre.js).
+  const decor = el('div', { class: 'titre-decor', 'aria-hidden': 'true' },
+    el('img', { class: 'titre-fond', src: new URL('../assets/titre/epave.webp', import.meta.url).href, alt: '', draggable: 'false' }));
+  element.prepend(decor);
   let attenteDecor = 0;
   function decorer() {
     if (window.innerWidth < 1181 || !element.clientWidth) return;
     clearTimeout(attenteDecor);
-    attenteDecor = setTimeout(() => import('./decorTitre.js').then((D) => { if (element.clientWidth) D.poserDecor(element, partie.etat?.vaisseau?.modele || partie.apercu?.()?.vaisseau?.modele || 'canonniere'); }).catch(() => {}), 200);
+    attenteDecor = setTimeout(() => import('./decorTitre.js').then((D) => { if (element.clientWidth) D.poserVaisseau(decor, partie.etat?.vaisseau?.modele || partie.apercu?.()?.vaisseau?.modele || 'canonniere'); }).catch(() => {}), 200);
   }
   const cadres = () => {
     if (window.innerWidth < 1181) { document.documentElement.classList.remove('cadres'); return; }

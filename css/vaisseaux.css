@@ -102,18 +102,3 @@
 /* Portrait 3D dans la console d'exploration (consoleVaisseau.js) : même cadre que l'ancien. */
 .portrait-console { border: 1px solid #000000; border-radius: 3px; box-shadow: inset 0 0 12px #000000; background: #110e0b; }
 
-/* Écran titre : le récupérateur en buste, en bas à gauche, qui se fond dans le noir. */
-.titre-heros {
-  position: absolute; left: 3vw; bottom: 0; z-index: 0;
-  width: 54vh; height: 72vh;
-  pointer-events: none;
-  opacity: 0; transition: opacity 1.2s ease;
-  -webkit-mask-image: linear-gradient(to top, transparent 0, #000000 35%), radial-gradient(ellipse 60% 70% at 50% 45%, #000000 55%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to top, transparent 0, #000000 35%), radial-gradient(ellipse 60% 70% at 50% 45%, #000000 55%, transparent 100%);
-  mask-composite: intersect;
-}
-.titre-heros.pret { opacity: .92; }
-#ecran-titre > .titre-bloc, #ecran-titre > .titre-menu { position: relative; z-index: 1; }
-.titre-heros { object-fit: contain; }
-@media (max-width: 1000px), (max-height: 560px) { .titre-heros { display: none; } }

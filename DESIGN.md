@@ -252,3 +252,4 @@ Demandée par Andreas : vaisseaux moins polis et plus détaillés, ennemis diff�
 - Arrimage : la vraie porte du sas s'ouvre quand l'épave est prête (src/ecranSas.js).
 - Portrait de Kael : une transmission radio monochrome qui tient la pose.
 - Jamais d'ancien dessin en attendant la 3D : place vide, puis la vraie image.
+- Écran titre « Face à l'épave » (choix d'Andreas) : le croiseur mort en image (assets/titre/), le vaisseau piloté par-dessus (src/decorTitre.js), menu orange à gauche. Plus de bonhomme ni d'étoile.
