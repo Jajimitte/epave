@@ -123,3 +123,7 @@
 #ecran-phare.coeur-eclat::before { content: ''; position: absolute; inset: 0; z-index: 900; pointer-events: none; background: radial-gradient(circle at 50% 38%, #fff3dc, #ffb469 40%, #a33a12); animation: coeur-eclat 2.6s ease-out both; }
 @keyframes coeur-eclat { 0% { opacity: 0; } 35% { opacity: 1; } 55% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #ecran-phare.coeur-eclat::before, .base-appel-visite { animation: none; } #ecran-phare.coeur-eclat::before { display: none; } }
+
+.phare-base :is(.phare-haut, .phare-bas-secondaire, .bouton-partir, .station) { transition: opacity .6s; }
+.base-envol :is(.phare-haut, .phare-bas-secondaire, .bouton-partir, .station) { opacity: 0; pointer-events: none; }
+.fenetre-coeur p { margin: 0 0 .85rem; line-height: 1.5; }

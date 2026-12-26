@@ -23,6 +23,7 @@ import { LEGENDES } from '../data/tracteur.js';
 import { MODULES } from '../data/modules.js';
 import { BATIMENTS, TERRAINS, COEUR_POSITION, NIVEAU_BASE_MAX, QUAIS, PLACES_VISITE, TEXTES_BASE as T } from '../data/base.js';
 import { TEXTES_COEUR as TC, COEUR, BOUCLE_MAX } from '../data/coeur.js';
+import { jouerSon } from './sons.js';
 import { TEXTES_COMPTOIR as TV } from '../data/comptoir.js';
 import { puissance, verrous, pretACeder, porteOuverte, essaimage, eclos, boucle, dire as direCoeur, nourrir } from './coeur.js';
 import { frequentation, palierFrequentation, accueillir, repondre, visite, PLACES_VISITEURS } from './comptoir.js';
@@ -153,6 +154,13 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
       v === 'trouve' ? el('section', { class: 'base-choix' }, el('h3', {}, L.nom), el('p', {}, L.effet), el('div', { class: 'base-payer' }, pastilles(L.cout, etat.ressources), bouton(T.lentille, () => agir((e) => construirePlan(e, 'lentille'), () => ecrans.message(L.journal)), { classe: payable(etat, L.cout) ? 'base-orange' : 'base-terne', id: 'lentille' }))) : v === 'construit' ? el('dl', { class: 'base-effets' }, el('dt', {}, L.nom), el('dd', {}, L.effet)) : null,
       bouton(T.phareJournal, journal, { id: 'journal' })];
   }
+  // Tout s'efface, on la regarde partir. N'importe quel clic ou touche rend la main.
+  function envol() {
+    if (!vue) return; ecran.classList.add('base-envol'); jouerSon('boss-engage');
+    const rendre = () => { ecran.classList.remove('base-envol'); window.removeEventListener('pointerdown', rendre); window.removeEventListener('keydown', rendre); };
+    setTimeout(() => { window.addEventListener('pointerdown', rendre); window.addEventListener('keydown', rendre); }, 900);
+    vue.naitre().then(rendre, rendre);
+  }
   // Nourrir le coeur : toujours une confirmation, et une copie de la partie avant.
   function confirmerNourrir() {
     const b = boucle(partie.etat), fin = b >= BOUCLE_MAX;
@@ -161,8 +169,8 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
       { texte: fin ? TC.confirmerFin : TC.confirmer, principal: true, action: (f) => {
         f(); partie.copieDeSecours(); let r = null; partie.modifier((e) => { r = nourrir(e); }); if (!r?.ok) return; partie.sauverMaintenant(); fermer();
         ecran.classList.add('coeur-eclat'); setTimeout(() => ecran.classList.remove('coeur-eclat'), 2600);
-        const P = r.ne ? TC.naissance : TC.passages[r.boucle];
-        setTimeout(() => ecrans.fenetre({ titre: P.titre, classe: 'fenetre-coeur', contenu: el('div', {}, [].concat(P.texte).map((x) => el('p', {}, x)), el('div', { class: 'base-payer' }, gains(r.cadeau)), r.ne ? el('p', { class: 'texte-secondaire' }, P.suite) : null), actions: [{ texte: r.ne ? P.fermer : T.fermer, principal: true }] }), 1500);
+        const P = r.ne ? TC.naissance : TC.passages[r.boucle]; jouerSon(r.ne ? 'boss-phase' : 'saut-trounoir');
+        setTimeout(() => ecrans.fenetre({ titre: P.titre, classe: 'fenetre-coeur', contenu: el('div', {}, [].concat(P.texte).map((x) => el('p', {}, x)), el('div', { class: 'base-payer' }, gains(r.cadeau)), r.ne ? el('p', { class: 'texte-secondaire' }, P.suite) : null), actions: [{ texte: r.ne ? P.fermer : T.fermer, principal: true, action: r.ne ? (g) => { g(); envol(); } : undefined }] }), 1500);
       } }] });
   }
   function ficheVisite(V) {

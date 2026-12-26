@@ -2,6 +2,7 @@
 
 Mesures en mètres, tout tient dans un disque de rayon 7,5 ; la façade regarde -y (le joueur).
 """
+from reine import reine
 import kit, essai
 from kit import *
 
@@ -215,4 +216,4 @@ def aube(): navire(27, .8, ('ardoise', 'acier', 'rouge')); T((-4, 0, 2.6), (11, 
 
 
 BATIMENTS = {'chantier': chantier, 'atelier': atelier, 'labo': labo, 'marche': marche, 'cartographie': cartographie, 'archives': archives, 'infirmerie': infirmerie, 'baie': baie, 'serre': serre, 'bloc-medical': bloc_medical, 'generateur': generateur, 'rayon-tracteur': rayon_tracteur}
-OBJETS = {'navette': navette, 'cargo': cargo, 'patrouille': patrouille, 'grue': grue, 'veuve': veuve, 'cathedrale': cathedrale, 'muette': muette, 'aube': aube}
+OBJETS = {'navette': navette, 'cargo': cargo, 'patrouille': patrouille, 'grue': grue, 'reine': reine, 'veuve': veuve, 'cathedrale': cathedrale, 'muette': muette, 'aube': aube}

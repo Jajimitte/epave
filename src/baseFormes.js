@@ -33,9 +33,10 @@ export const charger = (nom, { ombre = false } = {}) => une(`c:${nom}`, async ()
   return { geo, tex, ombre: o, h: geo.userData.h };
 });
 
-const VERT = 'varying vec2 vUv;varying vec3 vP;void main(){vUv=uv;vec4 m=modelMatrix*vec4(position,1.);vP=m.xyz;gl_Position=projectionMatrix*viewMatrix*m;}';
-export const matiere = (tex, L) => new THREE.ShaderMaterial({ uniforms: { uT: { value: tex }, uPouls: L.uPouls, uTeinte: L.uTeinte, uCoeur: L.uCoeur }, vertexShader: VERT,
+// uBat : les nageoires de la reine (tout ce qui est loin de son axe) montent et descendent.
+const VERT = 'uniform float uBat;varying vec2 vUv;varying vec3 vP;void main(){vUv=uv;vec3 p=position;float l=max(0.,abs(p.z)-2.);p.y+=uBat*l*l*.022;p.z*=1.-abs(uBat)*.012*l;vec4 m=modelMatrix*vec4(p,1.);vP=m.xyz;gl_Position=projectionMatrix*viewMatrix*m;}';
+export const matiere = (tex, L) => new THREE.ShaderMaterial({ uniforms: { uT: { value: tex }, uBat: { value: 0 }, uPouls: L.uPouls, uTeinte: L.uTeinte, uCoeur: L.uCoeur }, vertexShader: VERT,
   fragmentShader: `uniform sampler2D uT;uniform float uPouls;uniform vec3 uTeinte,uCoeur;varying vec2 vUv;varying vec3 vP;
 void main(){vec3 c=texture2D(uT,vUv).rgb;vec3 n=normalize(cross(dFdx(vP),dFdy(vP))),d=uCoeur-vP;float r=length(d);
 float k=max(0.,dot(n,d/r))*uPouls*900./(400.+r*r);c+=uTeinte*k*(c*1.5+.05);gl_FragColor=vec4(c,1.);}` });
-export const matiereOmbre = (tex) => new THREE.ShaderMaterial({ uniforms: { uT: { value: tex }, uK: { value: 1 } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, blending: THREE.MultiplyBlending, vertexShader: VERT, fragmentShader: 'uniform sampler2D uT;uniform float uK;varying vec2 vUv;void main(){gl_FragColor=vec4(mix(vec3(1.),texture2D(uT,vUv).rgb,uK),1.);}' });
+export const matiereOmbre = (tex) => new THREE.ShaderMaterial({ uniforms: { uT: { value: tex }, uBat: { value: 0 }, uK: { value: 1 } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, blending: THREE.MultiplyBlending, vertexShader: VERT, fragmentShader: 'uniform sampler2D uT;uniform float uK;varying vec2 vUv;void main(){gl_FragColor=vec4(mix(vec3(1.),texture2D(uT,vUv).rgb,uK),1.);}' });

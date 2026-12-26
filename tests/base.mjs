@@ -83,6 +83,7 @@ for (let b = 0; b < 4; b++) {
   await action('nourrir').click(); await page.locator('.fenetre-coeur .bouton-principal, dialog[open] .bouton-principal').last().click();
   await page.waitForTimeout(3200); if (b === 3) await page.screenshot({ path: `${dossier}/base-eclosion.png` }); await page.locator('dialog[open] .bouton-principal').last().click(); await page.waitForTimeout(900);
   const c = await page.evaluate(() => { const e = window.EPAVE.partie.etat; return { ...e.coeur, g: e.secteurs.gardiens.length, garde: JSON.stringify([e.base, e.modules, e.heros, e.vaisseau, Object.keys(e.phare.survivants)]) }; });
+  if (b === 3) ok(await page.evaluate(async () => { const v = (await import('/src/base3d.js')).vueCourante(); for (let i = 0; i < 80 && v.etat.reine === null; i++) await new Promise((r) => setTimeout(r, 100)); return v.etat.reine !== null; }), 'elle s\'envole au-dessus de la base');
   ok(b < 3 ? c.boucle === b + 1 && c.g === 0 : c.ne && c.g === 4, b < 3 ? `nourri : boucle ${b + 1}, secteurs refermés` : 'dernière boucle : elle est née'); if (c.garde !== garde0) ok(false, `boucle ${b + 1} : quelque chose s'est perdu`);
   await page.waitForTimeout(3500); await page.screenshot({ path: `${dossier}/base-boucle${b + 1}.png` });
 }

@@ -11,6 +11,7 @@
 //     renvoie une promesse : tout est à l'écran ;
 //   viser({ x, z, h, y, cote, d } | null) : la caméra approche (cote : place du panneau, en pixels) ou
 //     revient à la vue d'ensemble ; apercu(id, n, terrain) / apercu(null) : hologramme ;
+//   naitre() : l'envol de la reine, promesse tenue quand elle a disparu ;
 //   survoler(terrain | -1) ; projeter(x, y, z) -> { x, y, k } (k : pixels par mètre) ;
 //   lancer(), arreter() }>.
 // surCadre() est appelé après chaque image où la vue a bougé (les boutons suivent les bâtiments).
@@ -182,6 +183,7 @@ c*=.9+.2*g;l*=uPouls;gl_FragColor=vec4(1.-(1.-c)*(1.-min(l,1.)),1.);}`,
     for (const [id, e] of aQuai) if (!epaves.some((x) => x.id === id)) { oter(e.g); aQuai.delete(id); }
     for (const [id, h] of hotes) if (!visiteurs.some((v) => v.id === id)) { h.part = 0.001; hotes.delete(id); partants.push(h); }
     for (const v of visiteurs) if (!hotes.has(v.id)) { const g = v.vaisseau ? vaisseau(v.vaisseau) : new THREE.Group(), p = PLACES_VISITE[v.place]; if (!v.vaisseau) scene.add(g); const l = lueur(v.vaisseau ? 0xffb45c : 0xff5a36, 9, 0.8, g); l.position.y = v.vaisseau ? 4.4 : 1; hotes.set(v.id, { g, p, l, vol: Boolean(v.vaisseau), arrive: moinsAnim.matches ? 1 : 0, part: 0 }); }
+    if (vie.e > 0.8 && !vie.vide) charger('reine').catch(() => {}); // elle est prête avant qu'on la réveille
     for (const g of grues) { if (vie.f > 0.3) scene.add(g); else scene.remove(g); }
     bouge = true;
   }
@@ -197,6 +199,24 @@ c*=.9+.2*g;l*=uPouls;gl_FragColor=vec4(1.-(1.-c)*(1.-min(l,1.)),1.);}`,
     fantome = new THREE.Mesh(P.geo, holo); const [x, z, y] = TERRAINS[terrain]; fantome.position.set(x, y + 0.1, z); scene.add(fantome);
   }
   const marque = new THREE.Group(); { const m = new THREE.MeshBasicMaterial({ color: 0x8fe08a, toneMapped: false, transparent: true, opacity: 0.9 }); for (let i = 0; i < 4; i++) for (const q of [0, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(q ? 0.22 : 3, 0.12, q ? 3 : 0.22), m), sx = i & 1 ? 1 : -1, sz = i & 2 ? 1 : -1; b.position.set(sx * (7.4 - (q ? 0 : 1.4)), 0, sz * (6.6 - (q ? 1.4 : 0))); marque.add(b); } marque.visible = false; scene.add(marque); }
+
+  // --- L'envol de la reine : une seule fois, à la dernière boucle ---------------------------------------
+  let reine = null;
+  async function naitre() {
+    const P = await charger('reine').catch(manque); if (!P || moinsAnim.matches || reine) return;
+    const m = matiere(P.tex, lum), g = new THREE.Mesh(P.geo, m); m.side = THREE.DoubleSide; g.frustumCulled = false; scene.add(g);
+    const c = new THREE.CatmullRomCurve3([[1.5, 4, -26], [1.5, 34, -14], [-26, 46, 2], [-34, 46, 34], [6, 40, 46], [52, 52, 14], [130, 86, -110], [270, 150, -380]].map((q) => new THREE.Vector3(...q)), false, 'centripetal');
+    await new Promise((fin) => { reine = { g, m, c, t: 0, fin }; });
+  }
+  const X = new THREE.Vector3(), Y = new THREE.Vector3(), W = new THREE.Vector3(), B4 = new THREE.Matrix4();
+  function volerReine(dt) {
+    const r = reine; r.t += dt / 13; if (r.t >= 1) { scene.remove(r.g); r.m.dispose(); reine = null; r.fin(); return; }
+    const u = r.t < 0.72 ? r.t * 0.92 : 0.6624 + (r.t - 0.72) * 1.2057; // elle prend son temps, puis elle file
+    r.c.getPointAt(u, r.g.position); r.c.getTangentAt(u, X); W.crossVectors(X, Y.set(0, 1, 0)).normalize();
+    r.c.getTangentAt(Math.min(1, u + 0.04), A); Y.crossVectors(W, X).addScaledVector(W, Math.max(-0.7, Math.min(0.7, A.dot(W) * 2.2))).normalize(); W.crossVectors(X, Y); // elle penche dans les virages
+    r.g.quaternion.setFromRotationMatrix(B4.makeBasis(X, Y, W)); const s = 0.12 + 0.98 * Math.min(1, r.t / 0.2) ** 0.7; r.g.scale.setScalar(s);
+    r.m.uniforms.uBat.value = Math.max(-1, 1.9 - r.t * 9) * (r.t < 0.24 ? 1 : 0) + (r.t < 0.24 ? 0 : Math.sin((r.t - 0.24) * 46) * 0.62); // d'abord repliée, puis elle bat
+  }
 
   // --- Caméra -------------------------------------------------------------------------------------------
   // On approche toujours le long du regard du peintre : la roche garde ses vraies couleurs.
@@ -239,6 +259,7 @@ c*=.9+.2*g;l*=uPouls;gl_FragColor=vec4(1.-(1.-c)*(1.-min(l,1.)),1.);}`,
     }
     for (const h of hotes.values()) { h.arrive = Math.min(1, h.arrive + dt / 3); const q = 1 - (1 - h.arrive) ** 3; h.g.visible = true; h.g.position.set(h.p[0] + (h.vol ? (1 - q) * Math.sign(h.p[0]) * 130 : 0), h.p[1] + (h.vol ? Math.sin(temps * 0.8 + h.p[0]) * 0.5 : -h.p[1] + sol(h.p[0], h.p[2]) + 1), h.p[2]); h.g.rotation.y = h.p[0] < 0 ? -0.3 : Math.PI + 0.3; h.l.material.opacity = 0.45 + 0.4 * Math.sin(temps * 3); }
     for (let i = partants.length - 1; i >= 0; i--) { const h = partants[i]; h.part += dt / 3; h.g.position.x += Math.sign(h.p[0]) * h.part * dt * 90; h.g.position.y += h.part * dt * 16; h.l.visible = false; if (h.part >= 1 || !h.vol) { scene.remove(h.g); partants.splice(i, 1); } }
+    if (reine) volerReine(dt);
     if (!fixe) {
       voler(Math.round(1 + vu.f * 7), dt); rouler(Math.round(vu.f * chariots));
       tFumee += dt; if (tFumee > 0.42) { tFumee = 0; for (const [id, e] of debout) if (e.monte >= 1) for (const [x, y, z, n] of FUMEES[id] || []) if (n <= e.n && Math.random() < 0.6) souffler(e.g.position.x + x, e.g.position.y + y, e.g.position.z + z, 0.5 + Math.random() * 0.4, 1.5, -0.2, 2.2, 4.4, 0.2, 0x7d6f64); }
@@ -253,11 +274,11 @@ c*=.9+.2*g;l*=uPouls;gl_FragColor=vec4(1.-(1.-c)*(1.-min(l,1.)),1.);}`,
   let tFumee = 0;
   conteneur.prepend(canvas);
   return courante = {
-    canvas, montrer, viser, apercu, projeter, tourner, approcher,
+    canvas, montrer, naitre, viser, apercu, projeter, tourner, approcher,
     survoler(t) { marque.visible = t >= 0; if (t >= 0) marque.position.set(TERRAINS[t][0], TERRAINS[t][2] + 0.4, TERRAINS[t][1]); },
     hauteur: (id) => debout.get(id)?.g.userData.h || 6,
     lancer() { fluidite.repartir(); bouge = true; stop ??= horloge.chaqueImage(image3d); },
     arreter() { stop?.(); stop = null; },
-    get etat() { return { images, cran, dessins: renderer.info.render.calls, triangles: renderer.info.render.triangles, faisceaux: [...rayons].filter(([, r]) => r.k > 0.5).map(([sid]) => sid), epaves: [...aQuai.keys()], debout: [...debout.keys()], visiteurs: [...hotes.keys()], enVol: trafic.filter((w) => w.g.visible).length, vie: { ...vu }, enTravaux: [...debout].filter(([, e]) => e.monte < 1).map(([id]) => id), visee: Boolean(visee) }; },
+    get etat() { return { images, cran, dessins: renderer.info.render.calls, triangles: renderer.info.render.triangles, faisceaux: [...rayons].filter(([, r]) => r.k > 0.5).map(([sid]) => sid), epaves: [...aQuai.keys()], debout: [...debout.keys()], visiteurs: [...hotes.keys()], enVol: trafic.filter((w) => w.g.visible).length, vie: { ...vu }, enTravaux: [...debout].filter(([, e]) => e.monte < 1).map(([id]) => id), visee: Boolean(visee), reine: reine ? reine.t : null }; },
   };
 }
