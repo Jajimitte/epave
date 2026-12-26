@@ -263,7 +263,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       float g=uGraine;
       vec2 w=vec2(fbmp(vU,uPer,g+1.),fbmp(vU+.37,uPer,g+2.));
       float n=fbmp(vU+(w-.5)*.35,uPer,g+3.);
-      float m=fbmp(vU+(w-.5)*.6,uPer*2.,g+4.);
+      float m=fbmp(vU+(w-.5)*.42,uPer*2.,g+4.);
       float sombre=smoothstep(.42,.8,fbmp(vU+(w-.5)*.4,uPer*2.,g+5.));
       float zone=smoothstep(.35,.7,fbmp(vU,uPer*.5+1.,g+7.));
       if(uPres<.5){
@@ -274,10 +274,10 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
         c+=uC2*smoothstep(.45,.8,m)*(.12+.4*vide)*uDens;
         c+=uC4*pow(smoothstep(.62,.95,n*m*1.45),2.)*.5*vide*uDens;
         c+=mix(uC3,uC4,.35)*smoothstep(.3,.55,n)*(1.-smoothstep(.55,.8,n))*m*.3*vide*uDens;
-        c*=1.-.35*sombre;
+        c*=1.-.2*sombre;
         gl_FragColor=vec4(sqrt(c),1.);
       }else{
-        float a=smoothstep(.56,.8,n*.55+m*.55)*(1.-.3*sombre);
+        float a=smoothstep(.46,.88,n*.6+m*.5)*1.15;
         vec3 c=mix(uC2,uC3,smoothstep(.45,.75,m))*.95+uC4*pow(a,3.)*.2;
         gl_FragColor=vec4(sqrt(c*a*uDens),a*.45);
       }

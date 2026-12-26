@@ -101,5 +101,5 @@
 
 /* 26 déc. : aucun ancien dessin ne passe avant la vraie image (icônes, portrait). */
 @media (min-width: 1181px) {
-  .cadres #ecran-expedition .cmd-bouton > svg:not(.repli), .cadres #ecran-expedition .portrait-svg { visibility: hidden; }
+  #ecran-expedition .cmd-grille .cmd-bouton svg:not(.repli), .cadres #ecran-expedition .portrait-svg { visibility: hidden; }
 }

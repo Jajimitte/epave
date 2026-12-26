@@ -52,8 +52,11 @@ async function forger(E, b) {
     if (console_.clientWidth >= 1181) ecran.classList.add('forgee'); else { ecran.classList.remove('forgee'); delete console_.dataset.forge; }
     if (F.forgerConsole({ consoleEl: console_, ecran })) { F.forgerPlaque(ecran); poserHologramme(E, F); import('./iconesCommandes.js').then((m) => m.poserIcones(console_.querySelector('.cmd-grille')), () => {}); }
     if (avant !== console_.dataset.forge) b.apres?.();
-  } catch (e) { ecran.classList.remove('forgee'); delete console_.dataset.forge; console.warn('Console 3D indisponible', e); }
+    if (!console_.dataset.forge) replier(console_);
+  } catch (e) { replier(console_); ecran.classList.remove('forgee'); delete console_.dataset.forge; console.warn('Console 3D indisponible', e); }
 }
+// Sans cadre 3D, il n'y aura pas d'icônes en relief : les dessins au trait servent.
+function replier(c) { for (const x of c.querySelectorAll('.cmd-bouton svg')) x.classList.add('repli'); }
 // Hologramme : le vrai vaisseau vu de dessus, dans le dessin existant (les fissures restent).
 function poserHologramme(E, F) {
   const svgHolo = E.holo?.querySelector('.hologramme'), id = modeleVaisseau();
