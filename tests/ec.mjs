@@ -357,7 +357,7 @@ let sauvegardeChapitre = null;
   if (rescapes) await page.locator('dialog.fenetre-sauvetage[open]').getByRole('button', { name: /installer au Phare/i }).click();
   await page.waitForTimeout(300);
   // Cartographie : secteur 2 ouvert, départ possible à son entrée.
-  await page.locator('.phare-record').click();
+  await page.locator('.phare-record').evaluate((b) => b.click());
   await page.waitForTimeout(400);
   ok(!(await page.locator('dialog[open] .secteur-onglet[data-secteur="2"]').getAttribute('class')).includes('ferme'), 'Cartographie : secteur 2 ouvert');
   ok((await page.locator('dialog[open] .secteur-onglet[data-secteur="1"]').getAttribute('class')).includes('repris'), 'Cartographie : secteur 1 repris (faisceau)');

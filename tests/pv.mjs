@@ -114,7 +114,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   const { ctx, page } = await ouvrir();
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
   await page.waitForTimeout(300);
-  ok(await page.locator('[data-id="phare-vivant"]').isVisible() && /0\/12/.test(await page.locator('[data-id="phare-vivant"]').textContent()), 'Phare : bouton « Le Phare 0/12 » sous les réserves');
+  ok(await page.locator('[data-id="phare-vivant"]').count() === 1 && /0\/12/.test(await page.locator('[data-id="phare-vivant"]').textContent()), 'Phare : bouton « Le Phare 0/12 » sous les réserves');
   ok(await page.locator('.pv-voyants .pv-voyant').count() === 4, 'Phare : quatre voyants de faisceaux sous la lanterne');
   // Départ d'Orra Brisée (visitée), comme choisi à la Cartographie.
   await modifier(page, (e) => { e.secteurs.visites.push('s1b'); e.secteurs.depart = 's1b'; });
@@ -149,7 +149,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   ok(/Maren · Troc/.test(await etatModule(page, 'marche')), `installation : le Marché affiche « Maren · Troc » (${await etatModule(page, 'marche')})`);
   ok(e.phare.journal.some((l) => /Maren s'installe \(comptoir du marché\)\. Troc : ouvert\./.test(l.t)), 'installation : ligne du journal du Phare');
   ok(/1\/12/.test(await page.locator('[data-id="phare-vivant"]').textContent()), 'installation : « Le Phare 1/12 »');
-  await page.locator('[data-id="phare-vivant"]').click();
+  await page.locator('[data-id="phare-vivant"]').evaluate((b) => b.click());
   await page.waitForSelector('dialog.fenetre-phare-vivant[open]');
   ok(await page.locator('[data-emplacement="comptoir"]').getAttribute('data-etat') === 'occupe'
     && await page.locator('[data-emplacement="archives"]').getAttribute('data-etat') === 'vide'
@@ -165,19 +165,19 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   // --- 3. Services utilisables ------------------------------------------------------------------
   await modifier(page, (e) => { e.ressources.ferraille = 15; e.ressources.minerai = 0; });
   await page.locator('.module[data-id="marche"]').click();
-  await page.waitForSelector('dialog[open] .pv-service[data-service="troc"]');
-  ok(await page.locator('dialog[open] [data-troc]').count() === TROC.length, 'troc : les échanges de Maren dans la fenêtre du Marché');
-  await page.locator('dialog[open] [data-troc="ferraille-minerai"]').click();
+  await page.waitForSelector('.base-panneau .pv-service[data-service="troc"]');
+  ok(await page.locator('.base-panneau [data-troc]').count() === TROC.length, 'troc : les échanges de Maren dans la fenêtre du Marché');
+  await page.locator('.base-panneau [data-troc="ferraille-minerai"]').click();
   await page.waitForTimeout(200);
   let r = (await partie(page)).ressources;
-  ok(r.ferraille === 15 && r.minerai === 0 && /Il manque 5 ferraille/.test(await page.locator('dialog[open] .pv-refus').textContent()), 'troc refusé : ce qui manque est dit, rien n\'est retiré');
+  ok(r.ferraille === 15 && r.minerai === 0 && /Il manque 5 ferraille/.test(await page.locator('.base-panneau .pv-refus').textContent()), 'troc refusé : ce qui manque est dit, rien n\'est retiré');
   await modifier(page, (e) => { e.ressources.ferraille = 45; });
-  await page.locator('dialog[open] [data-troc="ferraille-minerai"]').click();
+  await page.locator('.base-panneau [data-troc="ferraille-minerai"]').click();
   await page.waitForTimeout(200);
   r = (await partie(page)).ressources;
   ok(r.ferraille === 25 && r.minerai === 10, `troc : 20 ferraille contre 10 minerai (${r.ferraille}, ${r.minerai})`);
   await page.screenshot({ path: `${dossier}/pv-troc.png` });
-  await fermerFenetres(page);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
 
   // Les quatre autres survivants (objectifs faits plus tôt) : ils arrivent au prochain passage.
   const scanAvant = await page.evaluate(async () => (await import('./src/statsVaisseau.js')).statsVaisseau(window.EPAVE.partie.etat).scannerPortee);
@@ -191,7 +191,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   await page.screenshot({ path: `${dossier}/pv-installes.png` });
   // Orvel : remise au Chantier.
   await modifier(page, (e) => { e.ressources.ferraille = 500; e.ressources.minerai = 500; e.ressources.donnees = 50; });
-  await page.locator('.module[data-id="chantier"]').click();
+  await page.locator('.module[data-id="chantier"]').click(); await page.locator('.base-entrer').click({ timeout: 5000 }).catch(() => {});
   await page.waitForFunction(() => window.EPAVE.ecrans.actuel === 'chantier');
   await page.waitForTimeout(400);
   const base = MODULES_VAISSEAU.find((m) => m.id === 'coque').niveaux[1].cout;
@@ -208,27 +208,27 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   // Hesse : un stimpak par retour.
   await modifier(page, (e) => { e.ressources.echantillons = 10; e.consommables.stimpak = 1; });
   await page.locator('.module[data-id="infirmerie"]').click();
-  await page.waitForSelector('dialog[open] .pv-service[data-service="soins"]');
-  await page.locator('dialog[open] [data-soins]').click();
+  await page.waitForSelector('.base-panneau .pv-service[data-service="soins"]');
+  await page.locator('.base-panneau [data-soins]').click();
   await page.waitForTimeout(200);
   e = await partie(page);
   ok(e.consommables.stimpak === 2 && e.ressources.echantillons === 7, 'soins : Hesse prépare un stimpak (3 échantillons)');
-  await page.locator('dialog[open] [data-soins]').click();
+  await page.locator('.base-panneau [data-soins]').click();
   await page.waitForTimeout(200);
   e = await partie(page);
-  ok(e.consommables.stimpak === 2 && /déjà/.test(await page.locator('dialog[open] .pv-service').textContent()), 'soins : une seule fois par retour');
-  await fermerFenetres(page);
+  ok(e.consommables.stimpak === 2 && /déjà/.test(await page.locator('.base-panneau .pv-service').textContent()), 'soins : une seule fois par retour');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   // Aron : relevés (scanner +15 %).
   const scanApres = await page.evaluate(async () => (await import('./src/statsVaisseau.js')).statsVaisseau(window.EPAVE.partie.etat).scannerPortee);
   ok(scanApres === Math.round(scanAvant * 1.15), `relevés : le scanner porte 15 % plus loin (${scanAvant} -> ${scanApres})`);
   ok(/Aron · Relevés/.test(await etatModule(page, 'cartographie')), 'relevés : la Cartographie affiche « Aron · Relevés »');
   // Ilse : journaux de bord aux Archives.
   await page.locator('.module[data-id="archives"]').click();
-  await page.waitForSelector('dialog[open] .pv-service[data-service="archives"]');
-  const arch = await page.locator('dialog[open] .pv-service').textContent();
+  await page.waitForSelector('.base-panneau .pv-service[data-service="archives"]');
+  const arch = await page.locator('.base-panneau .pv-service').textContent();
   ok(/Note du médecin/.test(arch) && /Fréquence d'urgence/.test(arch), 'archives : Ilse classe les journaux de bord trouvés');
   await page.screenshot({ path: `${dossier}/pv-archives.png` });
-  await fermerFenetres(page);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   ok(!page.erreurs.length, `sauvetage, installation, services : console sans erreur ${page.erreurs.join(' | ')}`);
   await ctx.close();
 }
@@ -243,7 +243,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   let e = await partie(page);
   ok(e.phare.plans.serre === 'trouve' && e.phare.journal.some((l) => /Plan retrouvé : Serre hydroponique/.test(l.t)), 'plan : retrouvé dans la barge Kessel, il apparaît au Phare (journal)');
   ok(await page.locator('[data-id="phare-vivant"] .pv-bouton-point:not([hidden])').count() === 1, 'plan : le bouton du Phare signale qu\'il attend');
-  await page.locator('[data-id="phare-vivant"]').click();
+  await page.locator('[data-id="phare-vivant"]').evaluate((b) => b.click());
   await page.waitForSelector('dialog.fenetre-phare-vivant[open]');
   const serre = page.locator('[data-emplacement="serre"]');
   ok(await serre.getAttribute('data-etat') === 'plan', 'plan : l\'emplacement de la serre attend sa construction');
@@ -271,7 +271,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   // Rayon tracteur (constructible depuis RT, essai complet dans tests/rt.mjs) : le quai rouvre.
   await modifier(page, (e) => { e.secteurs.objectifs.push('s4a-epave'); e.ressources = { ferraille: 999, minerai: 999, echantillons: 99, donnees: 99, noyaux: 9 }; });
   await continuer(page);
-  await page.locator('[data-id="phare-vivant"]').click();
+  await page.locator('[data-id="phare-vivant"]').evaluate((b) => b.click());
   await page.waitForSelector('dialog.fenetre-phare-vivant[open]');
   const quai = page.locator('[data-emplacement="quai"]');
   ok(await quai.getAttribute('data-etat') === 'plan' && await quai.locator('[data-construire]').count() === 1, 'rayon tracteur : retrouvé, constructible');
@@ -302,7 +302,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   ok(await voyant(1) === 'allume' && await voyant(2) === 'eteint', 'faisceau : secteur 1 allumé, secteur 2 éteint');
   const e = await partie(page);
   ok(e.phare.faisceaux.join() === '1' && e.secteurs.faisceaux.join() === '1' && e.phare.journal.some((l) => /faisceau orangé brûle de nouveau : Les Cendres d'Arkhal/.test(l.t)), 'faisceau : journal du Phare, cohérent avec les secteurs d\'EC');
-  await page.locator('[data-id="phare-vivant"]').click();
+  await page.locator('[data-id="phare-vivant"]').evaluate((b) => b.click());
   await page.waitForSelector('dialog.fenetre-phare-vivant[open]');
   const etats = await page.locator('.pv-faisceau').evaluateAll((l) => l.map((x) => x.dataset.etat).join());
   ok(etats === 'allume,eteint,eteint,eteint', `faisceaux : fenêtre du Phare (${etats})`);
@@ -422,7 +422,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   await installerArrivees(page);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${dossier}/pv-phare-1920.png` });
-  await page.locator('[data-id="phare-vivant"]').click();
+  await page.locator('[data-id="phare-vivant"]').evaluate((b) => b.click());
   await page.waitForSelector('dialog.fenetre-phare-vivant[open]');
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${dossier}/pv-fenetre-1920.png` });

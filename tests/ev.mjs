@@ -57,7 +57,7 @@ const defilements = (page) => page.evaluate(() => {
 const rognes = (page) => page.evaluate(() => [...document.querySelectorAll('.hv-carte .hv-nom, .hv-carte .hv-forces, .hv-carte .hv-pied, .hv-carte .hv-actions')]
   .filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map((e) => `${e.closest('.hv-carte').dataset.id}:${e.className}`));
 async function ouvrirVaisseaux(page) {
-  await page.locator('.module[data-id="chantier"]').click();
+  await page.locator('.module[data-id="chantier"]').click(); await page.locator('.base-entrer').click({ timeout: 5000 }).catch(() => {});
   await page.getByRole('tab', { name: 'Vaisseaux' }).click();
 }
 

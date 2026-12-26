@@ -37,8 +37,9 @@ import { secteursDepart, validerSecteurs, migrerSecteurs, tousObjectifs } from '
 import { vaisseauxHistoire } from './flotte.js';
 import { phareDepart, validerPhare } from './phareVivant.js'; // Phare vivant
 import { validerTracteur } from './tracteur.js'; // RT
+import { baseDepart, validerBase } from './base.js'; // la base
 
-export const VERSION_SAUVEGARDE = 16;
+export const VERSION_SAUVEGARDE = 17;
 const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
 const CLE_COPIES = 'epave.partie.copies'; // EC : copies de secours
@@ -101,6 +102,8 @@ const MIGRATION_COPIES_MAX = 3;
 // v15 (Phare vivant) -> v16 (RT) : épaves légendaires à quai (phare.quais, vide) ; une expédition
 //   en cours gagne tracteur (aucune épave en remorque) et debris (aucun ramassé). Rien d'autre
 //   ne bouge : un plan de rayon tracteur déjà retrouvé devient simplement constructible.
+// v16 (RT) -> v17 (la base) : nouveau champ base (src/base.js : niveaux et terrains, vides). Tout ce
+//   qui était construit l'est toujours, au niveau 1, à sa place habituelle.
 // Capacité de la soute d'une ancienne sauvegarde : celle du niveau 1.
 const capaciteSoute = () => statsVaisseau(null).soute;
 const MIGRATIONS = {
@@ -157,6 +160,7 @@ const MIGRATIONS = {
   13: (d) => ({ ...d, secteurs: migrerSecteurs(d.descente) }),
   14: (d) => ({ ...d, phare: d.phare && typeof d.phare === 'object' ? validerPhare(d.phare) : phareDepart() }),
   15: (d) => ({ ...d, phare: validerPhare(d.phare), expedition: d.expedition && typeof d.expedition === 'object' ? { ...d.expedition, ...validerTracteur(d.expedition) } : null }),
+  16: (d) => ({ ...d, base: validerBase(d.base) }),
 };
 
 // Descente (E3) : record de profondeur (au moins 1) et balises posées (paliers des gardiens).
@@ -196,6 +200,7 @@ function nouvelEtat() {
     baie: baieDepart(nouvelleGraine()), // E7b
     secteurs: secteursDepart(), // EC
     phare: phareDepart(), // Phare vivant
+    base: baseDepart(),
   };
 }
 
@@ -236,6 +241,7 @@ function valider(d) {
     baie: validerBaie(d.baie), // E7b : récupérateurs, sorties, signaux
     secteurs: validerSecteurs(d.secteurs), // EC : secteurs et chapitres
     phare: validerPhare(d.phare), // Phare vivant : survivants, plans, faisceaux, journal
+    base: validerBase(d.base), // niveaux et terrains des bâtiments
   };
   vaisseauxHistoire(etat, tousObjectifs()); // 0.22 : l'épave relevée, si son objectif était déjà fait
   return etat;

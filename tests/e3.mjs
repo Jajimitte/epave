@@ -375,7 +375,7 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
   const rec = await page.locator('.phare-record').textContent();
   ok(rec.includes('Secteur 1') && rec.includes('Départ : Vael-Cendre'), `Phare : « ${rec.trim()} »`);
   // Cartographie : le départ se choisit parmi les galaxies du secteur (l'entrée au début).
-  await page.locator('.module[data-id="cartographie"]').click();
+  await page.locator('.module[data-id="cartographie"]').click(); await page.locator('.base-entrer').click({ timeout: 5000 }).catch(() => {});
   await page.locator('dialog[open] [data-lieu="s1a"] .noeud-bouton').click();
   ok(await page.locator('dialog[open] [data-id="partir-ici"]').getAttribute('aria-pressed') === 'true', 'Cartographie : l\'entrée du secteur est le départ choisi');
   const carto = await page.evaluate(() => { const c = document.querySelector('dialog[open] .fenetre-corps'); return c.scrollHeight > c.clientHeight + 1; });
@@ -440,7 +440,7 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
   await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
   await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour au Phare' }).click();
   await page.evaluate(() => window.EPAVE.partie.modifier((x) => { x.secteurs.gardiens = [1, 2]; x.secteurs.faisceaux = [1, 2]; x.secteurs.visites.push('s3a', 's3b'); }));
-  await page.locator('.module[data-id="cartographie"]').click();
+  await page.locator('.module[data-id="cartographie"]').click(); await page.locator('.base-entrer').click({ timeout: 5000 }).catch(() => {});
   await page.locator('dialog[open] .secteur-onglet[data-secteur="3"]').click();
   await page.locator('dialog[open] [data-lieu="s3b"] .noeud-bouton').click();
   await page.locator('dialog[open] [data-id="partir-ici"]').click();

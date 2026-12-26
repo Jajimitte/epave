@@ -35,12 +35,12 @@ const nomRes = (id, q = 2) => {
   return q === 1 && id === 'donnees' ? 'donnée' : q === 1 && id === 'echantillons' ? 'échantillon' : n;
 };
 const texteRes = (r) => Object.entries(r).map(([id, q]) => `${nombre(q)} ${nomRes(id, q)}`).join(', ');
-function texteManque(m) {
+export function texteManque(m) {
   const l = Object.entries(m).map(([id, q]) => `${nombre(q)} ${nomRes(id, q)}`);
   return remplir(T.manque, { liste: l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l.at(-1)}` : l[0] });
 }
-const icone = (id) => svg(ICONES[id] || ICONES.archives, 'viewBox="0 0 24 24" class="icone"');
-const pastilles = (cout, ressources) => el('span', { class: 'pv-cout' }, Object.entries(cout).map(([id, q]) =>
+export const icone = (id) => svg(ICONES[id] || ICONES.archives, 'viewBox="0 0 24 24" class="icone"');
+export const pastilles = (cout, ressources) => el('span', { class: 'pv-cout' }, Object.entries(cout).map(([id, q]) =>
   el('span', { class: `pv-pastille${(ressources?.[id] ?? 0) < q ? ' pv-manque' : ''}`, title: nomRes(id, q) }, icone(id), el('span', {}, nombre(q)),
     el('span', { class: 'visuellement-cache' }, ` ${nomRes(id, q)}`))));
 const FMT = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -77,7 +77,7 @@ export function creerVoyantsFaisceaux() {
 }
 
 // Le visage d'un survivant (src/visages.js), photographié une fois affiché à sa taille.
-function visage(S, classe) {
+export function visage(S, classe) {
   const c = el('canvas', { class: `pv-visage ${classe}`, 'aria-hidden': 'true' });
   requestAnimationFrame(() => import('./heros3d.js').then((m) => { if (c.isConnected) m.dessinerVisage(c, null, S.id); }, () => c.remove()));
   return c;

@@ -1,0 +1,183 @@
+// L'écran de la base : la scène 3D (src/base3d.js), des boutons transparents posés sur les
+// bâtiments (leur nom n'apparaît qu'au survol) et un seul panneau, sur le côté, qui n'est là que
+// si on a choisi quelque chose. Règles : src/base.js ; textes et coûts : data/base.js.
+//
+// creerBaseEcran({ ecran, station, boutons, service, garder, journal, entrer }) -> { possible(),
+//   entrer() (promesse : vrai si la base est affichée), sortir(), maj(etat), ouvrir(id) (faux :
+//   la base n'est pas affichée) }. boutons : les modules, déjà créés par phare.js.
+
+import { el } from './outils.js';
+import { ecrans } from './ecrans.js';
+import { partie } from './sauvegarde.js';
+import { studioDisponible } from './studio3d.js';
+import { modeleVaisseau } from './vaisseau.js';
+import { infirmerieConstruite } from './baieEtat.js';
+import { icone, pastilles, texteManque, visage } from './phareVivantEcran.js';
+import { emplacementsEtat, installer, construirePlan, plan, attenduAu, occupant, etatPlan } from './phareVivant.js';
+import { bloque } from './crises.js';
+import { listeQuais } from './quais.js';
+import { MODULES } from '../data/modules.js';
+import { BATIMENTS, TERRAINS, PHARE_POSITION, NIVEAU_BASE_MAX, TEXTES_BASE as T } from '../data/base.js';
+import { TEXTES_PHARE_VIVANT as TP } from '../data/phareVivant.js';
+import { batiment, nomBatiment, descriptionBatiment, estConstruit, niveau, places, coutConstruction, batir, ameliorer, prochain, actuel, deplacer, manque } from './base.js';
+
+const dire = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+const LARGEUR = 460; // place du panneau, en pixels
+
+export function creerBaseEcran({ ecran, station, boutons, service, garder, journal, entrer }) {
+  let vue = null, actif = false, ouvert = null, enDeplacement = null, promesse = null;
+  const icones = Object.fromEntries(BATIMENTS.map((b) => [b.id, b.icone || b.id]));
+
+  // --- Points cliquables : modules (déjà là), autres bâtiments, terrains, phare ----------------------
+  const autres = new Map(), terrains = [];
+  const point = (classe, id, nom, action) => el('button', { class: `module base-point ${classe}`, type: 'button', 'data-id': id, onclick: action }, el('span', { class: 'module-texte' }, el('span', { class: 'module-nom' }, nom), el('span', { class: 'module-etat' })));
+  for (const b of BATIMENTS) if (b.plan) autres.set(b.id, point('base-seul', b.id, nomBatiment(b.id), () => choisir(b.id)));
+  autres.set('phare', point('base-seul', 'phare', T.phare, () => choisir('phare')));
+  TERRAINS.forEach((_, k) => terrains.push(point('base-seul base-terrain', `terrain-${k}`, T.terrain, () => choisir(`terrain-${k}`))));
+  station.append(...autres.values(), ...terrains);
+  const signaux = new Map(); // petite icône au-dessus d'un bâtiment : seulement s'il y a quelque chose à y faire
+  for (const [id, b] of [...boutons, ...autres]) { const s = el('span', { class: 'base-signal', hidden: true, 'aria-hidden': 'true' }); b.append(s); signaux.set(id, s); b.querySelector('.module-nom').after(el('span', { class: 'base-nv' })); }
+
+  const panneau = el('aside', { class: 'base-panneau', hidden: true, 'aria-live': 'polite' });
+  const consigne = el('p', { class: 'base-consigne', hidden: true }, T.deplacerAide);
+  ecran.append(panneau, consigne);
+
+  // --- Placement : chaque bouton suit son bâtiment ------------------------------------------------------
+  let ou = {};
+  const poser = (b, x, z, h, r) => {
+    const a = vue.projeter(x, h / 2, z), l = Math.round(r * 2 * a.k), ht = Math.round((h * 0.86 + r * 0.7) * a.k), t = `translate(${Math.round(a.x - l / 2)}px, ${Math.round(a.y - ht / 2)}px)`;
+    if (b.style.transform === t && b.style.width === `${l}px`) return;
+    b.style.transform = t; b.style.width = `${l}px`; b.style.height = `${ht}px`; b.style.zIndex = String(100 + Math.round(z));
+  };
+  function placerTout() {
+    if (!vue || !actif) return;
+    for (const [id, b] of [...boutons, ...autres]) if (ou[id] !== undefined) { const [x, z] = TERRAINS[ou[id]]; poser(b, x, z, Math.max(3, vue.hauteur(id)), 6.6); }
+    const pris = new Set(Object.values(ou)); terrains.forEach((b, k) => { if (!pris.has(k)) poser(b, ...TERRAINS[k], 1, 7); });
+    poser(autres.get('phare'), ...PHARE_POSITION, vue.hauteur('phare') * 0.92, 4.4);
+  }
+
+  // Ce qui attend le joueur sur un bâtiment : quelqu'un à installer, ou de quoi l'améliorer.
+  const arrivant = (etat, id) => emplacementsEtat(etat).find((x) => x.etat === 'attente' && x.E.module === id)?.survivant || null;
+  const payable = (etat, cout) => Boolean(cout) && !Object.keys(manque(etat, cout)).length;
+  const constructibles = (etat) => BATIMENTS.filter((b) => coutConstruction(etat, b.id));
+
+  let anime = null;
+  function maj(etat) {
+    if (!vue || !actif || !etat) return;
+    ou = places(etat);
+    const pris = new Set(Object.values(ou)), aBatir = constructibles(etat).some((b) => payable(etat, coutConstruction(etat, b.id)));
+    vue.montrer(BATIMENTS.filter((b) => ou[b.id] !== undefined).map((b) => ({ id: b.id, n: niveau(etat, b.id), terrain: ou[b.id] })), { lentille: etatPlan(etat, 'lentille') === 'construit', modele: modeleVaisseau(), anime });
+    anime = null;
+    for (const [id, b] of [...boutons, ...autres]) {
+      const la = id === 'phare' || ou[id] !== undefined; b.classList.toggle('base-absent', !la); if (!la) continue;
+      const p = id !== 'phare' && prochain(etat, id), qui = arrivant(etat, id), s = signaux.get(id), quoi = bloque(`module:${id}`, etat) ? 'crise' : qui ? 'survivant' : id === 'phare' ? (etatPlan(etat, 'lentille') === 'trouve' ? 'ameliorer' : '') : payable(etat, p?.cout) ? 'ameliorer' : '';
+      s.hidden = !quoi; if (s.dataset.quoi !== quoi) { s.dataset.quoi = quoi; s.textContent = { crise: '!', survivant: '+', ameliorer: '▲' }[quoi] || ''; }
+      if (id !== 'phare') { b.dataset.niveau = niveau(etat, id); b.querySelector('.base-nv').textContent = dire(T.niveau, { n: niveau(etat, id) }); }
+    }
+    // Un nouveau venu dont le module n'est pas encore debout (le Marché) attend au pied du phare.
+    const sans = emplacementsEtat(etat).find((x) => x.etat === 'attente' && x.E.module && ou[x.E.module] === undefined);
+    if (sans) { const s = signaux.get('phare'); s.hidden = false; s.dataset.quoi = 'survivant'; s.textContent = '+'; }
+    terrains.forEach((b, k) => { b.classList.toggle('base-absent', pris.has(k)); b.classList.toggle('base-appel', aBatir && !pris.has(k)); });
+    placerTout();
+    if (ouvert && !panneau.hidden) remplir();
+  }
+
+  // --- Panneau ---------------------------------------------------------------------------------------------
+  const bouton = (texte, action, o = {}) => el('button', { class: `bouton ${o.classe || ''}`, type: 'button', 'data-action': o.id, onclick: action }, texte);
+  const agir = (fn, ok) => { let r = null; partie.modifier((e) => { r = fn(e); }); if (r?.ok) { partie.sauverMaintenant(); ok?.(r); } else if (r?.manque) { ecrans.message(texteManque(r.manque)); } return r; };
+  const ficheArrivant = (S) => el('div', { class: 'base-arrivant' }, visage(S, 'pv-visage-petit'), el('div', {}, el('strong', {}, `${S.nom}, ${S.metier}`), el('p', {}, S.service.texte),
+    bouton(dire(T.installer, { nom: S.nom }), () => { anime = S && emplacementsEtat(partie.etat).find((x) => x.survivant === S)?.E.module; agir((e) => installer(e, S.id), () => ecrans.message(dire(TP.installeMessage, { nom: S.nom, service: S.service.nom }))); }, { classe: 'base-orange', id: 'installer' })));
+
+  function ficheBatiment(id) {
+    const etat = partie.etat, n = niveau(etat, id), p = prochain(etat, id), a = actuel(etat, id), S = arrivant(etat, id), m = MODULES.find((x) => x.id === id), P = plan(batiment(id).plan);
+    const habite = m && occupant(etat, id), attente = m && !habite && !S ? attenduAu(id) : null;
+    return [
+      el('div', { class: 'base-niveau', role: 'img', 'aria-label': dire(T.niveau, { n }) }, Array.from({ length: NIVEAU_BASE_MAX }, (_, k) => el('i', { class: k < n ? 'plein' : '' })), el('span', {}, n >= NIVEAU_BASE_MAX ? T.niveauMax : dire(T.niveau, { n }))),
+      el('p', { class: 'base-texte' }, descriptionBatiment(id)),
+      entrer[id] ? bouton(T.entrer[id], () => { if (!garder(id)) entrer[id](); }, { classe: 'base-orange base-entrer', id: 'entrer' }) : null,
+      S ? ficheArrivant(S) : null,
+      ...(m ? service(id) : []),
+      id === 'rayon-tracteur' ? listeQuais(etat) : null, // les épaves légendaires, à quai ou à trouver
+      el('dl', { class: 'base-effets' }, el('dt', {}, T.actuel), el('dd', {}, [m?.effet || P?.effet, a?.effet].filter(Boolean).join(' ') || T.sansBonus), p ? el('dt', {}, dire(T.prochain, { n: n + 1 })) : null, p ? el('dd', { class: 'base-gain' }, p.effet) : null),
+      p ? el('div', { class: 'base-payer' }, pastilles(p.cout, etat.ressources), bouton(T.ameliorer, () => { anime = id; agir((e) => ameliorer(e, id), (r) => ecrans.message(dire(T.ameliore, { nom: nomBatiment(id), n: r.niveau }))); }, { classe: payable(etat, p.cout) ? 'base-orange' : 'base-terne', id: 'ameliorer' })) : null,
+      attente ? el('p', { class: 'base-attente' }, dire(TP.attendSurvivant, { metier: attente.metier }), ' ', attente.indice) : null,
+      bouton(T.deplacer, () => commencerDeplacement(id), { classe: 'base-discret', id: 'deplacer' }),
+    ];
+  }
+  function ficheTerrain(k) {
+    const etat = partie.etat, l = constructibles(etat), reste = BATIMENTS.filter((b) => !estConstruit(etat, b.id) && !coutConstruction(etat, b.id));
+    return [
+      el('p', { class: 'base-texte' }, l.length ? T.terrainAide : T.rienABatir),
+      ...l.map((b) => { const cout = coutConstruction(etat, b.id), m = MODULES.find((x) => x.id === b.id); return el('section', { class: 'base-choix', 'data-choix': b.id, onpointerenter: () => vue.apercu(b.id, 1, k), onfocusin: () => vue.apercu(b.id, 1, k), onpointerleave: () => vue.apercu(null) }, el('h3', {}, icone(icones[b.id]), nomBatiment(b.id)), el('p', {}, m?.effet || plan(b.plan)?.effet || descriptionBatiment(b.id)), el('div', { class: 'base-payer' }, pastilles(cout, etat.ressources), bouton(T.construire, () => { anime = b.id; vue.apercu(null); const r = agir((e) => { const x = batir(e, b.id, k); if (x.ok && b.id === 'infirmerie') infirmerieConstruite(e, Date.now()); return x; }, () => { ecrans.message(dire(T.construit, { nom: nomBatiment(b.id) })); choisir(b.id); }); if (!r?.ok) anime = null; }, { classe: payable(etat, cout) ? 'base-orange' : 'base-terne', id: `construire-${b.id}` }))); }),
+      reste.length ? el('details', { class: 'base-reste' }, el('summary', {}, `${T.aTrouver} (${reste.length})`), el('ul', {}, reste.map((b) => { const S = !b.plan && attenduAu(b.id), P = plan(b.plan); return el('li', {}, el('strong', {}, nomBatiment(b.id)), ' ', S ? S.indice : P?.indice || ''); }))) : null,
+    ];
+  }
+  function fichePhare() {
+    const etat = partie.etat, L = plan('lentille'), v = etatPlan(etat, 'lentille'), sans = emplacementsEtat(etat).filter((x) => x.etat === 'attente' && x.E.module && ou[x.E.module] === undefined);
+    return [el('p', { class: 'base-texte' }, T.phareTexte), ...sans.map((x) => ficheArrivant(x.survivant)),
+      v === 'trouve' ? el('section', { class: 'base-choix' }, el('h3', {}, L.nom), el('p', {}, L.effet), el('div', { class: 'base-payer' }, pastilles(L.cout, etat.ressources), bouton(T.lentille, () => agir((e) => construirePlan(e, 'lentille'), () => ecrans.message(L.journal)), { classe: payable(etat, L.cout) ? 'base-orange' : 'base-terne', id: 'lentille' }))) : v === 'construit' ? el('dl', { class: 'base-effets' }, el('dt', {}, L.nom), el('dd', {}, L.effet)) : null,
+      bouton(T.phareJournal, journal, { id: 'journal' })];
+  }
+  function remplir() {
+    const t = ouvert.startsWith('terrain-') ? Number(ouvert.slice(8)) : -1;
+    if (t < 0 && ouvert !== 'phare' && !estConstruit(partie.etat, ouvert)) { fermer(); return; }
+    const focus = panneau.contains(document.activeElement) ? document.activeElement.dataset.action : null, haut = panneau.querySelector('.base-corps')?.scrollTop || 0;
+    panneau.dataset.id = ouvert;
+    const titre = t >= 0 ? T.terrain : ouvert === 'phare' ? T.phare : nomBatiment(ouvert);
+    panneau.setAttribute('aria-label', titre);
+    panneau.replaceChildren(el('header', {}, el('h2', {}, titre), el('button', { class: 'bouton-fermer', type: 'button', 'aria-label': T.fermer, onclick: () => fermer(true) }, '×')), el('div', { class: 'base-corps' }, (t >= 0 ? ficheTerrain(t) : ouvert === 'phare' ? fichePhare() : ficheBatiment(ouvert)).filter(Boolean)));
+    panneau.querySelector('.base-corps').scrollTop = haut;
+    if (focus) panneau.querySelector(`[data-action="${focus}"]`)?.focus({ preventScroll: true });
+  }
+  function choisir(id) {
+    if (glisse) return;
+    const t = id.startsWith('terrain-') ? Number(id.slice(8)) : -1;
+    if (enDeplacement) { const k = t >= 0 ? t : ou[id]; if (k !== undefined) finirDeplacement(k); return; }
+    if (t < 0 && garder(id)) return; // une crise tient ce bâtiment
+    ouvert = id; vue.apercu(null);
+    const [x, z] = t >= 0 ? TERRAINS[t] : id === 'phare' ? PHARE_POSITION : TERRAINS[ou[id]];
+    vue.viser({ x, z, h: t >= 0 ? 7 : vue.hauteur(id), cote: LARGEUR }); vue.survoler(t);
+    panneau.hidden = false; ecran.classList.add('base-proche'); remplir();
+    panneau.querySelector('.base-corps button, .bouton-fermer')?.focus({ preventScroll: true });
+  }
+  function fermer(focus = false) {
+    if (!ouvert) return;
+    const b = boutons.get(ouvert) || autres.get(ouvert); ouvert = null; panneau.hidden = true; ecran.classList.remove('base-proche');
+    vue?.viser(null); vue?.survoler(-1); vue?.apercu(null); if (focus) b?.focus({ preventScroll: true });
+  }
+  function commencerDeplacement(id) { fermer(); enDeplacement = id; consigne.hidden = false; ecran.classList.add('base-deplace'); maj(partie.etat); }
+  function finirDeplacement(k) {
+    const id = enDeplacement; enDeplacement = null; consigne.hidden = true; ecran.classList.remove('base-deplace'); vue.apercu(null); vue.survoler(-1);
+    if (k !== null && k !== ou[id]) { anime = id; agir((e) => deplacer(e, id, k)); } else maj(partie.etat);
+  }
+
+  // --- Souris : glisser tourne la vue (sans déclencher le clic), molette, survol ------------------------------
+  let appui = null, glisse = false;
+  station.addEventListener('pointerdown', (e) => { if (actif && e.button === 0) { appui = { x: e.clientX, y: e.clientY }; glisse = false; } });
+  window.addEventListener('pointermove', (e) => { if (!appui) return; if (!glisse && Math.hypot(e.clientX - appui.x, e.clientY - appui.y) < 7) return; glisse = true; vue?.tourner(e.clientX - appui.x); appui = { x: e.clientX, y: e.clientY }; ecran.classList.add('base-tourne'); });
+  window.addEventListener('pointerup', () => { appui = null; ecran.classList.remove('base-tourne'); setTimeout(() => { glisse = false; }, 0); });
+  station.addEventListener('click', (e) => { if (actif && e.target === station && !glisse) { if (enDeplacement) finirDeplacement(null); else fermer(); } });
+  station.addEventListener('wheel', (e) => { if (!actif) return; e.preventDefault(); vue.approcher(e.deltaY); }, { passive: false });
+  station.addEventListener('pointerover', (e) => { const b = actif && e.target.closest?.('.module'); if (!b || (ouvert && !enDeplacement)) return; const id = b.dataset.id, k = id.startsWith('terrain-') ? Number(id.slice(8)) : ou[id]; vue.survoler(k ?? -1); if (enDeplacement && k !== undefined) vue.apercu(enDeplacement, niveau(partie.etat, enDeplacement), k); });
+  station.addEventListener('pointerout', (e) => { if (actif && !ouvert && e.target.closest?.('.module')) { vue.survoler(-1); if (enDeplacement) vue.apercu(null); } });
+  // Le nom s'affiche au survol, ou sur le bâtiment choisi au clavier.
+  document.addEventListener('keydown', (e) => { if (actif && (e.key === 'Tab' || e.key.startsWith('Arrow'))) ecran.classList.add('base-clavier'); });
+  document.addEventListener('pointermove', () => { if (actif) ecran.classList.remove('base-clavier'); });
+  document.addEventListener('keydown', (e) => { if (!actif || e.key !== 'Escape' || document.querySelector('dialog[open]')) return; if (enDeplacement) finirDeplacement(null); else if (ouvert) fermer(true); });
+
+  const possible = () => window.innerWidth >= 1181 && window.innerHeight >= 600 && studioDisponible();
+  return {
+    possible,
+    ouvrir(id) { if (!actif) return false; choisir(id); return true; },
+    maj,
+    async entrer() {
+      if (!possible()) return false;
+      try { promesse ??= import('./base3d.js').then((m) => m.creerBase3d(ecran, { surCadre: placerTout })); vue = await promesse; } catch (e) { console.warn('Base 3D indisponible', e); return false; }
+      if (ecrans.actuel !== 'phare') return true;
+      if (!actif) { actif = true; ecran.classList.add('phare-base'); ecran.classList.remove('phare-forge'); vue.lancer(); maj(partie.etat); }
+      return true;
+    },
+    sortir() { if (enDeplacement) finirDeplacement(null); fermer(); if (!actif) return; actif = false; vue.arreter(); ecran.classList.remove('phare-base'); for (const b of [...boutons.values(), ...autres.values(), ...terrains]) for (const q of ['transform', 'width', 'height', 'zIndex']) b.style[q] = ''; },
+    get vue() { return vue; },
+  };
+}

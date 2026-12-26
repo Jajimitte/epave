@@ -108,7 +108,7 @@ async function etape(nom, fn) {
     await fermerTout(page);
   });
   await etape('chantier', async () => {
-    await page.locator('#ecran-phare .module[data-id="chantier"]').click();
+    await page.locator('#ecran-phare .module[data-id="chantier"]').click(); await page.locator('.base-entrer').click({ timeout: 5000 }).catch(() => {});
     await photo(page, '04-chantier', 1500);
     await page.locator('#ch-onglet-armement').click();
     const b = page.locator('.ch-arme[data-id="laser"] button[data-arme="laser"]');
@@ -117,7 +117,7 @@ async function etape(nom, fn) {
     await page.locator('#ecran-chantier .ch-retour').click();
   });
   await etape('atelier', async () => {
-    await page.locator('#ecran-phare .module[data-id="atelier"]').click();
+    await page.locator('#ecran-phare .module[data-id="atelier"]').click(); await page.locator('.base-entrer').click({ timeout: 5000 }).catch(() => {});
     await photo(page, '06-atelier', 1500);
     await page.evaluate(() => window.EPAVE.ecrans.afficher('phare'));
   });

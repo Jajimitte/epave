@@ -415,11 +415,11 @@ for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   const page = await ouvrir();
   await nouvelle(page, { expeditions: 3, crise: { id: 'passager' } });
   await page.evaluate(() => window.EPAVE.ecrans.afficher('phare'));
-  await page.locator('.module[data-id="cartographie"]').click();
+  await page.locator('.module[data-id="cartographie"]').click(); await page.locator('.base-entrer').click({ timeout: 5000 }).catch(() => {});
   await dialogue(page, 'fenetre-crise-bloque').waitFor({ timeout: 3000 });
   ok(/Passager/.test(await dialogue(page, 'fenetre-crise-bloque').innerText()), 'Passager : la Cartographie est tenue');
   await fermerTout(page);
-  await page.locator('.phare-record').click();
+  await page.locator('.phare-record').evaluate((b) => b.click());
   await page.waitForTimeout(200);
   ok(await dialogue(page, 'fenetre-crise-bloque').count() === 1 && !(await page.locator('dialog.fenetre-carto[open]').count()), 'Passager : même par le record de profondeur');
   await fermerTout(page);

@@ -33,11 +33,12 @@ import { TEXTES_CRISES } from '../data/crises.js';
 import { notesArchives } from './baie.js';
 import { infirmerieConstruite } from './baieEtat.js';
 import { TEXTES_BAIE } from '../data/baie.js';
-import { creerBoutonPhare, creerVoyantsFaisceaux, entreePhare, blocService, etiquetteModule } from './phareVivantEcran.js'; // Phare vivant
+import { creerBoutonPhare, creerVoyantsFaisceaux, entreePhare, blocService, etiquetteModule, ouvrirPhareVivant } from './phareVivantEcran.js'; // Phare vivant
 import { attenduAu } from './phareVivant.js';
 import { TEXTES_PHARE_VIVANT } from '../data/phareVivant.js';
 import { creerQuais } from './quais.js'; // RT
 import { modeleVaisseau } from './vaisseau.js';
+import { creerBaseEcran } from './baseEcran.js'; // la base en 3D
 
 const T = TEXTES.phare;
 // Réserves du Phare : le carburant n'y est plus (c'est la soute du vaisseau, depuis E2b).
@@ -132,8 +133,9 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
   });
 
   // --- Actions ----------------------------------------------------------------------
+  const sousPartir = el('span', { class: 'partir-sous', hidden: true }); // la base : le lieu de départ, dans le bouton
   const bPartir = el('button', { class: 'bouton bouton-principal bouton-partir', type: 'button', onclick: partir },
-    icone('partir'), el('span', {}, T.partir));
+    icone('partir'), el('span', { class: 'partir-textes' }, el('span', {}, T.partir), sousPartir));
   const bOptions = el('button', { class: 'bouton bouton-icone', type: 'button', onclick: () => ouvrirOptions() },
     icone('options'), el('span', { class: 'bouton-libelle' }, T.options));
   const bMenu = el('button', { class: 'bouton bouton-icone', type: 'button', onclick: menu },
@@ -162,9 +164,13 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
     el('div', { class: 'scene' }, station, faisceaux.element),
     el('nav', { class: 'phare-bas', 'aria-label': 'Actions' }, bPartir, el('div', { class: 'phare-bas-secondaire' }, bOptions, bMenu)));
 
+  // La base en 3D remplace la station dessinée (PC avec WebGL) ; sinon, l'ancien écran reste.
+  const base = creerBaseEcran({ ecran: element, station, boutons, partir, service: (id) => [id === 'archives' ? notesArchives(partie.etat) : null, blocService(id)],
+    garder: garderModule, journal: () => ouvrirPhareVivant(), entrer: { chantier, atelier, baie, cartographie: () => ouvrirCartographie() } });
   let vueModule = null; // forgePhare.js, une fois chargé
   // --- Fenêtres ---------------------------------------------------------------------
   function ouvrirModule(m) {
+    if (base.ouvrir(m.id)) return;
     if (garderModule(m.id)) return; // E10 : module tenu par une crise
     if (m.id === 'chantier') { chantier(); return; } // E7a : écran du Chantier
     if (m.id === 'cartographie') { ouvrirCartographie(); return; } // E3 : choix du départ
@@ -234,7 +240,7 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
     if (!etat) return;
     const sp = texteSecteurPhare(etat); // EC : « Secteur n · nom · indices x/y » et le départ
     valRecord.replaceChildren(el('span', { class: 'phare-record-long' }, sp.long), el('span', { class: 'phare-record-court', 'aria-hidden': 'true' }, sp.court));
-    valDepart.textContent = sp.depart;
+    valDepart.textContent = sp.depart; sousPartir.textContent = sp.depart; sousPartir.hidden = false;
     for (const r of RESSOURCES_PHARE) valeurs[r.id].textContent = nombre(etat.ressources[r.id]);
     const pts = etat.heros?.points || 0;
     valHeros.replaceChildren(el('strong', {}, TEXTES_HEROS.nom), ` · Niv. ${etat.heros?.niveau || 1}`,
@@ -255,6 +261,7 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
         : el('span', { class: 'cout' }, el('span', { class: 'cout-mot' }, `${occupe ? occupe.split(' · ')[0] : T.echafaudage} · `), icone('noyaux'), pluriel(m.cout, 'noyau', 'noyaux')));
       b.setAttribute('aria-label', `${m.nom}, ${occupe ? `${occupe}, ` : ''}${construit ? T.enService : `${T.echafaudage}, ${pluriel(m.cout, 'noyau', 'noyaux')}`}`);
     }
+    base.maj(etat);
     bPhareVivant.maj(etat);
     voyants.maj(etat);
     quais.maj(etat);
@@ -289,6 +296,11 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
   let attenteForge = 0;
   function forger() {
     if (ecrans.actuel !== 'phare') return;
+    if (base.possible()) { base.entrer().then((ok) => { if (!ok) forgerSecours(); }); return; }
+    forgerSecours();
+  }
+  function forgerSecours() {
+    base.sortir();
     // Petit écran : l'ancien dessin suffit, la 3D n'est même pas chargée.
     if (window.innerWidth < 1181 || window.innerHeight < 600) { element.classList.remove('phare-forge'); return; }
     const construits = [...boutons].filter(([, b]) => b.classList.contains('module-construit')).map(([id]) => id);
@@ -306,15 +318,15 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
       // EC : migration, faisceau rallumé ; puis Phare vivant : survivants ramenés (sauvetage) ; puis la crise.
       const suite = () => { if (!entreePhare({ apres: verifierCrise })) verifierCrise(); };
       if (!fenetresSecteurs({ faisceaux, apres: suite })) suite();
-      fond.mode('phare');
+      fond.mode(base.possible() ? 'titre' : 'phare');
       fond.sourceFaisceau(() => {
         const r = lanterne.getBoundingClientRect();
         if (!r.width) return null;
         return { x: r.left + r.width / 2, y: r.top + r.height * (63 / 140) };
       });
-      faisceaux.entrer(lanterne);
+      if (!base.possible()) faisceaux.entrer(lanterne);
       forgerBientot(0);
     },
-    sortir() { faisceaux.sortir(); },
+    sortir() { faisceaux.sortir(); base.sortir(); },
   };
 }

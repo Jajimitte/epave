@@ -64,7 +64,7 @@ async function nouvellePartieJusquAuDepart(page, nom) {
   const e = await partieEtat(page);
   note(`${nom} : réserves au départ ${JSON.stringify(e.ressources)}`);
   // Chantier : par le module du Phare.
-  await page.locator('#ecran-phare .module[data-id="chantier"]').click();
+  await page.locator('#ecran-phare .module[data-id="chantier"]').click(); await page.locator('.base-entrer').click({ timeout: 5000 }).catch(() => {});
   ok(await ecran(page) === 'chantier', `${nom} : le module Chantier ouvre le Chantier`);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${dossier}/${nom}-chantier.png` });
@@ -342,7 +342,7 @@ for (const graine of graines) {
   note(`${nom} : cargaison rapportée ${JSON.stringify(cargo)} ; réserves ${JSON.stringify(r)}`);
 
   // Amélioration d'un module (le moins cher que l'on peut payer).
-  await page.locator('#ecran-phare .module[data-id="chantier"]').click();
+  await page.locator('#ecran-phare .module[data-id="chantier"]').click(); await page.locator('.base-entrer').click({ timeout: 5000 }).catch(() => {});
   const achetables = await page.locator('#ch-panneau-modules .ch-acheter.bouton-principal').count();
   // DESIGN : « le premier niveau se paie après une ou deux sorties » (la ferraille vient surtout
   // des planètes sondées, que cette partie ne sonde pas) : sinon, une remarque, pas un échec.

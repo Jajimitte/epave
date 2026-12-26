@@ -69,7 +69,7 @@ for (const [largeur, hauteur] of [[1366, 768], [1920, 1080]]) {
   ok((await page.locator('.phare-heros').textContent()).includes('Kael · Niv. 1'), `${nom} : Phare, bouton du héros « ${await page.locator('.phare-heros').textContent()} »`);
 
   // --- 2. Atelier -------------------------------------------------------------------------
-  await page.locator('.module[data-id="atelier"]').click();
+  await page.locator('.module[data-id="atelier"]').click(); await page.locator('.base-entrer').click({ timeout: 5000 }).catch(() => {});
   ok(await ecran(page) === 'atelier', `${nom} : Phare > Atelier : écran de l'Atelier`);
   ok(await page.locator('.at-emplacement').count() === 4 && await page.locator('.at-objet').count() === 16, `${nom} : 4 emplacements, 16 objets`);
   ok((await defilements(page)).length === 0, `${nom} : Atelier, rien ne défile ni ne déborde ${JSON.stringify(await defilements(page))}`);

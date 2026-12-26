@@ -67,7 +67,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   ok(v.radar.portee === 40000 && v.radar.identifie === false && v.soute === 4, `radar ${v.radar.portee} km (type ${v.radar.identifie ? 'identifié' : 'inconnu'}), soute ${v.soute} : comme avant`);
 
   // --- 2. Chantier ouvert depuis le Phare -------------------------------------------------
-  await page.locator('.module[data-id="chantier"]').click();
+  await page.locator('.module[data-id="chantier"]').click(); await page.locator('.base-entrer').click({ timeout: 5000 }).catch(() => {});
   ok(await ecran(page) === 'chantier', 'Phare > Chantier : écran du Chantier');
   ok(await page.locator('.ch-module').count() === 6, '6 modules à améliorer');
   const crans = await page.locator('.ch-module[data-id="soute"] .ch-crans i').count();
@@ -300,7 +300,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   const { ctx, page } = await ouvrir({ largeur: 1920, hauteur: 1080 });
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
   await donner(page, { ferraille: 60, minerai: 30, donnees: 1 });
-  await page.locator('.module[data-id="chantier"]').click();
+  await page.locator('.module[data-id="chantier"]').click(); await page.locator('.base-entrer').click({ timeout: 5000 }).catch(() => {});
   await page.locator('.ch-module[data-id="scanner"] .ch-acheter').click();
   await page.locator('.ch-module[data-id="bouclier"]').hover();
   await page.waitForTimeout(700);
@@ -331,7 +331,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   const hangar = () => page.evaluate(async () => (await (await import('./src/hangar3d.js')).chargerHangar()).etat);
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
   await donner(page, { ferraille: 60, minerai: 30 });
-  await page.locator('.module[data-id="chantier"]').click();
+  await page.locator('.module[data-id="chantier"]').click(); await page.locator('.base-entrer').click({ timeout: 5000 }).catch(() => {});
   await page.waitForSelector('#ecran-chantier .ch-plan[data-vue="3d"]', { timeout: 30000 });
   ok(await page.locator('#ecran-chantier .ch-plan .hangar-canvas').isVisible(), 'Chantier : le vaisseau 3D remplace le plan');
   ok(!(await page.locator('#ecran-chantier .ch-plan .plan-vaisseau').isVisible()), 'Chantier : le plan 2D est caché');
@@ -378,7 +378,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   // Allers-retours frénétiques.
   for (let k = 0; k < 6; k++) {
     await page.locator('#ecran-preparation .ch-retour').click();
-    await page.locator('.module[data-id="chantier"]').click();
+    await page.locator('.module[data-id="chantier"]').click(); await page.locator('.base-entrer').click({ timeout: 5000 }).catch(() => {});
     await page.locator('#ecran-chantier .ch-retour').click();
     await page.locator('.bouton-partir').click();
   }
@@ -391,7 +391,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await page.locator('#ecran-preparation .ch-retour').click();
-  await page.locator('.module[data-id="chantier"]').click();
+  await page.locator('.module[data-id="chantier"]').click(); await page.locator('.base-entrer').click({ timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(800);
   const a = await hangar();
   await page.waitForTimeout(3000);
@@ -423,7 +423,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   await page.goto(URL);
   await page.waitForFunction(() => window.EPAVE?.pret);
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
-  await page.locator('.module[data-id="chantier"]').click();
+  await page.locator('.module[data-id="chantier"]').click(); await page.locator('.base-entrer').click({ timeout: 5000 }).catch(() => {});
   await page.waitForSelector('#ecran-chantier .ch-plan[data-vue="2d"]');
   ok(await page.locator('#ecran-chantier .plan-vaisseau').isVisible(), 'sans WebGL : le plan 2D reste affiché');
   await page.locator('.ch-module[data-id="radar"]').hover();

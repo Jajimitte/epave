@@ -46,6 +46,7 @@ import { enregistrerSource } from './modificateurs.js';
 import { validerQuais, quais } from './tracteur.js'; // RT
 import { GREFFES_PAR_ID } from './greffes.js';
 import { LEGENDES } from '../data/tracteur.js';
+import { BATIMENTS } from '../data/base.js';
 
 export const LISTE_SURVIVANTS = SURVIVANTS;
 export const LISTE_PLANS = PLANS;
@@ -148,8 +149,9 @@ export function synchroniser(etat, maintenant = Date.now()) {
   const n = Math.max(0, Math.floor(Number(etat.expeditions) || 0));
   if (serre && p.recolte < n) {
     p.recolte = n;
-    for (const [id, q] of Object.entries(serre.recolte)) etat.ressources[id] = (etat.ressources[id] || 0) + q;
     r.recolte = { ...serre.recolte };
+    r.recolte.echantillons += BATIMENTS.find((b) => b.id === 'serre').niveaux[(etat.base?.niveaux?.serre || 1) - 2]?.recolte || 0; // niveau de la serre (base)
+    for (const [id, q] of Object.entries(r.recolte)) etat.ressources[id] = (etat.ressources[id] || 0) + q;
   }
   return r;
 }

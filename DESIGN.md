@@ -244,6 +244,13 @@ Demandée par Andreas : vaisseaux moins polis et plus détaillés, ennemis diff�
 - Arkhal est une vraie étoile (granulation, taches, bord assombri), plus de veines fluo. Le bouclier est un film de gaz qui s'arrache là où ça touche, plus un damier.
 - Refaits la même semaine : le Phare en 3D (un bâtiment par module, échafaudages pour ce qui manque), les cinq boss, trois sortes d'épaves, le comptoir, la balise, la porte, l'écran titre (croiseur mort devant Arkhal), les cadres de tôle des fenêtres.
 
+## La base (26 déc., 0.27.0)
+
+- Le Phare n'est plus une affiche avec des étiquettes : c'est une base en 3D, vivante (src/base3d.js, src/baseBatiments3d.js). Douze terrains autour du phare ; on choisit où bâtir, on déplace, chaque bâtiment a trois niveaux, un modèle plus grand et un vrai bonus à chacun (data/base.js, src/base.js).
+- Rien d'écrit sur la scène sans qu'on le demande : le nom au survol, un signal seulement s'il y a quelque chose à faire, un seul panneau à droite. Pas de nouvelle fenêtre au Phare : on ajoute au panneau.
+- Ce qui se construit sort du sol. L'hologramme vert montre avant de payer.
+- Sous 1181 px de large ou sans WebGL, l'ancien écran reste.
+
 ## Fenêtres d'expédition (26 déc., 0.26.0)
 
 - La fenêtre d'une épave, d'un signal, de débris, d'un nid ou d'une sortie montre l'objet en gros plan (rendu.photo, src/rendu3d.js : la même scène cadrée serré, deux images calculées à l'ouverture, rien ensuite). Le jeu reste visible derrière.

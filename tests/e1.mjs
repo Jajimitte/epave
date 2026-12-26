@@ -236,7 +236,7 @@ const auditTailles = (page) => page.evaluate(() => {
   ok(await pasDeDefilement(page), 'Phare sans défilement (1366x768)');
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${dossier}/1366-phare.png` });
-  await page.locator('.module[data-id="chantier"]').click();
+  await page.locator('.module[data-id="chantier"]').click(); await page.locator('.base-entrer').click({ timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${dossier}/1366-chantier.png` });
   await page.keyboard.press('Escape');

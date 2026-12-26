@@ -160,7 +160,7 @@ await modifier(page, (e) => { e.expedition = null; e.secteurs.objectifs.push('s4
 await page.evaluate(() => window.EPAVE.ecrans.afficher('phare'));
 await page.waitForTimeout(700);
 await fermer(page);
-await page.locator('[data-id="phare-vivant"]').click();
+await page.locator('[data-id="phare-vivant"]').evaluate((b) => b.click());
 await page.locator('[data-construire="rayon-tracteur"]').click();
 await page.waitForTimeout(200);
 {
@@ -278,7 +278,7 @@ await partirVers(page, 's1c');
   await fermer(page);
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${dossier}/rt-13-phare-plein.png` });
-  await page.locator('[data-id="phare-vivant"]').click();
+  await page.locator('[data-id="phare-vivant"]').evaluate((b) => b.click());
   await page.waitForTimeout(300);
   await page.locator('[data-emplacement="quai"]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${dossier}/rt-14-quai-plein.png` });

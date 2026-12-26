@@ -1,0 +1,96 @@
+/* La base (0.27) : la scène prend tout l'écran. Rien d'écrit dessus sans qu'on le demande : le nom
+   d'un bâtiment au survol, un signal s'il y a quelque chose à y faire, un seul panneau à droite. */
+.base-vue { display: none; }
+#ecran-phare:not(.phare-base) :is(.base-seul, .base-signal, .base-nv, .base-panneau, .base-consigne, .partir-sous) { display: none; }
+.partir-textes { display: grid; }
+#ecran-phare.phare-base { position: absolute; inset: 0; width: auto; height: auto; margin: 0; display: block; max-width: none; padding: 0; overflow: hidden; }
+#ecran-phare.phare-base::after, .phare-base :is(.faisceaux, .tour, .lanterne, .phare-image) { display: none !important; }
+.phare-base .base-vue { display: block; position: absolute; inset: 0; width: 100%; height: 100%; animation: phare-parait .6s ease-out; }
+.phare-base .scene { position: absolute; inset: 0; display: block; margin: 0; padding: 0; overflow: hidden; }
+.phare-base .station { position: absolute; inset: 0; display: block; width: 100%; height: 100%; margin: 0; padding: 0; cursor: grab; touch-action: none; }
+.phare-base.base-tourne .station, .phare-base.base-tourne .module { cursor: grabbing; }
+
+/* Bords assombris : le regard reste sur la base. */
+.phare-base .scene::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, transparent 52%, rgba(5, 4, 4, .62)); }
+
+/* Points posés sur les bâtiments. */
+.phare-base .station .module { position: absolute; left: 0; top: 0; display: block; min-width: 0; min-height: 0; max-width: none; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; clip-path: none; overflow: visible; cursor: pointer; opacity: 1; }
+.phare-base .station .module:focus { outline: none; }
+.phare-base .module > :not(.module-texte, .base-signal), .phare-base .module::before, .phare-base .module::after { display: none; }
+.phare-base .base-absent { display: none !important; }
+.phare-base .module-texte {
+  position: absolute; left: 50%; bottom: calc(100% - .4rem); transform: translate(-50%, 6px); display: grid; width: max-content; max-width: 18rem; padding: .4rem .9rem .5rem; text-align: center; pointer-events: none; opacity: 0; transition: opacity .12s, transform .12s;
+  border-left: 4px solid #e0702a; background: linear-gradient(180deg, #2b3230, #111615); box-shadow: 0 0 0 1px #59645f, 0 8px 20px rgba(0, 0, 0, .55);
+}
+.phare-base .module:is(:hover, .base-clavier *:focus) { z-index: 400 !important; }
+.phare-base .module:is(:hover, .base-clavier *:focus) .module-texte { opacity: 1; transform: translate(-50%, 0); }
+.phare-base.base-proche .station .module-texte, .phare-base.base-tourne .station .module-texte, .phare-base.base-proche .base-signal { display: none; }
+.phare-base .module-nom { font: 700 1.2rem/1.2 var(--police-ui); letter-spacing: .04em; text-transform: none; color: #fff2dc; }
+.phare-base .module-role { display: none; }
+.phare-base .module-etat { font: 500 1rem/1.2 var(--police-ui); color: #b9c8b2; text-transform: none; letter-spacing: 0; }
+.phare-base .module-etat:not(:has(.module-occupant, .module-bloque)), .base-nv:empty { display: none; }
+.base-nv { font: 500 1rem/1.2 var(--police-ui); color: #b9c8b2; }
+.base-signal { position: absolute; left: 50%; top: 0; width: 2rem; height: 2rem; margin-left: -1rem; display: grid; place-items: center; font: 800 1.05rem/1 var(--police-ui); color: #1f0b02; background: linear-gradient(180deg, #ffb469, #dd6826); box-shadow: 0 0 0 2px #1a0d06, 0 6px 14px rgba(0, 0, 0, .5); clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%); padding-bottom: .35rem; pointer-events: none; animation: base-flotte 2.4s ease-in-out infinite; }
+.base-signal[hidden] { display: none; }
+.base-signal[data-quoi="crise"] { color: #fff; background: linear-gradient(180deg, #ef5a45, #9f2418); }
+.base-signal[data-quoi="survivant"] { color: #0d1b0f; background: linear-gradient(180deg, #c4efbb, #6fae68); }
+.phare-base .module:is(:hover, .base-clavier *:focus) .base-signal { display: none; }
+@keyframes base-flotte { 50% { transform: translateY(-5px); } }
+
+/* Haut : les réserves à gauche, quatre icônes à droite. Bas : partir. */
+.phare-base .phare-haut { position: absolute; z-index: 500; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: flex-start; padding: 14px 18px; pointer-events: none; background: none; }
+.phare-base .phare-haut > * { pointer-events: auto; }
+.phare-base .barre-ressources { display: flex; gap: 1.2rem; width: auto; min-height: 44px; padding: .2rem 1rem; border: 0; border-left: 4px solid #e0702a; border-radius: 0; background: linear-gradient(90deg, rgba(14, 18, 17, .88), rgba(14, 18, 17, .62)); box-shadow: none; }
+.phare-base .barre-ressources .ressource-nom { display: none; }
+.phare-base .barre-ressources .ressource { display: flex; align-items: center; gap: .4rem; }
+.phare-base .barre-ressources .icone { width: 1.5rem; height: 1.5rem; }
+.phare-base .ressource-valeur { font: 700 1.25rem/1 var(--police-ui); color: #f6f3e2; }
+.phare-base .phare-haut-ligne { display: flex; gap: 6px; margin-right: 108px; }
+.phare-base :is(.phare-record, .phare-vivant-bouton) { display: none; }
+.phare-base :is(.phare-haut-ligne > button, .phare-bas-secondaire .bouton) { min-height: 44px; min-width: 44px; padding: .2rem .8rem; border: 0; border-image: none; border-radius: 0; color: #e8e3d0; background: rgba(14, 18, 17, .8); box-shadow: none; }
+.phare-base :is(.phare-haut-ligne > button, .phare-bas-secondaire .bouton):is(:hover, :focus-visible) { background: #3b5140; color: #fff; filter: none; }
+.phare-base .phare-journal span, .phare-base .phare-journal kbd, .phare-base .phare-bas .bouton-libelle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.phare-base .suivi-crise-phare { position: absolute; top: 70px; left: 18px; }
+.phare-base .phare-bas { position: static; display: contents; }
+.phare-base .phare-bas-secondaire { position: absolute; z-index: 501; top: 14px; right: 18px; display: flex; gap: 6px; width: auto; }
+.phare-base .bouton-partir.bouton { position: absolute; z-index: 500; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: .9rem; width: auto; min-width: 23rem; min-height: 68px; padding: .5rem 2rem; }
+.phare-base .partir-textes { justify-items: start; text-align: left; font-size: 1.3rem; line-height: 1.15; }
+.phare-base .partir-sous { font: 600 1rem/1.2 var(--police-ui); text-transform: none; letter-spacing: 0; opacity: .85; }
+.phare-base.base-proche .bouton-partir, .phare-base.base-deplace .bouton-partir { display: none; }
+
+/* Le panneau. */
+.base-panneau { position: absolute; z-index: 600; top: 72px; right: 18px; bottom: 26px; width: 27rem; display: grid; grid-template-rows: auto minmax(0, 1fr); height: max-content; max-height: calc(100% - 98px); color: #e8e3d0; background: linear-gradient(180deg, rgba(26, 34, 32, .97), rgba(11, 15, 14, .97)); box-shadow: 0 0 0 1px #4d5853, 0 18px 50px rgba(0, 0, 0, .6); animation: base-glisse .26s cubic-bezier(.2, .8, .3, 1); }
+.base-panneau[hidden] { display: none; }
+@keyframes base-glisse { from { transform: translateX(40px); opacity: 0; } }
+.base-panneau header { display: flex; align-items: center; justify-content: space-between; padding: .6rem .7rem .6rem 1.3rem; background: linear-gradient(90deg, #e0702a 0 6px, transparent 6px), linear-gradient(180deg, #3a403e, #1f2423); }
+.base-panneau h2 { font: 700 1.6rem/1.15 var(--police-ui); color: #fff2dc; letter-spacing: .02em; }
+.base-corps { display: grid; align-content: start; gap: 1rem; padding: 1.1rem 1.3rem 1.3rem; overflow-y: auto; font-size: 1.05rem; line-height: 1.45; }
+.base-corps > * { margin: 0; }
+.base-niveau { display: flex; align-items: center; gap: 5px; font: 600 1rem/1 var(--police-ui); color: #c4efbb; }
+.base-niveau i { width: 2.6rem; height: .55rem; background: #28302d; box-shadow: inset 0 0 0 1px #4d5853; }
+.base-niveau i.plein { background: #9bd994; box-shadow: none; }
+.base-niveau span { margin-left: .5rem; }
+.base-panneau .bouton { min-height: 48px; border-radius: 0; }
+.base-panneau .base-orange { border: 1px solid #ffc07a; color: #1f0b02; text-shadow: none; font-weight: 700; box-shadow: none; background: linear-gradient(180deg, #ff9b45, #c9541a); }
+.base-panneau .base-orange:is(:hover, :focus-visible) { background: linear-gradient(180deg, #ffb469, #dd6826); }
+.base-panneau .base-terne { color: #a5aca2; background: #232928; border: 1px solid #46504b; box-shadow: none; }
+.base-panneau .base-discret { justify-self: start; min-height: 40px; padding: 0 .9rem; color: #c3c9bd; background: none; border: 1px solid #46504b; box-shadow: none; }
+.base-entrer { font-size: 1.2rem; min-height: 56px !important; }
+.base-effets { display: grid; gap: .15rem; }
+.base-effets dt { color: #9fae9a; font: 600 1rem/1.3 var(--police-ui); }
+.base-effets dd { margin: 0 0 .5rem; }
+.base-gain { color: #c4efbb; font-weight: 600; }
+.base-payer { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; }
+.base-choix { display: grid; gap: .5rem; padding: .9rem 1rem; background: linear-gradient(180deg, #27312e, #171e1c); box-shadow: inset 0 0 0 1px #3d4844; }
+.base-choix:is(:hover, :focus-within) { box-shadow: inset 0 0 0 1px #9bd994; }
+.base-choix h3 { display: flex; align-items: center; gap: .5rem; font: 700 1.2rem/1.2 var(--police-ui); color: #f6f3e2; }
+.base-choix h3 .icone { width: 1.5rem; height: 1.5rem; }
+.base-choix p { margin: 0; }
+.base-reste summary { cursor: pointer; padding: .3rem 0; color: #b9c0b3; }
+.base-reste ul { margin: .4rem 0 0; padding: 0; list-style: none; display: grid; gap: .6rem; color: #b9c0b3; }
+.base-reste strong { color: #f6f3e2; }
+.base-attente { color: #b9c0b3; }
+.base-arrivant { display: grid; grid-template-columns: auto 1fr; gap: .9rem; padding: .8rem; background: rgba(155, 217, 148, .09); }
+.base-arrivant p { margin: .2rem 0 .6rem; }
+.base-consigne { position: absolute; z-index: 600; left: 50%; bottom: 40px; transform: translateX(-50%); margin: 0; padding: .7rem 1.4rem; font: 600 1.15rem/1.3 var(--police-ui); color: #fff2dc; background: rgba(14, 18, 17, .9); border-left: 4px solid #e0702a; }
+.base-consigne[hidden] { display: none; }
