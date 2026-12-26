@@ -1,10 +1,10 @@
 /* Console forgée (refonte visuelle, 23 déc.) : le cadre est une image de vraie pièce 3D
    (src/forgeConsole.js) ; ici, la place des écrans dedans et leur verre. PC seulement
    (à partir de 1181 px) ; en dessous, l'ancien cadre CSS. */
-#ecran-expedition.forgee { --console-h: 206px; }
+#ecran-expedition.forgee { --console-h: 226px; }
 .forgee .exp-console {
-  grid-template-columns: 238px minmax(16px, 1fr) minmax(23rem, 32rem) 196px minmax(16px, 1fr) auto;
-  grid-template-areas: "mm . info portrait . cmd";
+  grid-template-columns: 264px minmax(24rem, 1fr) 208px auto;
+  grid-template-areas: "mm info portrait cmd";
   grid-template-rows: 100%;
   padding: 0;
 }
@@ -15,10 +15,10 @@
 .forgee .exp-console > .metal { background: none; border: none; box-shadow: none; z-index: 2; }
 .forgee .exp-console > .metal::before, .forgee .console-cmd::after { content: none; }
 .forgee .exp-console .hachures { display: none; }
-.forgee .console-mm { height: calc(100% + 6px); padding: 32px 30px 18px 16px; }
-.forgee .console-info { height: 82%; padding: 24px 14px 16px 24px; }
+.forgee .console-mm { height: calc(100% + 6px); padding: 22px 20px 16px 16px; }
+.forgee .console-info { height: 90%; padding: 20px 14px 16px 16px; }
 .forgee .console-portrait { height: calc(100% + 22px); padding: 24px 15px 18px; }
-.forgee .console-cmd { height: 100%; padding: 26px 26px 16px 30px; justify-content: flex-end; }
+.forgee .console-cmd { height: 100%; padding: 20px 18px 14px 20px; justify-content: flex-end; }
 
 /* Le verre : bombé, un reflet, des lignes de balayage. */
 .forgee .exp-console .ecran-vert, .forgee .portrait-console {
@@ -32,13 +32,13 @@
   box-shadow: inset 0 0 24px rgba(0, 0, 0, .9), inset 0 0 0 1px rgba(244, 184, 111, .14);
 }
 .forgee .portrait-console { display: block; width: 100%; height: 100%; }
-.forgee .console-horloge { left: 26px; top: 38px; }
-.forgee .console-ips { right: 40px; top: 38px; }
+.forgee .console-horloge { left: 26px; top: 28px; }
+.forgee .console-ips { right: 30px; top: 28px; }
 .forgee .console-mm .bouton-petit { right: 14px; bottom: 4px; }
 
 /* Panneau du vaisseau. */
-.forgee .info-ecran { grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 1rem; padding: .2rem .9rem .5rem; }
-.forgee .hologramme { max-width: 146px; animation: none; overflow: visible; }
+.forgee .info-ecran { grid-template-columns: minmax(11rem, 17rem) minmax(0, 1fr); gap: 1rem; padding: .2rem .9rem .5rem; }
+.forgee .hologramme { max-width: 176px; animation: none; overflow: visible; }
 .forgee .info-holo[data-etat="abime"] .holo-photo { filter: hue-rotate(-75deg) saturate(1.4); }
 .forgee .info-holo[data-etat="critique"] .holo-photo { filter: hue-rotate(-118deg) saturate(1.8); }
 .forgee .console-info { z-index: 3 !important; }
@@ -47,14 +47,13 @@
 .forgee .exp-action { bottom: calc(var(--console-h) + 74px); }
 
 /* Commandes : touches carrées de métal, avec leur raccourci. */
-.forgee .cmd-legende { margin: 0 6px 3px 0; }
+.forgee .cmd-legende { display: none; }
 .forgee .cmd-ecran { padding: 7px; }
 .forgee .cmd-grille { gap: 5px; }
 .forgee .cmd-bouton .o {
-  width: 56px; height: 56px; border: none; border-radius: 0;
-  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+  width: 68px; height: 68px; border: none; border-radius: 0;
+  clip-path: none;
   background:
-    linear-gradient(135deg, rgba(221, 247, 209, .5) 0 7px, transparent 7.6px),
     linear-gradient(180deg, rgba(221, 247, 209, .34), transparent 3px),
     linear-gradient(0deg, rgba(0, 0, 0, .75), transparent 4px),
     radial-gradient(ellipse at 50% 35%, #425b41, #1b271c 75%), linear-gradient(180deg, #293728, #0c120d);
@@ -71,9 +70,55 @@
 .forgee .cmd-bouton[aria-disabled="true"] .o { background: linear-gradient(180deg, #262827, #0c0e10); filter: none; }
 .forgee .bouton-rentrer .o { background: linear-gradient(135deg, rgba(252, 221, 167, .6) 0 7px, transparent 7.6px), linear-gradient(0deg, rgba(0, 0, 0, .75), transparent 4px), radial-gradient(ellipse at 50% 35%, #9a6431, #311c0c 80%); }
 
+/* Touches : grandes, un liseré clair ; allumées au survol comme un voyant. */
+.forgee .cmd-grille { grid-template-columns: repeat(5, 68px); grid-auto-rows: 68px; }
+.forgee .cmd-bouton { width: 68px; height: 68px; }
+.forgee .cmd-bouton .o { outline: 1px solid rgba(155, 217, 148, .42); outline-offset: -1px; }
+.forgee .cmd-bouton:hover .o, .forgee .cmd-bouton:focus-visible .o { outline: 2px solid #d8f7cf; outline-offset: -2px; }
+.forgee .cmd-bouton[aria-pressed="true"] .o { outline: 2px solid #f4b761; outline-offset: -2px; }
+.forgee .cmd-bouton[aria-disabled="true"] .o { outline-color: rgba(155, 217, 148, .12); }
+.forgee .cmd-relief { filter: brightness(1.22) saturate(1.15); }
+.cmd-bulle { display: none; }
+.forgee .cmd-bulle:not([hidden]) {
+  display: block; position: absolute; right: 18px; bottom: calc(100% + 10px); width: 22rem; padding: .7rem .9rem .8rem; pointer-events: none;
+  background: rgba(5, 9, 8, .95); border: 1px solid rgba(155, 217, 148, .45); border-top: 2px solid var(--console); font-family: var(--police-ui);
+}
+.cmd-bulle div { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.cmd-bulle strong { color: #f4f8e3; font-size: 1.15rem; }
+.cmd-bulle p { margin: .3rem 0 0; color: #c9d3bf; font-size: 1rem; line-height: 1.35; }
+
+/* Armement monté : une case par emplacement. */
+.info-armes { display: none; }
+@media (min-width: 1500px) {
+  .forgee .info-ecran { grid-template-columns: minmax(11rem, 17rem) minmax(0, 1fr) auto; }
+  .forgee .info-armes { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; gap: .35rem .5rem; align-self: center; justify-self: end; margin-right: 4.4rem; font-family: var(--police-ui); }
+  .armes-titre { grid-column: 1 / -1; color: #b9c7ad; }
+  .arme-case { grid-row: 2; display: grid; place-items: center; align-content: center; gap: .2rem; width: 6.6rem; height: 5.4rem; color: var(--console); background: linear-gradient(#1d2c20, #0b120d); outline: 1px solid rgba(155, 217, 148, .4); outline-offset: -1px; }
+  .arme-case svg { width: 38px; height: 38px; }
+  .arme-case span { color: #e4efd9; font-size: 1rem; }
+  .arme-case.vide { background: none; outline-style: dashed; outline-color: rgba(155, 217, 148, .22); }
+  .arme-case.vide span { color: #8d9886; }
+}
+.forgee .console-mm .bouton-petit .icone { fill: none; stroke: currentColor; stroke-width: 2; }
+
+/* Cible en cours : à droite de l'écran central ; elle prend la place des textes s'il est étroit. */
+.info-cible { display: none; }
+.forgee .avec-cible .info-ecran { grid-template-columns: minmax(11rem, 17rem) minmax(0, 1fr) auto minmax(13rem, 17rem); }
+.forgee .avec-cible .info-armes { margin-right: 0; }
+.forgee .info-cible:not([hidden]) { display: grid; gap: .2rem; align-self: center; padding: .5rem 0 .5rem 1rem; margin-right: 3.6rem; border-left: 1px solid rgba(247, 98, 79, .5); font-family: var(--police-ui); }
+.cible-titre { color: #f7826f; font-size: 1rem; }
+.info-cible strong { color: #ffe9e2; font-size: 1.25rem; }
+.cible-piste { height: 10px; background: #1c0806; outline: 1px solid #5a1c14; overflow: hidden; }
+.cible-piste i { display: block; height: 100%; transform-origin: 0 50%; background: linear-gradient(#ff5a42, #b81d10); }
+.cible-bas { display: flex; justify-content: space-between; color: #f3b9ad; font-variant-numeric: tabular-nums; }
+@media (max-width: 1680px) {
+  .forgee .avec-cible .info-ecran { grid-template-columns: minmax(11rem, 17rem) minmax(0, 1fr); }
+  .forgee .avec-cible .info-textes, .forgee .avec-cible .info-armes { display: none; }
+}
+
 /* Panneaux du haut : la même tôle, en petit. */
 .plaques .onglet, .plaques .exp-cargaison, .plaques .exp-cote, .plaques .exp-bandeau, .plaques .greffes-barre {
-  border: 9px solid transparent; border-image: var(--plaque) 44 / 22px / 7px stretch;
+  border: 5px solid transparent; border-image: var(--plaque) 44 / 22px / 5px stretch;
   background: linear-gradient(180deg, rgba(23, 25, 24, .94), rgba(8, 10, 11, .94)) padding-box;
   border-radius: 0; box-shadow: none;
 }

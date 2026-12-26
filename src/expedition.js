@@ -126,7 +126,7 @@ import { ESPECES } from '../data/especes.js'; // les visages de l'essaim, un par
 import { creerCombat3D } from './combat3d.js';
 import { creerCombatHud } from './combatHud.js';
 import { TEXTES_COMBAT as TC } from '../data/textesCombat.js';
-import { RETOURS, DEFENSE } from '../data/ennemis.js';
+import { RETOURS, DEFENSE, ENNEMIS } from '../data/ennemis.js';
 import { creerBoss3D } from './boss3d.js';
 import { creerBossHud, nomBoss } from './bossHud.js';
 import { ouvrirPanneauBoss } from './panneauxBoss.js';
@@ -150,6 +150,9 @@ function distSegment2(px, py, ax, ay, bx, by) {
   const ex = ax + dx * t - px, ey = ay + dy * t - py;
   return ex * ex + ey * ey;
 }
+
+// « 1 échantillon », « 2 échantillons ».
+const nomQuantite = (id, q) => { const r = RESSOURCES.find((x) => x.id === id); return q === 1 && r.singulier ? r.singulier : r.nom.toLowerCase(); };
 
 export function nouvelleExpedition(graine, profondeur = 1) {
   const g = genererGalaxie(graine, profondeur);
@@ -613,7 +616,7 @@ export function creerExpedition({ terminer }) {
       rafraichirCargaison();
       for (const id of Object.keys(fait)) animer(id === 'carburant' ? soute : valeursCargo[id]?.parentElement, fait[id] > 0);
       if (perdu > 0 && !fait.carburant) animer(soute, false);
-      const gains = Object.entries(fait).filter(([, q]) => q > 0).map(([id, q]) => `${q} ${RESSOURCES.find((r) => r.id === id).nom.toLowerCase()}`);
+      const gains = Object.entries(fait).filter(([, q]) => q > 0).map(([id, q]) => `${q} ${nomQuantite(id, q)}`);
       if (gains.length) ihm.journal(TEXTES.console.gain.replace('{liste}', gains.join(', ')), 'gain');
       if (perdu > 0) ihm.journal(TEXTES.console.perdu, 'alerte');
       Object.defineProperty(fait, 'perdu', { value: perdu, enumerable: false });
@@ -1515,7 +1518,7 @@ export function creerExpedition({ terminer }) {
     },
     butin: (res) => {
       const fait = api.ajouterCargaison(res);
-      return Object.entries(fait).filter(([, q]) => q > 0).map(([id, q]) => TC.gain.replace('{n}', q).replace('{res}', RESSOURCES.find((r) => r.id === id).nom.toLowerCase())).join(' ') || null;
+      return Object.entries(fait).filter(([, q]) => q > 0).map(([id, q]) => TC.gain.replace('{n}', q).replace('{res}', nomQuantite(id, q))).join(' ') || null;
     },
     nidDetruit: (p) => {
       rendu?.eteindre('poi', p.i);
@@ -1798,7 +1801,10 @@ export function creerExpedition({ terminer }) {
       tMinicarte = 0;
       refsReperes.length = 0; for (const r of reperes) refsReperes.push(r.ref);
       refsEchos.length = 0; for (const r of echos) refsEchos.push(r.ref);
-      minicarte.dessiner({ x: v.x, y: v.y, angle: v.angle, pois: scenePois, sorties: sceneSorties, reperes: refsReperes, echos: refsEchos, empreinte: rendu.empreinte(), zoneMorte, quete: crisesExp.cible, faisceau: tracteurExp.scene.faisceau });
+      const cb = combat.cible;
+      ihm.majArmes(armesMontees());
+      ihm.majCible(cb && cb.genre !== 'boss' && cb.pvMax ? { nom: cb.genre === 'nid' ? ENNEMIS.nid.nom : ENNEMIS[cb.type]?.nom || TEXTES.console.cibleRocher, part: cb.pv / cb.pvMax, pv: Math.max(1, Math.ceil(cb.pv)), nombre: combat.ennemis.filter((e) => e.etat === 'agressif').length } : null);
+      minicarte.dessiner({ ennemis: combat.ennemis, rayonScanner: g.rayonScanner, x: v.x, y: v.y, angle: v.angle, pois: scenePois, sorties: sceneSorties, reperes: refsReperes, echos: refsEchos, empreinte: rendu.empreinte(), zoneMorte, quete: crisesExp.cible, faisceau: tracteurExp.scene.faisceau });
     }
     const s = sceneRendu, ma = moinsAnim.matches;
     s.saut = enSaut ? saut.anim.rendu : null;

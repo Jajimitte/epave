@@ -137,64 +137,29 @@ export function forgerConsole({ consoleEl, ecran, dpr = Math.min(2, window.devic
   if (consoleEl.dataset.forge === cle) return true;
   outils();
   const E = etabli(L, H), M = mats, b = H + 20;
-  const { tole, coupe, boite, boulon, conduite, voyant, event, cadre, garnir } = E;
+  const { tole, coupe, boite, boulon, voyant } = E;
 
-  // Le socle : une poutre basse d'un bord à l'autre, ses conduites, ses évents.
-  const yS = H - 58;
-  tole([[0, yS], [L, yS], [L, b], [0, b]], M.fond, -30, 10); tole([[0, yS + 12], [L, yS + 12], [L, b], [0, b]], M.tole2, -22, 6, { biseau: 3 });
-  for (const [x0, x1] of [[P.mm.x1, P.info.x0], [P.por.x1, P.cmd.x0]]) {
-    if (x1 - x0 < 40) continue;
-    const m = (x0 + x1) / 2;
-    event(x0 + 26, yS + 24, x1 - 26, H - 10, -13); for (const x of [x0 + 15, x1 - 15]) { boulon(x, yS + 24, -14); boulon(x, H - 14, -14); }
-    conduite([[x0 - 30, yS + 2], [x0 + 10, yS - 4], [m, yS + 6, 4], [x1 - 10, yS - 4], [x1 + 30, yS + 2]], 6, M.cuivre, -12); conduite([[x0 - 30, yS + 14], [x0 + 20, yS + 9], [m, yS + 18, 5], [x1 - 20, yS + 6], [x1 + 30, yS + 12]], 4, M.cable, -8); conduite([[x0 - 30, yS - 10], [x0 + 14, yS - 16], [m + 20, yS - 5], [x1 + 30, yS - 12]], 3, M.cable, -16);
-    for (const x of [m - (x1 - x0) * 0.27, m + (x1 - x0) * 0.27]) { boite(x - 7, yS - 12, x + 7, yS + 22, M.tole, -6, 5, { biseau: 1.5 }); boulon(x, yS + 16, 0, 2.6); }
+  // Un seul bloc d'un bord à l'autre (26 déc.) : une grande tôle continue, quatre écrans
+  // percés dedans, des joints fins entre eux. Le portrait dépasse un peu ; rien d'autre.
+  const yB = P.info.y0 - 6, yG = P.mm.y0 - 6, yD = P.cmd.y0 - 6, yP = P.por.y0 - 6;
+  const contour = [[-20, yG], [P.mm.x1 - 16, yG], [P.mm.x1 + 14, yB], [P.por.x0 - 22, yB], [P.por.x0 - 2, yP], [P.por.x1 + 2, yP], [P.por.x1 + 14, yD], [L + 20, yD], [L + 20, b], [-20, b]];
+  tole(contour.map(([x, y], k) => [x, k < 8 ? y - 7 : y]), M.fond, -20, 14, { biseau: 3 });
+  tole(contour, M.tole2, -8, 8, { biseau: 3 });
+  const z = 3;
+  for (const [s, ce] of [[S.mm, 6], [S.info, 6], [S.por, 6], [S.cmd, 6]]) {
+    const m = 8;
+    tole(coupe(s.x0 - m, s.y0 - m, s.x1 + m, s.y1 + m, ce + 4), M.tole, 0, 6, { trous: [coupe(s.x0 - 1, s.y0 - 1, s.x1 + 1, s.y1 + 1, ce)], biseau: 2.5 });
+    boite(s.x0, s.y0, s.x1, s.y1, M.joint, -1, 2, { biseau: 0 });
   }
-
-  // --- Minicarte (bloc de gauche) ---
-  {
-    const p = P.mm, s = S.mm, y = p.y0 - 8;
-    tole([[-20, y - 26], [p.x0 + 70, y - 26], [p.x0 + 96, y - 4], [p.x1 - 34, y - 4], [p.x1 + 18, y + 48], [p.x1 + 18, b], [-20, b]], M.fond, -16, 12, { biseau: 3 });
-    const z = cadre([-14, y, p.x1 + 6, H], s, { c: [0, 34, 0, 0], ce: 14 });
-    tole([[-20, y - 18], [p.x0 + 62, y - 18], [p.x0 + 84, y + 4], [p.x0 + 62, y + 16], [-20, y + 16]], M.livree, z - 4, 9, { biseau: 3 }); boulon(p.x0 + 14, y - 2, z + 8); boulon(p.x0 + 54, y - 2, z + 8);
-    boite(p.x0 + 100, y + 5, p.x1 - 44, y + 12, M.danger, z - 3, 2); voyant(p.x1 - 26, y + 20, z - 2, 'ambre'); voyant(p.x1 - 12, y + 34, z - 2, 'vert');
-    garnir(p.x0 + 100, y + 16, p.x1 - 60, y + 22, z - 2, 4); garnir(p.x1 - 24, y + 60, p.x1 - 20, H - 40, z - 2, 4);
-    tole([[p.x1 - 8, y + 70], [p.x1 + 16, y + 88], [p.x1 + 16, H - 24], [p.x1 - 8, H - 10]], M.tole2, z - 5, 8, { biseau: 2.5 }); for (let q = y + 98; q < H - 26; q += 26) boulon(p.x1 + 4, q, z + 5, 3);
+  // Joints entre les panneaux et leurs boulons.
+  for (const x of [(S.mm.x1 + S.info.x0) / 2, (S.info.x1 + S.por.x0) / 2, (S.por.x1 + S.cmd.x0) / 2]) {
+    boite(x - 1.5, yB + 10, x + 1.5, H, M.joint, 0, 1.5, { biseau: 0 });
+    for (const y of [yB + 22, H - 16]) boulon(x, y, z, 3);
   }
-  // --- Écran central ---
-  {
-    const p = P.info, s = S.info, y = p.y0 - 4;
-    tole([[p.x0 - 18, y + 38], [p.x0 + 22, y - 10], [p.x1 + 10, y - 10], [p.x1 + 10, b], [p.x0 - 18, b]], M.fond, -16, 12, { biseau: 3 });
-    const z = cadre([p.x0 - 6, y, p.x1 + 8, H], s, { mat: M.tole2, c: [30, 0, 0, 0], ce: 12 });
-    const m = (p.x0 + p.x1) / 2;
-    tole([[m - 96, y - 14], [m + 96, y - 14], [m + 78, y + 12], [m - 78, y + 12]], M.tole, z - 5, 9, { biseau: 3 }); boite(m - 58, y - 5, m + 58, y + 4, M.danger, z + 5, 2); for (const q of [-78, 78]) boulon(m + q, y - 2, z + 6, 3.4);
-    tole([[p.x0 - 14, y + 60], [p.x0 + 6, y + 44], [p.x0 + 6, H - 14], [p.x0 - 14, H - 26]], M.livree, z - 4, 7, { biseau: 2.5 }); boulon(p.x0 - 4, y + 70, z + 4, 3); boulon(p.x0 - 4, H - 34, z + 4, 3);
-    voyant(p.x0 + 36, y + 10, z - 2, 'vert', 3); voyant(p.x0 + 52, y + 10, z - 2, 'vert', 3); voyant(p.x0 + 68, y + 10, z - 2, 'eteint', 3);
-    garnir(p.x0 + 90, y + 3, p.x1 - 30, y + 9, z - 2, 9); garnir(p.x1 - 14, y + 30, p.x1 - 8, H - 30, z - 2, 3);
-    conduite([[m + 90, y - 4], [p.x1 - 60, y - 9], [p.x1 - 10, y - 4]], 4, M.cuivre, z);
-  }
-  // --- Portrait : le bloc le plus haut, avec deux cornes ---
-  {
-    const p = P.por, s = S.por, y = p.y0 - 4;
-    tole([[p.x0 - 12, y + 20], [p.x0 + 6, y - 14], [p.x1 - 6, y - 14], [p.x1 + 16, y + 20], [p.x1 + 16, b], [p.x0 - 12, b]], M.fond, -10, 14, { biseau: 3 });
-    const z = cadre([p.x0 - 4, y, p.x1 + 4, H], s, { z: 6, c: 18, ce: 12 });
-    for (const [x, k] of [[p.x0 - 6, 1], [p.x1 + 6, -1]]) {
-      tole([[x - 6 * k, y + 54], [x - 8 * k, y - 16], [x + 6 * k, y - 36], [x + 22 * k, y - 12], [x + 24 * k, y + 8], [x + 10 * k, y + 22]], M.livree, z - 4, 10, { biseau: 3 });
-      boulon(x + 7 * k, y - 8, z + 9, 3.6); boulon(x + 1 * k, y + 32, z + 9, 3); voyant(x + 14 * k, y + 5, z + 7, 'ambre', 2.6);
-    }
-    const m = (p.x0 + p.x1) / 2; event(m - 30, y - 1, m + 30, y + 11, z, 8);
-    for (const x of [p.x0 + 6, p.x1 - 6]) { boulon(x, H - 40, z, 3); boulon(x, H - 90, z, 3); }
-    conduite([[p.x1 + 4, y + 70], [p.x1 + 18, y + 90, 4], [p.x1 + 12, H - 30], [p.x1 + 40, H - 24, -12]], 5, M.cable, z); conduite([[p.x1 + 2, y + 92], [p.x1 + 12, y + 108, 3], [p.x1 + 6, H - 20]], 3.4, M.cuivre, z);
-  }
-  // --- Commandes (bloc de droite) ---
-  {
-    const p = P.cmd, s = S.cmd, y = p.y0 - 8;
-    tole([[p.x0 - 26, y + 52], [p.x0 + 28, y - 4], [L - 120, y - 4], [L - 92, y - 26], [L + 20, y - 26], [L + 20, b], [p.x0 - 26, b]], M.fond, -16, 12, { biseau: 3 });
-    const z = cadre([p.x0 - 12, y, L + 14, H], s, { c: [38, 0, 0, 0], ce: 14 });
-    tole([[L + 20, y - 18], [L - 84, y - 18], [L - 106, y + 4], [L - 84, y + 14], [L + 20, y + 14]], M.livree, z - 4, 9, { biseau: 3 }); boulon(L - 74, y - 3, z + 8); boulon(L - 20, y - 3, z + 8);
-    boite(p.x0 + 44, y + 4, L - 122, y + 10, M.danger, z - 3, 2); voyant(p.x0 + 14, y + 34, z - 2, 'rouge'); voyant(p.x0 + 28, y + 20, z - 2, 'ambre');
-    garnir(p.x0 + 50, y + 18, L - 150, y + 24, z - 2, 6); garnir(L - 18, y + 40, L - 14, H - 30, z - 2, 4);
-    tole([[p.x0 - 22, y + 92], [p.x0 + 2, y + 74], [p.x0 + 2, H - 10], [p.x0 - 22, H - 26]], M.tole2, z - 5, 8, { biseau: 2.5 }); for (let q = y + 100; q < H - 24; q += 26) boulon(p.x0 - 10, q, z + 5, 3);
-  }
+  // Livrée : deux fers seulement, aux extrémités ; voyants sobres.
+  tole([[-20, yG - 4], [96, yG - 4], [84, yG + 8], [-20, yG + 8]], M.livree, 2, 6, { biseau: 2 }); boulon(20, yG + 2, 10, 3);
+  tole([[L + 20, yD - 4], [L - 96, yD - 4], [L - 84, yD + 8], [L + 20, yD + 8]], M.livree, 2, 6, { biseau: 2 }); boulon(L - 20, yD + 2, 10, 3);
+  voyant(P.info.x0 + 26, yB + 7, z, 'vert', 2.4); voyant(P.info.x0 + 40, yB + 7, z, 'vert', 2.4); voyant(P.por.x1 - 22, yP + 8, z, 'ambre', 2.4);
   const net = photographierPlat(E.g, L, H, dpr), cadreImg = document.createElement('canvas'); // l'ombre est cuite dans l'image : un filtre CSS se paierait à chaque image
   cadreImg.width = net.width; cadreImg.height = net.height;
   { const x = cadreImg.getContext('2d'); x.shadowColor = 'rgba(0,0,0,.8)'; x.shadowBlur = 20 * dpr; x.shadowOffsetY = -5 * dpr; x.drawImage(net, 0, 0); }
@@ -224,9 +189,9 @@ export function forgerPlaque(ecran) {
   outils();
   const N = 120, E = etabli(N, N);
   E.tole(E.coupe(0, 0, N, N, [4, 14, 4, 14]), mats.fond, -6, 5, { biseau: 2 });
-  E.tole(E.coupe(2, 2, N - 2, N - 2, [4, 14, 4, 14]), mats.tole2, 0, 8, { biseau: 2.5, trous: [E.coupe(8, 8, N - 8, N - 8, [3, 10, 3, 10])] });
+  E.tole(E.coupe(2, 2, N - 2, N - 2, [4, 14, 4, 14]), mats.tole2, 0, 8, { biseau: 2.5, trous: [E.coupe(6, 6, N - 6, N - 6, [3, 10, 3, 10])] });
   E.tole(E.coupe(7, 7, N - 7, N - 7, [3, 10, 3, 10]), mats.fond, -2, 2, { biseau: 0 });
-  E.tole([[0, 0], [20, 0], [12, 8], [8, 8], [8, 20], [0, 28]], mats.livree, 6, 6, { biseau: 1.5 }); E.tole([[N, N], [N - 20, N], [N - 12, N - 8], [N - 8, N - 8], [N - 8, N - 20], [N, N - 28]], mats.livree, 6, 6, { biseau: 1.5 });
+  E.tole([[0, 0], [30, 0], [26, 5], [0, 5]], mats.livree, 6, 5, { biseau: 1 });
   const c = photographierPlat(E.g, N, N, 2);
   ecran.style.setProperty('--plaque', `url(${c.toDataURL('image/png')})`);
   ecran.classList.add('plaques');

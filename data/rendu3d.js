@@ -125,7 +125,7 @@ export const VOILE = { inconnu: 0.5, resolution: 256, couleur: [3, 5, 6] };
 
 // Minicarte : rayon montré autour du vaisseau (unités) en vue locale ; la vue « galaxie »
 // montre tout le disque. Rafraîchie au plus « frequence » fois par seconde.
-export const MINICARTE = { rayonLocal: 9000, frequence: 10 };
+export const MINICARTE = { rayonLocal: 6500, frequence: 10 };
 
 // Journal des événements : lignes gardées et durée avant qu'elles s'estompent (secondes).
 export const JOURNAL = { lignes: 5, duree: 14 };

@@ -20,6 +20,7 @@
 import { kaelReagit } from './consoleVaisseau.js';
 import { el, svg } from './outils.js';
 import { ICONES } from './icones.js';
+import { ICONES_ARMES } from './planVaisseau.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TEXTES } from '../data/textes.js';
 import { JOURNAL } from '../data/rendu3d.js';
@@ -52,17 +53,25 @@ export function creerConsole(actions) {
   // --- Grille de commandes ---------------------------------------------------------------
   const legende = el('div', { class: 'cmd-legende', 'aria-hidden': 'true' }, C.commandes);
   const boutons = {};
+  // Info-bulle au-dessus de la grille : nom, touche, ce que fait la commande.
+  const bulleNom = el('strong', {}), bulleTouche = el('kbd', { class: 'touche-clavier' }), bulleTexte = el('p', {});
+  const bulle = el('div', { class: 'cmd-bulle', 'aria-hidden': 'true', hidden: true }, el('div', {}, bulleNom, bulleTouche), bulleTexte);
   const bouton = (id, nom, { classe = '', secondaire = false } = {}) => {
     const b = el('button', {
       class: `cmd-bouton ${classe} ${secondaire ? 'secondaire' : ''}`.trim(), type: 'button', 'aria-label': nom, 'data-id': id,
       onclick: () => { if (b.getAttribute('aria-disabled') !== 'true') actions[id]?.(); },
     }, el('span', { class: 'o' }, svg(`<path d="${PICTOS[id]}"/>`, 'viewBox="0 0 30 30"')));
     b.dataset.nom = nom;
-    const montrer = () => { legende.textContent = b.dataset.legende || nom; };
+    const montrer = () => {
+      legende.textContent = b.dataset.legende || nom;
+      bulleNom.textContent = nom; bulleTouche.textContent = b.dataset.touche || ''; bulleTouche.hidden = !b.dataset.touche;
+      bulleTexte.textContent = C.aidesCommandes[id] || ''; bulle.hidden = false;
+    };
+    const cacher = () => { legende.textContent = C.commandes; bulle.hidden = true; };
     b.addEventListener('pointerenter', montrer);
     b.addEventListener('focus', montrer);
-    b.addEventListener('pointerleave', () => { legende.textContent = C.commandes; });
-    b.addEventListener('blur', () => { legende.textContent = C.commandes; });
+    b.addEventListener('pointerleave', cacher);
+    b.addEventListener('blur', cacher);
     boutons[id] = b;
     return b;
   };
@@ -82,7 +91,7 @@ export function creerConsole(actions) {
   boutons.distorsion.dataset.etat = 'arret';
   boutons.deplacer.setAttribute('aria-pressed', 'false');
   boutons.tir.setAttribute('aria-pressed', 'false'); // E2f.2 : tir activé ou coupé
-  const cmd = el('div', { class: 'console-cmd metal' }, el('div', { class: 'hachures', 'aria-hidden': 'true' }), legende, el('div', { class: 'ecran-vert cmd-ecran' }, grille));
+  const cmd = el('div', { class: 'console-cmd metal' }, el('div', { class: 'hachures', 'aria-hidden': 'true' }), legende, el('div', { class: 'ecran-vert cmd-ecran' }, grille), bulle);
 
   // --- Minicarte -----------------------------------------------------------------------
   const miniCanvas = el('canvas', { class: 'minicarte ecran-vert', 'aria-label': C.minicarte, role: 'img' });
@@ -104,6 +113,12 @@ export function creerConsole(actions) {
     el('div', { class: 'ecran-vert info-ecran' },
       holo,
       el('div', { class: 'info-textes' }, nomHeros, metierHeros, etatTexte, vitesseTexte)));
+  // Cible en cours : nom, vie, nombre d'ennemis qui attaquent.
+  const cibleNom = el('strong', {}), cibleRempli = el('i', {}), ciblePv = el('span', { class: 'cible-pv' }), cibleNb = el('span', { class: 'cible-nombre' });
+  const cibleEl = el('div', { class: 'info-cible', hidden: true }, el('span', { class: 'cible-titre' }, C.cible), cibleNom, el('span', { class: 'cible-piste' }, cibleRempli), el('span', { class: 'cible-bas' }, ciblePv, cibleNb));
+  const armesEl = el('div', { class: 'info-armes' });
+  info.firstElementChild.append(armesEl, cibleEl);
+  let cibleAff = '', armesAff = '';
   const portrait = el('div', { class: 'console-portrait metal', 'aria-hidden': 'true' }, svg(PORTRAIT, 'viewBox="0 0 88 122" class="portrait-svg"'));
   const consoleBas = el('div', { class: 'exp-console' }, mm, info, portrait, cmd);
 
@@ -180,6 +195,22 @@ export function creerConsole(actions) {
         b.dataset.legende = k ? `${b.dataset.nom} · ${k}` : b.dataset.nom;
         if (k) { b.setAttribute('aria-keyshortcuts', k); b.dataset.touche = k.length > 3 ? '' : k; } else { b.removeAttribute('aria-keyshortcuts'); b.dataset.touche = ''; }
       }
+    },
+    // Armement monté : une case par emplacement, vide comprise.
+    majArmes(ids) {
+      const cle = ids.join();
+      if (cle === armesAff) return;
+      armesAff = cle;
+      armesEl.replaceChildren(el('span', { class: 'armes-titre' }, C.armement), ...ids.map((id) => el('span', { class: id ? 'arme-case' : 'arme-case vide' },
+        id ? svg(ICONES_ARMES[id], 'viewBox="0 0 24 24"') : null, el('span', {}, id ? C.armes[id] : C.armeVide))));
+    },
+    majCible(c) {
+      const cle = c ? `${c.nom}|${c.pv}|${c.nombre}` : '';
+      if (cle === cibleAff) return;
+      cibleAff = cle; cibleEl.hidden = !c; info.classList.toggle('avec-cible', Boolean(c));
+      if (!c) return;
+      cibleNom.textContent = c.nom; ciblePv.textContent = String(c.pv); cibleRempli.style.transform = `scaleX(${c.part.toFixed(3)})`;
+      cibleNb.textContent = c.nombre > 1 ? C.cibleNombre.replace('{n}', c.nombre) : '';
     },
     majEtat({ etat, vitesse }) {
       if (etat !== etatAffiche) { etatAffiche = etat; etatTexte.textContent = etat; }

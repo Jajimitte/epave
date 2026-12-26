@@ -13,7 +13,7 @@
 import { MINICARTE } from '../data/rendu3d.js';
 
 const COULEURS = {
-  epave: '#f4b761', planete: '#bad7da', marchand: '#9bd994', nid: '#f75344', nidmere: '#fa352a',
+  epave: '#ffc15e', planete: '#bad7da', marchand: '#9bd994', nid: '#f75344', nidmere: '#fa352a',
   signal: '#fbdaa2', anomalie: '#c1bfc9', sortie: '#c1adc7', gardien: '#f77f44', source: '#ac89b7',
 };
 
@@ -51,7 +51,7 @@ export function creerMinicarte(canvas, { designer }) {
       dimensionner();
       if (!L || !H) return;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = '#050607';
+      ctx.fillStyle = '#0a1210';
       ctx.fillRect(0, 0, L, H);
       const rayon = vue === 'locale' ? MINICARTE.rayonLocal : g.rayon * 1.08;
       echelle = Math.min(L, H) / (2 * rayon);
@@ -82,6 +82,13 @@ export function creerMinicarte(canvas, { designer }) {
         }
         ctx.globalAlpha = 1;
       }
+      // Quadrillage discret (il défile avec le vaisseau) et portée du scanner.
+      const pasG = vue === 'locale' ? 3000 : g.rayon / 3;
+      ctx.strokeStyle = 'rgba(155, 217, 148,.09)'; ctx.lineWidth = 1; ctx.beginPath();
+      for (let x = Math.ceil((cx - L / 2 / echelle) / pasG) * pasG; (x - cx) * echelle < L / 2; x += pasG) { const px = Math.round(versCarte(x, 0)[0]) + 0.5; ctx.moveTo(px, 0); ctx.lineTo(px, H); }
+      for (let y = Math.ceil((cy - H / 2 / echelle) / pasG) * pasG; (y - cy) * echelle < H / 2; y += pasG) { const py = Math.round(versCarte(0, y)[1]) + 0.5; ctx.moveTo(0, py); ctx.lineTo(L, py); }
+      ctx.stroke();
+      if (vue === 'locale' && e.rayonScanner) { ctx.fillStyle = 'rgba(155, 217, 148,.1)'; ctx.beginPath(); ctx.arc(...versCarte(e.x, e.y), e.rayonScanner * echelle, 0, Math.PI * 2); ctx.fill(); }
       // Bord de la galaxie (vue galaxie) : cercle discret.
       if (vue === 'galaxie') {
         ctx.strokeStyle = 'rgba(169, 174, 160,.25)';
@@ -95,7 +102,7 @@ export function creerMinicarte(canvas, { designer }) {
         ctx.fillStyle = couleur;
         ctx.fillRect(px - t / 2, py - t / 2, t, t);
       };
-      const t = vue === 'locale' ? 4 : 2;
+      const t = vue === 'locale' ? 6 : 3;
       for (const { p, etat, visite } of e.pois) {
         if (!etat) continue;
         ctx.globalAlpha = visite ? 0.5 : 1;
@@ -146,6 +153,11 @@ export function creerMinicarte(canvas, { designer }) {
         ctx.beginPath(); ctx.moveTo(px, py - 6); ctx.lineTo(px + 6, py); ctx.lineTo(px, py + 6); ctx.lineTo(px - 6, py); ctx.closePath();
         ctx.fill(); ctx.stroke();
         if (!dehors) { ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px, py, 10, 0, Math.PI * 2); ctx.stroke(); }
+      }
+      // Ennemis : en rouge, ceux qui attaquent ou que le scanner voit.
+      if (e.ennemis) {
+        const vu2 = (e.rayonScanner || 0) ** 2;
+        for (const n of e.ennemis) if (n.etat === 'agressif' || (n.x - e.x) ** 2 + (n.y - e.y) ** 2 < vu2) point(n.x, n.y, '#ff4a35', n.type === 'sentinelle' ? 5 : 3.5);
       }
       // Cadre de la vue (trapèze au sol) et vaisseau.
       if (e.empreinte) {
