@@ -161,8 +161,8 @@
 .sas-texte .sas-etape { margin: 0; font-size: 1.05rem; letter-spacing: .12em; color: #ffb15c; }
 .sas-part { font-size: 1rem; color: #cdb79c; font-variant-numeric: tabular-nums; }
 .sas.ouvert .sas-scene::before { opacity: 0; }
-.sas.ouvert .sas-vantail-g { transform: translateX(-15%); }
-.sas.ouvert .sas-vantail-d { transform: translateX(15%); }
+.sas.ouvert .sas-vantail-g { transform: translateX(-17%); }
+.sas.ouvert .sas-vantail-d { transform: translateX(17%); }
 .sas.ouvert .sas-texte { opacity: 0; transition: opacity .25s; }
 .sas.ouvert .sas-scene { animation: sas-seuil 1.5s cubic-bezier(.6, 0, .7, .4) both; }
 @keyframes sas-approche { from { transform: translate(-50%, -50%) scale(1.14); } to { transform: translate(-50%, -50%) scale(1); } }
