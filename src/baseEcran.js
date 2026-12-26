@@ -62,7 +62,7 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
   // --- Placement : chaque bouton suit son bâtiment ------------------------------------------------------
   let ou = {};
   const poser = (b, x, z, h, r, y = 0) => {
-    const a = vue.projeter(x, y + h / 2, z), l = Math.round(r * 2 * a.k), ht = Math.round((h * 0.86 + r * 0.7) * a.k), t = `translate(${Math.round(a.x - l / 2)}px, ${Math.round(a.y - ht / 2)}px)`;
+    const a = vue.projeter(x, y + h / 2, z), l = Math.round(r * 2 * a.k), ht = Math.max(48, Math.round((h * 0.86 + r * 0.7) * a.k)), t = `translate(${Math.round(a.x - l / 2)}px, ${Math.round(a.y - ht / 2)}px)`;
     if (b.style.transform === t && b.style.width === `${l}px`) return;
     b.style.transform = t; b.style.width = `${l}px`; b.style.height = `${ht}px`; b.style.zIndex = String(100 + Math.round(z));
   };

@@ -205,17 +205,19 @@ c*=.9+.2*g;l*=uPouls;gl_FragColor=vec4(1.-(1.-c)*(1.-min(l,1.)),1.);}`,
   async function naitre() {
     const P = await charger('reine').catch(manque); if (!P || moinsAnim.matches || reine) return;
     const m = matiere(P.tex, lum), g = new THREE.Mesh(P.geo, m); m.side = THREE.DoubleSide; g.frustumCulled = false; scene.add(g);
-    const c = new THREE.CatmullRomCurve3([[1.5, 4, -26], [1.5, 34, -14], [-26, 46, 2], [-34, 46, 34], [6, 40, 46], [52, 52, 14], [130, 86, -110], [270, 150, -380]].map((q) => new THREE.Vector3(...q)), false, 'centripetal');
+    // Sa route est tracée dans l'image (x, y de -1 à 1, distance) : elle reste en vue, passe tout près, puis s'éteint au loin.
+    const vers = ([x, y, d]) => { const v = new THREE.Vector3(x, y, 0.5).unproject(camera).sub(camera.position).normalize(); return v.multiplyScalar(d).add(camera.position); };
+    const c = new THREE.CatmullRomCurve3([new THREE.Vector3(1.5, 6, -24), new THREE.Vector3(1.5, 30, -12), ...[[-0.3, 0.5, 150], [-0.5, 0.12, 118], [-0.12, -0.12, 96], [0.36, 0.1, 104], [0.42, 0.46, 170], [0.1, 0.72, 330], [-0.12, 0.8, 640]].map(vers)], false, 'centripetal');
     await new Promise((fin) => { reine = { g, m, c, t: 0, fin }; });
   }
   const X = new THREE.Vector3(), Y = new THREE.Vector3(), W = new THREE.Vector3(), B4 = new THREE.Matrix4();
   function volerReine(dt) {
-    const r = reine; r.t += dt / 13; if (r.t >= 1) { scene.remove(r.g); r.m.dispose(); reine = null; r.fin(); return; }
-    const u = r.t < 0.72 ? r.t * 0.92 : 0.6624 + (r.t - 0.72) * 1.2057; // elle prend son temps, puis elle file
-    r.c.getPointAt(u, r.g.position); r.c.getTangentAt(u, X); W.crossVectors(X, Y.set(0, 1, 0)).normalize();
-    r.c.getTangentAt(Math.min(1, u + 0.04), A); Y.crossVectors(W, X).addScaledVector(W, Math.max(-0.7, Math.min(0.7, A.dot(W) * 2.2))).normalize(); W.crossVectors(X, Y); // elle penche dans les virages
-    r.g.quaternion.setFromRotationMatrix(B4.makeBasis(X, Y, W)); const s = 0.12 + 0.98 * Math.min(1, r.t / 0.2) ** 0.7; r.g.scale.setScalar(s);
-    r.m.uniforms.uBat.value = Math.max(-1, 1.9 - r.t * 9) * (r.t < 0.24 ? 1 : 0) + (r.t < 0.24 ? 0 : Math.sin((r.t - 0.24) * 46) * 0.62); // d'abord repliée, puis elle bat
+    const r = reine; r.t += dt / 16; if (r.t >= 1) { scene.remove(r.g); r.m.dispose(); reine = null; r.fin(); return; }
+    const u = r.t; // même durée d'un point à l'autre : lente près de nous, rapide au loin
+    r.c.getPoint(u, r.g.position); r.c.getTangent(u, X); W.crossVectors(X, Y.set(0, 1, 0)).normalize();
+    r.c.getTangent(Math.min(1, u + 0.04), A); Y.crossVectors(W, X).addScaledVector(W, Math.max(-0.7, Math.min(0.7, A.dot(W) * 2.2))).normalize(); W.crossVectors(X, Y); // elle penche dans les virages
+    r.g.quaternion.setFromRotationMatrix(B4.makeBasis(X, Y, W)); const s = 0.12 + 1.23 * Math.min(1, r.t / 0.2) ** 0.7; r.g.scale.setScalar(s);
+    r.m.uniforms.uBat.value = Math.max(-1, 1.9 - r.t * 9) * (r.t < 0.24 ? 1 : 0) + (r.t < 0.24 ? 0 : Math.sin((r.t - 0.24) * 40) * 0.5); // d'abord repliée, puis elle bat
   }
 
   // --- Caméra -------------------------------------------------------------------------------------------

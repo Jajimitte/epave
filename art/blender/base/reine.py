@@ -33,7 +33,7 @@ def reine():
         H([(x + e * dx, math.cos(a) * r * k, z + math.sin(a) * r * k * .86) for e, k in ((.55, .8), (-.75, 1.12)) for a in (j * math.pi / 7 - .35 for j in range(8))] + [(x - .9 * dx, 0, z + r * 1.32)], 'chitine', .14)
         H([(x + e * dx, math.cos(a) * r * .8, z + math.sin(a) * r * .72) for e in (.5, -.6) for a in (j * math.pi / 5 for j in range(10))], 'chair', .1)
         if 3 <= i <= 9:                                                          # le coeur, entre les côtes
-            H([(x + e * .5, s * r * .93, z + f * .45 - r * .12) for e in (-1, 1) for f in (-1, 1) for s in (-1, 1)], 'cuve', .05)
+            [H([(x + R.uniform(-.95, .95), s * r * R.uniform(.78, .98), z - r * .1 + R.uniform(-.75, .6)) for _ in range(11)], 'braise', .04) for s in (-1, 1)]
             for s in (-1, 1): p = _arc((x + dx * .5, s * r * .7, z + r * .7), (x + dx * .3, s * r * 1.5, z), (x + dx * .5, s * r * .25, z - r * .95), 6); [T(p[j], p[j + 1], .24, 'os', 6) for j in range(6)]
     x, z, r = ligne(0)
     H([(x + 1, s * 1.5, z + .9) for s in (-1, 1)] + [(x + 1, s * 1.2, z - .8) for s in (-1, 1)] + [(x + 6.4, s * .35, z - .5) for s in (-1, 1)] + [(x + 3.4, s * .9, z + 1.2) for s in (-1, 1)] + [(x + 6.2, 0, z)], 'os', .16)

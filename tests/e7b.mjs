@@ -218,7 +218,7 @@ await page.screenshot({ path: `${dossier}/e7b-1366-blesse.png` });
 const resteAvant = await page.evaluate((id) => window.EPAVE.partie.etat.baie.recrues.find((r) => r.id === id).reposJusqua - Date.now(), B);
 await page.locator('#ecran-baie .ch-retour').click();
 await modifier(page, 'e.ressources.noyaux = 1;');
-await page.locator('.module[data-id="terrain-10"]').click();
+await page.locator('.module[data-id="terrain-2"]').click();
 ok((await page.locator('.base-choix[data-choix="infirmerie"]').textContent()).includes('deux fois moins longtemps'), 'Infirmerie à bâtir : ce qu\'elle fera, et son coût');
 const resteJuste = await page.evaluate((id) => window.EPAVE.partie.etat.baie.recrues.find((r) => r.id === id).reposJusqua - Date.now(), B);
 await page.locator('[data-action="construire-infirmerie"]').click();
