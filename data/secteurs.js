@@ -148,7 +148,7 @@ export const SECTEURS = [
     id: 3,
     nom: 'Les Voix de Morrow',
     court: 'Morrow',
-    couleur: '#b493bc',
+    couleur: '#c6bf82',
     recit: 'Un secteur où les instruments entendent des voix. Certaines connaissent le nom de Kael.',
     menace: { nom: 'Les Échos', texte: 'Des signaux qui mentent, et une contamination qui monte plus vite qu\'ailleurs.', poids: { signal: 1.6, anomalie: 1.6, nid: 1.2 } },
     indicesRequis: 8,
@@ -210,14 +210,14 @@ export const SECTEURS = [
     id: 4,
     nom: 'Le Seuil',
     court: 'Seuil',
-    couleur: '#b87ea5',
+    couleur: '#c9604a',
     recit: 'Le dernier secteur avant la Source. Tout l\'essaim y converge.',
     menace: { nom: 'L\'essaim entier', texte: 'Nids, Sentinelles et Échos à la fois, plus forts qu\'ailleurs.', poids: { nid: 1.8, signal: 1.2 } },
     indicesRequis: 8,
     recompense: 2.2,
     question: {
       texte: 'Qu\'y a-t-il au fond ?',
-      reponse: 'Une lanterne. La même que la nôtre, tournant au même rythme, prise dans la chair. Autour, quarante couchettes, faites au carré. L\'équipage du Phare la gardait allumée. L\'essaim n\'a jamais attaqué : il rentrait à la maison, et suivait la lumière. Cette nuit, au Phare, la lanterne a eu un éclat de trop.',
+      reponse: 'Un cœur. Le même que le nôtre, battant au même rythme, pris dans la chair, sous une lanterne de phare. Autour, quarante couchettes, faites au carré. L\'équipage du Phare le tenait endormi. L\'essaim n\'a jamais attaqué : il cherchait l\'autre, et suivait sa lumière. Cette nuit, au Phare, la faille a eu un éclat de trop.',
     },
     galaxies: [
       {

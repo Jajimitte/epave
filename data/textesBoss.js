@@ -33,7 +33,7 @@ export const TEXTES_BOSS = {
     source: {
       nom: 'La Source',
       sousTitre: 'Le fond',
-      texte: 'Tout converge ici. Les racines, les voix, les routes. Le scanner renvoie un battement, lent, régulier. Trois éclats, une pause. C\'est le rythme de la lanterne du Phare.',
+      texte: 'Tout converge ici. Les racines, les voix, les routes. Le scanner renvoie un battement, lent, régulier. Trois éclats, une pause. C\'est le rythme de la lumière du Phare.',
       phases: ['Racines', 'Chœur', 'Lanterne'],
       recompense: '3 noyaux, envoyés au Phare. Et une réponse.',
     },

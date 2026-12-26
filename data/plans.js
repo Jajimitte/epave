@@ -44,8 +44,8 @@ export const PLANS = [
     journal: 'Le générateur auxiliaire tourne. Les murs vibrent, et pour la première fois depuis longtemps, il fait chaud.',
   },
   {
-    id: 'lentille', nom: 'Lentille de lanterne', objectif: 's3b-epave',
-    description: 'Une lentille taillée pour la lanterne du Phare. Elle porte la lumière bien plus loin.',
+    id: 'lentille', nom: 'Grande lentille', objectif: 's3b-epave',
+    description: 'Une lentille taillée pour la faille du Phare. Elle porte la lumière bien plus loin.',
     indice: 'Dans le chasseur de primes, à Hélice-Grise.',
     emplacement: 'lanterne',
     cout: { ferraille: 100, minerai: 80, donnees: 10 },

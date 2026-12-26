@@ -38,8 +38,10 @@ import { vaisseauxHistoire } from './flotte.js';
 import { phareDepart, validerPhare } from './phareVivant.js'; // Phare vivant
 import { validerTracteur } from './tracteur.js'; // RT
 import { baseDepart, validerBase } from './base.js'; // la base
+import { coeurDepart, validerCoeur } from './coeur.js'; // le coeur et sa boucle
+import { comptoirDepart, validerComptoir } from './comptoir.js'; // les visiteurs
 
-export const VERSION_SAUVEGARDE = 17;
+export const VERSION_SAUVEGARDE = 18;
 const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
 const CLE_COPIES = 'epave.partie.copies'; // EC : copies de secours
@@ -161,6 +163,7 @@ const MIGRATIONS = {
   14: (d) => ({ ...d, phare: d.phare && typeof d.phare === 'object' ? validerPhare(d.phare) : phareDepart() }),
   15: (d) => ({ ...d, phare: validerPhare(d.phare), expedition: d.expedition && typeof d.expedition === 'object' ? { ...d.expedition, ...validerTracteur(d.expedition) } : null }),
   16: (d) => ({ ...d, base: validerBase(d.base) }),
+  17: (d) => ({ ...d, coeur: validerCoeur(d.coeur), comptoir: validerComptoir(d.comptoir) }),
 };
 
 // Descente (E3) : record de profondeur (au moins 1) et balises posées (paliers des gardiens).
@@ -201,6 +204,7 @@ function nouvelEtat() {
     secteurs: secteursDepart(), // EC
     phare: phareDepart(), // Phare vivant
     base: baseDepart(),
+    coeur: coeurDepart(), comptoir: comptoirDepart(),
   };
 }
 
@@ -242,6 +246,7 @@ function valider(d) {
     secteurs: validerSecteurs(d.secteurs), // EC : secteurs et chapitres
     phare: validerPhare(d.phare), // Phare vivant : survivants, plans, faisceaux, journal
     base: validerBase(d.base), // niveaux et terrains des bâtiments
+    coeur: validerCoeur(d.coeur), comptoir: validerComptoir(d.comptoir), // la boucle, les visiteurs
   };
   vaisseauxHistoire(etat, tousObjectifs()); // 0.22 : l'épave relevée, si son objectif était déjà fait
   return etat;

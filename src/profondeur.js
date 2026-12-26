@@ -24,14 +24,18 @@ export function palier(p) {
   return choisi;
 }
 
+// La boucle du coeur (src/coeur.js) durcit toutes les profondeurs.
+let kForce = 1, kNombre = 1;
+export function reglerBoucle(force = 1, nombre = 1) { kForce = force; kNombre = nombre; }
+
 export function danger(p) {
   const n = Math.max(1, Math.min(profondeurMax(), Math.floor(Number(p) || 1)));
   const l = palier(n);
   return {
     profondeur: n,
     palier: l.nom,
-    nombre: l.danger.nombre,
-    force: Math.round(l.danger.force * (1 + DANGER.forceParProfondeur * (n - l.de)) * 1000) / 1000,
+    nombre: l.danger.nombre * kNombre,
+    force: Math.round(l.danger.force * (1 + DANGER.forceParProfondeur * (n - l.de)) * kForce * 1000) / 1000,
   };
 }
 

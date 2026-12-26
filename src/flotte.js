@@ -69,7 +69,7 @@ export function debloquerModele(etat, id) {
 }
 
 export function vaisseauxHistoire(etat, tousObjectifs) {
-  const faits = etat?.secteurs?.objectifs || [];
+  const faits = [...(etat?.secteurs?.objectifs || []), ...(etat?.coeur?.faits || [])];
   return tousObjectifs.filter((o) => o.vaisseau && faits.includes(o.id) && debloquerModele(etat, o.vaisseau)).map((o) => o.vaisseau);
 }
 

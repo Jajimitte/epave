@@ -1,0 +1,70 @@
+// La vie du comptoir : fréquentation (de 0 à 1) et visiteurs. Module pur (aucun DOM).
+// Données : data/comptoir.js ; écran : src/baseEcran.js.
+//
+// État de la partie : etat.comptoir = { visiteurs: [{ id, place }], faits: { id: numéro de
+// l'expédition après laquelle on lui a répondu }, tour: numéro de la dernière expédition après
+// laquelle quelqu'un est venu }. Un visiteur attend sa réponse aussi longtemps qu'il faut.
+
+import { FREQUENTATION, VISITES, VISITEURS_MAX, TEXTES_COMPTOIR as T } from '../data/comptoir.js';
+import { BATIMENTS } from '../data/base.js';
+import { niveau } from './base.js';
+import { boucle, eclos } from './coeur.js';
+import { deriver } from './alea.js';
+import { manqueReserves, noter } from './phareVivant.js';
+
+export const PLACES_VISITEURS = 4;
+export const visite = (id) => VISITES.find((v) => v.id === id) || null;
+export const comptoirDepart = () => ({ visiteurs: [], faits: {}, tour: 0 });
+export function validerComptoir(x) {
+  const r = comptoirDepart(), pris = new Set();
+  for (const v of Array.isArray(x?.visiteurs) ? x.visiteurs : []) {
+    const place = Math.floor(Number(v?.place));
+    if (visite(v?.id) && !r.visiteurs.some((w) => w.id === v.id) && place >= 0 && place < PLACES_VISITEURS && !pris.has(place) && r.visiteurs.length < VISITEURS_MAX) { r.visiteurs.push({ id: v.id, place }); pris.add(place); }
+  }
+  for (const [id, n] of Object.entries(x?.faits || {})) if (visite(id)) r.faits[id] = Math.max(0, Math.floor(Number(n) || 0));
+  r.tour = Math.max(0, Math.floor(Number(x?.tour) || 0));
+  return r;
+}
+const cp = (etat) => etat.comptoir || (etat.comptoir = comptoirDepart());
+const sorties = (etat) => Math.max(0, Math.floor(Number(etat?.expeditions) || 0));
+
+export function frequentation(etat) {
+  const compte = {
+    expeditions: sorties(etat), niveaux: BATIMENTS.reduce((s, b) => s + niveau(etat, b.id), 0),
+    survivants: Object.values(etat?.phare?.survivants || {}).length, gardiens: etat?.coeur?.boucle ? 4 : etat?.secteurs?.gardiens?.length || 0,
+  };
+  let f = 0;
+  for (const [k, [poids, plein]] of Object.entries(FREQUENTATION)) f += poids * Math.min(1, compte[k] / plein);
+  return Math.min(1, f);
+}
+export const palierFrequentation = (etat) => T.paliers[Math.min(T.paliers.length - 1, Math.floor(frequentation(etat) * T.paliers.length))];
+
+// Au retour d'une expédition : quelqu'un se présente. Idempotent (une fois par expédition).
+export function accueillir(etat) {
+  const n = sorties(etat), c = cp(etat);
+  if (etat.expedition || n < 1 || c.tour >= n) return null;
+  c.tour = n;
+  if (c.visiteurs.length >= VISITEURS_MAX) return null;
+  const f = frequentation(etat), b = boucle(etat);
+  const l = VISITES.filter((v) => f >= v.min && b >= v.boucle[0] && b <= v.boucle[1] && !(eclos(etat) && v.une) && !c.visiteurs.some((w) => w.id === v.id)
+    && (c.faits[v.id] === undefined || (!v.une && n - c.faits[v.id] > 3)));
+  if (!l.length) return null;
+  const V = l.find((v) => v.une) || l[deriver(7331, n, b) % l.length];
+  let place = deriver(7332, n, b) % PLACES_VISITEURS;
+  while (c.visiteurs.some((w) => w.place === place)) place = (place + 1) % PLACES_VISITEURS;
+  c.visiteurs.push({ id: V.id, place });
+  return V;
+}
+
+export function repondre(etat, id, k, maintenant = Date.now()) {
+  const c = cp(etat), V = visite(id), C = V?.choix[k];
+  if (!C || !c.visiteurs.some((w) => w.id === id)) return { ok: false, raison: 'parti' };
+  const manque = manqueReserves(etat, C.cout);
+  if (Object.keys(manque).length) return { ok: false, raison: 'manque', manque };
+  for (const [r, q] of Object.entries(C.cout || {})) etat.ressources[r] -= q;
+  for (const [r, q] of Object.entries(C.gain || {})) etat.ressources[r] = (etat.ressources[r] || 0) + q;
+  c.visiteurs = c.visiteurs.filter((w) => w.id !== id);
+  c.faits[id] = sorties(etat);
+  noter(etat, T.journal.replace('{titre}', V.titre).replace('{resultat}', C.resultat), maintenant);
+  return { ok: true, choix: C };
+}

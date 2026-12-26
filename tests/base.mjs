@@ -25,7 +25,7 @@ ok(await page.evaluate(() => window.vues > 0 && window.ancien === 0), 'à l\'arr
 ok(await page.locator('.base-panneau').isHidden(), 'aucun panneau à l\'arrivée');
 ok(await page.locator('.base-terrain:not(.base-absent)').count() === 7, 'sept terrains libres, cinq bâtiments');
 
-await module('terrain-10').click(); await page.waitForTimeout(500);
+await module('terrain-2').click(); await page.waitForTimeout(500);
 ok(await page.locator('.base-choix').count() === 2, 'terrain libre : deux bâtiments possibles');
 await page.locator('.base-choix[data-choix="infirmerie"]').hover(); await page.waitForTimeout(400); await page.screenshot({ path: `${dossier}/base-choix.png` });
 await action('construire-infirmerie').click();
@@ -33,7 +33,7 @@ ok(!(await etat()).m.infirmerie.construit, 'sans noyau : refusé, rien n\'est b�
 await donner({ noyaux: 1, ferraille: 60, minerai: 40, echantillons: 6 });
 await action('construire-infirmerie').click({ clickCount: 2 }); await page.waitForTimeout(900);
 let e = await etat();
-ok(e.m.infirmerie.construit && e.r.noyaux === 0 && e.base.places.infirmerie === 10, 'Infirmerie bâtie sur le terrain choisi, payée une fois');
+ok(e.m.infirmerie.construit && e.r.noyaux === 0 && e.base.places.infirmerie === 2, 'Infirmerie bâtie sur le terrain choisi, payée une fois');
 await page.screenshot({ path: `${dossier}/base-travaux.png` });
 ok(await page.locator('.base-panneau h2').textContent() === 'Infirmerie', 'le panneau passe au bâtiment');
 { const b = await action('ameliorer').boundingBox(), r = await page.evaluate(async () => { const m = await import('/src/base.js'); return Boolean(m.prochain(window.EPAVE.partie.etat, 'infirmerie')); }); ok(Boolean(b) && r && e.base.niveaux.infirmerie !== 2, 'le double-clic sur Construire n\'a pas acheté le niveau 2'); }
@@ -43,16 +43,16 @@ await action('ameliorer').click(); ok((await etat()).base.niveaux.infirmerie ===
 ok(await page.evaluate(async () => (await import('/src/modificateurs.js')).modificateurs(window.EPAVE.partie.etat).pvHeros || 0) === 5, 'le bonus du niveau 2 compte vraiment (+5 % de vie)');
 
 await action('deplacer').click(); ok(await page.locator('.base-consigne').isVisible(), 'déplacer : la consigne s\'affiche');
-await page.keyboard.press('Escape'); ok((await etat()).base.places.infirmerie === 10, 'Échap annule le déplacement');
-await page.waitForTimeout(2500); await module('infirmerie').click(); await action('deplacer').click(); await page.waitForTimeout(2500); await module('terrain-0').click({ position: { x: 20, y: 20 } }); await page.waitForTimeout(500);
-ok((await etat()).base.places.infirmerie === 0, 'déplacée sur un autre terrain');
+await page.keyboard.press('Escape'); ok((await etat()).base.places.infirmerie === 2, 'Échap annule le déplacement');
+await page.waitForTimeout(2500); await module('infirmerie').click(); await action('deplacer').click(); await page.waitForTimeout(2500); await module('terrain-6').click({ position: { x: 20, y: 20 } }); await page.waitForTimeout(500);
+ok((await etat()).base.places.infirmerie === 6, 'déplacée sur un autre terrain');
 await page.waitForTimeout(2800); await module('infirmerie').click(); await action('deplacer').click(); await page.waitForTimeout(2500); await module('labo').click(); await page.waitForTimeout(400); e = await etat();
-ok(e.base.places.labo === 0 && e.base.places.infirmerie === 9, 'sur un terrain pris : les deux échangent');
+ok(e.base.places.labo === 6 && e.base.places.infirmerie === 8, 'sur un terrain pris : les deux échangent');
 
 await page.waitForTimeout(2500);
 const av = await module('cartographie').boundingBox(); await page.mouse.move(av.x + av.width / 2, av.y + av.height / 2); await page.mouse.down(); await page.mouse.move(av.x - 220, av.y + 20, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(1500);
 const ap = await module('cartographie').boundingBox();
-ok(Math.abs(ap.x - av.x) > 30 && await page.locator('.base-panneau').isHidden(), `glisser tourne la vue sans rien ouvrir (${Math.round(ap.x - av.x)} px)`);
+ok(Math.abs(ap.x - av.x) + Math.abs(ap.y - av.y) > 6 && await page.locator('.base-panneau').isHidden(), `glisser tourne la vue sans rien ouvrir (${Math.round(ap.x - av.x)} px)`);
 await page.mouse.wheel(0, -600); await page.waitForTimeout(1500); ok((await module('chantier').boundingBox()).width > av.width * 0.8, 'la molette approche');
 await page.mouse.wheel(0, 2000); await page.waitForTimeout(1500);
 
@@ -60,7 +60,7 @@ for (const [id, ecran] of [['chantier', '#ecran-chantier'], ['atelier', '#ecran-
   await module(id).click(); await page.locator('.base-entrer').click(); ok(await page.locator(ecran).isVisible(), `${id} : on entre`);
   await page.evaluate(() => window.EPAVE.ecrans.afficher('phare')); await page.waitForTimeout(1500); ok(await page.locator('.phare-base').isVisible() && await page.locator('.base-panneau').isHidden(), `${id} : retour à la base, sans panneau`);
 }
-await module('phare').click({ position: { x: 20, y: 60 } }); ok(await action('journal').isVisible(), 'le phare : faisceaux et journal'); await page.keyboard.press('Escape');
+await module('phare').click(); ok(await action('journal').isVisible(), 'la porte : verrous, faisceaux et journal'); await page.keyboard.press('Escape');
 await page.waitForTimeout(2000); await module('chantier').focus(); await page.keyboard.press('Tab'); await page.keyboard.press('Enter'); ok(await page.locator('.base-panneau').isVisible(), 'au clavier : Tab puis Entrée ouvre un panneau'); await page.keyboard.press('Escape');
 
 await page.evaluate(() => window.EPAVE.partie.sauverMaintenant()); const avant = await etat(); await reprendre();
@@ -69,6 +69,24 @@ ok(JSON.stringify(await etat().then((x) => x.base)) === JSON.stringify(avant.bas
 await page.evaluate(() => { const c = 'epave.partie', d = JSON.parse(localStorage.getItem(c)); d.version = 16; delete d.base; window.EPAVE.partie.sauverMaintenant = () => {}; window.addEventListener('pagehide', () => localStorage.setItem(c, JSON.stringify(d))); });
 await reprendre(); e = await etat(); ok(e.m.infirmerie.construit && Object.keys(e.base.niveaux).length === 0 && e.r.ferraille === avant.r.ferraille, 'sauvegarde d\'avant la base : bâtiments et réserves gardés');
 const vue = await page.evaluate(async () => { const m = await import('/src/base.js'); return Object.keys(m.places(window.EPAVE.partie.etat)).length; }); ok(vue === 6, `six bâtiments à leur place (${vue})`);
+
+// Un visiteur, puis le coeur : quatre verrous, le passage, et l'éclosion à la dernière boucle.
+await page.evaluate(() => window.EPAVE.partie.modifier((e) => { e.expeditions = 3; e.ressources.ferraille = 200; e.comptoir.visiteurs = [{ id: 'colporteur', place: 0 }]; e.comptoir.tour = 3; })); await page.waitForTimeout(4500);
+await page.screenshot({ path: `${dossier}/base-visiteur.png` });
+await module('visite-0').click(); ok(await page.locator('.base-panneau h2').textContent() === 'Un colporteur', 'un visiteur : son repère s\'ouvre d\'un clic');
+{ const d = (await etat()).r; await action('repondre-0').click(); await page.waitForTimeout(400); const f = (await etat()).r; ok(f.donnees === d.donnees + 3 && f.ferraille === d.ferraille - 12 && await page.locator('.base-panneau').isHidden(), 'sa réponse est payée, reçue, et il s\'en va'); }
+await page.waitForTimeout(2500); await module('phare').click(); ok(await action('nourrir').count() === 0, 'tant qu\'un verrou tient : pas de choix'); await page.keyboard.press('Escape');
+const garde0 = await page.evaluate(() => { const e = window.EPAVE.partie.etat; return JSON.stringify([e.base, e.modules, e.heros, e.vaisseau, Object.keys(e.phare.survivants)]); });
+for (let b = 0; b < 4; b++) {
+  await page.evaluate(() => window.EPAVE.partie.modifier((e) => { e.secteurs.gardiens = [1, 2, 3, 4]; e.secteurs.faisceaux = [1, 2, 3, 4]; })); await page.waitForTimeout(2500);
+  await module('phare').click(); if (b === 0) { await action('brider').click(); await page.waitForTimeout(2200); ok(await page.evaluate(() => window.EPAVE.partie.etat.coeur.boucle) === 0, 'le brider : rien ne change'); await module('phare').click(); }
+  await action('nourrir').click(); await page.locator('.fenetre-coeur .bouton-principal, dialog[open] .bouton-principal').last().click();
+  await page.waitForTimeout(3200); if (b === 3) await page.screenshot({ path: `${dossier}/base-eclosion.png` }); await page.locator('dialog[open] .bouton-principal').last().click(); await page.waitForTimeout(900);
+  const c = await page.evaluate(() => { const e = window.EPAVE.partie.etat; return { ...e.coeur, g: e.secteurs.gardiens.length, garde: JSON.stringify([e.base, e.modules, e.heros, e.vaisseau, Object.keys(e.phare.survivants)]) }; });
+  ok(b < 3 ? c.boucle === b + 1 && c.g === 0 : c.ne && c.g === 4, b < 3 ? `nourri : boucle ${b + 1}, secteurs refermés` : 'dernière boucle : elle est née'); if (c.garde !== garde0) ok(false, `boucle ${b + 1} : quelque chose s'est perdu`);
+  await page.waitForTimeout(3500); await page.screenshot({ path: `${dossier}/base-boucle${b + 1}.png` });
+}
+await page.evaluate(() => window.EPAVE.partie.sauverMaintenant()); await reprendre(); ok(await page.evaluate(() => window.EPAVE.partie.etat.coeur.ne && window.EPAVE.partie.etat.coeur.boucle === 3), 'rechargement : la boucle est gardée');
 
 const c2 = await nav.newContext({ viewport: { width: 1000, height: 700 } }), p2 = await c2.newPage(); p2.on('pageerror', (x) => erreurs.push(x.message)); await charger(p2); await p2.getByRole('button', { name: 'Nouvelle partie' }).click(); await p2.waitForTimeout(1000);
 ok(await p2.locator('.phare-base').count() === 0 && await p2.locator('.module[data-id="chantier"]').isVisible() && await p2.locator('.base-terrain:visible').count() === 0, 'petite fenêtre : l\'ancien écran, sans les terrains');

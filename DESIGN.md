@@ -244,9 +244,20 @@ Demandée par Andreas : vaisseaux moins polis et plus détaillés, ennemis diff�
 - Arkhal est une vraie étoile (granulation, taches, bord assombri), plus de veines fluo. Le bouclier est un film de gaz qui s'arrache là où ça touche, plus un damier.
 - Refaits la même semaine : le Phare en 3D (un bâtiment par module, échafaudages pour ce qui manque), les cinq boss, trois sortes d'épaves, le comptoir, la balise, la porte, l'écran titre (croiseur mort devant Arkhal), les cadres de tôle des fenêtres.
 
+## Le comptoir et son coeur (26 déc., 0.28.0)
+
+- Décision d'Andreas : la base est un **comptoir creusé dans un astéroïde**, peu fréquenté au départ, qui se remplit avec les expéditions, les réparations, les rescapés et les gardiens abattus (`frequentation`, src/comptoir.js, data/comptoir.js) : ville sur la roche, chariots, grues, vaisseaux de passage.
+- À chaque retour d'expédition, quelqu'un peut se présenter : un vaisseau (ou un signal dans la roche) avec un « ! ». On clique, on lit, on choisit. Il attend aussi longtemps qu'il faut, et rien de grave ne se décide sans que ce soit écrit.
+- **Le coeur** (src/coeur.js, data/coeur.js) dort derrière une porte soudée, au fond de la faille. Presque personne ne sait qu'il existe : tant que la porte est fermée, l'interface parle de « la porte » et de « lumière », jamais du coeur. Tout ce qu'on répare tire sur lui.
+- **Les quatre gardiens étaient ses verrous.** Ils ne nous attaquaient pas : ils nous empêchaient de le nourrir. Les indices montent d'une boucle à l'autre (derniers mots des gardiens, journaux, voisins).
+- **La boucle** : les quatre verrous rompus, on peut le nourrir (confirmation, copie de secours avant). Un trou de ver s'ouvre : mêmes secteurs, ennemis +30 % par boucle, butin +20 %. On garde tout ; seuls objectifs, gardiens et faisceaux se referment. Le brider est toujours possible, sans limite de temps.
+- À chaque boucle, la base est plus gagnée par l'essaim (`essaimage`). Après la troisième, nourrir le coeur le fait éclore : nous avons élevé la reine de l'essaim. La partie continue.
+- Technique : tout est peint sous Blender (`art/blender/base`), lumière comprise. La roche est une image prise d'un point fixe et projetée sur son relief (trois états, et trois images où seul le coeur éclaire) ; les bâtiments et vaisseaux sont de vrais volumes à lumière cuite. Le jeu n'éclaire rien : il mélange et fait battre. La caméra approche dans l'axe du peintre, donc sans déformer.
+- Changer `TERRAINS` ou `CAMERA` (data/base.js) oblige à repeindre la roche.
+
 ## La base (26 déc., 0.27.0)
 
-- Le Phare n'est plus une affiche avec des étiquettes : c'est une base en 3D, vivante (src/base3d.js, src/baseBatiments3d.js). Douze terrains autour du phare ; on choisit où bâtir, on déplace, chaque bâtiment a trois niveaux, un modèle plus grand et un vrai bonus à chacun (data/base.js, src/base.js).
+- Le Phare n'est plus une affiche avec des étiquettes : c'est une base en 3D, vivante (src/base3d.js, src/baseFormes.js). Douze terrains sur deux terrasses ; on choisit où bâtir, on déplace, chaque bâtiment a trois niveaux, un modèle plus grand et un vrai bonus à chacun (data/base.js, src/base.js).
 - Rien d'écrit sur la scène sans qu'on le demande : le nom au survol, un signal seulement s'il y a quelque chose à faire, un seul panneau à droite. Pas de nouvelle fenêtre au Phare : on ajoute au panneau.
 - Ce qui se construit sort du sol. L'hologramme vert montre avant de payer.
 - Sous 1181 px de large ou sans WebGL, l'ancien écran reste.

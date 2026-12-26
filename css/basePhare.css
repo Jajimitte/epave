@@ -1,4 +1,4 @@
-/* La base (0.27) : la scène prend tout l'écran. Rien d'écrit dessus sans qu'on le demande : le nom
+/* La base (0.28) : la scène prend tout l'écran. Rien d'écrit dessus sans qu'on le demande : le nom
    d'un bâtiment au survol, un signal s'il y a quelque chose à y faire, un seul panneau à droite. */
 .base-vue { display: none; }
 #ecran-phare:not(.phare-base) :is(.base-seul, .base-signal, .base-nv, .base-panneau, .base-consigne, .partir-sous) { display: none; }
@@ -97,3 +97,29 @@
 .base-arrivant p { margin: .2rem 0 .6rem; }
 .base-consigne { position: absolute; z-index: 600; left: 50%; bottom: 40px; transform: translateX(-50%); margin: 0; padding: .7rem 1.4rem; font: 600 1.15rem/1.3 var(--police-ui); color: #fff2dc; background: rgba(14, 18, 17, .9); border-left: 4px solid #e0702a; }
 .base-consigne[hidden] { display: none; }
+
+/* Visiteurs et signaux autour du rocher : visibles sans survoler, jusqu'à ce qu'on réponde. */
+.base-appel-visite { position: absolute; left: 50%; top: -2.2rem; width: 2.75rem; height: 2.75rem; margin-left: -1.375rem; display: grid; place-items: center; font: 800 1.5rem/1 var(--police-ui); color: #1f0b02; background: linear-gradient(180deg, #ffd08a, #e0862a); box-shadow: 0 8px 18px rgba(0, 0, 0, .55); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); pointer-events: none; animation: base-flotte 2s ease-in-out infinite; }
+.phare-base .module > .base-appel-visite { display: grid; }
+.phare-base .base-visite:is(:hover, .base-clavier *:focus) .base-appel-visite { filter: brightness(1.2); }
+.phare-base .base-visite .module-texte { bottom: calc(100% + 2.4rem); }
+.phare-base:is(.base-proche, .base-deplace) .base-appel-visite, #ecran-phare:not(.phare-base) .base-appel-visite { display: none; }
+.base-panneau[data-id^="visite"] h2::before { content: '!'; display: inline-block; margin-right: .6rem; color: #ffb469; }
+.visite-choix .base-payer { justify-content: flex-start; }
+.visite-choix .bouton { margin-left: auto; }
+.visite-gain { display: inline-flex; align-items: center; gap: .4rem; color: #c4efbb; font-weight: 700; }
+
+/* Le coeur : ce qu'on en tire, ses quatre verrous, le choix. */
+.coeur-tire { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .8rem; font: 600 1rem/1.2 var(--police-ui); }
+.coeur-tire i { height: .7rem; background: linear-gradient(90deg, #ffb469, #e0702a) 0 / var(--part) 100% no-repeat #28302d; box-shadow: inset 0 0 0 1px #4d5853; }
+.coeur-tire strong { color: #ffcf94; font-size: 1.2rem; }
+.coeur-verrous { margin: 0; padding: 0; list-style: none; display: grid; gap: .35rem; }
+.coeur-verrous li { display: grid; grid-template-columns: 1.1rem 1fr auto; align-items: center; gap: .6rem; }
+.coeur-verrous i { width: 1.1rem; height: .5rem; background: #8b9690; }
+.coeur-verrous em { font-style: normal; color: #9fae9a; }
+.coeur-verrous .rompu i { background: linear-gradient(90deg, #ffb469 0 38%, transparent 38% 62%, #ffb469 62%); }
+.coeur-verrous .rompu em { color: #ffcf94; }
+.faisceau-mots { font-style: italic; color: #ffcf94; }
+#ecran-phare.coeur-eclat::before { content: ''; position: absolute; inset: 0; z-index: 900; pointer-events: none; background: radial-gradient(circle at 50% 38%, #fff3dc, #ffb469 40%, #a33a12); animation: coeur-eclat 2.6s ease-out both; }
+@keyframes coeur-eclat { 0% { opacity: 0; } 35% { opacity: 1; } 55% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #ecran-phare.coeur-eclat::before, .base-appel-visite { animation: none; } #ecran-phare.coeur-eclat::before { display: none; } }

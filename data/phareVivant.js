@@ -20,7 +20,7 @@ export const EMPLACEMENTS_PHARE = [
   { id: 'serre', nom: 'Serre', module: null, attend: { plan: 'serre' } },
   { id: 'bloc', nom: 'Bloc médical', module: null, attend: { plan: 'bloc-medical' } },
   { id: 'generateur', nom: 'Salle du générateur', module: null, attend: { plan: 'generateur' } },
-  { id: 'lanterne', nom: 'Salle de la lanterne', module: null, attend: { plan: 'lentille' } },
+  { id: 'lanterne', nom: 'Salle de la lentille', module: null, attend: { plan: 'lentille' } },
   { id: 'quai', nom: 'Quai des épaves', module: null, attend: { plan: 'rayon-tracteur' } },
 ];
 

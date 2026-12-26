@@ -7,7 +7,7 @@
 export const JOURNAL_BAIE = {
   depart: [
     '{nom} quitte le quai. La porte de la Baie se referme sur le bruit des pinces.',
-    "Navette larguée. {nom} coupe les feux de position dès qu'{il} a passé la lanterne.",
+    "Navette larguée. {nom} coupe les feux de position dès qu'{il} a passé la faille.",
     "{nom} vérifie deux fois son scaphandre, puis s'éloigne du Phare sans se retourner.",
     'Départ. Dans la radio, la respiration de {nom}, régulière, puis le grésillement.',
     "La navette de {nom} s'arrache au quai et file vers la profondeur {p}.",
@@ -95,7 +95,7 @@ export const JOURNAL_BAIE = {
   ],
   bordure: [
     "La Bordure est presque paisible. {nom} s'en méfie d'autant plus.",
-    "Ici, on voit encore la lanterne du Phare, si l'on sait où regarder.",
+    "Ici, on voit encore la lumière du Phare, si l'on sait où regarder.",
   ],
   abysses: [
     "Dans les Abysses, la lumière d'Arkhal n'arrive plus. {nom} navigue aux instruments.",
@@ -115,7 +115,7 @@ export const JOURNAL_BAIE = {
   ],
   rappel: [
     "Ordre de rappel reçu. {nom} fait demi-tour sans discuter.",
-    "Le Phare rappelle. {nom} laisse la soute à moitié vide et remet le cap sur la lanterne.",
+    "Le Phare rappelle. {nom} laisse la soute à moitié vide et remet le cap sur la lumière.",
     "Rappel. {nom} grogne dans la radio, puis obéit.",
     "{nom} accuse réception du rappel. Le retour commence.",
   ],

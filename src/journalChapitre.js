@@ -8,6 +8,7 @@
 // qu'inconnues) et ce que l'on sait (les questions du mystère et leurs réponses
 // provisoires, une par secteur repris). Des onglets passent d'un secteur ouvert à l'autre.
 
+import { boucle } from './coeur.js';
 import { el, svg } from './outils.js';
 import { ecrans } from './ecrans.js';
 import { partie } from './sauvegarde.js';
@@ -75,8 +76,8 @@ export function ouvrirJournal({ secteurVu = null } = {}) {
 
     const crans = Array.from({ length: p.requis }, (_, k) => el('i', { class: k < p.indices ? 'plein' : '' }));
     const gardienTxt = p.libere ? (S.repaire.source ? T.sourceTue : T.gardienAbattu) : p.gardienRevele ? (S.repaire.source ? T.source : T.gardienRevele).replace('{nom}', S.repaire.nom) : T.gardienInconnu;
-    const reponses = SECTEURS_LISTE.filter((X) => X.id <= Math.max(sid, ...partie.etat.secteurs.gardiens, 1)).map((X) => {
-      const libre = gardienBattu(partie.etat, X.id);
+    const reponses = SECTEURS_LISTE.filter((X) => X.id <= Math.max(sid, ...partie.etat.secteurs.gardiens, 1, boucle(partie.etat) ? 4 : 1)).map((X) => {
+      const libre = gardienBattu(partie.etat, X.id) || boucle(partie.etat) > 0; // une réponse connue le reste
       // Les réponses des secteurs déjà repris se replient (un clic les relit) ; celle du
       // secteur affiché reste ouverte.
       if (!libre) return el('li', { style: `--secteur:${X.couleur}` }, el('strong', {}, X.question.texte), el('span', { class: 'texte-secondaire' }, T.pasDeReponse));

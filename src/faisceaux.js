@@ -14,6 +14,7 @@
 //   (le Phare y vérifie sa crise).
 // - texteSecteurPhare(etat) -> { long, court, depart } : la ligne sous les réserves.
 
+import { derniersMots } from './coeur.js';
 import { el } from './outils.js';
 import { ecrans } from './ecrans.js';
 import { partie } from './sauvegarde.js';
@@ -166,6 +167,7 @@ export function fenetresSecteurs({ faisceaux, apres = () => {} }) {
       el('strong', {}, S.question.texte),
       el('span', { class: 'bilan-titre' }, T.reponseProvisoire),
       el('p', {}, S.question.reponse)),
+    el('p', { class: 'faisceau-mots' }, derniersMots(partie.etat, sid)), // ce que gardait le gardien
     fin,
     el('p', { class: 'faisceau-suivant' }, suivant
       ? T.suivant.replace('{nom}', suivant.nom).replace('{entree}', suivant.galaxies[0].nom) : T.dernier));

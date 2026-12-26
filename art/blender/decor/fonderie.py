@@ -334,17 +334,18 @@ def lueur(nom, coul):
 
 
 # ---------------------------------------------------------------- cuisson
-def cuire(nom, objets, res=2048, spp=12, sortie='.', travail='/tmp/epave_decor'):
+def cuire(nom, objets, res=2048, spp=12, sortie='.', travail='/tmp/epave_decor', deplier=True):
     """déplie les modules dans une planche commune, cuit, exporte sortie/nom.glb"""
     import time; t0 = time.time(); os.makedirs(travail, exist_ok=True); os.makedirs(sortie, exist_ok=True)
     bpy.ops.object.select_all(action='DESELECT')
     # les modules sont écartés pour ne pas se faire d'ombre
     for i, o in enumerate(objets): o.location = (i * 14, 0, 0); o.select_set(True)
     bpy.context.view_layer.objects.active = objets[0]
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.0015, scale_to_bounds=False)
-    bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.0015, rotate=True)
-    bpy.ops.object.mode_set(mode='OBJECT')
+    if deplier:
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.0015, scale_to_bounds=False)
+        bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.0015, rotate=True)
+        bpy.ops.object.mode_set(mode='OBJECT')
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = spp; sc.cycles.use_denoising = False
     sc.render.bake.margin = 8; sc.render.bake.use_clear = False
     ims = {}
