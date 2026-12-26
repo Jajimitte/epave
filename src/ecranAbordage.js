@@ -25,6 +25,8 @@ import { el, svg } from './outils.js';
 import { ecrans } from './ecrans.js';
 import { entree } from './entree.js';
 import { sonsAbordage } from './sonsJeu.js'; // ES
+import { jouerSon } from './sons.js';
+import { creerSas } from './ecranSas.js';
 import { horloge } from './horloge.js';
 import { partie } from './sauvegarde.js';
 import { fond } from './fond.js';
@@ -161,10 +163,10 @@ export function creerEcranAbordage({ retour }) {
     while (journal.children.length > 4) journal.firstElementChild.remove();
   }
 
+  let sas = null; // l'écran d'arrimage en cours
   function preparerVisiere() {
     chargementVisiere ||= import('./visiere.js').then(({ chargerVisiere }) => chargerVisiere(hoteVisiere, (part) => {
-      const p0 = message.querySelector('.exp-chargement');
-      if (p0) p0.textContent = TV.chargementPc.replace('{n}', Math.round(part * 100));
+      sas?.avancer(part);
     })).then((v) => { visiere = v; return v; });
     chargementVisiere.catch(() => { chargementVisiere = null; });
     return chargementVisiere;
@@ -508,7 +510,10 @@ export function creerEcranAbordage({ retour }) {
       fond.mode?.('expedition');
       const j = ++jeton;
       message.hidden = false;
-      message.replaceChildren(el('p', { class: 'exp-chargement' }, TA.chargement));
+      const porte = vueEpave() === 'visiere' ? creerSas(TV.sas) : null;
+      sas = porte;
+      message.classList.remove('passe');
+      message.replaceChildren(porte ? porte.element : el('p', { class: 'exp-chargement' }, TA.chargement));
       const lancer = async () => {
         enVisiere = vueEpave() === 'visiere';
         if (enVisiere) {
@@ -523,7 +528,11 @@ export function creerEcranAbordage({ retour }) {
       };
       lancer().then(() => {
         if (j !== jeton) return;
-        message.hidden = true;
+        if (!porte || !enVisiere) { message.hidden = true; return; }
+        // L'épave est là, derrière la porte : elle s'ouvre, on passe le seuil.
+        message.classList.add('passe');
+        jouerSon('porte');
+        porte.ouvrir().then(() => { if (j === jeton) { message.hidden = true; message.replaceChildren(); } });
       }, () => {
         if (j !== jeton) return;
         message.replaceChildren(el('h2', {}, TEXTES.console.webglTitre), el('p', {}, TA.chargementEchec),

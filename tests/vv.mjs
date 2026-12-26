@@ -62,10 +62,12 @@ if (PARTIE.includes('1')) try {
   let s = await E(page, (v, ab) => ({ x: v.S.x, z: v.S.z, d: v.N.depart, mobs: v.mobs.length, zones: Object.values(v.N.zones).map((z) => z.t).join(''), obj: v.objets.length, pv: ab.heros.pv, L: v.N.L, H: v.N.H }));
   ok(s.x === s.d.x && s.z === s.d.z, `entrée au sas (${s.L} × ${s.H} cases, ${s.zones}, ${s.mobs} créatures, ${s.obj} objets)`);
   await net(page, 'vv-1-sas');
-  // Clavier : avancer d'une case.
-  await page.keyboard.press('KeyW');
-  await page.waitForFunction((x) => { const v = window.EPAVE.abordage.visiere.essai; v.avancer(0.2); return v.S.x === x && v.S.mt >= 1; }, s.x + 1, { timeout: 20000 });
-  ok(true, 'avancer au clavier : une case vers la coursive');
+  // Clavier : marche libre, tant que la touche est tenue.
+  const x0 = await E(page, (v) => v.S.pos.x);
+  await page.keyboard.down('KeyW');
+  await page.waitForFunction((x) => { const v = window.EPAVE.abordage.visiere.essai; v.avancer(0.1); return Math.abs(v.S.pos.x - x) > 1.5; }, x0, { timeout: 20000 });
+  await page.keyboard.up('KeyW');
+  ok(true, 'avancer au clavier : marche libre vers la coursive');
   await page.keyboard.press('KeyR');
   const scan = await E(page, (v) => Object.keys(v.S.scanned).length);
   ok(scan >= 2, `résonateur : ${scan} pièces écoutées`);
@@ -105,16 +107,16 @@ if (PARTIE.includes('1')) try {
     ok(JSON.stringify(t0) === JSON.stringify(t1), 'temps figé : ni contamination, ni lampe');
     await net(page, 'vv-4-embuscade');
     let tours = 0;
-    while (tours < 25) {
+    while (tours < 60) {
       const fini = await E(page, (v) => !v.CB.on || v.S.dead); if (fini) break;
       await enPlan(page);
-      await E(page, (v, ab) => { ab.heros.pv = Math.max(ab.heros.pv, 60); for (let k = 0; k < 3; k++) { const st = v.sim(); if (st.pa < 1) break; const m = v.CB.mobs.find((q) => v.R.tirable(q, st)); if (m) v.addAct({ t: 'tir', cost: 1, m: m.id, lab: 'Tirer' }); } v.execute(); });
+      await E(page, (v, ab) => { ab.heros.pv = Math.max(ab.heros.pv, 60); const m = v.CB.mobs.find((q) => q.pv > 0 && v.R.tirable(q, v.sim())); if (m) v.agirCombat({ t: 'tir', cost: 1, m: m.id }); else v.finTour(); });
       tours++;
       if (tours === 1) { await page.waitForTimeout(900); await page.screenshot({ path: `${dossier}/vv-5-combat.png` }); }
       await page.waitForFunction(() => { const c = window.EPAVE.abordage.visiere.essai.CB; return !c.on || c.phase === 'plan'; }, null, { timeout: 60000 });
     }
     s = await E(page, (v, ab) => ({ on: v.CB.on, morts: v.mobs.filter((m) => m.state === 'mort').length, regles: ab.ennemis.filter((e) => e.mort).length }));
-    ok(!s.on && s.morts > 0 && s.morts === s.regles, `combat gagné en ${tours} tours : ${s.morts} morts, comptés par les règles`);
+    ok(!s.on && s.morts > 0 && s.morts === s.regles, `combat gagné en ${tours} gestes : ${s.morts} morts, comptés par les règles`);
     await page.waitForTimeout(1500); await net(page, 'vv-6-apres');
   } else console.log('info : aucune créature dans cette épave');
 

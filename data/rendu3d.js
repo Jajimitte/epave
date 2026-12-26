@@ -69,23 +69,24 @@ export const OBJETS = {
 // galaxie varie autour de la valeur de sa particularité (ecart), tirée de sa graine.
 export const AMBIANCES = {
   // Nébuleuse : bancs de brume vert-de-gris, percés d'ocre ; dense.
-  nebuleuse: { teinte: 196, ecart: 30, saturation: 0.5, accent: -150, nebuleuse: 1.5, eclat: 0.85, poussiere: 1.4,
-    cle: 0xfff0dc, contre: 0x9fc4c8, etalonnage: { ombres: [0.004, 0.006, 0.006], gain: [1.02, 1, 0.96], saturation: 1, contraste: 1.06, vignette: 0.42 } },
+  nebuleuse: { teinte: 196, ecart: 30, saturation: 0.72, accent: -150, nebuleuse: 1.15, eclat: 0.62, poussiere: 1.4,
+    cle: 0xfff0dc, contre: 0x9fc4c8, etalonnage: { ombres: [0.004, 0.006, 0.006], gain: [1.02, 1, 0.96], saturation: 1, contraste: 1.06, vignette: 0.25 } },
   // Gravité lourde : rouille, ambre et cuivre, contre-jour froid ; lourde et chaude.
-  lourde: { teinte: 18, ecart: 22, saturation: 0.7, accent: 190, nebuleuse: 1.1, eclat: 0.85, poussiere: 1.15,
-    cle: 0xffcc96, contre: 0x4a8cff, etalonnage: { ombres: [0.014, 0.006, 0.002], gain: [1.08, 1, 0.9], saturation: 1.08, contraste: 1.1, vignette: 0.5 } },
+  lourde: { teinte: 18, ecart: 22, saturation: 0.85, accent: 175, nebuleuse: 0.95, eclat: 0.6, poussiere: 1.15,
+    cle: 0xffcc96, contre: 0x4a8cff, etalonnage: { ombres: [0.014, 0.006, 0.002], gain: [1.08, 1, 0.9], saturation: 1.08, contraste: 1.1, vignette: 0.28 } },
   // Galaxie morte : gris acier et bleu glacé, presque sans couleur, peu de nuages.
-  morte: { teinte: 212, ecart: 18, saturation: 0.28, accent: 24, nebuleuse: 0.6, eclat: 0.7, poussiere: 0.4,
-    cle: 0xd8e2f0, contre: 0x8098c0, etalonnage: { ombres: [0.004, 0.006, 0.01], gain: [0.94, 0.98, 1.06], saturation: 0.72, contraste: 1.12, vignette: 0.55 } },
+  morte: { teinte: 212, ecart: 18, saturation: 0.5, accent: 24, nebuleuse: 1, eclat: 0.9, poussiere: 0.4,
+    cle: 0xd8e2f0, contre: 0x8098c0, etalonnage: { ombres: [0.004, 0.006, 0.01], gain: [0.94, 0.98, 1.06], saturation: 0.95, contraste: 1.12, vignette: 0.3 } },
 };
 
+// 26 déc., « trop fade » : le tirage garde presque toute la couleur, les ombres sont ouvertes.
 // Pellicule (24 déc., src/pellicule.js) : tirage d'un vieux film. couleur : ce qui reste de la
 // couleur (0 = noir et blanc) ; couleurFeu : pour le feu, les lampes, le sang ; feu : à partir de
 // quel écart un rouge compte comme du feu ; violet : ce que perdent les violets ; noirs : plus
 // c'est grand, plus les ombres se bouchent ; lumiere ; teinte (rouge, vert, bleu) ; grain [partout,
 // en plus dans les gris] ; halation : teinte de la lueur autour des lumières fortes (la pellicule
 // rougit là où elle est brûlée).
-export const PELLICULE = { couleur: 0.42, couleurFeu: 0.9, feu: 2.4, violet: 0.4, noirs: 0.026, lumiere: 1.06, teinte: [1.03, 1, 0.91], grain: [0.014, 0.05], halation: [1.25, 0.72, 0.5] };
+export const PELLICULE = { couleur: 0.86, couleurFeu: 1.05, feu: 2.4, violet: 0.3, noirs: 0.009, lumiere: 1.2, teinte: [1.02, 1, 0.96], grain: [0.006, 0.02], halation: [1.25, 0.72, 0.5] };
 
 // Matières (EG) : reflets de l'espace sur les métaux (carte d'environnement calculée une fois
 // par galaxie, aux couleurs de son ciel), intensité de ces reflets.
@@ -110,7 +111,7 @@ export const FOND = {
 
 // Brouillard en 3D : opacité du voile (0 à 1) sur une zone jamais vue, et sur une zone déjà
 // vue (le scanner l'efface autour du vaisseau). resolution : côté de la texture du voile.
-export const VOILE = { inconnu: 0.84, resolution: 256, couleur: [3, 5, 6] };
+export const VOILE = { inconnu: 0.5, resolution: 256, couleur: [3, 5, 6] };
 
 // Minicarte : rayon montré autour du vaisseau (unités) en vue locale ; la vue « galaxie »
 // montre tout le disque. Rafraîchie au plus « frequence » fois par seconde.

@@ -16,7 +16,7 @@ svg#helmet{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #hud.glitch{animation:gl .32s steps(3) 1}
 @keyframes gl{0%{transform:translate(3px,-2px);filter:hue-rotate(-20deg)}33%{transform:translate(-4px,2px);opacity:.6}66%{transform:translate(2px,1px)}100%{transform:none}}
 #hud.dead{opacity:.25}
-#hud{transition:opacity .35s}#app.frozen #hud{opacity:.22}
+#hud{transition:opacity .35s}
 .pe{pointer-events:auto}
 #top{position:absolute;top:3.2%;left:50%;transform:translateX(-50%);text-align:center;width:min(440px,60vw)}
 #compass{position:relative;height:26px;overflow:hidden;border-bottom:1px solid rgba(255,179,71,.5);
@@ -101,35 +101,47 @@ button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
 #cbtbar.on{clip-path:inset(0 0 0 0)}
 #cbtbar::after{content:attr(data-sub);display:block;font:600 calc(14px*var(--tx)) 'Chakra Petch',sans-serif;letter-spacing:.35em;color:#9fdcff;margin-top:8px;text-shadow:0 0 10px rgba(120,200,255,.6)}
 #cbtbar.calm{color:#9fdcff;text-shadow:0 0 20px rgba(120,200,255,.5);background:linear-gradient(90deg,transparent,rgba(8,40,60,.5) 22%,rgba(8,40,60,.5) 78%,transparent);font-size:clamp(24px,4vw,40px)}
+#app.combat #help{display:none}
 #cbtbar.calm::after{color:var(--amb2)}
-#cbt{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 50%,rgba(4,12,20,.3),rgba(2,4,8,.74));opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s,visibility 0s .35s}
-#cbt.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .35s}
-#cbt .cwrap{transform:scale(.96) translateY(10px);transition:transform .45s cubic-bezier(.2,.8,.2,1)}#cbt.on .cwrap{transform:none}
-.clegend{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:7px;font:500 calc(12px*var(--tx)) 'Chakra Petch',sans-serif;color:#9fb8c8}.clegend i{display:inline-block;width:16px;height:3px;margin-right:5px;vertical-align:middle;border-radius:2px;box-shadow:0 0 6px currentColor}
-.cwrap{display:flex;gap:18px;align-items:stretch;max-width:96%;max-height:94%}
-.cmapw{display:flex;flex-direction:column;align-items:center}
-.ctitle{font:600 calc(14px*var(--tx)) 'Chakra Petch',sans-serif;color:#9fdcff;margin-bottom:6px;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 10px rgba(120,200,255,.5)}
-.ctitle::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#9fdcff;box-shadow:0 0 8px #9fdcff;margin-right:8px;animation:bl 1.2s infinite}
-#cmap{width:min(76vh,52vw);height:min(76vh,52vw);background:#03070b;border:1px solid rgba(120,190,255,.45);border-radius:8px;box-shadow:0 0 30px rgba(80,160,255,.15),inset 0 0 40px rgba(0,0,0,.6)}
-#cpanel{width:340px;max-height:90vh;overflow:auto;background:linear-gradient(180deg,rgba(28,17,7,.95),rgba(12,8,3,.96));border:1px solid rgba(255,179,71,.45);border-top:3px solid var(--red);border-radius:4px;padding:14px 16px;font-size:calc(14px*var(--tx))}
-#cpanel h2{font:700 calc(22px*var(--tx)) 'Chakra Petch',sans-serif;color:var(--amb);margin:0 0 4px}#cpanel h3{font:600 calc(14px*var(--tx)) 'Chakra Petch',sans-serif;color:var(--mute);margin:12px 0 4px}
-#cpanel .hint{color:var(--mute);margin:0 0 6px;font-size:calc(13px*var(--tx))}#cpanel .hint.mode{color:#9fdcff}
-#cpanel .pa{display:flex;align-items:center;gap:6px;font-weight:600}#cpanel .pa span{margin-right:6px}
-#cpanel .pa i{width:16px;height:16px;border-radius:50%;background:var(--amb);box-shadow:0 0 8px var(--amb)}#cpanel .pa i.used{background:transparent;box-shadow:none;border:2px solid rgba(255,179,71,.4)}
-#cpanel .pred{margin-top:8px;padding:6px 8px;border-radius:3px;background:rgba(127,194,155,.12);color:#bfe6cd}#cpanel .pred.bad{background:rgba(255,74,58,.14);color:#ffb3a8}
-#cpanel ul,#cpanel ol{margin:0;padding-left:18px}#cpanel li{margin:2px 0}#cpanel li.atk{color:#ff8a7a}#cpanel li.ok{color:#bfe6cd}#cpanel li.mute{color:var(--mute);list-style:none;margin-left:-18px}
-#cpanel .btns{display:flex;flex-direction:column;gap:5px}#cpanel .btns button{font-size:calc(14px*var(--tx))}
-#cpanel button:disabled{opacity:.4;cursor:default}
-#cpanel .go{display:flex;gap:8px;margin-top:12px}#cpanel .go button{flex:1;text-align:center}#cpanel .go .main{background:#6a2a10;border-color:var(--red)}
-@media (max-width:900px) and (min-height:521px){.cwrap{flex-direction:column;overflow:auto}#cmap{width:min(90vw,60vh);height:min(90vw,60vh)}#cpanel{width:min(90vw,520px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#cpanel .go.haut{margin-top:8px;position:sticky;top:-14px;z-index:1;padding:6px 0;background:rgba(24,15,7,.96)}
 /* Un voile sombre derrière les textes : lisibles même devant un néon. */
 #stats::before,#top::before{content:'';position:absolute;z-index:-1;inset:-14px -26px;background:radial-gradient(closest-side,rgba(8,5,2,.72),rgba(8,5,2,.5) 60%,transparent);pointer-events:none}
 #top{isolation:isolate}
 #bUse{position:absolute;left:50%;bottom:calc(5.5% + 124px);transform:translateX(-50%);max-width:min(420px,60%);min-height:46px;padding:0 18px;font-size:calc(16px*var(--tx));border-color:var(--amb);background:rgba(58,34,8,.9);display:none}
 #bUse.on{display:block}#bUse.mob{border-color:var(--red);background:rgba(70,16,8,.9)}#bUse small{color:var(--mute);margin-left:8px}
 #acts button.sortie{border-color:rgba(143,224,176,.6);color:#cfeeda}
+#prise{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);display:none;pointer-events:none;text-align:center;padding:14px 24px;background:rgba(14,9,4,.88);border:1px solid rgba(255,179,71,.55);border-radius:4px}
+#prise.on{display:block}#prise b{display:block;font:700 calc(19px*var(--tx)) 'Chakra Petch',sans-serif;color:var(--amb2)}#prise span{font-size:calc(14px*var(--tx));color:var(--ivo)}
+/* Combat : tout se passe dans la vue. En bas les gestes, en haut à qui le tour. */
+#app.combat #acts,#app.combat #pad,#app.combat #bUse,#app.combat #bag,#app.combat #mapw,#app.combat #top,#app.combat #ret,#app.combat #scanp,#app.combat #mks{display:none!important}
+#tour{position:absolute;top:7%;left:50%;transform:translateX(-50%);width:min(760px,70vw);text-align:center;pointer-events:none;display:none}
+#app.combat #tour,#app.combat #barre{display:block}
+#tourTete{display:inline-flex;align-items:center;gap:16px;padding:8px 24px;background:rgba(14,9,4,.9);border:1px solid rgba(255,179,71,.6);border-radius:4px;color:var(--ivo)}
+#tourTitre{font:700 calc(26px*var(--tx)) 'Chakra Petch',sans-serif;color:var(--amb2)}
+#tourPa{display:flex;gap:7px}#tourPa i{width:18px;height:18px;border-radius:50%;background:var(--amb);box-shadow:0 0 9px var(--amb)}#tourPa i.used{background:transparent;box-shadow:none;border:2px solid rgba(255,179,71,.35)}
+#tourNb{font-weight:600;font-size:calc(17px*var(--tx))}
+#tourAide{margin:8px auto 0;font-size:calc(17px*var(--tx));line-height:1.4;color:#fff6e6;text-shadow:0 1px 3px #000,0 0 10px #000}
+#app.eux #tourTete{border-color:var(--red);background:rgba(50,6,2,.92)}#app.eux #tourTitre{color:#ff8a7a}#app.eux #tourPa,#app.eux #tourNb,#app.eux #barre{display:none!important}
+#barre{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);width:min(1100px,88vw);display:none;text-align:center;pointer-events:auto}
+#menace{display:inline-block;margin-bottom:10px;padding:6px 16px;border-radius:3px;font-weight:600;font-size:calc(17px*var(--tx));background:rgba(70,14,6,.9);color:#ffc9be}
+#menace:empty{display:none}#menace.calme{background:rgba(16,42,28,.9);color:#c4ecd2}#menace.mortel{background:#a3200c;color:#fff}
+#rangee{display:flex;justify-content:center;gap:8px;align-items:stretch}#gestes{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#barre button{position:relative;min-width:132px;min-height:66px;padding:9px 14px 9px 38px;text-align:left;background:rgba(24,15,7,.94);border:1px solid rgba(255,179,71,.45);border-radius:4px;color:var(--ivo);cursor:pointer}
+#barre button:hover:not(:disabled),#barre button:focus-visible{background:rgba(70,40,14,.96);border-color:var(--amb2)}#barre button:disabled{opacity:.4;cursor:default}
+#barre button b{display:block;font:700 calc(18px*var(--tx)) 'Chakra Petch',sans-serif}#barre button small{display:block;font-size:calc(14px*var(--tx));color:#d9c7a8;margin:2px 0 0;opacity:1;border:0;padding:0}
+#barre button kbd{position:absolute;left:10px;top:11px;font:600 calc(14px*var(--tx)) 'Chakra Petch',sans-serif;color:var(--amb)}
+#barre button.fort{background:rgba(120,40,12,.95);border-color:#ff9a5a}#barre #bFin{padding-left:16px;min-width:150px;border-style:dashed}
+#etqs{position:absolute;inset:0;pointer-events:none}
+.etq{position:absolute;transform:translate(-50%,-100%);pointer-events:none;padding:5px 11px 6px;background:rgba(14,9,4,.84);border:1px solid rgba(255,179,71,.5);border-radius:4px;color:var(--ivo);text-align:center;font-size:calc(15px*var(--tx));line-height:1.25;white-space:nowrap}
+.etq b{display:block;font:700 calc(16px*var(--tx)) 'Chakra Petch',sans-serif}.etq em{display:block;font-style:normal;color:#e6d6ba}
+.etq .vies{display:flex;gap:3px;justify-content:center;margin:3px 0}.etq .vies:empty{display:none}.etq .vies i{width:13px;height:7px;background:#ff5a42;border-radius:1px}.etq .vies i.v{background:rgba(255,255,255,.16)}
+.etq.atk{border-color:var(--red);background:rgba(44,8,4,.9)}.etq.atk em{color:#ffb3a6;font-weight:600}.etq.vise{pointer-events:auto;cursor:pointer}.etq.vise:hover{background:rgba(120,30,14,.95)}
+.etq.dort{border-style:dashed;opacity:.9}.etq.bord{transform:translate(-50%,-50%)}
+.chif{position:absolute;transform:translate(-50%,-50%);font:700 calc(34px*var(--tx)) 'Chakra Petch',sans-serif;color:#ffd9a0;text-shadow:0 0 8px #000,0 2px 3px #000;animation:chif 1.1s ease-out forwards}
+.chif.fin{color:#9be8b8}.chif.moi{color:#ff6a54;font-size:calc(56px*var(--tx))}
+@keyframes chif{0%{opacity:0;margin-top:14px}15%{opacity:1}70%{opacity:1}100%{opacity:0;margin-top:-54px}}
+/* À la souris, pas de croix directionnelle ; elle reste au doigt. */
+@media (pointer:fine){#pad{display:none!important}#bUse{bottom:15%}}
 /* Téléphone couché : tout se resserre, rien ne se chevauche. */
 @media (pointer:coarse){#help{display:none}}
 @media (max-height:520px){
@@ -140,7 +152,6 @@ button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
  #bUse{bottom:calc(4% + 84px);min-height:42px;font-size:calc(13px*var(--tx))}#bUse small{display:none}
  #pad{left:4%;transform:none;bottom:4%}#radio{left:30%;bottom:4%;width:36%;padding:6px 10px}#radio .txt{font-size:calc(13px*var(--tx));line-height:1.35}
  #acts{right:4%;bottom:4%;gap:4px}#acts button{font-size:calc(12px*var(--tx));padding:0 8px;min-height:40px}#acts button small{display:none}
- #cmap{width:min(86vh,46vw);height:min(86vh,46vw)}.clegend{display:none}.ctitle{font-size:11px;margin-bottom:3px}.cwrap{gap:10px;flex-direction:row}#cpanel{width:min(46vw,360px);padding:8px 12px}#cpanel h2{font-size:17px}
 }
 `;
 
@@ -169,7 +180,10 @@ export const HTML = `<div id="app" tabindex="0" role="application" aria-label="A
       <div class="st" id="so"><b><span>Contamination</span><span id="vo">0 %</span></b><div class="bar"><i id="bo"></i></div></div>
       <div class="st" id="sb"><b><span>Batterie</span><span id="vb">80 %</span></b><div class="bar"><i id="bb"></i></div></div>
     </div>
+    <div id="etqs"></div>
     <div id="bag"></div><div id="loot"></div><div id="cbtbar"></div>
+    <div id="tour" aria-live="polite"><div id="tourTete"><span id="tourTitre"></span><span id="tourPa"></span><span id="tourNb"></span></div><div id="tourAide"></div></div>
+    <div id="barre"><div id="menace"></div><div id="rangee"><div id="gestes"></div><button id="bFin"><b>Finir mon tour</b><small>Espace</small></button></div></div>
     <div id="mapw"><canvas id="map" class="pe" width="380" height="380" title="Clique une case connue pour y aller"></canvas><div id="maphint">Clique la carte pour t'y rendre</div></div>
     <div id="scanp"></div>
     <div id="ret"></div><div id="hov"></div><div id="tip"></div>
@@ -181,15 +195,15 @@ export const HTML = `<div id="app" tabindex="0" role="application" aria-label="A
       <button id="bL" title="Tourner à gauche (Q / A / ←)" aria-label="Tourner à gauche">↶</button><button id="bB" title="Reculer (S / ↓)" aria-label="Reculer">▼</button><button id="bR" title="Tourner à droite (D / →)" aria-label="Tourner à droite">↷</button>
     </div>
     <button id="bUse" class="pe"></button>
+    <div id="prise"><b>Clique pour prendre la souris</b><span>Elle ne sortira plus de la fenêtre. Échap pour la rendre.</span></div>
     <div id="acts" class="pe">
       <div class="row"><button id="bScan">Résonance<small>R</small></button><button id="bLamp" class="on">Lampe<small>L</small></button></div>
       <div class="row"><button id="i1">Stimpak ×<span id="n1">0</span><small>1</small></button><button id="i2">Batterie ×<span id="n2">0</span><small>2</small></button></div>
       <div class="row"><button id="if" title="S'utilise pendant une embuscade">Fusée ×<span id="nf">0</span></button><button id="il" title="S'utilise pendant une embuscade">Leurre ×<span id="nl">0</span></button></div>
       <div class="row"><button id="bExit" class="sortie">Sortir par le sas</button></div>
     </div>
-    <div id="help">Z/↑ avancer · S/↓ reculer · Q/← et D/→ tourner · souris : regarder · clic ou E : fouiller, attaquer · R résonance · L lampe · 1 stimpak · 2 batterie</div>
+    <div id="help">ZQSD marcher · souris ou ←/→ regarder · clic ou E : fouiller, attaquer · R résonance · L lampe · 1 stimpak · 2 batterie · Échap rendre la souris</div>
   </div>
 
-  <div id="cbt"><div class="cwrap"><div class="cmapw"><div class="ctitle">Assistance tactique · le temps est figé</div><canvas id="cmap" width="600" height="600"></canvas><div class="clegend"><span><i style="background:#c3cf86"></i>déplacement</span><span><i style="background:#ff4a3a"></i>attaque</span><span><i style="background:#6fd6e0"></i>leurre</span><span><i style="background:#ffcf8a"></i>porte à fermer</span><span><i style="background:#8fe0b0"></i>aperçu</span></div></div><div id="cpanel"></div></div></div>
   <div class="ov" id="docov"><div class="doc" role="dialog" aria-modal="true" aria-labelledby="dt"><h2 id="dt"></h2><div class="meta" id="dm"></div><div id="dx"></div><div class="act"><button id="dclose">Fermer · Échap</button></div></div></div>
 </div>`;

@@ -9,7 +9,8 @@ import { CELL, HT } from './visiereMonde.js';
 import { creerAlea } from './alea.js';
 
 // L'équipage perdu : la chair a tissé les scaphandres au plafond. Tant qu'elle dort, une Carcasse
-// pend comme les autres ; réveillée, elle se décroche. creerPendu(n) fait les vides (décor).
+// pend comme les autres ; réveillée, elle se décroche.
+// Un scaphandre pendu est toujours une vraie Carcasse : jamais de faux ennemi dans le décor.
 const PENDU = 0.52; // les bottes, au-dessus du sol (mètres)
 
 export function creerCreatures(X) {
@@ -68,14 +69,6 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
     k.tor.rotation.set(0.16, 0, Math.sin(t * 0.4 + n) * 0.03); k.hd.rotation.set(0.62, 0, Math.sin(t * 0.31 + n * 2) * 0.06); k.jaw.rotation.x = 0.4;
     for (const a of k.arms) a.sh.rotation.x = 0.12 + Math.sin(t * 0.5 + n + a.s) * 0.05;
   }
-  // Un scaphandre vide, pour le décor : { g, animer(t) }.
-  function creerPendu(n) {
-    const k = makeCarcasse(), g = new THREE.Group(); k.g.position.y = PENDU; g.add(k.g, liens(n));
-    const v = temoin(k.tor), oeil = [];
-    k.g.traverse((o) => { if (o.isMesh) { if (o.material === KM.oeil) oeil.push(o); o.castShadow = true; } }); for (const o of oeil) o.visible = false; // personne dedans
-    pendre(k, 0, n);
-    return { g, animer(t) { k.g.rotation.y = Math.sin(t * 0.17 + n) * 0.35; pendre(k, t, n); v.visible = (t * 0.45 + n * 0.37) % 1 < 0.12; } };
-  }
   const FAIRE = { rejeton: makeRejeton, carcasse: makeCarcasse, sentinelle: makeSentinelle };
   const hauteur = (m) => (m.type === 'rejeton' ? 0.6 : m.type === 'carcasse' ? 1.2 : 1.45);
 
@@ -106,7 +99,7 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
     g.position.set(m.pos.x + look.x * (lu * 0.6 - kb), (m.type === 'rejeton' ? lu * 0.35 : 0) + hop, m.pos.z + look.z * (lu * 0.6 - kb));
     if (m.liens) {
       m.temoin.visible = (t * 0.45 + m.n * 0.37) % 1 < 0.12;
-      if (m.state === 'dort') { g.position.y = PENDU; g.rotation.x = 0; g.rotation.y = m.yaw + Math.sin(t * 0.17 + m.n) * 0.35; m.mk.b.scale.set(1, 1, 1); pendre(m.mk, t, m.n); return; }
+      if (m.state === 'dort') { g.position.y = PENDU; g.rotation.x = 0; g.rotation.y = m.yaw + Math.sin(t * 0.17 + m.n) * 0.08; m.mk.b.scale.set(1, 1, 1); pendre(m.mk, t, m.n); return; }
       decrocher(m, dt); g.position.y += m.haut;
     }
     g.rotation.x = m.type === 'rejeton' ? -hop * 0.5 + kb * 0.6 : kb * 0.4;
@@ -160,5 +153,5 @@ function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
   else{// les genoux lâchent, puis il bascule en avant
     const k1=Math.min(1,m.dieT/.45),k2=Math.max(0,Math.min(1,(m.dieT-.35)/.55));decrocher(m,dt);m.temoin.visible=false;g.position.set(m.pos.x,m.haut-k1*.42,m.pos.z);g.rotation.x=0;g.rotation.z=0;
     k.b.rotation.x=k2*k2*1.4;k.tor.rotation.x=.45+k1*.35;k.arms.forEach(a=>a.sh.rotation.x=-k2*1.3);k.hd.rotation.x=k2*.6;k.jaw.rotation.x=.7}}
-  return { ajouter, animer, hauteur, creerPendu };
+  return { ajouter, animer, hauteur };
 }

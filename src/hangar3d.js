@@ -85,6 +85,8 @@ export function chargerHangar() {
 
 export function hangarSurPlan(cadre, plan, { vue = 'chantier', badges = [], surPret = null } = {}) {
   cadre.classList.add('hangar-cadre');
+  // Le plan 2D n'apparaît que si la 3D est impossible ; en attendant elle, la baie est éteinte.
+  cadre.dataset.vue = 'attente';
   const aide = document.createElement('span');
   aide.className = 'hangar-aide';
   aide.textContent = 'Glisser pour tourner';

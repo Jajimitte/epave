@@ -294,14 +294,11 @@ async function ouvrirVaisseaux(page) {
   await ctx.close();
 }
 
-// --- 6. Écran titre : le héros en buste ----------------------------------------------------
+// --- 6. Écran titre, sans le héros ----------------------------------------------------
 {
   const { ctx, page } = await ouvrir();
-  await page.waitForSelector('.titre-heros.pret', { timeout: 30000 });
   await page.waitForTimeout(1400);
-  const b = await page.locator('.titre-heros').boundingBox();
-  const menu = await page.locator('.titre-menu').boundingBox();
-  ok(b && b.x + b.width < menu.x + 4, 'titre : le héros ne passe pas sous le menu');
+  ok(await page.locator('.titre-heros').count() === 0, 'titre : plus de bonhomme (retour du 26 déc.)');
   ok((await defilements(page)).length === 0, 'titre : rien ne défile');
   await page.screenshot({ path: `${dossier}/ev-1366-titre.png` });
   ok(page.erreurs.length === 0, `console sans erreur (${page.erreurs.join(' | ')})`);

@@ -64,7 +64,7 @@ function poserHologramme(E, F) {
   const im = document.createElementNS('http://www.w3.org/2000/svg', 'image');
   for (const [k, v] of Object.entries({ href: c.toDataURL('image/png'), x: 4, y: -4, width: 132, height: 82, class: 'holo-photo' })) im.setAttribute(k, v);
   svgHolo.prepend(im);
-  svgHolo.dataset.photo = id;
+  svgHolo.dataset.photo = svgHolo.dataset.modele = id;
 }
 
 // Kael réagit (« parle », « douleur ») : seulement si le portrait vivant est chargé.
@@ -77,12 +77,15 @@ export function majConsoleVaisseau(E, apres) {
   // Hologramme : le vaisseau piloté.
   const svgHolo = E.holo?.querySelector('.hologramme');
   const id = modeleVaisseau();
-  if (svgHolo && svgHolo.dataset.modele !== id && svgHolo.dataset.photo !== id) {
+  // Sur PC, la photo du vrai vaisseau arrive avec le cadre : la silhouette ne sert que sans elle.
+  const dessiner = () => {
+    if (!svgHolo || svgHolo.dataset.modele === id || svgHolo.dataset.photo === id) return;
     for (const n of [...svgHolo.children]) if (!n.classList.contains('holo-fissures') && !n.classList.contains('holo-bouclier')) n.remove();
     delete svgHolo.dataset.photo;
     svgHolo.insertAdjacentHTML('afterbegin', silhouette(id));
     svgHolo.dataset.modele = id;
-  }
+  };
+  if (svgHolo && svgHolo.dataset.photo !== id) for (const n of [...svgHolo.children]) if (!n.classList.contains('holo-fissures') && !n.classList.contains('holo-bouclier')) n.remove();
   // Portrait : une fois la console à sa taille.
-  requestAnimationFrame(() => forger(E, b).then(() => b.redessiner(false)));
+  requestAnimationFrame(() => forger(E, b).then(() => { dessiner(); b.redessiner(false); }));
 }

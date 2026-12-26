@@ -37,3 +37,7 @@
   .options > .option-son { grid-row: 1 / span 2; }
   .options > .option:nth-child(6) { grid-row: 3 / span 2; }
 }
+
+/* Crédit des bruitages (obligatoire : CC BY 4.0). */
+.option-credits { margin-top: .6rem; color: #8d9084; }
+.option-credits a { color: #c9b07c; }

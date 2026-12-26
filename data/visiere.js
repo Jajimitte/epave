@@ -25,6 +25,11 @@ export const NIVEAU = {
   cloison: 0.6,          // chance qu'un couloir du plan devienne une cloison avec sa porte
 };
 
+// Marche libre : vitesse (mètres par seconde ; une case fait 4 m), elan (réactivité), rotation aux
+// flèches (radians par seconde), souris (radians par pixel), haut (regard au plus haut et au plus
+// bas), foulee (mètres entre deux bruits de pas).
+export const MARCHE = { vitesse: 4.4, elan: 11, rotation: 2.4, souris: 0.0021, haut: 1.25, foulee: 1.7 };
+
 export const SONDE = { cout: 8, portee: 3.2 }; // résonateur : secondes de lampe, portée en cases
 export const LAMPE_ALLUMEE = 0.35;                // secondes de batterie par seconde
 // Fouiller soi-même prend plus de temps que regarder le héros faire : dans la visière, le temps
@@ -36,14 +41,34 @@ export const TEXTES_VISIERE = {
   ecran: 'Abordage, vue visière',
   chargement: 'Arrimage au sas…',
   echec: 'La vue visière n\'a pas pu démarrer sur cet appareil : vue en coupe.',
-  chargementPc: 'Arrimage au sas… {n} %',
+  sas: { titre: 'Arrimage', etapes: ['Approche du sas', 'Pinces verrouillées', 'Pression égalisée', 'Ouverture'] },
   objectif: 'Fouiller l\'épave, puis revenir au sas',
   objectifCourant: 'Rétablir le courant : {salle}',
   objectifFini: 'Tout est fouillé : revenir au sas',
-  aide: 'Z/↑ avancer · S/↓ reculer · Q/← et D/→ tourner · clic : fouiller ou tirer · R résonance · L lampe · 1 stimpak · 2 batterie',
+  aide: 'ZQSD marcher · souris ou ←/→ regarder · clic ou E : fouiller, attaquer · R résonance · L lampe · 1 stimpak · 2 batterie',
   optionNom: 'Épaves en vue visière',
   optionAide: 'En 3D, dans le casque. Sinon : vue en coupe, plus légère.',
   optionPanne: 'La vue visière n\'a pas pu démarrer : vue en coupe jusqu\'au prochain chargement de la page.',
+  // Combat : le temps est arrêté pendant le tour du joueur. {a} et {b} : visière en %.
+  combat: {
+    aToi: 'À toi', aEux: 'À eux', frappe: '{nom} te frappe', gestesRestants: '{n} gestes', gesteRestant: '1 geste', cout: '{n} gestes',
+    debut: {
+      embuscade: 'Le temps est arrêté, prends le tien. Clique sur une créature pour lui tirer dessus. Quand tes gestes sont finis, c\'est leur tour.',
+      surprise: 'Ils dorment encore : ils ne feront rien ce tour-ci. Clique sur l\'un d\'eux pour tirer.',
+      reveil: 'Le temps est arrêté. Clique sur une créature pour tirer, ou choisis un geste en bas. Ensuite, c\'est leur tour.',
+    },
+    coup: 'Si tu les laisses faire : visière {a} % → {b} %',
+    mortel: 'S\'ils frappent maintenant, la visière cède : recule, ferme la porte ou soigne-toi',
+    sansCoup: 'Aucun ne peut te toucher ce tour-ci',
+    dort: 'dort · clique pour attaquer', veille: 'en veille · clique pour attaquer', abattu: 'Abattu',
+    horsPortee: 'Trop loin, ou derrière une porte', plusDeGeste: 'Plus assez de gestes ce tour-ci',
+    gestes: {
+      tir: 'Tirer', tirAide: 'sur {nom}', recul: 'Reculer', reculAide: 'prendre de la distance', porte: 'Fermer la porte', porteAide: 'elle tient 2 tours',
+      fusee: 'Fusée', fuseeAide: 'les aveugle un tour', leurre: 'Leurre', leurreAide: 'ils suivent le bruit', purge: 'Purger la soute', purgeAide: 'tout part dans le vide',
+      arc: 'Électrifier le sol', arcAide: 'frappe toute la salle', soin: 'Stimpak', soinAide: 'répare la visière', sas: 'Fuir par le sas', sasAide: 'avec ton butin',
+      aucun: 'plus aucun coup ce tour', moins: 'évite {n} % de dégâts',
+    },
+  },
   salles: {
     S: ['Le sas tient. Derrière, plus rien ne répond.'],
     c: ['Les néons d\'urgence battent encore. Personne ne les regarde depuis longtemps.', 'Une coursive. Mes pas reviennent avec un temps de retard.'],

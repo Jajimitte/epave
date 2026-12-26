@@ -1,5 +1,5 @@
-// Bruitages (ES) : réglages de chaque son. Aucune logique ici ; les sons eux-mêmes sont
-// fabriqués en code (src/sons.js), aucun fichier audio. On retouche ces chiffres pour
+// Bruitages (ES) : réglages de chaque son. Aucune logique ici ; les sons eux-mêmes viennent
+// d'enregistrements libres (outils/bruitages/bruitages.py) ou, à défaut, du code (src/sons.js). On retouche ces chiffres pour
 // équilibrer le mixage sans toucher au code.
 //
 // Sons ponctuels (SONS), joués par jouerSon(nom, options) :
@@ -50,7 +50,7 @@ export const SONS = {
   'saut-porte': { bus: 'effets', gain: -10, variantes: 1, duree: 4, voix: 1, ecart: 2, espace: 0.55, esquive: -4 },
 
   // Abordage.
-  pas: { bus: 'effets', gain: -21, variantes: 5, duree: 0.3, voix: 2, ecart: 0.12, hauteur: 1, volumeAlea: 2, espace: 0.3 },
+  pas: { bus: 'effets', gain: -17, variantes: 5, duree: 0.3, voix: 2, ecart: 0.12, hauteur: 1, volumeAlea: 2, espace: 0.3 },
   'pas-echelle': { bus: 'effets', gain: -21, variantes: 3, duree: 0.4, voix: 2, ecart: 0.15, hauteur: 1, espace: 0.3 },
   porte: { bus: 'effets', gain: -16, variantes: 3, duree: 1.3, voix: 1, ecart: 0.4, hauteur: 0.7, espace: 0.35 },
   caisse: { bus: 'effets', gain: -15, variantes: 3, duree: 1.1, voix: 1, ecart: 0.3, hauteur: 0.7, espace: 0.3 },
@@ -61,6 +61,26 @@ export const SONS = {
   'coup-heros': { bus: 'effets', gain: -15, variantes: 3, duree: 0.45, voix: 2, ecart: 0.12, hauteur: 1, espace: 0.2 },
   'mort-creature': { bus: 'effets', gain: -14, variantes: 3, duree: 1.2, voix: 2, ecart: 0.15, hauteur: 1.5, espace: 0.35 },
   stimpak: { bus: 'effets', gain: -14, variantes: 1, duree: 1.1, voix: 1, ecart: 0.5, espace: 0.2 },
+
+  // Abordage en vue visière.
+  'pas-creature': { bus: 'effets', gain: -12, variantes: 3, duree: 0.5, voix: 3, ecart: 0.12, hauteur: 1.5, espace: 0.45 },
+  'porte-coup': { bus: 'effets', gain: -9, variantes: 3, duree: 1.2, voix: 2, ecart: 0.2, hauteur: 1, espace: 0.5 },
+  ramasse: { bus: 'effets', gain: -14, variantes: 2, duree: 0.6, voix: 1, ecart: 0.2, hauteur: 0.5, espace: 0.1 },
+  fissure: { bus: 'effets', gain: -8, variantes: 3, duree: 1, voix: 2, ecart: 0.1, hauteur: 1, espace: 0.12, esquive: -4 },
+  griffe: { bus: 'effets', gain: -10, variantes: 3, duree: 0.6, voix: 2, ecart: 0.1, hauteur: 1.5, espace: 0.3 },
+  rale: { bus: 'effets', gain: -10, variantes: 3, duree: 2.5, voix: 2, ecart: 0.4, hauteur: 1.5, espace: 0.6, esquive: -4 },
+  cri: { bus: 'effets', gain: -10, variantes: 2, duree: 2, voix: 2, ecart: 0.4, hauteur: 2, espace: 0.6, esquive: -4 },
+  'sentinelle-reveil': { bus: 'effets', gain: -11, variantes: 1, duree: 2, voix: 1, ecart: 0.4, espace: 0.4 },
+  sonde: { bus: 'effets', gain: -13, variantes: 1, duree: 2, voix: 1, ecart: 0.5, espace: 0.6 },
+  lampe: { bus: 'effets', gain: -15, variantes: 2, duree: 0.3, voix: 1, ecart: 0.1, espace: 0.15 },
+  heurt: { bus: 'effets', gain: -15, variantes: 3, duree: 0.3, voix: 1, ecart: 0.2, hauteur: 1, espace: 0.2 },
+  coeur: { bus: 'effets', gain: -9, variantes: 1, duree: 0.6, voix: 1, ecart: 0.3 },
+  neon: { bus: 'ambiance', gain: -21, variantes: 2, duree: 0.4, voix: 1, ecart: 1, hauteur: 2, espace: 0.35 },
+  alarme: { bus: 'effets', gain: -14, variantes: 1, duree: 1.5, voix: 1, ecart: 0.6, espace: 0.45 },
+  courant: { bus: 'effets', gain: -9, variantes: 1, duree: 4, voix: 1, ecart: 1, espace: 0.4 },
+  radio: { bus: 'interface', gain: -20, variantes: 2, duree: 0.4, voix: 1, ecart: 0.3 },
+  purge: { bus: 'effets', gain: -7, variantes: 1, duree: 3, voix: 1, ecart: 1, espace: 0.4, esquive: -6 },
+  'fusee-main': { bus: 'effets', gain: -11, variantes: 1, duree: 1.6, voix: 1, ecart: 0.4, espace: 0.4 },
 
   // Ambiance de la station (Phare) : petits bruits lointains posés sur le fond continu.
   'station-tic': { bus: 'ambiance', gain: -24, variantes: 4, duree: 1.6, voix: 1, ecart: 2, hauteur: 2, espace: 0.8 },
@@ -90,8 +110,8 @@ export const CONTINUS = {
   distorsion: { bus: 'effets', gain: -19, lissage: 0.35, repos: 1.5, grave: 52, air: [700, 2600] },
   laser: { bus: 'effets', gain: -21, lissage: 0.06, repos: 0.6, note: 196, filtre: 1500, grain: 1400 },
   tracteur: { bus: 'effets', gain: -24, lissage: 0.3, repos: 1, note: 58, bat: 3.1 }, // RT : bourdon du rayon tracteur
-  station: { bus: 'ambiance', gain: -25, lissage: 1.2, repos: 3, bourdon: 50, vent: 650, souffle: 0.07 },
-  epave: { bus: 'ambiance', gain: -24, lissage: 1.2, repos: 3, bourdon: 37, vent: 380, souffle: 0.05 },
+  station: { bus: 'ambiance', gain: -25, boucle: 'boucle-station', lissage: 1.2, repos: 3, bourdon: 50, vent: 650, souffle: 0.07 },
+  epave: { bus: 'ambiance', gain: -20, boucle: 'boucle-epave', respire: true, lissage: 1.2, repos: 3, bourdon: 37, vent: 380, souffle: 0.05 },
 };
 
 // Réverbération d'espace commune aux bruitages (réponse calculée en code) et rythme des
@@ -101,4 +121,11 @@ export const AMBIANCE = {
   station: { tic: [6, 15] },
   epave: { grincement: [7, 16], goutte: [4, 11] },
   pas: { cadence: 0.42, echelle: 0.5 }, // secondes entre deux pas du héros (marche, échelle)
+};
+
+// Banque d'enregistrements absente : le son fabriqué en code le plus proche.
+export const SECOURS = {
+  'pas-creature': 'pas', 'porte-coup': 'impact-coque', ramasse: 'achat', fissure: 'impact-coque', griffe: 'morsure', rale: 'mort-creature', cri: 'mort-creature',
+  'sentinelle-reveil': 'console', sonde: 'impact-bouclier', lampe: 'clic', heurt: 'coup-heros', coeur: 'coup-heros', neon: 'arc', alarme: 'refus', courant: 'console',
+  radio: 'clic', purge: 'explosion', 'fusee-main': 'roquette',
 };

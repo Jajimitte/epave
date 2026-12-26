@@ -41,6 +41,9 @@ export const TEXTES = {
     cargaison: 'Cargaison',
     cargaisonVide: 'vide',
     cargaisonAide: "Ce que vous ramassez reste à bord jusqu'au retour au Phare, où il rejoint les réserves. Le carburant, lui, reste dans la soute du vaisseau.",
+    rejoindre: 'S\'approcher',
+    rejoint: 'Approche : {nom}',
+    rienTitre: 'Rien à portée', rienAExaminer: 'Suis un repère vert au bord de l\'écran, ou clique sur un objet.',
     examiner: 'Examiner',
     gainMinerai: '+{n} minerai',
     infosGalaxie: 'Toucher pour les détails.',
@@ -172,6 +175,8 @@ export const TEXTES = {
     couperSon: 'Couper le son',
     general: 'Général', // ES
     musique: 'Musique',
+    credits: 'Sons :', creditsLienNom: 'Oculus Audio Pack 01', creditsLien: 'https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/',
+    creditsSuite: ' par Oculus VR, LLC (CC BY 4.0, modifiés), Kenney et rubberduck (CC0)',
     effets: 'Effets',
     ambiance: 'Ambiance', // ES
     interface: 'Interface', // ES

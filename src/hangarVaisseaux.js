@@ -20,6 +20,7 @@ import { ICONES } from './icones.js';
 import { manque } from './statsVaisseau.js';
 import { modeleDe, etatModele, ficheModele, emplacementsModele } from './flotte.js';
 import { silhouette } from './silhouettes.js';
+import { studioDisponible } from './studio3d.js';
 import { VAISSEAUX, TEXTES_VAISSEAUX as T } from '../data/vaisseaux.js';
 import { ARMES_CHANTIER } from '../data/chantier.js';
 import { RESSOURCES } from '../data/ressources.js';
@@ -135,6 +136,8 @@ export function creerOngletVaisseaux({ vue, annoncer, legende }) {
   function visuel(f, sombre) {
     const url = hangar ? hangar.vignette(f.id, sombre) : null;
     if (url) return el('img', { class: 'hv-vignette', src: url, alt: '', draggable: 'false' });
+    // La 3D arrive : place vide plutôt que l'ancien dessin.
+    if (!hangar && studioDisponible()) return el('span', { class: 'hv-vignette hv-attente', 'aria-hidden': 'true' });
     return svg(silhouette(f.id), `viewBox="0 0 140 74" class="hv-vignette hv-vignette-2d${sombre ? ' sombre' : ''}" aria-hidden="true"`);
   }
 

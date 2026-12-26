@@ -150,7 +150,9 @@ export function brancherSons({ expedition, abordage }) {
 
   function abordageSons(t, dt, pause) {
     const h = abordage?.ab?.heros;
-    epave.regler({ niveau: pause ? 0.5 : 1 });
+    // En visière, on s'entend respirer ; plus vite quand le verre cède ou qu'on est repéré.
+    const casque = Boolean(abordage?.visiere), pv = h ? h.pv / h.pvMax : 1;
+    epave.regler({ niveau: pause ? 0.5 : 1, casque, effort: borne((1 - pv) * 0.9 + (casque && abordage.enCombat ? 0.45 : 0), 0, 1) });
     if (t > prochainGrincement) { if (prochainGrincement) jouerSon('grincement', { pan: Math.random() * 1.4 - 0.7 }); prochainGrincement = t + entre(AMBIANCE.epave.grincement); }
     if (t > prochaineGoutte) { if (prochaineGoutte) jouerSon('goutte', { pan: Math.random() * 1.6 - 0.8 }); prochaineGoutte = t + entre(AMBIANCE.epave.goutte); }
     // Pas du héros : tant qu'il avance ; échelons dans un puits (pont fractionnaire).

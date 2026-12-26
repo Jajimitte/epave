@@ -13,13 +13,13 @@
 // visiere.liberer() : rend la mémoire de l'épave ; visiere.essai : pour les essais.
 //
 // Règles : src/visiereRegles.js (combat à temps figé) ; plan : src/visiereNiveau.js ;
-// 3D : visiereMonde.js, visiereCreatures.js, visiereMatieres.js ; carte tactique :
-// visiereTactique.js. Chiffres et textes : data/visiere.js.
-// Aucun réflexe n'est demandé : quand on est repéré, le temps se fige et le joueur prépare sa
-// réponse avec ce que l'épave offre (portes, purge, plancher électrifié, fusée, leurre).
+// 3D : visiereMonde.js, visiereCreatures.js, visiereMatieres.js.
+// Chiffres et textes : data/visiere.js.
+// Aucun réflexe n'est demandé : quand on est repéré, le temps s'arrête et le joueur joue ses
+// gestes un par un, dans la vue, avec ce que l'épave offre (portes, purge, plancher électrifié, fusée, leurre).
 
 import { tirer } from './pellicule.js';
-import { audio } from './audio.js';
+import { jouerSon } from './sons.js';
 import { entree } from './entree.js';
 import { surveillerContexte } from './contexte3d.js';
 import { segmentEn } from './abordageGen.js';
@@ -28,10 +28,9 @@ import { creerRegles } from './visiereRegles.js';
 import { creerMonde, CELL, HT } from './visiereMonde.js';
 import { creerMatieres } from './visiereMatieres.js';
 import { creerCreatures } from './visiereCreatures.js';
-import { creerTactique } from './visiereTactique.js';
 import { CSS, HTML } from './visiereVue.js';
 import { creerAlea, deriver } from './alea.js';
-import { COMBAT, SONDE, LAMPE_ALLUMEE, EQUIPEMENT_SORTIE, TEXTES_VISIERE as TV } from '../data/visiere.js';
+import { COMBAT, MARCHE, SONDE, LAMPE_ALLUMEE, EQUIPEMENT_SORTIE, TEXTES_VISIERE as TV } from '../data/visiere.js';
 import { ENNEMIS_ABORDAGE } from '../data/ennemisAbordage.js';
 import { JOURNAUX } from '../data/textesAbordage.js';
 
@@ -79,7 +78,7 @@ THREE.ShaderChunk.bumpmap_pars_fragment=THREE.ShaderChunk.bumpmap_pars_fragment
 tirer(THREE);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});surveillerContexte(canvas);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x020101);
 scene.fog=new THREE.FogExp2(0x040302,0.052);
@@ -110,7 +109,7 @@ const VISOR={uniforms:{tDiffuse:{value:null},uT:{value:0},uFreeze:{value:0},uRip
   if(fogM>.01){vec2 px=(2.+fogM*5.)/uRes;vec3 b=col+texture2D(tDiffuse,uv+vec2(px.x,0.)).rgb+texture2D(tDiffuse,uv-vec2(px.x,0.)).rgb+texture2D(tDiffuse,uv+vec2(0.,px.y)).rgb+texture2D(tDiffuse,uv-vec2(0.,px.y)).rgb;
    col=mix(col,b*.2,clamp(fogM*1.7,0.,1.));col=mix(col,vec3(.70,.72,.73),fogM*.3);}
   float l=dot(col,vec3(.299,.587,.114));vec3 fr=vec3(l)*vec3(.6,.86,1.18)+vec3(0.,.012,.03);
-  fr*=.93+.07*sin(gl_FragCoord.y*1.2+uT*5.);col=mix(col,fr,uFreeze*.85);
+  fr*=.93+.07*sin(gl_FragCoord.y*1.2+uT*5.);col=mix(col,fr,uFreeze*.32);
   float s=fract(uv.x*.7+uv.y*.45+uYaw*.11);col+=vec3(1.,.9,.75)*smoothstep(.42,.47,s)*smoothstep(.56,.47,s)*.03*(1.-uFreeze);
   col+=uFlashCol*uFlash*(1.-r*.6);
   col+=(h(gl_FragCoord.xy+fract(uT*7.)*vec2(91.,37.))-.5)*uGrain*(1.+uFreeze*.8);
@@ -233,43 +232,16 @@ function fxTick(dt,t){
   const cryoGeo = new THREE.CylinderGeometry(0.6, 0.6, 1.74, 8, 1, true, Math.PI / 8), anneauGeo = new THREE.TorusGeometry(0.44, 0.02, 4, 8).rotateX(Math.PI / 2), anneauMat = new THREE.MeshBasicMaterial({ color: 0xbfe8ff });
 
   // --- Sons : sur les bus du jeu (volumes et coupure des Options) ------------------------------
-  let AC = null, master = null, breathG = null, souffle = null, heartT = 0;
-  function sonPret() {
-    if (AC || !audio.contexte) return;
-    AC = audio.contexte; master = AC.createGain(); master.gain.value = 0.8; master.connect(audio.bus.effets);
-  }
-  function respirer(oui) {
-    if (oui && !souffle && AC) {
-      const wb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), wd = wb.getChannelData(0); for (let i = 0; i < wd.length; i++) wd[i] = Math.random() * 2 - 1;
-      souffle = AC.createBufferSource(); souffle.buffer = wb; souffle.loop = true;
-      const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 0.7; breathG = AC.createGain(); breathG.gain.value = 0;
-      souffle.connect(bp).connect(breathG).connect(audio.bus.ambiance); souffle.start();
-    } else if (!oui && souffle) { souffle.stop(); breathG.disconnect(); souffle = null; breathG = null; }
-  }
-function env(g,a,peak,dur,t0=AC.currentTime){g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(peak,t0+a);g.gain.exponentialRampToValueAtTime(.0001,t0+dur)}
-function tone(f,dur,type='sine',vol=.15,f2){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,AC.currentTime);if(f2)o.frequency.exponentialRampToValueAtTime(f2,AC.currentTime+dur);env(g,.01,vol,dur);o.connect(g).connect(master);o.start();o.stop(AC.currentTime+dur+.05)}
-function nz(dur,f,q,vol,type='bandpass',f2){if(!AC)return;const b=AC.createBuffer(1,AC.sampleRate*dur,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  const s=AC.createBufferSource();s.buffer=b;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f,AC.currentTime);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,AC.currentTime+dur);fl.Q.value=q;const g=AC.createGain();env(g,.005,vol,dur);s.connect(fl).connect(g).connect(master);s.start()}
-const SFX={
- step:()=>{nz(.12,180,1,.25,'lowpass');tone(70,.1,'sine',.08)},
- bump:()=>{tone(90,.15,'square',.06);nz(.1,300,2,.15)},
- turn:()=>nz(.15,900,3,.03),
- blip:()=>tone(1400+Math.random()*200,.03,'square',.015),
- shot:()=>{nz(.18,1800,.8,.4,'lowpass',300);tone(120,.15,'sawtooth',.12,40)},
- crack:()=>{nz(.25,4000,1,.5,'highpass');tone(2400,.06,'square',.08,600);setTimeout(()=>nz(.4,2500,2,.12,'bandpass',800),60)},
- hit:()=>{nz(.12,600,2,.3);tone(200,.1,'sawtooth',.1,80)},
- screech:()=>{if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(900,AC.currentTime);o.frequency.linearRampToValueAtTime(1500,AC.currentTime+.15);o.frequency.linearRampToValueAtTime(700,AC.currentTime+.45);
-   const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=38;lg.gain.value=180;l.connect(lg).connect(o.frequency);l.start();l.stop(AC.currentTime+.6);f.type='bandpass';f.frequency.value=1600;f.Q.value=3;env(g,.03,.18,.55);o.connect(f).connect(g).connect(master);o.start();o.stop(AC.currentTime+.6)},
- groan:()=>{tone(85,1.2,'sawtooth',.12,55);nz(1,300,4,.1)},
- die:()=>{nz(.6,800,1,.25,'lowpass',100);tone(300,.5,'sawtooth',.08,60)},
- door:()=>nz(.6,400,1.5,.15,'bandpass',1400),
- scan:()=>{if(!AC)return;tone(880,1.4,'sine',.14,440);const d=AC.createDelay();d.delayTime.value=.32;const fb=AC.createGain();fb.gain.value=.45;const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=1320;env(g,.005,.1,.25);o.connect(g);g.connect(master);g.connect(d);d.connect(fb).connect(d);d.connect(master);o.start();o.stop(AC.currentTime+.3)},
- pick:()=>{tone(660,.08,'triangle',.1);setTimeout(()=>tone(990,.12,'triangle',.1),80)},
- power:()=>{tone(40,2.5,'sawtooth',.18,220);setTimeout(()=>nz(1.5,200,1,.2,'lowpass',3000),300);setTimeout(()=>tone(440,.6,'triangle',.1),2300)},
- radio:()=>{nz(.15,2500,5,.06);tone(1800,.05,'square',.02)},
- heart:()=>{tone(55,.12,'sine',.25);setTimeout(()=>tone(50,.12,'sine',.18),180)},
- buzz:()=>{nz(.09,3400,4,.06);setTimeout(()=>nz(.05,2600,4,.04),70)},
- alarm:()=>{tone(620,.18,'square',.05);setTimeout(()=>tone(620,.18,'square',.05),260)}};
+  let heartT = 0;
+// Bruitages : ceux du jeu (data/sons.js). ou(v) les place à gauche ou à droite du regard.
+  function ou(v) { if (!v) return {}; const dx = v.x - S.pos.x, dz = v.z - S.pos.z, d = Math.hypot(dx, dz) || 1; return { pan: Math.max(-0.85, Math.min(0.85, (dx * Math.cos(S.yaw) - dz * Math.sin(S.yaw)) / d)), volume: Math.max(0.35, 1.15 - d * 0.05) }; }
+  const SFX = {
+    step: () => jouerSon('pas'), pasMob: (v) => jouerSon('pas-creature', ou(v)), bump: () => jouerSon('heurt'), turn: () => {}, lampe: () => jouerSon('lampe'), blip: () => jouerSon('survol'),
+    shot: () => jouerSon('tir-pied'), crack: () => jouerSon('fissure'), hit: (v) => jouerSon('porte-coup', ou(v)), griffe: (v) => jouerSon('griffe', ou(v)),
+    screech: (v) => jouerSon('cri', ou(v)), groan: (v) => jouerSon('rale', ou(v)), reveil: (v) => jouerSon('sentinelle-reveil', ou(v)), die: (v) => jouerSon('mort-creature', ou(v)),
+    door: () => jouerSon('porte'), caisse: () => jouerSon('caisse'), scan: () => jouerSon('sonde'), pick: () => jouerSon('ramasse'), power: () => jouerSon('courant'), radio: () => jouerSon('radio'),
+    heart: () => jouerSon('coeur'), buzz: () => jouerSon('neon'), alarm: () => jouerSon('alarme'), purge: () => jouerSon('purge'), fusee: () => jouerSon('fusee-main'), touche: () => jouerSon('impact-ennemi', { hauteur: -2 }),
+  };
   const buzz0 = SFX.buzz; SFX.buzz = () => { if (buzzT <= 0) { buzz0(); buzzT = 1.2; } };
 
   // --- État de l'abordage ----------------------------------------------------------------------
@@ -281,8 +253,6 @@ const SFX={
   const X = { THREE, M, T, G, KP, KM, kit, mesh, props, screenTex, decalTex, starMat, mergeGeometries, emit, SFX, S };
   const creatures = X.creatures = creerCreatures(X);
   const CB = { on: false, round: 0, pa: 0, plan: [], fermees: new Set(), aveugles: new Set(), phase: '', mode: null, hover: null, hk: null, hc: null, resiste: {}, mobs: [], heros: [0, 0] };
-  const V = { get N() { return N; }, get R() { return R; }, CB, S };
-  const tactique = creerTactique($('cmap'), V);
   const zoneDe = (id) => N.zones[id];
   // Attentes : abandonnées si l'épave est quittée entre-temps.
   const plusTard = (fn, ms) => { const j = jeton; setTimeout(() => { if (j === jeton && ab) fn(); }, ms); };
@@ -293,7 +263,7 @@ const RQ=[];let RC=null,rTyped=0,rWait=0;
 function say(who,text,choices){RQ.push({who,text,choices});if(!RC)nextRadio()}
 function nextRadio(){RC=RQ.shift()||null;const r=$('radio');if(!RC){r.style.display='none';return}
   r.style.display='block';r.className='pe '+(RC.who===K?'k':RC.who.startsWith('???')||RC.who.includes('YS0')?'x':'');r.querySelector('.who').textContent=RC.who;r.querySelector('.txt').textContent='';r.querySelector('.ch').innerHTML='';r.querySelector('.more').textContent='';rTyped=0;rWait=0;if(RC.who!==K)SFX.radio()}
-function radioTick(dt){if(!RC)return;const tx=RC.text;if(rTyped<tx.length){const prev=Math.floor(rTyped);rTyped=Math.min(tx.length,rTyped+dt*46);const n=Math.floor(rTyped);$('radio').querySelector('.txt').textContent=tx.slice(0,n);if(n>prev&&n%3===0&&RC.who!==K)SFX.blip();
+function radioTick(dt){if(!RC)return;$('radio').style.display=CB.on?'none':'block';if(CB.on)return;const tx=RC.text;if(rTyped<tx.length){const prev=Math.floor(rTyped);rTyped=Math.min(tx.length,rTyped+dt*46);const n=Math.floor(rTyped);$('radio').querySelector('.txt').textContent=tx.slice(0,n);if(n>prev&&n%3===0&&RC.who!==K)SFX.blip();
     if(n===tx.length)radioDone();return}
   if(RC.choices)return;rWait+=dt;if(rWait>Math.max(3,tx.length*.05))nextRadio()}
 function radioDone(){const r=$('radio');r.querySelector('.txt').textContent=RC.text;if(RC.choices){const ch=r.querySelector('.ch');ch.innerHTML='';RC.choices.forEach(([t,fn])=>{const b=document.createElement('button');b.textContent=t;b.onclick=e=>{e.stopPropagation();const f=fn;RC.choices=null;nextRadio();f&&f()};ch.appendChild(b)})}
@@ -321,8 +291,8 @@ $('radio').addEventListener('click',()=>{if(!RC)return;if(rTyped<RC.text.length)
   }
   $('i1').onclick = () => useItem(1); $('i2').onclick = () => useItem(2);
   $('if').onclick = $('il').onclick = () => toast('S\'utilise pendant une embuscade');
-  $('bScan').onclick = () => scan(); $('bLamp').onclick = () => toggleLamp(); $('bExit').onclick = () => versSas();
-  function toggleLamp() { if (gele()) return; if (!S.lamp && ab.heros.batterie <= 0) { toast('Batterie vide'); return; } S.lamp = !S.lamp; $('bLamp').classList.toggle('on', S.lamp); SFX.turn(); }
+  $('bScan').onclick = () => scan(); $('bLamp').onclick = () => toggleLamp(); $('bExit').onclick = () => versSas(); $('bFin').onclick = () => { $('bFin').blur(); finTour(); };
+  function toggleLamp() { if (gele()) return; if (!S.lamp && ab.heros.batterie <= 0) { toast('Batterie vide'); return; } S.lamp = !S.lamp; $('bLamp').classList.toggle('on', S.lamp); SFX.lampe(); }
 /* compass */
 {const L=['N','·','NE','·','E','·','SE','·','S','·','SO','·','O','·','NO','·'];let h='';for(let r=0;r<3;r++)L.forEach(l=>h+=l==='·'?'<i>·</i>':`<span>${l}</span>`);$('cstrip').innerHTML=h}
 const ck=$('cracks'),cx=ck.getContext('2d');let cracks=[];
@@ -426,7 +396,12 @@ function drawMap(){mg.clearRect(0,0,380,380);
     }
     S.from = S.pos.clone(); S.to = W2(nx, nz); S.mt = 0; S.x = nx; S.z = nz; SFX.step(); return true;
   }
-  function turn(s) { if (gele() || CB.on) return; S.dir = (S.dir + (s > 0 ? 1 : 3)) % 4; S.yawT += s > 0 ? -Math.PI / 2 : Math.PI / 2; SFX.turn(); }
+  // Marche libre : le regard tourne de n'importe quel angle ; les pas d'une case à l'autre (trajet de
+  // la carte, boutons tactiles) repartent du cap droit le plus proche.
+  const quart = (y) => Math.round(y / (Math.PI / 2)) * (Math.PI / 2);
+  function cap() { S.dir = ((Math.round(-S.yawT / (Math.PI / 2)) % 4) + 4) % 4; }
+  function redresser() { const q = quart(S.yawT); if (Math.abs(q - S.yawT) > 0.001) { S.yawT = q; cap(); } }
+  function turn(s) { if (gele() || CB.on) return; redresser(); S.dir = (S.dir + (s > 0 ? 1 : 3)) % 4; S.yawT += s > 0 ? -Math.PI / 2 : Math.PI / 2; SFX.turn(); }
   function arrive() {
     const id = lab(S.x, S.z), neuve = !S.seenRooms.has(id);
     S.visited.add(`${S.x},${S.z}`); S.seenRooms.add(id);
@@ -437,7 +412,7 @@ function drawMap(){mg.clearRect(0,0,380,380);
     if (S.sortie && id === 'S') { S.sortie = false; quitter(); return; }
     if (!CB.on) ambushCheck(id);
   }
-function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;const[nx,nz]=S.path[0];const d=DIRS.findIndex(([dx,dz])=>dx===nx-S.x&&dz===nz-S.z);if(d<0){S.path=[];return}
+function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;redresser();const[nx,nz]=S.path[0];const d=DIRS.findIndex(([dx,dz])=>dx===nx-S.x&&dz===nz-S.z);if(d<0){S.path=[];return}
   if(Math.abs(S.yaw-S.yawT)>.15)return;if(d!==S.dir){const diff=(d-S.dir+4)%4;turn(diff===3?-1:1);return}if(tryStep(false))S.path.shift();else S.path=[]}
   function versSas() {
     if (gele() || CB.on) return;
@@ -453,23 +428,56 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;const[nx,n
     if (!ab || e.ctrlKey || e.metaKey || e.altKey || fenetreOuverte()) return;
     const c = e.code;
     if (S.doc) { if (['Escape', 'Enter', 'Space'].includes(c)) { e.preventDefault(); closeDoc(); } return; }
-    if (CB.on) { if (CB.phase !== 'plan') return; if (c === 'Enter') {
-      // Un autre bouton du panneau a le focus : Entrée l'actionne, sans lancer le tour.
-      const f = racine.activeElement; if (!e.repeat && f?.tagName === 'BUTTON' && f.id !== 'cGo' && $('cpanel').contains(f)) return;
-      e.preventDefault(); if (!e.repeat) execute();
-    } if (c === 'Backspace' || c === 'Escape') { e.preventDefault(); undo(); } return; }
+    if (CB.on) {
+      if (CB.phase !== 'plan') return;
+      if (c === 'ArrowLeft' || c === 'ArrowRight') { e.preventDefault(); S.look = (S.look ?? S.yaw) + (c === 'ArrowLeft' ? 0.5 : -0.5); return; }
+      if (e.repeat) return;
+      const f = racine.activeElement; if (f?.tagName === 'BUTTON' && (c === 'Enter' || c === 'Space')) return; // le bouton choisi s'actionne
+      if (c === 'Space' || c === 'Enter') { e.preventDefault(); finTour(); return; }
+      const n = /^(?:Digit|Numpad)([1-9])$/.exec(c)?.[1]; if (n) { e.preventDefault(); $('gestes').children[n - 1]?.click(); }
+      return;
+    }
     const a = direction(c);
-    if (a) { e.preventDefault(); S.path = []; S.sortie = false; if (a === 'f') tryStep(false); if (a === 'b') tryStep(true); if (!e.repeat) { if (a === 'l') turn(-1); if (a === 'r') turn(1); } return; }
+    if (a) { e.preventDefault(); S.path = []; S.sortie = false; tenues.set(c, c === 'ArrowLeft' ? 'tl' : c === 'ArrowRight' ? 'tr' : a); return; }
     if (e.repeat) return;
     if (c === entree.touche('interagir')) $('bUse').click(); else if (c === 'KeyR') scan(); else if (c === 'KeyL') toggleLamp(); else if (c === 'Digit1') useItem(1); else if (c === 'Digit2') useItem(2);
     else if (c === 'Space' && RC) { e.preventDefault(); $('radio').click(); }
   });
+  window.addEventListener('keyup', (e) => tenues.delete(e.code));
+  window.addEventListener('blur', () => tenues.clear());
   const bouger = (fn) => () => { S.path = []; S.sortie = false; fn(); };
-  $('bF').onclick = bouger(() => tryStep(false)); $('bB').onclick = bouger(() => tryStep(true)); $('bL').onclick = bouger(() => turn(-1)); $('bR').onclick = bouger(() => turn(1));
+  $('bF').onclick = bouger(() => { redresser(); tryStep(false); }); $('bB').onclick = bouger(() => { redresser(); tryStep(true); }); $('bL').onclick = bouger(() => turn(-1)); $('bR').onclick = bouger(() => turn(1));
 
   // --- Souris et visée --------------------------------------------------------------------------
   const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(0, 0); let mx = 0.5, my = 0.5;
-  const viserSouris = (e) => { mx = (e.clientX - L.x) / L.w; my = (e.clientY - L.y) / L.h; mouse.set(mx * 2 - 1, -(my * 2 - 1)); };
+  // Souris capturée (comme dans un jeu de tir) : elle tourne la tête sans jamais sortir de la fenêtre.
+  // Échap la rend ; un clic la reprend. Refusée par le navigateur : la visée suit le curseur, comme avant.
+  let prise = false, voulue = false, refusee = !canvas.requestPointerLock || !matchMedia('(pointer: fine)').matches;
+  const occupe = () => !ab || gele() || CB.on || fenetreOuverte();
+  function prendre() {
+    if (refusee || prise || occupe()) return;
+    voulue = true;
+    try { canvas.requestPointerLock()?.catch?.(() => { voulue = false; }); } catch { refusee = true; }
+  }
+  const rendre = () => { if (prise) document.exitPointerLock(); };
+  document.addEventListener('pointerlockchange', () => {
+    prise = racine.pointerLockElement === canvas;
+    if (prise) { mx = my = 0.5; mouse.set(0, 0); S.tang = camera.rotation.x; S.yaw = S.yawT = camera.rotation.y; cap(); } else if (!occupe()) { voulue = false; S.yawT = S.yaw; }
+    $('app').classList.toggle('prise', prise);
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (!prise || occupe()) return;
+    const borne = (v) => Math.max(-220, Math.min(220, v)); // certains pilotes envoient des sauts
+    S.path = []; S.yawT -= borne(e.movementX) * MARCHE.souris; S.yaw = S.yawT; cap();
+    S.tang = Math.max(-MARCHE.haut, Math.min(MARCHE.haut, S.tang - borne(e.movementY) * MARCHE.souris));
+  });
+  // Le menu, un document ou l'écran de combat ont besoin du curseur ; ensuite la souris est reprise.
+  function suivreSouris() {
+    if (prise && occupe()) rendre();
+    else if (!prise && voulue && !occupe()) prendre();
+    const inv = !refusee && !prise && !voulue && !occupe(); if ($('prise').classList.contains('on') !== inv) $('prise').classList.toggle('on', inv);
+  }
+  const viserSouris = (e) => { if (prise) return; mx = (e.clientX - L.x) / L.w; my = (e.clientY - L.y) / L.h; mouse.set(mx * 2 - 1, -(my * 2 - 1)); };
   canvas.addEventListener('pointermove', viserSouris); canvas.addEventListener('pointerdown', viserSouris);
   const pickList = [], pickHits = [], occHits = [];
   function pick() {
@@ -479,8 +487,10 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;const[nx,n
     const o = hit.object; if (o.userData.mob) return { mob: o.userData.mob, dist: hit.distance }; if (o.userData.hot) return { hot: HOT.find((h) => h.id === o.userData.hot), dist: hit.distance }; return null;
   }
   canvas.addEventListener('click', () => {
-    if (!ab || gele() || CB.on || fenetreOuverte()) return;
-    const p = pick(); if (!p) return;
+    if (CB.on) { if (CB.phase === 'plan' && !fenetreOuverte()) { const p = pick(); if (p?.mob?.state === 'combat') tirerSur(p.mob); } return; }
+    if (occupe()) return;
+    if (!prise && !refusee) { prendre(); return; }
+    const p = pick(); if (!p) { if (prise && cible) $('bUse').click(); return; }
     if (p.mob) { if (p.mob.state === 'dort') startCombat('surprise', dormeurs(p.mob.zone)); return; }
     if (p.dist > 3.4) { toast('Trop loin · approche-toi'); return; }
     agir(p.hot);
@@ -494,7 +504,7 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;const[nx,n
   function visee(dt) {
     tCible -= dt;
     if (tCible <= 0) {
-      tCible = 0.15; let mieux = null, score = 1e9; const fx = -Math.sin(S.yawT), fz = -Math.cos(S.yawT);
+      tCible = 0.15; let mieux = null, score = 1e9; const fx = -Math.sin(camera.rotation.y), fz = -Math.cos(camera.rotation.y);
       const voir = (c, max, o) => {
         const dx = c.x - S.pos.x, dz = c.z - S.pos.z, d = Math.hypot(dx, dz); if (d > max || (dx * fx + dz * fz) < d * 0.5) return;
         const n = d * (1.6 - (dx * fx + dz * fz) / (d || 1)); if (n >= score) return;
@@ -512,10 +522,57 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;const[nx,n
       }
       cible = mieux;
     }
-    let a = 0; if (cible?.h) { const c = hotCenter(cible.h); a = Math.max(-0.55, Math.min(0.15, Math.atan2(c.y - 1.62, Math.hypot(c.x - S.pos.x, c.z - S.pos.z)) * 0.75)); }
+    let a = 0; if (cible?.h && refusee) { const c = hotCenter(cible.h); a = Math.max(-0.55, Math.min(0.15, Math.atan2(c.y - 1.62, Math.hypot(c.x - S.pos.x, c.z - S.pos.z)) * 0.75)); }
     penche += (a - penche) * Math.min(1, dt * 4);
   }
   $('bUse').onclick = () => { if (gele() || CB.on || !cible) return; tCible = 0; if (cible.m) startCombat('surprise', dormeurs(cible.m.zone)); else agir(cible.h); };
+
+  // --- Marche libre -----------------------------------------------------------------------------
+  const tenues = new Map(), vit = new THREE.Vector2(); let tVerrou = 0, foulee = 0;
+  const RAYON = 0.42;
+  // Une position permise : à distance des murs, dans l'axe des portes, hors des meubles.
+  function contenir(p) {
+    for (const o of monde.obstacles) {
+      if (o.h && (o.h.hidden || (o.h.done && !o.h.o.visible))) continue;
+      const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), m = o.r + 0.3;
+      if (d < m) { const k = d > 0.01 ? m / d : 0; p.x = k ? o.x + dx * k : o.x + m; p.z = k ? o.z + dz * k : o.z; }
+    }
+    for (let d = 0; d < 4; d++) {
+      const [dx, dz] = DIRS[d], e = R.arete(S.x, S.z, S.x + dx, S.z + dz); if (e === 'ouvert') continue;
+      const cx = S.x * CELL, cz = S.z * CELL, vers = dx ? (p.x - cx) * dx : (p.z - cz) * dz, reste = CELL / 2 - vers;
+      if (reste >= RAYON + 0.12) continue;
+      const lat = dx ? p.z - cz : p.x - cx, D = e === 'porte' ? DOORS[cleArete(S.x, S.z, S.x + dx, S.z + dz)] : null;
+      if (D && !D.verrou && !D.shut && Math.abs(lat) < 0.62) { const l = Math.max(-0.46, Math.min(0.46, lat)); if (dx) p.z = cz + l; else p.x = cx + l; continue; }
+      if (D?.verrou && Math.abs(lat) < 0.7 && vit.lengthSq() > 0.5 && temps > tVerrou) { tVerrou = temps + 3; const dir = S.dir; S.dir = d; tryStep(false); S.dir = dir; }
+      const v = CELL / 2 - RAYON - 0.12; if (dx) p.x = cx + dx * v; else p.z = cz + dz * v;
+    }
+    // Angles : le bout d'une cloison ne se traverse pas en diagonale.
+    for (const ix of [-1, 1]) for (const iz of [-1, 1]) {
+      const X2 = S.x + ix, Z2 = S.z + iz;
+      if (R.arete(S.x, S.z, X2, S.z) !== 'ouvert' || R.arete(S.x, S.z, S.x, Z2) !== 'ouvert') continue;
+      if (R.arete(X2, S.z, X2, Z2) === 'ouvert' && R.arete(S.x, Z2, X2, Z2) === 'ouvert') continue;
+      const ax = S.x * CELL + ix * CELL / 2, az = S.z * CELL + iz * CELL / 2, dx = p.x - ax, dz = p.z - az, d = Math.hypot(dx, dz);
+      if (d < RAYON && d > 0.001) { p.x = ax + dx / d * RAYON; p.z = az + dz / d * RAYON; }
+    }
+  }
+  function marcher(dt) {
+    let av = 0, cote = 0, tour = 0;
+    if (!CB.on && !gele() && !fenetreOuverte()) for (const a of tenues.values()) { if (a === 'f') av++; if (a === 'b') av--; if (a === 'r') cote++; if (a === 'l') cote--; if (a === 'tl') tour++; if (a === 'tr') tour--; }
+    if (S.mt < 1 || CB.on || S.path.length) { vit.set(0, 0); return; }
+    if (tour) { S.yawT += Math.sign(tour) * MARCHE.rotation * dt; S.yaw = S.yawT; cap(); }
+    const n = Math.hypot(av, cote) || 1, s = Math.sin(S.yawT), c = Math.cos(S.yawT), vx = (-s * av + c * cote) / n * MARCHE.vitesse, vz = (-c * av - s * cote) / n * MARCHE.vitesse, k = 1 - Math.exp(-dt * MARCHE.elan);
+    vit.x += (vx - vit.x) * k; vit.y += (vz - vit.y) * k;
+    if (vit.lengthSq() < 0.0004) { vit.set(0, 0); S.marche = 0; return; }
+    // De petits pas : même à basse fréquence d'image, on ne passe pas au travers d'une cloison.
+    const long = vit.length() * dt, pas = Math.max(1, Math.ceil(long / 0.15)), x0 = S.pos.x, z0 = S.pos.z;
+    for (let i = 0; i < pas; i++) {
+      S.pos.x += vit.x * dt / pas; S.pos.z += vit.y * dt / pas; contenir(S.pos);
+      const x = Math.round(S.pos.x / CELL), z = Math.round(S.pos.z / CELL);
+      if ((x !== S.x || z !== S.z) && lab(x, z) !== '.') { S.x = x; S.z = z; arrive(); if (!ab || CB.on || S.fini) return; }
+    }
+    const fait = Math.hypot(S.pos.x - x0, S.pos.z - z0); S.marche = Math.min(1, fait / Math.max(1e-4, dt) / MARCHE.vitesse); foulee += fait;
+    if (foulee > MARCHE.foulee) { foulee = 0; SFX.step(); }
+  }
 
   // --- Fouille ---------------------------------------------------------------------------------------
   const ouvrable = (h) => Boolean(h.pose.objet) || h.pose.genre === 'courant'; // ne sert qu'une fois
@@ -526,13 +583,15 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;const[nx,n
       const cache = g.startsWith('cache'), r = ab.main.ouvrir(g === 'console' ? 'console' : 'caisse', h.pose.objet);
       if (!r) { toast('Déjà fouillé'); return; }
       const lignes = [];
+      plusTard(SFX.pick, 700);
       if (r.ferraille) lignes.push(['mat', `Ferraille ×${r.ferraille}`]);
       if (r.echantillons) lignes.push(['mat', `Échantillons ×${r.echantillons}`]);
       if (r.donnees) lignes.push(['plan', `Données ×${r.donnees}`]);
       if (r.stimpak) lignes.push(['obj', 'Stimpak']);
       for (const j of r.journaux) lignes.push(['obj', `Journal · ${JOURNAUX.find((v) => v.id === j)?.titre || j}`]);
       if (r.plans.length) lignes.push(['plan', 'Plan de vaisseau']);
-      if (cache) { if (alea() < 0.5) { S.fusees++; lignes.push(['obj', 'Fusée éclairante']); } else { S.leurres++; lignes.push(['obj', 'Leurre sonore']); } monde.ouvrirVisuel(h); SFX.bump(); }
+      if (cache) { if (alea() < 0.5) { S.fusees++; lignes.push(['obj', 'Fusée éclairante']); } else { S.leurres++; lignes.push(['obj', 'Leurre sonore']); } SFX.bump(); }
+      monde.ouvrirVisuel(h);
       lootCard(cache ? 'Cache secrète' : g === 'console' ? 'Console lue' : h.label, lignes);
       const j = r.journaux.map((id) => JOURNAUX.find((v) => v.id === id)).find(Boolean);
       if (j) plusTard(() => { if (!CB.on && !S.dead) openDoc(j.titre, 'Journal de bord · gardé pour le Phare', [j.texte]); }, 900);
@@ -554,7 +613,7 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;const[nx,n
     if (g === 'purge') {
       const sl = dormeurs(N.purge); S.purge = true;
       if (sl.length) {
-        SFX.alarm(); plusTard(() => nz(2.2, 300, 1, 0.4, 'lowpass', 2000), 300); soufflePurge();
+        SFX.alarm(); SFX.purge(); soufflePurge();
         for (const m of sl) { m.tpos.z -= 6; ab.main.tirer(m.e, m.e.pv); tomber(m); }
         const nb = sl.length + purgerRenforts();
         toast(`Soute purgée · ${nb} chose${nb > 1 ? 's' : ''} aspirée${nb > 1 ? 's' : ''} dans le vide`); S.scanned[N.purge] = { k: 'vide', t: 'Silence', d: 'rien ne respire' };
@@ -579,7 +638,7 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;const[nx,n
   // Les suivants de la soute (renforts, pas encore visibles) partent dans le vide avec les autres.
   function purgerRenforts() { let n = 0; N.renforts = N.renforts.filter((r) => { if (r.zone !== N.purge) return true; ab.main.tirer(r.e, r.e.pv); n++; return false; }); return n; }
   function soufflePurge() { PURGE.t = 1.6; PURGE.b = monde.boites[N.purge]; }
-  function tomber(m) { m.state = 'mort'; m.dieT = 0; SFX.die(); }
+  function tomber(m) { m.state = 'mort'; m.dieT = 0; SFX.die(m.pos); }
 
   // --- Combat : le temps figé ----------------------------------------------------------------------
   const alive = () => MOBS.filter((m) => m.state === 'combat');
@@ -596,102 +655,165 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
     if (CB.on || !ms.length || S.dead || S.fini) return;
     S.path = []; S.sortie = false; closeDoc();
     ms.forEach((m, i) => { m.state = 'combat'; m.lettre = 'ABCDEFGH'[i]; });
-    Object.assign(CB, { on: true, round: 1, kind, pa: kind === 'embuscade' ? COMBAT.paEmbuscade : COMBAT.pa, plan: [], fermees: new Set(), aveugles: new Set(kind === 'surprise' ? ms.map((m) => m.id) : []), mode: null, phase: 'intro', resiste: {}, zone: ms[0].zone, tir: Math.max(1, Math.round(stats.degats)), degats: (t) => ab.main.degatsRecus(ENNEMIS_ABORDAGE[t].degats * COMBAT.degatsTour) });
+    Object.assign(CB, { on: true, round: 1, kind, pa: kind === 'embuscade' ? COMBAT.paEmbuscade : COMBAT.pa, paTour: kind === 'embuscade' ? COMBAT.paEmbuscade : COMBAT.pa, leurre: null, recule: false, plan: [], fermees: new Set(), aveugles: new Set(kind === 'surprise' ? ms.map((m) => m.id) : []), mode: null, phase: 'intro', resiste: {}, zone: ms[0].zone, tir: Math.max(1, Math.round(stats.degats)), degats: (t) => ab.main.degatsRecus(ENNEMIS_ABORDAGE[t].degats * COMBAT.degatsTour) });
     const near = ms.reduce((a, m) => (!a || m.pos.distanceTo(S.pos) < a.pos.distanceTo(S.pos) ? m : a), null); lookAt(near.pos);
-    if (ms.some((m) => m.type === 'rejeton')) SFX.screech(); else if (ms.some((m) => m.type === 'carcasse')) SFX.groan(); else SFX.alarm();
+    for (const [t, f] of [['rejeton', SFX.screech], ['carcasse', SFX.groan], ['sentinelle', SFX.reveil]]) { const m = ms.find((v) => v.type === t); if (m) f(m.pos); }
     S.shake = 0.4; const b = $('cbtbar'); b.textContent = kind === 'embuscade' ? 'EMBUSCADE' : kind === 'surprise' ? 'ATTAQUE PAR SURPRISE' : 'ILS SE RÉVEILLENT'; b.dataset.sub = 'le temps se fige'; b.classList.remove('calm'); b.classList.add('on'); VU.uRipple.value = 0; flash(0.35, 0xff2a10);
-    plusTard(() => { if (!CB.on) return; $('cbtbar').classList.remove('on'); CB.phase = 'plan'; showCombat(); }, 1300);
+    plusTard(() => { if (!CB.on) return; $('cbtbar').classList.remove('on'); montrerTour(); }, 1300);
   }
-  function showCombat() { preparer(); tactique.cadrer(); $('cbt').classList.add('on'); $('app').classList.add('frozen'); if (VU.uRipple.value < 0) VU.uRipple.value = 0; CB.mode = null; renderPanel(); tactique.dessiner(); }
-  function addAct(a) { const st = sim(); if (st.sortie) { toast('Tu quittes déjà l\'épave · annule d\'abord la fuite'); SFX.bump(); return; } if (st.pa < a.cost) { toast('Plus assez de points d\'action'); SFX.bump(); return; } CB.plan.push(a); SFX.blip(); CB.mode = null; renderPanel(); }
-  function renderPanel() {
-    const st = sim(), P = $('cpanel'), pv = ab.heros.pv, max = ab.heros.pvMax, pct = (v) => Math.round(v / max * 100);
-    const title = CB.round > 1 ? 'Combat' : CB.kind === 'embuscade' ? 'Embuscade' : CB.kind === 'surprise' ? 'Attaque par surprise' : 'Ils se réveillent';
-    const pips = Array.from({ length: CB.pa }, (_, i) => `<i class="${i < CB.pa - st.pa ? 'used' : ''}"></i>`).join(''), reste = Math.max(0, pv - (st.sortie ? 0 : st.degats));
-    let h = `<h2>${title} · tour ${CB.round}</h2><p class="hint">${CB.round === 1 && CB.kind === 'embuscade' ? `Ils t'ont pris de court : ${COMBAT.paEmbuscade} points d'action seulement. La prochaine fois, écoute la pièce avant d'entrer (R).` : CB.round === 1 && CB.kind === 'surprise' ? 'Ils dormaient : ils ne réagiront pas ce tour-ci.' : 'Le casque fige le temps. Prépare ta réponse, puis exécute.'}</p>`;
-    h += `<div class="pa"><span>Points d'action</span>${pips}</div><div class="pred ${st.degats && !st.sortie ? 'bad' : ''}">Si tu exécutes : visière ${pct(pv)} % → <b>${pct(reste)} %</b>${reste <= 0 ? ' · elle cède !' : ''}</div>`;
-    h += `<div class="go haut"><button id="cUndo" ${CB.plan.length || CB.mode ? '' : 'disabled'}>Annuler</button><button id="cGo" class="main">Exécuter</button></div>`;
-    h += `<h3>Ce qu'ils vont faire</h3><ul class="ints">${st.intentions.length ? st.intentions.map((I) => `<li class="${I.atk ? 'atk' : I.lost || /^(aveug|suit|attend)/.test(I.txt) ? 'ok' : ''}">${I.m.nom} ${I.m.lettre} · ${I.txt}</li>`).join('') : '<li class="ok">Plus rien ne bouge.</li>'}</ul>`;
-    h += `<h3>Ta réponse</h3><p class="hint">Sur la carte : touche une créature pour <b>tirer</b> (à ${COMBAT.portee} cases au plus), une porte proche pour la <b>fermer</b>, une case voisine pour <b>reculer</b>. Chaque geste coûte 1 point.</p><div class="btns">`;
-    const b = (id, txt, ok, tip) => `<button data-a="${id}" ${ok ? '' : 'disabled'} title="${tip}">${txt}</button>`, ici = lab(st.px, st.pz), dans = (z) => alive().some((m) => lab(m.x, m.z) === z && !st.morts.has(m.id));
-    h += b('fusee', `Fusée éclairante ×${st.fusees} · 1 PA`, st.fusees > 0 && st.pa >= 1, 'Aveugle ce qui est à 2 cases ou moins : ils ne font rien ce tour');
-    h += b('leurre', `Leurre sonore ×${st.leurres} · 1 PA`, st.leurres > 0 && st.pa >= 1 && !st.leurre, 'Pose un leurre sur une case : ils iront vers le bruit');
-    if (S.purge && dans(N.purge)) h += b('purge', 'Purger la soute · 2 PA', st.pa >= 2 && ici !== N.purge, 'Tout ce qui est dans la soute part dans le vide. Pas toi dedans.');
-    for (const z of S.grilles) if (dans(z)) h += b(`arc:${z}`, 'Électrifier le plancher · 2 PA', st.pa >= 2 && ici !== z, 'Frappe tout ce qui est dans la salle des machines. Pas toi dessus.');
-    if (ici === 'S') h += b('sas', 'Fuir par le sas · 1 PA', st.pa >= 1 && !st.sortie, 'Tu quittes l\'épave avec ce que tu as ramassé');
-    h += `</div>${CB.mode === 'leurre' ? '<p class="hint mode">Touche la case où poser le leurre (2 à 5 cases de toi).</p>' : ''}<h3>Ton plan</h3><ol class="plan">${CB.plan.length ? CB.plan.map((a) => `<li>${a.lab}</li>`).join('') : '<li class="mute">rien encore</li>'}</ol>`;
-    const defil = P.scrollTop; P.innerHTML = h; P.scrollTop = defil;
-    P.querySelectorAll('[data-a]').forEach((e) => { e.onclick = () => {
-      const a = e.dataset.a;
-      if (a === 'fusee') addAct({ t: 'fusee', cost: 1, lab: 'Fusée éclairante' });
-      if (a === 'leurre') { CB.mode = 'leurre'; renderPanel(); }
-      if (a === 'purge') addAct({ t: 'purge', cost: 2, lab: 'Purger la soute' });
-      if (a.startsWith('arc:')) addAct({ t: 'arc', zone: a.slice(4), cost: 2, lab: 'Électrifier le plancher' });
-      if (a === 'sas') addAct({ t: 'sas', cost: 1, lab: 'Fuir par le sas' });
-    }; });
-    $('cUndo').onclick = undo; $('cGo').onclick = () => execute();
+  // À toi : le temps est arrêté. Chaque geste se joue tout de suite ; quand il n'en reste plus (ou
+  // sur « Finir mon tour »), c'est à eux.
+  function montrerTour() {
+    preparer(); CB.phase = 'plan'; $('app').classList.add('combat'); $('app').classList.remove('eux');
+    if (VU.uRipple.value < 0) VU.uRipple.value = 0;
+    cadrerCombat(); dessinerGestes(); etiquettes();
   }
-  function undo() { if (CB.phase !== 'plan') return; if (CB.mode) CB.mode = null; else CB.plan.pop(); renderPanel(); }
-  const cc = $('cmap');
-  const survolCarte = (e) => { if (CB.on && CB.phase === 'plan') { const h = tactique.viser(e); CB.hover = h.m || null; CB.hk = h.k || null; CB.hc = h.cell || null; cc.style.cursor = h.m || h.k ? 'pointer' : 'default'; } };
-  cc.addEventListener('pointermove', survolCarte);
-  cc.addEventListener('pointerleave', () => { CB.hover = CB.hk = CB.hc = null; });
-  cc.addEventListener('click', (e) => {
-    if (!CB.on || CB.phase !== 'plan') return;
-    const h = tactique.viser(e), st = sim(); CB.hover = CB.hk = null;
-    if (CB.mode === 'leurre') {
-      const [x, z] = h.cell || (h.m ? [h.m.x, h.m.z] : DOORS[h.k].a), d = Math.abs(x - st.px) + Math.abs(z - st.pz);
-      if (lab(x, z) === '.' || d < 2 || d > 5) { toast('Pose-le entre 2 et 5 cases de toi'); return; }
-      addAct({ t: 'leurre', cost: 1, x, z, lab: `Leurre sonore · ${zoneDe(lab(x, z)).nom}` }); return;
+  // Le regard se pose entre les créatures à portée ; sinon sur la plus proche.
+  const mil = new THREE.Vector3();
+  function cadrerCombat() {
+    const st = sim(), l = alive().filter((m) => R.tirable(m, st)), v = l.length ? l : alive(); if (!v.length) return;
+    v.sort((a, b) => a.pos.distanceToSquared(S.pos) - b.pos.distanceToSquared(S.pos));
+    const p = v[0], a0 = Math.atan2(p.tpos.x - S.pos.x, p.tpos.z - S.pos.z); let n = 1; mil.copy(p.tpos);
+    for (const m of v.slice(1)) { const a = Math.atan2(m.tpos.x - S.pos.x, m.tpos.z - S.pos.z) - a0; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 1.7) { mil.add(m.tpos); n++; } }
+    lookAt(mil.multiplyScalar(1 / n));
+  }
+  const essayer = (a) => { CB.plan.push(a); const st = R.simuler(CB); CB.plan.pop(); return st; };
+  const eloigne = (st) => Math.min(99, ...alive().map((m) => (R.chemin(m.x, m.z, st.px, st.pz, { fermees: st.fermees })?.length ?? 40)));
+  // Le meilleur choix d'un même geste : le moins de coups reçus, puis le plus loin d'eux.
+  const meilleur = (l) => l.map((a) => { const st = essayer(a); return { a, d: st.degats, e: eloigne(st) }; }).sort((x, y) => x.d - y.d || y.e - x.e)[0];
+  // La cible proposée d'abord : celle qui va frapper.
+  const danger = (m, st) => { const i = st.intentions.find((q) => q.m === m); return i?.atk ? i.degats || 1 : 0; };
+  function gestes() {
+    const st = sim(), l = [], pc = (v) => Math.round(v / ab.heros.pvMax * 100), g = TV.combat.gestes;
+    const vises = alive().filter((m) => R.tirable(m, st)).sort((a, b) => danger(b, st) - danger(a, st) || a.pv - b.pv || a.pos.distanceToSquared(S.pos) - b.pos.distanceToSquared(S.pos));
+    const effet = (d) => (d < st.degats - 0.5 ? (d < 1 ? g.aucun : g.moins.replace('{n}', pc(st.degats - d))) : '');
+    if (vises.length) l.push({ id: 'tir', nom: g.tir, aide: g.tirAide.replace('{nom}', `${vises[0].nom} ${vises[0].lettre}`), fort: true, cout: 1, f: () => tirerSur(vises[0]) });
+    const rec = meilleur(R.reculs(CB, st).map(([x, z]) => ({ t: 'recul', x, z, cost: 1 })));
+    if (rec && (rec.d < st.degats - 0.5 || rec.e > eloigne(st))) l.push({ id: 'recul', nom: g.recul, aide: effet(rec.d) || g.reculAide, cout: 1, f: () => agirCombat(rec.a) });
+    const por = meilleur(Object.keys(R.portes).filter((k) => R.portePrete(k, st)).map((k) => ({ t: 'porte', k, cost: 1 })));
+    if (por && por.e > eloigne(st)) l.push({ id: 'porte', nom: g.porte, aide: g.porteAide, cout: 1, f: () => agirCombat(por.a) });
+    if (st.fusees > 0) { const a = { t: 'fusee', cost: 1 }, d = essayer(a).degats; if (d < st.degats - 0.5) l.push({ id: 'fusee', nom: `${g.fusee} ×${st.fusees}`, aide: g.fuseeAide, cout: 1, f: () => agirCombat(a) }); }
+    if (st.leurres > 0 && !st.leurre) {
+      const c = []; for (const id in N.zones) for (const [x, z] of N.zones[id].cases) { const d = Math.abs(x - st.px) + Math.abs(z - st.pz); if (d >= 2 && d <= 5) c.push({ t: 'leurre', cost: 1, x, z }); }
+      const b = meilleur(c); if (b && b.d < st.degats - 0.5) l.push({ id: 'leurre', nom: `${g.leurre} ×${st.leurres}`, aide: g.leurreAide, cout: 1, f: () => agirCombat(b.a) });
     }
-    if (h.m) { if (!R.tirable(h.m, st)) { toast(st.morts.has(h.m.id) ? 'Déjà abattu dans ton plan' : 'Hors de portée ou derrière une porte fermée'); return; } addAct({ t: 'tir', cost: 1, m: h.m.id, lab: `Tirer sur ${h.m.nom} ${h.m.lettre}` }); return; }
-    if (h.k) { if (!R.portePrete(h.k, st)) { toast(DOORS[h.k].casse ? 'Porte enfoncée, elle ne ferme plus' : 'Trop loin pour la fermer (une case au plus)'); return; } addAct({ t: 'porte', cost: 1, k: h.k, lab: `Fermer la porte · ${zoneDe(lab(...DOORS[h.k].a)).nom} / ${zoneDe(lab(...DOORS[h.k].b)).nom}` }); return; }
-    const [x, z] = h.cell; if (R.reculs(CB, st).some((c) => c[0] === x && c[1] === z)) addAct({ t: 'recul', cost: 1, x, z, lab: `Reculer · ${zoneDe(lab(x, z)).nom}` });
-  });
+    const ici = lab(st.px, st.pz), dans = (z) => alive().some((m) => lab(m.x, m.z) === z);
+    if (S.purge && dans(N.purge) && ici !== N.purge) l.push({ id: 'purge', nom: g.purge, aide: g.purgeAide, cout: 2, fort: true, f: () => agirCombat({ t: 'purge', cost: 2 }) });
+    for (const z of S.grilles) if (dans(z) && ici !== z) l.push({ id: 'arc', nom: g.arc, aide: g.arcAide, cout: 2, fort: true, f: () => agirCombat({ t: 'arc', zone: z, cost: 2 }) });
+    if (cmd.stimpaks() > 0 && ab.heros.pv < ab.heros.pvMax * 0.8) l.push({ id: 'soin', nom: `${g.soin} ×${cmd.stimpaks()}`, aide: g.soinAide, cout: 1, f: () => agirCombat({ t: 'soin', cost: 1 }) });
+    if (ici === 'S') l.push({ id: 'sas', nom: g.sas, aide: g.sasAide, cout: 1, f: () => agirCombat({ t: 'sas', cost: 1 }) });
+    return l.slice(0, 9);
+  }
+  function dessinerGestes() {
+    const st = sim(), l = gestes(), pv = visor(), reste = Math.max(0, Math.round((ab.heros.pv - st.degats) / ab.heros.pvMax * 100)), T = TV.combat;
+    $('tourTitre').textContent = T.aToi; $('tourPa').innerHTML = Array.from({ length: Math.max(CB.pa, CB.paTour) }, (_, i) => `<i class="${i < CB.pa ? '' : 'used'}"></i>`).join('');
+    $('tourNb').textContent = (CB.pa > 1 ? T.gestesRestants : T.gesteRestant).replace('{n}', CB.pa);
+    $('tourAide').textContent = CB.round === 1 ? T.debut[CB.kind] || T.debut.reveil : '';
+    const m = $('menace'), touche = st.degats >= 1; m.classList.toggle('calme', !touche); m.classList.toggle('mortel', touche && reste <= 0);
+    m.textContent = !touche ? T.sansCoup : reste <= 0 ? T.mortel : T.coup.replace('{a}', Math.round(pv)).replace('{b}', reste);
+    $('gestes').replaceChildren(...l.map((g, i) => {
+      const b = document.createElement('button'); b.className = `${g.fort ? 'fort' : ''} g-${g.id}`; b.dataset.g = g.id; b.disabled = g.cout > CB.pa;
+      const n = document.createElement('kbd'), t = document.createElement('b'), a = document.createElement('small'); n.textContent = i + 1; t.textContent = g.nom; a.textContent = g.cout > 1 ? `${g.aide} · ${T.cout.replace('{n}', g.cout)}` : g.aide;
+      b.append(n, t, a); b.onclick = () => { b.blur(); if (CB.phase === 'plan') g.f(); }; return b;
+    }));
+  }
+  function tirerSur(m) {
+    if (CB.phase !== 'plan') return;
+    if (!R.tirable(m, sim())) { toast(TV.combat.horsPortee); SFX.bump(); return; }
+    agirCombat({ t: 'tir', cost: 1, m: m.id });
+  }
+  // Étiquettes : au-dessus de chaque créature, son nom, les tirs qu'il lui faut encore et ce
+  // qu'elle s'apprête à faire. Hors champ, l'étiquette se colle au bord. Endormie : « dort ».
+  const etiq = new Map(), pEt = new THREE.Vector3();
+  function etiquettes() {
+    const vus = new Set(), jeu = CB.on && CB.phase === 'plan', st = jeu ? sim() : null, L0 = lab(S.x, S.z);
+    for (const m of MOBS) {
+      if (m.state === 'mort' || (m.state === 'dort' && (CB.on || m.zone !== L0))) continue;
+      let e = etiq.get(m.id);
+      if (!e) { e = document.createElement('button'); e.className = 'etq'; e.innerHTML = '<b></b><span class="vies"></span><em></em>'; e.onclick = () => { e.blur(); if (CB.on) tirerSur(m); }; $('etqs').append(e); etiq.set(m.id, e); }
+      vus.add(m.id);
+      const tirs = Math.max(1, Math.ceil(m.pv / CB.tir)), total = Math.max(tirs, Math.ceil(m.e.pvMax / CB.tir)), I = st?.intentions.find((q) => q.m === m), cle = `${m.state}|${tirs}|${CB.phase}|${I?.txt || ''}|${st ? R.tirable(m, st) : ''}`;
+      if (e.dataset.cle !== cle) {
+        e.dataset.cle = cle; const dort = m.state === 'dort', T = TV.combat;
+        e.className = `etq ${dort ? 'dort' : I?.atk ? 'atk' : ''} ${jeu && R.tirable(m, st) ? 'vise' : ''}`; e.tabIndex = dort ? -1 : 0;
+        e.children[0].textContent = dort ? m.nom : `${m.nom} ${m.lettre}`;
+        e.children[1].innerHTML = dort || total > 14 ? '' : Array.from({ length: total }, (_, i) => `<i class="${i < tirs ? '' : 'v'}"></i>`).join('');
+        e.children[2].textContent = dort ? (m.type === 'sentinelle' ? T.veille : T.dort) : I ? I.txt.replace(/ · −\d+/, I.atk ? ` · −${Math.round(I.degats / ab.heros.pvMax * 100)} %` : '') : '';
+      }
+      pEt.copy(m.mk.g.position); pEt.y = (m.type === 'carcasse' ? 2.25 : m.type === 'sentinelle' ? 2.1 : 1.45) + (m.haut || 0) * 0.5; pEt.project(camera);
+      const derriere = pEt.z > 1; let x = (pEt.x + 1) / 2, y = (1 - pEt.y) / 2; if (derriere) { x = x > 0.5 ? 0 : 1; y = 0.45; }
+      const bord = CB.on && (derriere || x < 0.09 || x > 0.91); e.classList.toggle('bord', bord);
+      e.style.display = !CB.on && derriere ? 'none' : 'block'; e.style.left = `${Math.max(0.09, Math.min(0.91, x)) * L.w}px`; e.style.top = `${Math.max(0.24, Math.min(0.62, y)) * L.h}px`;
+    }
+    // Deux étiquettes au même endroit : la seconde se décale.
+    const pos = []; for (const id of vus) { const e = etiq.get(id); let x = parseFloat(e.style.left), y = parseFloat(e.style.top); while (pos.some((q) => Math.abs(q[0] - x) < 170 && Math.abs(q[1] - y) < 66)) y += 68; pos.push([x, y]); e.style.top = `${y}px`; }
+    for (const [id, e] of etiq) if (!vus.has(id)) { e.remove(); etiq.delete(id); }
+  }
+  function chiffre(m, texte, classe = '') {
+    const d = document.createElement('div'); d.className = `chif ${classe}`; d.textContent = texte;
+    if (m) { pEt.copy(m.mk.g.position); pEt.y = 1.5; pEt.project(camera); d.style.left = `${(pEt.x + 1) / 2 * L.w}px`; d.style.top = `${(1 - pEt.y) / 2 * L.h}px`; } else { d.style.left = '50%'; d.style.top = '46%'; }
+    $('etqs').append(d); setTimeout(() => d.remove(), 1100);
+  }
   function fx(m) {
     muzzle.intensity = 14; flashSprite.material.opacity = 1; flashSprite.rotation.z = Math.random() * 3; gun.position.z = -0.43;
     const tr = trPool[trN++ % trPool.length], a = tr.tl.geometry.attributes.position, y = creatures.hauteur(m); flashSprite.getWorldPosition(tmpF); a.setXYZ(0, tmpF.x, tmpF.y, tmpF.z); a.setXYZ(1, m.pos.x, y, m.pos.z); a.needsUpdate = true; tr.a = 1;
     emit(tmpF.x, tmpF.y, tmpF.z, 6, 0xffc070, 2.2, 0.18, 0, 4); emit(m.pos.x, y, m.pos.z, 18, m.type === 'sentinelle' ? 0xffb050 : 0xb05a20, 2.8, 0.7, -5, 2); m.hitT = 0.15;
   }
   const toucher = (m, n) => { ab.main.tirer(m.e, n); if (m.e.mort) tomber(m); };
-  async function execute() {
+  // Un geste du joueur, joué aussitôt. Renvoie quand la main revient (ou que le combat finit).
+  async function agirCombat(a) {
     if (CB.phase !== 'plan') return;
-    CB.phase = 'play'; VU.uRipple.value = 0; $('app').classList.remove('frozen'); CB.mode = null; $('cbt').classList.remove('on');
-    const st = sim(), plan = CB.plan; CB.plan = [];
-    for (const a of plan) {
-      if (a.t === 'tir') { const m = MOBS.find((v) => v.id === a.m); if (m.state !== 'combat') continue; lookAt(m.pos); await wait(260); fx(m); toucher(m, CB.tir); await wait(300); }
-      if (a.t === 'porte') { const D = DOORS[a.k]; D.shut = true; CB.fermees.add(a.k); lookAt(D.mid); SFX.door(); await wait(500); }
-      if (a.t === 'recul') { S.from = S.pos.clone(); S.to = W2(a.x, a.z); S.mt = 0; S.x = a.x; S.z = a.z; SFX.step(); await wait(560); }
-      if (a.t === 'fusee') { S.fusees--; flareL.color.set(0xfff4d0); flareL.position.set(S.pos.x, 1.5, S.pos.z); flareL.intensity = 24; throwFlare(); nz(0.8, 3000, 1, 0.3, 'highpass', 600); await wait(400); }
-      if (a.t === 'leurre') { S.leurres--; const v = W2(a.x, a.z); flareL.position.set(v.x, 0.5, v.z); emit(v.x, 0.4, v.z, 30, 0x6fd6e0, 2.6, 0.9, 0, 2); tone(1200, 0.3, 'square', 0.05); plusTard(() => tone(1200, 0.3, 'square', 0.05), 350); await wait(400); }
-      if (a.t === 'purge') { SFX.alarm(); await wait(300); nz(2, 300, 1, 0.45, 'lowpass', 2500); soufflePurge(); flash(0.25, 0xff3020); for (const m of alive()) if (lab(m.x, m.z) === N.purge) { m.tpos.z -= 8; toucher(m, m.e.pv); } purgerRenforts(); await wait(800); }
-      if (a.t === 'arc') {
-        const B = monde.boites[a.zone], tg = alive().filter((m) => lab(m.x, m.z) === a.zone);
-        for (let i = 0; i < 5; i++) { flareL.color.set(0x88ccff); flareL.position.set((B.x0 + B.x1) / 2, 0.5, (B.z0 + B.z1) / 2); flareL.intensity = 24; boltGen(tg, B); bolts.material.opacity = 1; flash(0.3, 0x8ccfff); for (const m of tg) emit(m.pos.x, 0.4, m.pos.z, 12, 0x9fe0ff, 3, 0.4, -6, 2); nz(0.12, 5000, 2, 0.3, 'highpass'); await wait(90); flareL.intensity = 0; bolts.material.opacity = 0; await wait(60); }
-        flareL.color.set(0xfff4d0); for (const m of tg) toucher(m, CB.tir * COMBAT.arc);
-      }
-      if (a.t === 'sas') { finCombat(); quitter(); return; }
+    if (a.cost > CB.pa) { toast(TV.combat.plusDeGeste); SFX.bump(); return; }
+    const st = essayer(a); CB.phase = 'play'; CB.pa -= a.cost;
+    await jouerGeste(a);
+    if (!ab || S.dead || !CB.on) return;
+    if (a.t === 'fusee') CB.aveugles = st.aveugles;
+    if (a.t === 'leurre') CB.leurre = [a.x, a.z];
+    if (a.t === 'recul') CB.recule = true;
+    updInv(); preparer(); cmd.changement();
+    if (!CB.mobs.length) { endCombat('victoire'); return; }
+    if (CB.pa <= 0) { await tourEnnemi(); return; }
+    montrerTour();
+  }
+  function finTour() { if (CB.on && CB.phase === 'plan') return tourEnnemi(); }
+  async function jouerGeste(a) {
+    if (a.t === 'tir') { const m = MOBS.find((v) => v.id === a.m); if (m.state !== 'combat') return; lookAt(m.pos); await wait(200); fx(m); SFX.touche(); const av = m.pv; toucher(m, CB.tir); chiffre(m, m.state === 'mort' ? TV.combat.abattu : `−${Math.round(av - m.pv)}`, m.state === 'mort' ? 'fin' : ''); await wait(m.state === 'mort' ? 750 : 380); }
+    if (a.t === 'soin') { cmd.stimpak(); await wait(600); }
+    if (a.t === 'porte') { const D = DOORS[a.k]; D.shut = true; CB.fermees.add(a.k); lookAt(D.mid); SFX.door(); await wait(650); }
+    if (a.t === 'recul') { S.from = S.pos.clone(); S.to = W2(a.x, a.z); S.mt = 0; S.x = a.x; S.z = a.z; SFX.step(); await wait(280); SFX.step(); await wait(300); }
+    if (a.t === 'fusee') { S.fusees--; flareL.color.set(0xfff4d0); flareL.position.set(S.pos.x, 1.5, S.pos.z); flareL.intensity = 24; throwFlare(); SFX.fusee(); await wait(500); }
+    if (a.t === 'leurre') { S.leurres--; const v = W2(a.x, a.z); flareL.position.set(v.x, 0.5, v.z); emit(v.x, 0.4, v.z, 30, 0x6fd6e0, 2.6, 0.9, 0, 2); SFX.alarm(); await wait(700); }
+    if (a.t === 'purge') { SFX.alarm(); await wait(300); SFX.purge(); soufflePurge(); flash(0.25, 0xff3020); for (const m of alive()) if (lab(m.x, m.z) === N.purge) { m.tpos.z -= 8; toucher(m, m.e.pv); } purgerRenforts(); await wait(900); }
+    if (a.t === 'arc') {
+      const B = monde.boites[a.zone], tg = alive().filter((m) => lab(m.x, m.z) === a.zone);
+      for (let i = 0; i < 5; i++) { flareL.color.set(0x88ccff); flareL.position.set((B.x0 + B.x1) / 2, 0.5, (B.z0 + B.z1) / 2); flareL.intensity = 24; boltGen(tg, B); bolts.material.opacity = 1; flash(0.3, 0x8ccfff); for (const m of tg) emit(m.pos.x, 0.4, m.pos.z, 8, 0x9fdcff, 2.4, 0.4, 0, 2); jouerSon('arc'); await wait(140); }
+      flareL.color.set(0xfff4d0); for (const m of tg) { toucher(m, CB.tir * COMBAT.arc); chiffre(m, `−${Math.round(CB.tir * COMBAT.arc)}`); } await wait(400);
     }
+    if (a.t === 'sas') { finCombat(); quitter(); }
+  }
+  async function tourEnnemi() {
+    CB.phase = 'play'; VU.uRipple.value = 0; $('app').classList.add('eux'); $('tourTitre').textContent = TV.combat.aEux; $('tourAide').textContent = ''; $('menace').textContent = '';
+    const st = sim(); await wait(450);
     updInv(); CB.aveugles = new Set();
     const cognees = new Set(); // une porte perd un tour de résistance par tour, pas un par créature
     for (const I of st.intentions) {
       const m = I.m; if (m.state !== 'combat') continue; if (S.dead) return;
-      for (let i = 1; i < I.path.length; i++) { const [x, z] = I.path[i], prev = I.path[i - 1]; m.x = x; m.z = z; m.tpos = cellPos(m, x, z, prev); if (i === I.path.length - 1) lookAt(m.tpos); SFX.step(); await wait(m.type === 'rejeton' ? 300 : 520); }
+      for (let i = 1; i < I.path.length; i++) { const [x, z] = I.path[i], prev = I.path[i - 1]; m.x = x; m.z = z; m.tpos = cellPos(m, x, z, prev); if (i === I.path.length - 1) lookAt(m.tpos); SFX.pasMob(m.tpos); await wait(m.type === 'rejeton' ? 300 : 520); }
       if (I.bang) {
-        const D = DOORS[I.bang]; lookAt(D.mid); m.lunge = 0.35; SFX.hit(); S.shake = 0.2; if (!cognees.has(I.bang)) { cognees.add(I.bang); CB.resiste[I.bang] = (CB.resiste[I.bang] ?? COMBAT.porteTient) - 1; } await wait(350);
-        if (CB.resiste[I.bang] <= 0 && !D.casse) { D.casse = true; D.shut = false; CB.fermees.delete(I.bang); nz(0.6, 500, 1, 0.5, 'lowpass', 100); toast('La porte cède'); } await wait(200);
+        const D = DOORS[I.bang]; lookAt(D.mid); m.lunge = 0.35; SFX.hit(D.mid); S.shake = 0.2; if (!cognees.has(I.bang)) { cognees.add(I.bang); CB.resiste[I.bang] = (CB.resiste[I.bang] ?? COMBAT.porteTient) - 1; } await wait(350);
+        if (CB.resiste[I.bang] <= 0 && !D.casse) { D.casse = true; D.shut = false; CB.fermees.delete(I.bang); SFX.hit(D.mid); toast('La porte cède'); } await wait(200);
       }
       if (I.atk) {
-        lookAt(m.pos); await wait(200); m.lunge = 0.35; await wait(150);
+        lookAt(m.pos); $('tourAide').textContent = TV.combat.frappe.replace('{nom}', `${m.nom} ${m.lettre}`); await wait(380); SFX.griffe(m.pos); m.lunge = 0.35; await wait(170); const avant = visor();
         if (m.type === 'sentinelle') { const tr = trPool[trN++ % trPool.length], a = tr.tl.geometry.attributes.position; a.setXYZ(0, m.pos.x, 1.35, m.pos.z); a.setXYZ(1, S.pos.x, 1.5, S.pos.z); a.needsUpdate = true; tr.a = 1; flash(0.2, 0xff5030); }
-        ab.main.subir(ENNEMIS_ABORDAGE[m.type].degats * COMBAT.degatsTour, m.e); hurt(m); await wait(450);
+        ab.main.subir(ENNEMIS_ABORDAGE[m.type].degats * COMBAT.degatsTour, m.e); hurt(m); chiffre(null, `−${Math.round(avant - visor())} %`, 'moi'); await wait(800); $('tourAide').textContent = '';
       }
     }
     if (S.dead) return;
-    preparer(); cmd.changement();
+    CB.leurre = null; CB.recule = false; preparer(); cmd.changement();
     if (!CB.mobs.length) { endCombat('victoire'); return; }
     if (R.semes(CB)) { endCombat('semes'); return; }
-    renfort(); CB.round++; CB.pa = COMBAT.pa; CB.phase = 'plan'; showCombat();
+    renfort(); CB.round++; CB.pa = CB.paTour = COMBAT.pa; montrerTour();
   }
   // Une salle très peuplée : les suivants arrivent quand il y a de la place.
   function renfort() {
@@ -700,9 +822,9 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
     m.state = 'combat'; m.lettre = 'ABCDEFGH'[MOBS.filter((v) => v.lettre && v.zone === CB.zone).length % 8]; toast('Un autre sort de l\'ombre');
   }
   function paraitre(i) { const r = N.renforts.splice(i, 1)[0], m = creatures.ajouter(monde.world, r, MOBS.length, ENNEMIS_ABORDAGE[r.e.type].nom); MOBS.push(m); return m; }
-  function finCombat() { $('app').classList.remove('frozen'); CB.on = false; CB.phase = ''; S.look = null; $('cbt').classList.remove('on'); for (const k of CB.fermees) DOORS[k].shut = false; CB.fermees = new Set(); }
+  function finCombat() { $('app').classList.remove('combat', 'eux'); CB.on = false; CB.phase = ''; etiquettes(); S.look = null; S.yawT = S.yaw; cap(); for (const k of CB.fermees) DOORS[k].shut = false; CB.fermees = new Set(); }
   function endCombat(k) {
-    if (k === 'victoire' && N.renforts.some((r) => r.zone === CB.zone)) { renfort(); preparer(); CB.round++; CB.pa = COMBAT.pa; CB.phase = 'plan'; showCombat(); return; }
+    if (k === 'victoire' && N.renforts.some((r) => r.zone === CB.zone)) { renfort(); CB.round++; CB.pa = CB.paTour = COMBAT.pa; montrerTour(); return; }
     finCombat(); VU.uRipple.value = 0; banner(k === 'victoire' ? 'MENACE ÉCARTÉE' : 'SEMÉS', 'retour au temps réel');
     if (k === 'victoire') S.scanned[CB.zone] = { k: 'vide', t: 'Silence', d: 'rien ne respire' };
     else { for (const m of alive()) { m.state = 'dort'; m.zone = lab(m.x, m.z); S.scanned[m.zone] = reading(m.zone); }
@@ -716,7 +838,6 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
     const v = new THREE.Vector3().subVectors(m.pos, S.pos), right = new THREE.Vector3(Math.cos(S.yaw), 0, -Math.sin(S.yaw)); addCrack(Math.max(-1, Math.min(1, v.normalize().dot(right))));
     const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 0.9; requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = 0; });
     $('hud').classList.remove('glitch'); void $('hud').offsetWidth; $('hud').classList.add('glitch');
-    if (visor() < 35 && cmd.stimpaks() > 0) toast('Visière fendue · stimpak : touche 1, après le combat');
   }
   const visor = () => ab.heros.pv / ab.heros.pvMax * 100;
   function ambushCheck(id) {
@@ -738,11 +859,11 @@ const mkPool=[];function marker(i){if(!mkPool[i]){const d=document.createElement
 function update(dt,t){
   if(S.mt<1){S.mt=Math.min(1,S.mt+dt/.5);const k=S.mt<.5?2*S.mt*S.mt:1-(-2*S.mt+2)**2/2;S.pos.lerpVectors(S.from,S.to,k);if(S.mt>=1)arrive()}
   S.yaw+=((S.look??S.yawT)-S.yaw)*Math.min(1,dt*(S.look!=null?6:9));if(S.look==null&&!CB.on&&Math.abs(S.yawT-S.yaw)>Math.PI){S.yaw=S.yawT}
-  if(!ab)return;followPath();
+  if(!ab)return;followPath();marcher(dt);if(!ab)return;
   visee(dt);
-  const bob=S.mt<1?Math.sin(S.mt*Math.PI)*.05:Math.sin(t*1.4)*.008;S.shake=Math.max(0,S.shake-dt);const sh=S.shake*.12;
+  const bob=S.mt<1?Math.sin(S.mt*Math.PI)*.05:S.marche>.1?Math.sin(foulee/MARCHE.foulee*Math.PI)*.045*S.marche:Math.sin(t*1.4)*.008;S.shake=Math.max(0,S.shake-dt);const sh=S.shake*.12;
   camera.position.set(S.pos.x+(Math.random()-.5)*sh,1.62+bob+(Math.random()-.5)*sh,S.pos.z);
-  camera.rotation.set((.5-my)*.5+(S.mt<1?-.02:0)+penche,S.yaw+(.5-mx)*.45,0,'YXZ');
+  if(prise)camera.rotation.set(S.tang*(CB.on?.3:1),S.yaw,0,'YXZ');else camera.rotation.set((.5-my)*.5+(S.mt<1?-.02:0)+penche,S.yaw+(.5-mx)*.45,0,'YXZ');
   for(const k in DOORS){const D=DOORS[k];if(!D.pl)continue;const near=!D.verrou&&Math.hypot(D.mid.x-S.pos.x,D.mid.z-S.pos.z)<3.3;const tg=D.casse?1:D.shut?0:near?1:(CB.on?D.open>.5?1:0:0);if(Math.abs(D.open-tg)>.01){if(D.open<.02&&tg===1)SFX.door();D.open+=(tg-D.open)*Math.min(1,dt*6);D.pl.position.x=-.4-D.open*.78;D.pr.position.x=.4+D.open*.78}}
   monde.lotsMaj(S.x,S.z);const curL=lab(S.x,S.z);buzzT-=dt;
   for(const id in monde.roomLights){let r=1;const ty=zoneDe(id).t;monde.roomLights[id].forEach((l,i)=>{let b=l.base;if(!S.eclaire&&(ty==='c'||ty==='d'||ty==='S')){const n=Math.sin(t*13+i*7+l.position.x)*Math.sin(t*3.1+i);if(n>.85)b*=.1}if(PURGE.t>0&&id===N.purge)b*=1.4+Math.sin(t*22)*.6;l.intensity=b;if(i===0)r=b/l.base});
@@ -766,14 +887,15 @@ function update(dt,t){
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
   // survol
   const p=pick(),hv=$('hov'),tp=$('tip');
-  if(p&&(p.hot||p.mob)){const o=p.hot?p.hot.o:p.mob.mk.g;const bx=tmpBox.setFromObject(o);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  if(p&&(p.hot||p.mob)&&!(CB.on&&(p.hot||CB.phase!=='plan'))){const o=p.hot?p.hot.o:p.mob.mk.g;const bx=tmpBox.setFromObject(o);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
     for(let i=0;i<8;i++){tmpV.set(i&1?bx.max.x:bx.min.x,i&2?bx.max.y:bx.min.y,i&4?bx.max.z:bx.min.z).project(camera);const sx=(tmpV.x+1)/2*L.w,sy=(1-tmpV.y)/2*L.h;x0=Math.min(x0,sx);y0=Math.min(y0,sy);x1=Math.max(x1,sx);y1=Math.max(y1,sy)}
     x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(L.w,x1);y1=Math.min(L.h,y1);
     hv.style.display='block';hv.style.left=x0-6+'px';hv.style.top=y0-6+'px';hv.style.width=x1-x0+12+'px';hv.style.height=y1-y0+12+'px';hv.style.borderColor=p.mob?'#ff4a3a':'#ffb347';
     tp.style.display='block';tp.style.left=Math.min(L.w-240,mx*L.w+16)+'px';tp.style.top=my*L.h+16+'px';
-    if(p.mob)tp.innerHTML=`${p.mob.nom}${p.mob.state==='dort'?(p.mob.type==='sentinelle'?' en veille':' · dort'):''}<small>${p.mob.state==='dort'?'clic : attaquer par surprise':''}</small>`;
-    else{const h=p.hot;tp.textContent='';tp.append(h.label);const s=document.createElement('small');s.textContent=p.dist>3.4?'trop loin · approche-toi':(h.done&&ouvrable(h)?'déjà fouillé':'clic : '+h.verb);tp.append(s)}canvas.style.cursor='pointer'}
+    if(p.mob)tp.innerHTML=CB.on?`Tirer sur ${p.mob.nom} ${p.mob.lettre}`:`${p.mob.nom}${p.mob.state==='dort'?(p.mob.type==='sentinelle'?' en veille':' · dort'):''}<small>${p.mob.state==='dort'?'clic : attaquer par surprise':''}</small>`;
+    else{const h=p.hot;tp.textContent='';tp.append(h.label);const s=document.createElement('small');s.textContent=h.done&&ouvrable(h)?'déjà fouillé, vide':p.dist>3.4?'approche-toi':'clic ou E : '+h.verb;tp.append(s)}canvas.style.cursor='pointer'}
   else{hv.style.display='none';tp.style.display='none';canvas.style.cursor='crosshair'}
+  etiquettes();
   // marqueurs des objets proches
   let mi=0;const L0=lab(S.x,S.z);
   for(const h of HOT){if(h.done||h.hidden||(!ouvrable(h)&&!['sas','grille','purge'].includes(h.pose.genre)))continue;const c=tmpC.copy(hotCenter(h));const d=c.distanceTo(camera.position);if(d>7.5)continue;if(lab(h.cell[0],h.cell[1])!==L0&&d>4.6)continue;
@@ -781,7 +903,7 @@ function update(dt,t){
     c.project(camera);if(c.z>1||Math.abs(c.x)>1||Math.abs(c.y)>1)continue;const e=marker(mi++);e.style.display='block';e.style.left=(c.x+1)/2*L.w+'px';e.style.top=(1-c.y)/2*L.h+'px'}
   for(;mi<mkPool.length;mi++)mkPool[mi].style.display='none';
   radioTick(dt);
-  if(breathG){const rate=visor()<30?2.6:S.mt<1?1.5:1;const br=Math.max(0,Math.sin(t*rate*1.6));breathG.gain.value=br*br*(visor()<30?.05:.025);VU.uBreath.value=br*br*(visor()<40?.9:.45)}
+  {const rate=visor()<30?2.6:S.mt<1||S.marche>.1?1.5:1;const br=Math.max(0,Math.sin(t*rate*1.6));VU.uBreath.value=br*br*(visor()<40?.9:.45)}
   heartT-=dt;if(visor()<30&&heartT<=0){SFX.heart();heartT=visor()<15?.6:.9}
   VU.uFrost.value+=((visor()<50?(50-visor())/50*.9:0)-VU.uFrost.value)*Math.min(1,dt);
 }
@@ -802,7 +924,7 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
 
   const visiere = {
     charger({ epave: ep, ab: a, stats: s, reprise, memo, commandes }) {
-      visiere.liberer(); jeton++; sonPret(); respirer(true);
+      visiere.liberer(); jeton++;
       epave = ep; ab = a; stats = s; cmd = commandes; alea = creerAlea(deriver(ep.graine, 71, Date.now() & 0xffff));
       N = creerNiveau(ep, a.ennemis); R = creerRegles(N); lab = N.lab; DOORS = N.portes;
       courant = Boolean(N.verrou) && a.ouverts.has('k900');
@@ -817,7 +939,7 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
       // enfermé. Il repart du sas.
       if (!courant && lab(x, z) === N.verrou) { ({ x, z, dir } = N.depart); a.main.arriver(ep.sas); }
       const pos = W2(x, z);
-      Object.assign(S, { x, z, dir, yaw: -dir * Math.PI / 2, yawT: -dir * Math.PI / 2, pos, from: pos.clone(), to: pos.clone(), mt: 1, look: null, lamp: a.heros.batterie > 0, fusees: v ? v[3] : EQUIPEMENT_SORTIE.fusee, leurres: v ? v[4] : EQUIPEMENT_SORTIE.leurre,
+      Object.assign(S, { x, z, dir, yaw: -dir * Math.PI / 2, yawT: -dir * Math.PI / 2, pos, from: pos.clone(), to: pos.clone(), mt: 1, look: null, tang: 0, marche: 0, lamp: a.heros.batterie > 0, fusees: v ? v[3] : EQUIPEMENT_SORTIE.fusee, leurres: v ? v[4] : EQUIPEMENT_SORTIE.leurre,
         flags: {}, visited: new Set([`${x},${z}`]), seenRooms: new Set([lab(x, z)]), scanned: {}, grilles: new Set(), purge: false, path: [], shake: 0, doc: false, dead: false, fini: false, sortie: false, zone: lab(x, z), eclaire, redim: true });
       for (const id in N.zones) for (const [cx, cz] of N.zones[id].cases) { const i = N.segDe(cx, cz); if (i >= 0 && a.visitees.has(i)) { S.visited.add(`${cx},${cz}`); S.seenRooms.add(id); if (!dormeurs(id).length) S.flags[`t${N.zones[id].t}`] = 1; } }
       // Devant une salle, la coursive n'est à aucun segment : vue si la salle l'est.
@@ -829,8 +951,8 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
       S.purge = purge === '1';
       // Reprise dans une salle encore occupée : on savait qu'ils étaient là.
       if (dormeurs(S.zone).length) S.scanned[S.zone] = reading(S.zone);
-      Object.assign(CB, { on: false, phase: '', plan: [], fermees: new Set(), mobs: [], hover: null, hk: null, hc: null }); tactique.oublier();
-      for (const c of ['docov', 'cbt', 'loot', 'cbtbar']) $(c).classList.remove('on'); $('app').classList.remove('frozen'); $('hud').classList.remove('dead'); $('scanp').style.display = 'none'; $('toast').style.opacity = 0; $('bLamp').classList.toggle('on', S.lamp);
+      Object.assign(CB, { on: false, phase: '', plan: [], fermees: new Set(), mobs: [], hover: null, hk: null, hc: null });
+      for (const c of ['docov', 'loot', 'cbtbar']) $(c).classList.remove('on'); $('app').classList.remove('combat', 'eux'); $('etqs').replaceChildren(); etiq.clear(); $('hud').classList.remove('dead'); $('scanp').style.display = 'none'; $('toast').style.opacity = 0; $('bLamp').classList.toggle('on', S.lamp);
       RQ.length = 0; RC = null; $('radio').style.display = 'none'; cracks = []; for (let k = 0; k < Math.floor((100 - visor()) / 22); k++) addCrack(Math.random() * 2 - 1);
       scanT = -1; FL.t = -1; PURGE.t = 0; flareL.intensity = 0; fzV = 0; bagH = ''; mapT = hudT = 0; pLife.fill(0); for (let i = 0; i < PN; i++) pPos[i * 3 + 1] = -50; pG.attributes.position.needsUpdate = true;
       scene.fog.color.copy(monde.FOGC[N.zones[S.zone].t]); lumiereCommune(); cadrerCarte(); monde.lotsMaj(x, z); setObj(); $('room').textContent = zoneDe(S.zone).nom; updInv();
@@ -841,27 +963,28 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
       if (combat) { const l = dormeurs(combat); startCombat('reveil', l.length ? l : dormeurs(S.zone)); }
     },
     image(dt, actif = true) {
-      if (!ab) return; resize(); if (actif) qualite(); sonPret(); if (!souffle) respirer(true);
+      if (!ab) return; resize(); suivreSouris(); if (actif) qualite();
       const d = actif ? Math.min(0.1, dt) : 0; temps += d; if (d) avancer(d); composer.render();
     },
     get enJeu() { return Boolean(ab) && !gele() && !CB.on; },
     get enCombat() { return CB.on; },
     position: () => `${S.x},${S.z},${S.dir},${S.fusees},${S.leurres}`,
     memoire() { const eveil = new Set(CB.on ? alive().map((m) => m.zone) : []); return `${eveil.size ? CB.zone : ''}|${Object.keys(S.scanned).filter((id) => !eveil.has(id)).join(',')}|${[...S.grilles].join(',')}|${S.purge ? 1 : 0}`; },
-    fin() { S.dead = true; $('hud').classList.add('dead'); $('cbt').classList.remove('on'); $('app').classList.remove('frozen'); },
+    fin() { S.dead = true; $('hud').classList.add('dead'); $('app').classList.remove('combat', 'eux'); },
     journal(texte, genre) { if (genre === 'alerte' && ab) toast(texte); },
-    liberer() { jeton++; respirer(false); for (const h of HOT) h.tex?.dispose(); cible = null; penche = 0; monde?.liberer(); monde = null; ab = null; HOT = []; MOBS = []; blockers = []; TOUTES = []; closeDoc(); },
+    liberer() { rendre(); voulue = false; tenues.clear(); vit.set(0, 0); jeton++; for (const h of HOT) h.tex?.dispose(); cible = null; penche = 0; monde?.liberer(); monde = null; ab = null; HOT = []; MOBS = []; blockers = []; TOUTES = []; closeDoc(); },
     essai: {
       get S() { return S; }, get CB() { return CB; }, get N() { return N; }, get R() { return R; }, get mobs() { return MOBS; }, get objets() { return HOT; }, get memoire() { return renderer.info.memory; }, racine,
-      agir: (id) => agir(HOT.find((h) => h.id === id)), scan, allerCase, addAct, execute, sim, combat: (kind, zone) => startCombat(kind, dormeurs(zone)),
-      regarder(x, z, dir) { Object.assign(S, { x, z, dir, yaw: -dir * Math.PI / 2, yawT: -dir * Math.PI / 2, mt: 1, path: [], pos: W2(x, z) }); arrive(); },
+      agir: (id) => agir(HOT.find((h) => h.id === id)), scan, allerCase, agirCombat, finTour, sim, gestes, vue: (o = {}) => { if ('tang' in o) S.tang = o.tang; }, combat: (kind, zone) => startCombat(kind, dormeurs(zone)),
+      regarder(x, z, dir) { Object.assign(S, { x, z, dir, yaw: -dir * Math.PI / 2, yawT: -dir * Math.PI / 2, mt: 1, tang: 0, path: [], pos: W2(x, z) }); arrive(); },
+      get prise() { return prise; }, tenir(a, oui = true) { if (oui) tenues.set(a, a); else tenues.delete(a); },
       avancer(s) { for (let t = 0; t < s && ab; t += 0.05) avancer(0.05); },
       set rendu(d) { renderer.setPixelRatio(d); composer.setPixelRatio(d); S.redim = true; },
     },
   };
   function avancer(dt) {
     const t = temps; if (!gele()) update(dt, t); else { radioTick(dt); if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').style.opacity = 0; } }
-    mapT -= dt; if (mapT <= 0) { drawMap(); mapT = 0.08; } if (CB.on && CB.phase === 'plan') tactique.dessiner(); if (lootT > 0) { lootT -= dt; if (lootT <= 0) $('loot').classList.remove('on'); }
+    mapT -= dt; if (mapT <= 0) { drawMap(); mapT = 0.08; } if (lootT > 0) { lootT -= dt; if (lootT <= 0) $('loot').classList.remove('on'); }
     fzV += ((CB.on ? (CB.phase === 'plan' ? 1 : CB.phase === 'intro' ? 0.5 : 0) : 0) - fzV) * Math.min(1, dt * 4); VU.uFreeze.value = fzV;
     if (VU.uRipple.value >= 0) { VU.uRipple.value += dt / 0.9; if (VU.uRipple.value > 1) VU.uRipple.value = -1; }
     const fov = 72 - fzV * 5; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }

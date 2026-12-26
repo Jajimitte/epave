@@ -523,22 +523,61 @@ export function animerPortrait(canvas, equipement) {
   if (!canvas.clientWidth) { dessinerPortrait(canvas, equipement); return; }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { dessinerVisage(canvas, equipement); return; }
   const P = PLANCHE, etat = { minuterie: 0 };
-  let planche = null, k = 0;
+  // 26 déc. : une transmission radio, pas une vidéo. Kael tient la pose ; il n'en change que
+  // derrière un accroc de l'image, ou pour parler et encaisser.
+  let planche = null, pose = P.calme[0], prochain = 0, accroc = 0;
   image('kael-poses').then((im) => { planche = im; pas(); }).catch(() => { if (animations.get(canvas) !== etat) return; arreterPortrait(canvas); dessinerPortrait(canvas, equipement); });
   const pas = () => {
     if (!canvas.isConnected) { arreterPortrait(canvas); return; }
     if (!planche || !canvas.offsetParent || animations.get(canvas) !== etat) return; // pas encore lue, console cachée ou portrait remplacé
-    const t = performance.now(); let i;
+    const t = performance.now(); let i = pose, douleur = false;
     if (reaction && t < reaction.fin) {
       const [debut, n] = P[reaction.nom];
-      i = debut + (reaction.nom === 'douleur' ? Math.min(n - 1, Math.floor((t - reaction.debut) / 95)) : Math.floor(Math.random() * n));
-    } else { k = (k + 1) % P.calme[1]; i = P.calme[0] + k; }
+      douleur = reaction.nom === 'douleur';
+      i = debut + (douleur ? Math.min(n - 1, Math.floor((t - reaction.debut) / 95)) : Math.floor(Math.random() * n));
+      if (douleur) accroc = Math.max(accroc, 3);
+    } else if (t > prochain) { prochain = t + 4200 + Math.random() * 5200; pose = P.calme[0] + Math.floor(Math.random() * P.calme[1]); accroc = 3; i = pose; }
     tailler(canvas);
-    remplir(canvas.getContext('2d'), planche, (i % P.colonnes) * P.l, Math.floor(i / P.colonnes) * P.h, P.l, P.h, canvas.width, canvas.height);
+    transmettre(canvas, planche, (i % P.colonnes) * P.l, Math.floor(i / P.colonnes) * P.h, P.l, P.h, accroc, douleur);
+    if (accroc) accroc--;
     canvas.dataset.visage = 'pret';
   };
   etat.minuterie = setInterval(pas, CADENCE_PORTRAIT);
   animations.set(canvas, etat);
+}
+// Image de transmission : petite définition, une seule couleur (phosphore), noirs bouchés, lignes de
+// balayage, bande de rafraîchissement et accrocs. Un seul petit canvas, réutilisé.
+const PETIT = { l: 104, c: null, x: null };
+function transmettre(canvas, im, sx, sy, sl, sh, accroc, rouge) {
+  const L = canvas.width, H = canvas.height, l = PETIT.l, h = Math.round((l * H) / L), t = performance.now();
+  if (!PETIT.c) { PETIT.c = document.createElement('canvas'); PETIT.x = PETIT.c.getContext('2d', { willReadFrequently: true }); }
+  if (PETIT.c.width !== l || PETIT.c.height !== h) { PETIT.c.width = l; PETIT.c.height = h; }
+  const x = PETIT.x;
+  remplir(x, im, sx, sy, sl, sh, l, h);
+  const d = x.getImageData(0, 0, l, h), p = d.data, bande = (t * 0.03) % (h * 1.6);
+  for (let y = 0, k = 0; y < h; y++) {
+    const ligne = 1 + 0.35 * Math.max(0, 1 - Math.abs(y - bande) / 7);
+    for (let q = 0; q < l; q++, k += 4) {
+      let v = (p[k] * 0.34 + p[k + 1] * 0.5 + p[k + 2] * 0.16) / 255;
+      v = v * v * (3 - 2 * v) * 1.25 * (0.55 + 0.6 * (q / l)); // contraste dur, un côté dans l'ombre
+      v = Math.max(0, v * ligne + (Math.random() - 0.5) * 0.09);
+      v = Math.round(v * 14) / 14;
+      const b = v * v;
+      p[k] = 255 * (rouge ? v * 1.05 : b * 0.72 + v * 0.1); p[k + 1] = 255 * (rouge ? b * 0.4 : v * 0.98 + 0.03); p[k + 2] = 255 * (rouge ? b * 0.3 : b * 0.6 + v * 0.22 + 0.02);
+    }
+  }
+  x.putImageData(d, 0, 0);
+  const g = canvas.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#04100a'; g.fillRect(0, 0, L, H);
+  g.drawImage(PETIT.c, 0, 0, L, H);
+  // Accroc : des bandes de l'image glissent.
+  for (let k = 0; k < accroc * 2; k++) {
+    const y = Math.random() * h, e = 3 + Math.random() * 12, dx = (Math.random() - 0.5) * 22 * accroc;
+    g.drawImage(PETIT.c, 0, y, l, e, dx, (y * H) / h, L, (e * H) / h);
+  }
+  g.fillStyle = 'rgba(0,8,4,.42)'; const pasL = H / h;
+  for (let y = 0; y < H; y += pasL * 2) g.fillRect(0, y, L, pasL * 0.9);
 }
 const animations = new WeakMap();
 export function arreterPortrait(canvas) { const e = animations.get(canvas); if (e) { clearInterval(e.minuterie); animations.delete(canvas); } }

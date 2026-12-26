@@ -98,3 +98,8 @@
 
 /* Annonce : une plaque basse, le ciel reste visible. */
 .plaques .exp-bandeau { padding: 0 .8rem; }
+
+/* 26 déc. : aucun ancien dessin ne passe avant la vraie image (icônes, portrait). */
+@media (min-width: 1181px) {
+  .cadres #ecran-expedition .cmd-bouton > svg:not(.repli), .cadres #ecran-expedition .portrait-svg { visibility: hidden; }
+}

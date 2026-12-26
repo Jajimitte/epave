@@ -8,7 +8,7 @@
 //   R.simuler(c) -> ce que donnerait le plan c.plan : { px, pz, fermees, pv, aveugles, leurre,
 //     morts, pa, fusees, leurres, recule, sortie, intentions, degats }.
 // c (combat) : { heros: [x, z], mobs: [{ id, type, x, z, pv }], plan, fermees, aveugles, pa,
-//   fusees, leurres, tir (dégâts d'un tir), degats(type), resiste: { cle: tours } }.
+//   fusees, leurres, leurre (déjà posé ce tour) et recule (déjà fait), tir (dégâts d'un tir), degats(type), resiste: { cle: tours } }.
 // Actions du plan : { t: 'tir', m, cost } 'porte' { k } 'recul' { x, z } 'fusee' 'leurre'
 //   { x, z } 'purge' 'arc' 'sas'.
 // Intentions : { m, path, atk, loin, bang (clé de porte), txt, lost }.
@@ -86,7 +86,7 @@ export function creerRegles(N) {
   function simuler(c) {
     const st = {
       px: c.heros[0], pz: c.heros[1], fermees: new Set(c.fermees), aveugles: new Set(c.aveugles), pv: {}, morts: new Set(),
-      leurre: null, pa: c.pa, fusees: c.fusees, leurres: c.leurres, recule: false, sortie: false,
+      leurre: c.leurre || null, pa: c.pa, fusees: c.fusees, leurres: c.leurres, recule: Boolean(c.recule), sortie: false,
     };
     for (const m of c.mobs) st.pv[m.id] = m.pv;
     const toucher = (m, n) => { st.pv[m.id] -= n; if (st.pv[m.id] <= 0) st.morts.add(m.id); };

@@ -1,4 +1,6 @@
-// Bruitages (ES) : tous fabriqués en code, aucun fichier audio.
+// Bruitages (ES) : de vrais enregistrements superposés (assets/bruits/banque.mp3, assemblés par
+// outils/bruitages/bruitages.py). Si la banque ne se charge pas, et pour les sons d'interface
+// musicaux, les recettes fabriquées en code ci-dessous prennent le relais.
 //
 // jouerSon(nom, options) : joue un son ponctuel de SONS (data/sons.js). options : { pan (-1 à
 //   1), volume (multiplicateur, 1 par défaut), hauteur (demi-tons), retard (s) }. Renvoie la
@@ -21,7 +23,7 @@
 
 import { audio } from './audio.js';
 import { creerAlea } from './alea.js';
-import { SONS, CONTINUS, ESPACE } from '../data/sons.js';
+import { SONS, CONTINUS, ESPACE, SECOURS } from '../data/sons.js';
 
 const pause = () => new Promise((r) => { setTimeout(r, 0); });
 const borne = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -416,6 +418,29 @@ const R = {
 
 // Calcule les variantes d'un son dans un OfflineAudioContext (mono), les découpe, ramène
 // la fin à zéro et la crête à 0,8.
+// Banque d'enregistrements : un seul fichier, découpé d'après banque.json. Le décodeur MP3 peut
+// décaler le tout de quelques dizaines de millisecondes : le top du début donne ce décalage.
+let fichiers = null;
+const chargerBanque = () => (fichiers ||= Promise.all(['banque.json', 'banque.mp3'].map((f) => fetch(new URL(`../assets/bruits/${f}`, import.meta.url))))
+  .then(([j, m]) => { if (!j.ok || !m.ok) throw new Error('banque absente'); return Promise.all([j.json(), m.arrayBuffer()]); }));
+async function decouperBanque(ctx) {
+  const [plan, mp3] = await chargerBanque();
+  const tout = await ctx.decodeAudioData(mp3.slice(0)), sr = tout.sampleRate, src = tout.getChannelData(0);
+  let top = 0;
+  const fin = Math.floor(sr * 0.35);
+  for (let i = 0; i < fin; i++) if (Math.abs(src[i]) > 0.3) { top = i; break; }
+  const decalage = top ? top - Math.round(plan.top * sr) : 0, sortie = new Map();
+  for (const [nom, l] of Object.entries(plan.sons)) {
+    sortie.set(nom, l.map(([deb, dur]) => {
+      const n = Math.floor(dur * sr), i0 = Math.max(0, Math.round(deb * sr) + decalage);
+      const b = new AudioBuffer({ numberOfChannels: 1, length: n, sampleRate: sr }), d = b.getChannelData(0);
+      d.set(src.subarray(i0, i0 + n));
+      if (!nom.startsWith('boucle-')) { const f = Math.floor(sr * 0.002); for (let i = 0; i < f; i++) { d[i] *= i / f; d[n - 1 - i] *= i / f; } }
+      return b;
+    }));
+  }
+  return sortie;
+}
 async function rendreSon(nom, sr, bruit) {
   const D = SONS[nom], n = D.variantes, longueur = Math.ceil(sr * D.duree);
   const o = new OfflineAudioContext(1, longueur * n, sr);
@@ -462,6 +487,7 @@ export function creerMoteurSons(ctx, sorties, { cache = null, apres = null } = {
   const pret = (async () => {
     await pause(); // le premier geste du joueur rend la main tout de suite
     if (apres) await apres; // apres : promesse (la musique d'abord, ses timbres sont plus longs)
+    try { for (const [nom, l] of await decouperBanque(ctx)) if (!banque.has(nom)) banque.set(nom, l); } catch { /* recettes en code */ }
     const bruit = bruitBlanc(sr, 1.5);
     const noms = [...ORDRE, ...Object.keys(SONS).filter((n) => !ORDRE.includes(n))];
     for (const nom of noms) {
@@ -470,6 +496,7 @@ export function creerMoteurSons(ctx, sorties, { cache = null, apres = null } = {
       banque.set(nom, await rendreSon(nom, sr, bruit));
       await pause();
     }
+    for (const [nom, autre] of Object.entries(SECOURS)) if (!banque.has(nom) && banque.has(autre)) banque.set(nom, banque.get(autre));
     bruitTenu = bruitRose(sr, 4);
     await pause();
     espace.buffer = reponseEspace(sr);
@@ -522,6 +549,17 @@ export function creerMoteurSons(ctx, sorties, { cache = null, apres = null } = {
   // --- Sons tenus -------------------------------------------------------------------------
   const CONSTRUIRE = {
     reacteur(n, D) {
+      const corps = n.boucle('boucle-reacteur'), poussee = n.boucle('boucle-poussee');
+      if (corps && poussee) {
+        const lp = n.filtre('lowpass', 500, 0.6), g = n.gain(0.8), lp2 = n.filtre('lowpass', 900, 0.6), g2 = n.gain(0);
+        corps.connect(lp).connect(g).connect(n.sortie); poussee.connect(lp2).connect(g2).connect(n.sortie);
+        return (c, t, tau) => {
+          const vit = borne(c.vitesse ?? 0, 0, 1), bo = borne(c.boost ?? 0, 0, 1);
+          corps.playbackRate.setTargetAtTime(0.85 + 0.4 * vit, t, tau); lp.frequency.setTargetAtTime(420 + 1400 * vit, t, tau);
+          poussee.playbackRate.setTargetAtTime(0.85 + 0.3 * vit + 0.25 * bo, t, tau); lp2.frequency.setTargetAtTime(500 + 2200 * vit + 3000 * bo, t, tau);
+          g2.gain.setTargetAtTime(0.55 * vit + 0.55 * bo, t, tau);
+        };
+      }
       const lp = n.filtre('lowpass', D.souffle[0], 0.6), gb = n.gain(0.7);
       n.bruit().connect(lp).connect(gb).connect(n.sortie);
       const lpo = n.filtre('lowpass', 170, 0.8), go = n.gain(0.5);
@@ -585,6 +623,14 @@ export function creerMoteurSons(ctx, sorties, { cache = null, apres = null } = {
     epave: (n, D) => ambianceTenue(n, D),
   };
   function ambianceTenue(n, D) {
+    const b = n.boucle(D.boucle);
+    if (b) {
+      b.connect(n.sortie);
+      // Dans l'épave : la respiration dans le casque, plus forte quand la visière cède.
+      const air = D.respire ? n.boucle('boucle-souffle') : null, g = n.gain(0);
+      air?.connect(g).connect(n.sortie);
+      return (c, t, tau) => { if (air) { const e = borne(c.effort ?? 0, 0, 1); g.gain.setTargetAtTime(c.casque ? 0.25 + 0.75 * e : 0, t, tau); air.playbackRate.setTargetAtTime(0.9 + 0.35 * e, t, tau); } };
+    }
     const os = [n.osc('sine', D.bourdon), n.osc('sine', D.bourdon * 2.003), n.osc('sine', D.bourdon * 3.01)];
     const gos = [0.5, 0.25, 0.08].map((x) => n.gain(x));
     const lp = n.filtre('lowpass', 320, 0.7);
@@ -637,6 +683,8 @@ export function creerMoteurSons(ctx, sorties, { cache = null, apres = null } = {
       gain(v) { const g = ctx.createGain(); g.gain.value = v; noeuds.push(g); return g; },
       filtre(type, f, q) { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; noeuds.push(b); return b; },
       osc(type, f) { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.start(); sources.push(o); return o; },
+      // Boucle enregistrée ; null si la banque manque.
+      boucle(b, vitesse = 1) { const l = banque.get(b); if (!l) return null; const s = ctx.createBufferSource(); s.buffer = l[0]; s.loop = true; s.playbackRate.value = vitesse; s.start(ctx.currentTime, Math.random() * l[0].duration); sources.push(s); return s; },
       bruit() { const s = ctx.createBufferSource(); s.buffer = bruitTenu; s.loop = true; s.start(ctx.currentTime, Math.random() * 3); sources.push(s); return s; },
     };
     const appliquer = CONSTRUIRE[nom](n, D);
@@ -659,7 +707,7 @@ export function creerMoteurSons(ctx, sorties, { cache = null, apres = null } = {
       for (const l of actives.values()) voix += l.length;
       const parSon = {};
       for (const [n, l] of actives) if (l.length) parSon[n] = l.length;
-      return { pret: banque.size === Object.keys(SONS).length && Boolean(espace.buffer), sons: banque.size, voix, parSon, continusActifs: [...continus].filter((c) => c.actif).map((c) => c.nom), ...stats, parNom: { ...stats.parNom } };
+      return { pret: Object.keys(SONS).every((n) => banque.has(n)) && Boolean(espace.buffer), sons: banque.size, voix, parSon, continusActifs: [...continus].filter((c) => c.actif).map((c) => c.nom), ...stats, parNom: { ...stats.parNom } };
     },
     liberer() {
       libere = true;

@@ -91,7 +91,7 @@ const echelleType = (type) => OBJETS.echelles[type] ?? OBJETS.poi;
 const echelleObjet = (ref) => echelleType(ref?.type) * (ref?.legende ? OBJETS.legende * (ref.part ?? 1) : 1);
 
 const CASE_ROCHERS = 1200;
-const ROCHERS_MAX = 700;
+const ROCHERS_MAX = 1500; // réserve : le seuil de taille glisse au lieu de sauter
 // Taille affichée des rochers par rapport à leur taille de jeu (E2f.2b : au zoom normal, ils
 // faisaient quelques pixels sombres et on ne les voyait pas).
 const ROCHER_VISUEL = 2.4;
@@ -214,9 +214,9 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, modele = null 
   // EG : l'étoile éclaire de biais (volume), le contre-jour découpe les silhouettes par
   // derrière ; leurs couleurs suivent la particularité de la galaxie (appliquerAmbiance).
   const SOLEIL = new THREE.Vector3(-0.6, 0.55, 0.3).normalize();
-  const hemi = new THREE.HemisphereLight(0x6a7aa0, 0x3a0610, 0.35);
+  const hemi = new THREE.HemisphereLight(0x9aa6c0, 0x4a2418, 0.9);
   scene.add(hemi);
-  const cle = new THREE.DirectionalLight(0xfff1e0, 3.4);
+  const cle = new THREE.DirectionalLight(0xfff1e0, 5);
   cle.position.copy(SOLEIL).multiplyScalar(100);
   scene.add(cle);
   const contre = new THREE.DirectionalLight(0xff3050, 2.6);
@@ -257,31 +257,28 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     depthTest: false, depthWrite: false, uniforms: uNeb, toneMapped: false,
     vertexShader: vertPost,
     // EG : nuages en couches de couleurs (teinte principale, voisine, accent), cœurs lumineux
-    // qui tirent vers le blanc chaud, filaments de poussière sombres et nets (bruit en crête)
-    // qui découpent les nuages : du relief et de la profondeur au lieu d'un voile uniforme.
+    // qui tirent vers le blanc chaud, lisières claires. Plus aucun filament noir :
+    // ils se lisaient comme des traits noirs en travers de l'image (retour du 26 déc.).
     fragmentShader: BRUIT_PERIODIQUE + `uniform vec3 uC1;uniform vec3 uC2;uniform vec3 uC3;uniform vec3 uC4;uniform float uDens;uniform float uGraine;uniform float uPer;uniform float uPres;varying vec2 vU;void main(){
       float g=uGraine;
       vec2 w=vec2(fbmp(vU,uPer,g+1.),fbmp(vU+.37,uPer,g+2.));
       float n=fbmp(vU+(w-.5)*.35,uPer,g+3.);
       float m=fbmp(vU+(w-.5)*.6,uPer*2.,g+4.);
-      float sombre=smoothstep(.5,.72,fbmp(vU,uPer*4.,g+5.));
-      float crete=1.-abs(2.*fbmp(vU+(w-.5)*.5,uPer*3.,g+6.)-1.);
-      float fil=smoothstep(.78,.97,crete);
+      float sombre=smoothstep(.42,.8,fbmp(vU+(w-.5)*.4,uPer*2.,g+5.));
       float zone=smoothstep(.35,.7,fbmp(vU,uPer*.5+1.,g+7.));
       if(uPres<.5){
         vec3 c=vec3(.003,.003,.006);
-        float nuage=smoothstep(.48,.86,n)*m;
+        float vide=mix(.15,1.,smoothstep(.3,.68,fbmp(vU+(w-.5)*.2,uPer*.5+1.,g+9.)));float nuage=smoothstep(.47,.8,n)*m*vide;
         vec3 teinte=mix(uC1,uC3*.8,zone*.55);
         c+=teinte*nuage*1.05*uDens;
-        c+=uC2*smoothstep(.4,.78,m)*.5*uDens;
-        c+=uC4*pow(smoothstep(.62,.95,n*m*1.45),2.)*.5*uDens;
-        c*=1.-.7*sombre;
-        c*=1.-.55*fil*smoothstep(.15,.5,nuage*3.);
+        c+=uC2*smoothstep(.45,.8,m)*(.12+.4*vide)*uDens;
+        c+=uC4*pow(smoothstep(.62,.95,n*m*1.45),2.)*.5*vide*uDens;
+        c+=mix(uC3,uC4,.35)*smoothstep(.3,.55,n)*(1.-smoothstep(.55,.8,n))*m*.3*vide*uDens;
+        c*=1.-.35*sombre;
         gl_FragColor=vec4(sqrt(c),1.);
       }else{
-        float a=smoothstep(.56,.8,n*.55+m*.55)*(1.-.6*sombre);
+        float a=smoothstep(.56,.8,n*.55+m*.55)*(1.-.3*sombre);
         vec3 c=mix(uC2,uC3,smoothstep(.45,.75,m))*.95+uC4*pow(a,3.)*.2;
-        a*=1.-.5*fil;
         gl_FragColor=vec4(sqrt(c*a*uDens),a*.45);
       }
     }`,
@@ -311,9 +308,9 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     const c2 = new THREE.Color().setHSL((h + 0.05 + a() * 0.05) % 1, s * 0.8, 0.085);
     // Volutes de la couche proche : la teinte d'accent de la particularité (EG), pour la profondeur.
     const ha = (h + (amb.accent ?? 0) / 360 + (a() - 0.5) * 0.08 + 1) % 1;
-    const c3 = new THREE.Color().setHSL(ha, s * 0.85, 0.13);
+    const c3 = new THREE.Color().setHSL(ha, s * 0.95, 0.15);
     // Cœurs lumineux : la teinte principale qui tire vers le blanc chaud.
-    const c4 = new THREE.Color().setHSL((h + 0.03) % 1, s * 0.55, 0.42);
+    const c4 = new THREE.Color().setHSL((h + 0.03) % 1, s * 0.7, 0.24);
     return { c1, c2, c3, c4, dens: amb.nebuleuse, graine: Math.floor(a() * 1e6), h, ha };
   }
   // Calcule la bande k (0 à 2 × BANDES_FOND - 1 ; couche lointaine puis proche) dans les couches cible.
@@ -537,7 +534,15 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     const t = cv.map((c, k) => { const x = new THREE.CanvasTexture(c); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(2, 1); if (!k) x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; return x; });
     return { map: t[0], bumpMap: t[1] };
   })();
-  const rochers = new THREE.InstancedMesh(geoRocher, new THREE.MeshStandardMaterial({ ...texRoche, vertexColors: true, color: 0xc4b6a6, emissive: 0x0c0907, roughness: 0.92, metalness: 0.08, bumpScale: 3 }), ROCHERS_MAX);
+  const rochers = new THREE.InstancedMesh(geoRocher, new THREE.MeshStandardMaterial({ ...texRoche, vertexColors: true, color: 0xe2d0bc, emissive: 0x16100b, roughness: 0.9, metalness: 0.08, bumpScale: 3 }), ROCHERS_MAX);
+  // Fondu d'apparition, par rocher : grain fin qui se remplit (tramage), sans transparence à trier.
+  const fonduRochers = new THREE.InstancedBufferAttribute(new Float32Array(ROCHERS_MAX), 1); fonduRochers.setUsage(THREE.DynamicDrawUsage);
+  geoRocher.setAttribute('aFondu', fonduRochers);
+  rochers.material.onBeforeCompile = (sh) => {
+    sh.vertexShader = `attribute float aFondu;varying float vFondu;\n${sh.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFondu=aFondu;');
+    sh.fragmentShader = `varying float vFondu;\n${sh.fragmentShader}`.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(vFondu<.995&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=vFondu)discard;');
+  };
+  let seuilRochers = 0, tRochers = 0;
   rochers.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   rochers.frustumCulled = false;
   rochers.count = 0;
@@ -1175,18 +1180,19 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     // entiers une fois le plafond atteint (E2f.3).
     let n = 0;
     if (g && Math.hypot(camMonde.x, camMonde.y) < g.rayon * 1.02) {
-      const C = CASE_ROCHERS, max = Math.min(ROCHERS_MAX, Q.asteroides);
+      const C = CASE_ROCHERS, max = Q.asteroides;
+      // La marge couvre la hauteur des rochers et leur taille : ils entrent toujours hors de l'écran.
+      const large = demi * 1.12 + 160;
       let sMin = 2.4 / zoomCourant / 2.6;
-      const cx0 = Math.floor((camMonde.x - demi) / C), cx1 = Math.floor((camMonde.x + demi) / C);
-      const cy0 = Math.floor((camMonde.y - demi) / C), cy1 = Math.floor((camMonde.y + demi) / C);
+      const cx0 = Math.floor((camMonde.x - large) / C), cx1 = Math.floor((camMonde.x + large) / C);
+      const cy0 = Math.floor((camMonde.y - large) / C), cy1 = Math.floor((camMonde.y + large) / C);
       histoTailles.fill(0);
       let total = 0;
       for (let cy = cy0; cy <= cy1; cy++) {
         for (let cx = cx0; cx <= cx1; cx++) {
           for (const r of lireCaseRochers(cx, cy)) {
             if (r.s < sMin) break;
-            if (detruits.has(r.id)) continue;
-            if (Math.abs(r.x - camMonde.x) > demi || Math.abs(r.y - camMonde.y) > demi) continue;
+            if (detruits.has(r.id) || Math.abs(r.x - camMonde.x) > large || Math.abs(r.y - camMonde.y) > large) continue;
             histoTailles[Math.min(HISTO - 1, Math.floor(r.s))]++;
             total++;
           }
@@ -1194,25 +1200,33 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       }
       if (total > max) {
         let b = 0;
-        while (b < HISTO - 1 && total > max) total -= histoTailles[b++];
-        sMin = Math.max(sMin, b);
+        while (b < HISTO - 1 && total - histoTailles[b] > max) total -= histoTailles[b++];
+        // Seuil fin à l'intérieur de la case de l'histogramme : pas de marche d'escalier.
+        sMin = Math.max(sMin, b + (histoTailles[b] ? (total - max) / histoTailles[b] : 0));
       }
-      for (let cy = cy0; cy <= cy1 && n < max; cy++) {
-        for (let cx = cx0; cx <= cx1 && n < max; cx++) {
+      // Le seuil glisse vers sa valeur (environ une seconde) ; arrivée dans une galaxie : direct.
+      const dtR = t - tRochers; tRochers = t;
+      seuilRochers = dtR < 0 || dtR > 1 || !seuilRochers ? sMin : seuilRochers + (sMin - seuilRochers) * (1 - Math.exp(-dtR * 1.6));
+      const bas = seuilRochers, bande = Math.max(0.6, bas * 0.35), fonduMin = bas - bande;
+      for (let cy = cy0; cy <= cy1 && n < ROCHERS_MAX; cy++) {
+        for (let cx = cx0; cx <= cx1 && n < ROCHERS_MAX; cx++) {
           for (const r of lireCaseRochers(cx, cy)) {
-            if (n >= max || r.s < sMin) break;
+            if (n >= ROCHERS_MAX || r.s < fonduMin) break;
             if (detruits.has(r.id)) continue;
             const px = r.x + Math.sin(t * 0.05 + r.ph) * r.d * 4;
-            if (Math.abs(px - camMonde.x) > demi || Math.abs(r.y - camMonde.y) > demi) continue;
+            if (Math.abs(px - camMonde.x) > large || Math.abs(r.y - camMonde.y) > large) continue;
+            const f = Math.min(1, (r.s - fonduMin) / bande);
             eul.set(r.rx + r.wx * t, r.ry + r.wy * t, r.rz + r.wz * t);
             quat.setFromEuler(eul);
             vec.set(px - camMonde.x, r.h, r.y - camMonde.y);
             vec2.setScalar(r.s * ROCHER_VISUEL * Math.min(1.5, echelle));
             mat4.compose(vec, quat, vec2);
+            fonduRochers.array[n] = f * f * (3 - 2 * f);
             rochers.setMatrixAt(n++, mat4);
           }
         }
       }
+      fonduRochers.needsUpdate = true;
     }
     rochers.count = n;
     rochers.instanceMatrix.needsUpdate = true;
@@ -1648,7 +1662,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     // Combat (E4).
     ajouterCouche(fn) { couches.push(fn); },
     get interne() {
-      return { THREE, fusion: extras.mergeGeometries, scene, camMonde, placer, versEcran, objets3d: o, vaisseau, exploser, effets: fx, etiquettes, elevation: ELEV, get zoom() { return zoomCourant; }, get echelle() { return echelle; }, get dpr() { return dpr; }, get largeur() { return L; }, get hauteur() { return H; } };
+      return { THREE, fusion: extras.mergeGeometries, scene, camera, rochers, fonduRochers, camMonde, placer, versEcran, objets3d: o, vaisseau, exploser, effets: fx, etiquettes, elevation: ELEV, get zoom() { return zoomCourant; }, get echelle() { return echelle; }, get dpr() { return dpr; }, get largeur() { return L; }, get hauteur() { return H; } };
     },
     vieObjet(genre, i, part) {
       const cle = `${genre}${i}`;

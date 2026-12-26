@@ -300,7 +300,7 @@ export function creerExpedition({ terminer }) {
   let dernierScan = null;
   let tSauvegarde = 0;
   let aSauver = false;
-  let proche = null;      // objet à portée d'examen
+  let proche = null, procheLoin = false; // objet à examiner ; procheLoin : il faut d'abord s'en approcher
   const sortiesProches = new Set(); // sorties dont le panneau s'est déjà ouvert à cette approche
   let tAnim = 0;
   let stop = null, joystick = null, retirerDesignation = null, retirerAvant = null;
@@ -379,7 +379,7 @@ export function creerExpedition({ terminer }) {
     if (!Number.isFinite(d) || d > ZONE_MORTE.limiteMonde) { v.x = g.depart.x; v.y = g.depart.y; } else { v.x = ex.x; v.y = ex.y; }
     v.vx = 0; v.vy = 0; v.angle = Number.isFinite(ex.angle) ? ex.angle : 0; v.poussee = 0;
     cam.x = v.x; cam.y = v.y;
-    cible = null; trainee = []; dernierScan = null; proche = null; bAction.hidden = true;
+    cible = null; trainee = []; dernierScan = null; proche = null; cleProche = ''; bAction.hidden = true;
     croisiere = 0; capRef = null; tCap = 0;
     dist.arreter(); signales.clear(); ecartCam.x = 0; ecartCam.y = 0;
     sortiesProches.clear();
@@ -474,7 +474,7 @@ export function creerExpedition({ terminer }) {
     cible = null; dist.arreter(); croisiere = 0; v.vx = 0; v.vy = 0; v.boost = 0; boostVoulu = false;
     tirActif = false; majBoutonTir();
     if (modeDeplacer) armerDeplacer(false);
-    bAction.hidden = true; proche = null;
+    bAction.hidden = true; proche = null; cleProche = '';
     voileSaut.dataset.type = s.type;
     voileSaut.hidden = false; opaciteVoile = -1;
     aidePasser.hidden = false; calqueReperes.hidden = true;
@@ -1267,16 +1267,18 @@ export function creerExpedition({ terminer }) {
 
   // --- Proximité : bouton « Examiner », panneau automatique des sorties ----------------
   function majProximite() {
-    let meilleur = null, dm = VAISSEAU.porteeExamen;
+    let meilleur = null, dm = VAISSEAU.porteeRejoindre;
     for (const p of g.pois) {
-      if (etatsPois[p.i] < 2 || p.absente || p.emportee) continue;
+      if (!etatsPois[p.i] || p.absente || p.emportee) continue;
+      // Déjà fouillé : seulement de près, pour ne pas y ramener le vaisseau sans le vouloir.
       const d = Math.hypot(p.x - v.x, p.y - v.y);
+      if (etatsPois[p.i] === 3 && d > VAISSEAU.porteeExamen) continue;
       if (d < dm) { dm = d; meilleur = { genre: 'poi', ref: p }; }
     }
     for (const s of g.sorties) {
-      if (etatsSorties[s.i] < 2) continue;
+      if (!etatsSorties[s.i]) continue;
       const d = Math.hypot(s.x - v.x, s.y - v.y);
-      if (d < VAISSEAU.porteeSortie) {
+      if (d < VAISSEAU.porteeSortie && etatsSorties[s.i] >= 2) {
         if (!sortiesProches.has(s.i) && !(cible && cible.objet)) {
           sortiesProches.add(s.i);
           cible = null;
@@ -1284,24 +1286,37 @@ export function creerExpedition({ terminer }) {
           return;
         }
         if (!meilleur || d < dm) { dm = d; meilleur = { genre: 'sortie', ref: s }; }
-      } else if (d > VAISSEAU.porteeSortie * 1.6) sortiesProches.delete(s.i);
+      } else {
+        if (d > VAISSEAU.porteeSortie * 1.6) sortiesProches.delete(s.i);
+        if (d < dm) { dm = d; meilleur = { genre: 'sortie', ref: s }; }
+      }
     }
-    const cle = meilleur ? `${meilleur.genre}${meilleur.ref.i}` : '';
-    const ancienne = proche ? `${proche.genre}${proche.ref.i}` : '';
-    proche = meilleur;
-    if (cle === ancienne) return;
+    const loin = Boolean(meilleur) && dm > (meilleur.genre === 'sortie' ? VAISSEAU.porteeSortie : VAISSEAU.porteeExamen);
+    const cle = meilleur ? `${nomProche(meilleur)}${meilleur.ref.i}${loin ? '~' : ''}` : '';
+    proche = meilleur; procheLoin = loin;
+    if (cle === cleProche) return;
+    cleProche = cle;
     bAction.hidden = !proche;
-    bInteragir.setAttribute('aria-disabled', String(!proche));
-    if (proche) libelleAction.textContent = `${T.examiner} : ${proche.genre === 'poi' ? nomPoi(proche.ref) : SORTIES.types[proche.ref.type].nom}`;
+    bInteragir.setAttribute('aria-disabled', 'false');
+    bInteragir.classList.toggle('pret', Boolean(proche));
+    if (proche) libelleAction.textContent = `${loin ? T.rejoindre : T.examiner} : ${nomProche(proche)}`;
     mesurerZoneLibre();
   }
 
+  let cleProche = '';
+  const nomProche = ({ genre, ref }) => ((genre === 'poi' ? etatsPois : etatsSorties)[ref.i] < 2 ? T.inconnu : genre === 'poi' ? nomPoi(ref) : SORTIES.types[ref.type].nom);
   function nomPoi(p) {
     return p.type === 'planete' || p.legende ? p.nom : TYPES_POI[p.type].nom;
   }
 
   function examinerProche() {
-    if (proche && !fenetreOuverte() && !chuteEnCours) { cible = null; ouvrir(proche); }
+    if (fenetreOuverte() || chuteEnCours || saut) return;
+    if (!proche) { annoncer(T.rienTitre, T.rienAExaminer); return; }
+    if (!procheLoin) { cible = null; ouvrir(proche); return; }
+    // Trop loin pour ouvrir : le vaisseau y va tout seul et ouvre en arrivant.
+    cible = { x: proche.ref.x, y: proche.ref.y, objet: proche };
+    rendu?.marquerClic(proche.ref.x, proche.ref.y);
+    ihm.journal(T.rejoint.replace('{nom}', nomProche(proche)));
   }
 
   function ouvrir(objet) {

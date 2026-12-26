@@ -386,6 +386,7 @@
 .hangar-cadre { position: relative; }
 .hangar-canvas { display: none; }
 .hangar-cadre[data-vue="3d"] > .plan-vaisseau { display: none; }
+.hangar-cadre[data-vue="attente"] > .plan-vaisseau { visibility: hidden; }
 .hangar-cadre[data-vue="3d"] > .hangar-canvas {
   display: block;
   position: absolute;

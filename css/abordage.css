@@ -144,3 +144,28 @@
   .ab-console { height: 180px; grid-template-columns: 380px 260px minmax(18rem, 22rem) minmax(0, 1fr); }
   .ab-cadre-portrait { width: 120px; height: 120px; }
 }
+
+/* Écran d'arrimage (src/ecranSas.js) : la vraie porte du sas, cadrée comme une image de fond. */
+.ab-message:has(.sas) { padding: 0; display: block; overflow: hidden; background: #050302; z-index: 6; }
+.ab-message.passe { background: none !important; pointer-events: none; }
+.sas { position: absolute; inset: 0; overflow: hidden; }
+.sas-scene { position: absolute; left: 50%; top: 50%; width: max(100%, 177.78vh); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); transform-origin: 50% 56%; --part: 0; animation: sas-approche 9s cubic-bezier(.1, .6, .3, 1) both; }
+.sas-scene::before { content: ''; position: absolute; left: 34%; top: 18%; width: 32%; height: 76%; background: #020101; transition: opacity .3s; }
+.sas-scene img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.sas .sas-vantail-g, .sas .sas-vantail-d { transition: transform 1s cubic-bezier(.6, 0, .3, 1); }
+.sas-jauge { position: absolute; left: 41.9%; top: 12.7%; width: 16.3%; height: 1.9%; background: #1d0b04; overflow: hidden; }
+.sas-jauge i { position: absolute; inset: 0; background: #ffe9c4; box-shadow: 0 0 1.2vw #ff9a3c; transform: scaleX(var(--part)); transform-origin: 0 50%; transition: transform .5s ease-out; }
+.sas-gyro { position: absolute; inset: 0; background: radial-gradient(ellipse 46% 60% at 50% 4%, rgba(255, 120, 40, .5), transparent 70%); mix-blend-mode: screen; animation: sas-gyro 1.5s ease-in-out infinite; }
+.sas-texte { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); min-width: 25rem; padding: .9rem 2rem 1rem; display: grid; justify-items: center; gap: .15rem; background: linear-gradient(90deg, transparent, rgba(8, 4, 2, .86) 18%, rgba(8, 4, 2, .86) 82%, transparent); color: #ffe6c4; text-transform: uppercase; font-family: var(--police-ui); }
+.sas-texte strong { font: 400 2rem/1.1 var(--police-titre); letter-spacing: .1em; }
+.sas-texte .sas-etape { margin: 0; font-size: 1.05rem; letter-spacing: .12em; color: #ffb15c; }
+.sas-part { font-size: 1rem; color: #cdb79c; font-variant-numeric: tabular-nums; }
+.sas.ouvert .sas-scene::before { opacity: 0; }
+.sas.ouvert .sas-vantail-g { transform: translateX(-15%); }
+.sas.ouvert .sas-vantail-d { transform: translateX(15%); }
+.sas.ouvert .sas-texte { opacity: 0; transition: opacity .25s; }
+.sas.ouvert .sas-scene { animation: sas-seuil 1.5s cubic-bezier(.6, 0, .7, .4) both; }
+@keyframes sas-approche { from { transform: translate(-50%, -50%) scale(1.14); } to { transform: translate(-50%, -50%) scale(1); } }
+@keyframes sas-seuil { 0%, 35% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(-50%, -50%) scale(3.4); opacity: 0; } }
+@keyframes sas-gyro { 0%, 100% { opacity: .15; } 50% { opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .sas-scene, .sas.ouvert .sas-scene, .sas-gyro { animation: none; } .sas.ouvert { opacity: 0; } }

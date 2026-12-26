@@ -11,6 +11,7 @@ import { DIRS, cleArete } from './visiereNiveau.js';
 import { ENNEMIS_ABORDAGE } from '../data/ennemisAbordage.js';
 
 export const CELL = 4, HT = 3;
+const CAISSE = { l: 0.9, p: 0.6, y: 0.735 }; // la caisse du kit : largeur, profondeur, dessus
 export const WROT = [0, -Math.PI / 2, Math.PI, Math.PI / 2];
 
 // Ambiance de chaque sorte de salle. tint : teinte des parois ; off / on : lumière sans / avec
@@ -214,14 +215,37 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     if (p.genre === 'drone') { h.dyn = true; const ax = p.x * CELL + 0.4, az = p.z * CELL + 0.4; let a = 0; anim.push((t, dt) => { a += dt * 0.6; o.position.set(ax + Math.cos(a) * 0.9, 1.4 + Math.sin(t * 2) * 0.05, az + Math.sin(a) * 0.9); o.rotation.y = -a; }); }
     if (ouverts.has(p.id)) { h.done = true; h.hidden = false; ouvrirVisuel(h); }
   }
+  // Une seule règle pour tout le vaisseau : caisse fermée au voyant allumé = à fouiller ; couvercle
+  // de travers et voyant éteint = vide (le décor, et ce qu'on a déjà ouvert).
+  function couvercle(p, fixe) {
+    const pose = (m, x, y, z, sx, sy, sz, rx, rz) => {
+      if (fixe) return dm(gBox, m, x, y, z, p, sx, sy, sz, rx, 0, rz);
+      const o = mesh(gBox, m, x, y, z, p); o.scale.set(sx, sy, sz); o.rotation.set(rx, 0, rz); return o;
+    };
+    pose(M.noir, 0, CAISSE.y + 0.004, 0, CAISSE.l * 0.84, 0.012, CAISSE.p * 0.8, 0, 0);
+    pose(M.metal, 0, CAISSE.y + 0.2, -CAISSE.p * 0.52, CAISSE.l * 0.96, 0.045, CAISSE.p * 0.92, 1.18, 0.03);
+  }
   // Ce qui a été ouvert reste ouvert.
   function ouvrirVisuel(h) {
     const o = h.o, g = h.pose.genre;
+    if (o.userData.ouvert) return;
+    if (g === 'caisse') {
+      o.userData.ouvert = true;
+      o.traverse((m) => { if (m.isMesh && m.material.name === 'temoin') m.visible = false; }); // voyant éteint
+      if (h.pose.modele !== 'casier') couvercle(o, false);
+    }
     if (g === 'cachePanneau') { o.rotation.z = 0.9; o.position.y = 0.4; } else if (g === 'cacheTrappe') { o.rotation.x = -1.4; o.position.z -= 0.5; }
   }
 
   // --- Créatures ---
   const MOBS = N.mobs.map((m, n) => creatures.ajouter(world, m, n, ENNEMIS_ABORDAGE[m.e.type].nom));
+
+  // Ce qu'on contourne en marchant : { x, z, r, h? }. Le mur derrière un meuble arrête déjà le reste.
+  const obstacles = [];
+  for (const h of HOT) {
+    const g = h.pose.genre; if (h.dyn || g.startsWith('cache')) continue;
+    obstacles.push({ x: h.o.position.x, z: h.o.position.z, r: g === 'generateur' ? 0.95 : g === 'caisse' ? (h.pose.modele === 'casier' ? 0.3 : 0.45) : 0.35, h });
+  }
 
   // --- Décor au hasard, loin de ce qui se fouille et de ce qui dort ---
   {
@@ -232,17 +256,22 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     const free = (x, z, r) => { for (const [a, b, rr] of occ) if (Math.hypot(a - x, b - z) < r + rr) return false; return true; };
     const wp = (w, lx, lz) => { const a = WROT[w.d], gx = w.dg.position.x, gz = w.dg.position.z; return [gx + lx * Math.cos(a) + lz * Math.sin(a), gz - lx * Math.sin(a) + lz * Math.cos(a)]; };
     const dk3 = (n, p, x = 0, y = 0, z = 0, sc = 1, ry = 0) => { for (const q of KP[n]) dm(q.g, q.m, x, y, z, p, sc, sc, sc, 0, ry, 0); };
+    const vide = (p, x = 0, y = 0, z = 0, sc = 1, ry = 0, ouvre = true) => {
+      const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(sc); g.rotation.y = ry; p.add(g);
+      for (const q of KP.caisse) if (q.m.name !== 'temoin') dm(q.g, q.m, 0, 0, 0, g);
+      if (ouvre) couvercle(g, true);
+    };
     const P = {
-      crate(p) { dk3('caisse', p, 0, 0, 0, 0.9 + R() * 0.2); },
-      case(p) { dk3('caisse', p, 0, 0, 0, 0.72); if (R() < 0.5) dk3('caisse', p, 0.05, 0.525, 0, 0.55, 0.35); },
+      crate(p) { vide(p, 0, 0, 0, 0.9 + R() * 0.2); },
+      case(p) { const deux = R() < 0.5; vide(p, 0, 0, 0, 0.72, 0, !deux); if (deux) vide(p, 0.05, 0.525, 0, 0.55, 0.35); },
       barrel(p) { const n = R() < 0.5 ? 1 : 2; for (let i = 0; i < n; i++) dk3('fut', p, i * 0.66 - 0.33 * (n - 1), 0, i * 0.05, 1, R() * 6); },
-      stack(p) { dk3('caisse', p); dk3('caisse', p, 0.06, 0.735, 0, 0.8, (R() - 0.5) * 0.5); },
-      cabinet(p) { dk3('casier', p); if (R() < 0.5) dk3('caisse', p, 0.75, 0, 0.05, 0.6, 0.3); },
+      stack(p) { vide(p, 0, 0, 0, 1, 0, false); vide(p, 0.06, 0.735, 0, 0.8, (R() - 0.5) * 0.5); },
+      cabinet(p) { dk3('casier', p); if (R() < 0.5) vide(p, 0.75, 0, 0.05, 0.6, 0.3); },
       bed(p) { dk3('brancard', p); },
       curtain(p) { dk3('paravent', p, 0, 0, 0.45); },
       console(p) { dk3('console', p); dm(gPlaneV, M.screen, 0, 1.08, 0.045, p, 0.85, 0.53, 1, -0.5, 0, 0, 1); },
       lockers(p) { for (const x of [-0.34, 0.34]) dk3('casier', p, x); },
-      rack(p) { for (const y of [0.5, 1.1, 1.7]) dm(gBox, M.dark, 0, y, 0, p, 1.4, 0.05, 0.4); for (const x of [-0.68, 0.68]) dm(gBox, M.metal, x, 1, 0, p, 0.04, 2, 0.4); for (let k = 0; k < 5; k++) dk3('caisse', p, -0.45 + R() * 0.9, [0.525, 1.125, 1.725][k % 3], 0, 0.3 + R() * 0.12, (R() - 0.5) * 0.6); },
+      rack(p) { for (const y of [0.5, 1.1, 1.7]) dm(gBox, M.dark, 0, y, 0, p, 1.4, 0.05, 0.4); for (const x of [-0.68, 0.68]) dm(gBox, M.metal, x, 1, 0, p, 0.04, 2, 0.4); for (let k = 0; k < 5; k++) vide(p, -0.45 + R() * 0.9, [0.525, 1.125, 1.725][k % 3], 0, 0.3 + R() * 0.12, (R() - 0.5) * 0.6, false); },
       tendrils(p) { dk3('racines', p, 0, 0, -0.3); },
       eggs(p) { dk3('grappe', p, 0, 0, 0, 1); },
       cocoon(p) { dk3('cocon', p, 0, 0, 0, 0.9 + R() * 0.25, R() * 6); },
@@ -254,6 +283,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
       if (!free(wx, wz, Math.max(0.45, wd / 2))) continue;
       const pg = new THREE.Group(); pg.position.set(lx, 0, dp ? dp + 0.32 : 0.3); if (dp) pg.rotation.y = (R() - 0.5) * 0.25;
       w.dg.add(pg); P[kind](pg); occ.push([wx, wz, Math.max(0.45, wd / 2)]);
+      if (kind !== 'curtain' && kind !== 'tendrils') obstacles.push({ x: wx, z: wz, r: Math.min(0.5, Math.max(0.3, wd / 2)) });
     }
     for (const id in zones) for (const [x, z] of zones[id].cases) {
       const L = zones[id].t, cx = x * CELL, cz = z * CELL, corr = L === 'c' || L === 'd';
@@ -285,19 +315,6 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
       }
     }
   }
-  // L'équipage perdu : jusqu'à trois scaphandres pendus au plafond. Vides, ceux-là (les autres
-  // dorment, visiereCreatures.js) : de loin, rien ne les distingue.
-  {
-    const al = creerAlea(deriver(graine, 74)), pieces = Object.keys(zones).filter((id) => zones[id].t !== 'S'), n = Math.floor(al() * 4);
-    const loin = (x, z) => HOT.every((h) => Math.hypot(h.o.position.x - x, h.o.position.z - z) > 1.2) && MOBS.every((m) => Math.hypot(m.home.x - x, m.home.z - z) > 1.3) && Object.values(DOORS).every((d) => Math.hypot(d.mid.x - x, d.mid.z - z) > 1.7);
-    const pendus = [];
-    for (let k = 0; k < 24 && pendus.length < n && pieces.length; k++) {
-      const c = zones[pieces[(al() * pieces.length) | 0]].cases, [cx, cz] = c[(al() * c.length) | 0], x = cx * CELL + (al() < 0.5 ? -1 : 1) * (1 + al() * 0.25), z = cz * CELL + (al() < 0.5 ? -1 : 1) * (1 + al() * 0.25);
-      if (!loin(x, z) || pendus.some((p) => p.g.position.distanceTo(tmpP.set(x, 0, z)) < 2)) continue;
-      const p = creatures.creerPendu((al() * 90) | 0); p.g.userData.pendu = true; p.g.position.set(x, 0, z); p.g.rotation.y = al() * 6; world.add(p.g); pendus.push(p);
-    }
-    anim.push((t, dt, pos) => { for (const p of pendus) if (p.g.position.distanceToSquared(pos) < 400) p.animer(t); });
-  }
   const tmp = new THREE.Vector3();
   anim.push((t, dt, pos) => {
     for (const s of swing) {
@@ -309,7 +326,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   bakeDeco(); lotsInit(); eclairage(courant);
 
   return {
-    world, blockers, HOT, MOBS, anim, roomCells, roomLights, boites, centres, NEON, FOGC, lotsMaj, eclairage, ouvrirVisuel,
+    world, blockers, HOT, MOBS, anim, roomCells, roomLights, boites, centres, NEON, FOGC, lotsMaj, eclairage, ouvrirVisuel, obstacles,
     retablir() { for (const k in DOORS) if (DOORS[k].verrou) { DOORS[k].verrou = false; DOORS[k].frame.material = M.amberLed; } eclairage(true); },
     liberer() { world.removeFromParent(); for (const o of corbeille) o.dispose?.(); world.clear(); },
   };

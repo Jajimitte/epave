@@ -1,7 +1,7 @@
 // Fond spatial dessiné sur un canvas plein écran, derrière l'interface.
 //
 // fond.mode('titre' | 'phare' | 'expedition') change la scène :
-// - titre : étoiles qui dérivent lentement, Arkhal (étoile mourante) qui pulse.
+// - titre : étoiles qui dérivent lentement, Arkhal (étoile mourante), immobile.
 // - phare : même ciel, plus le faisceau du phare qui balaie lentement ; son origine est
 //   donnée par fond.sourceFaisceau(() => ({ x, y })) (pixels écran), fournie par phare.js.
 // - expedition : rien (l'écran d'expédition a son propre canvas opaque) ; le fond n'est
@@ -166,10 +166,9 @@ function dessiner(t) {
     ctx.fillRect(e.x * L, e.y * H, e.taille, e.taille);
   }
 
-  // Arkhal : pulsation irrégulière, comme une flamme qui faiblit.
+  // Arkhal, immobile.
   const p = positionArkhal();
-  const pulse = 1 + 0.012 * Math.sin(s * 0.7) + 0.008 * Math.sin(s * 1.9 + 1.3);
-  const lum = 0.86 + 0.07 * Math.sin(s * 0.45) + 0.05 * Math.sin(s * 2.3);
+  const pulse = 1, lum = 0.9; // 26 déc. : elle ne respire plus
   const d = arkhal.rayon * 4 * pulse;
   ctx.globalAlpha = moinsAnim.matches ? 0.92 : lum;
   ctx.drawImage(arkhal, p.x - d / 2, p.y - d / 2, d, d);

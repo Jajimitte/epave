@@ -150,7 +150,8 @@ export const VAISSEAU = {
   freinage: 820,              // freiner ou changer de cap
   virage: 7,                  // vitesse de rotation vers le sens de la marche
   distanceAmarrage: 46,       // distance d'arrêt devant un point d'intérêt
-  porteeExamen: 90,           // le bouton « Examiner » apparaît à cette distance
+  porteeExamen: 340,          // le bouton « Examiner » apparaît à cette distance (environ 100 px à l'écran)
+  porteeRejoindre: 1400,      // Interagir de plus loin : le vaisseau s'en approche tout seul, puis ouvre
   porteeSortie: 130,          // le panneau d'une sortie s'ouvre à cette distance
 };
 

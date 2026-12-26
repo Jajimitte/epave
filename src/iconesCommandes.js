@@ -12,6 +12,7 @@ export function poserIcones(grille) {
     if (!s) continue;
     i.alt = ''; i.className = 'cmd-relief'; i.draggable = false;
     i.src = new URL(`${b.dataset.id}.webp`, DOSSIER).href;
-    i.decode().then(() => s.replaceWith(i), () => {});
+    s.style.visibility = 'hidden'; // jamais l'ancien trait avant l'image
+    i.decode().then(() => s.replaceWith(i), () => { s.style.visibility = ''; s.classList.add('repli'); });
   }
 }

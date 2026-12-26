@@ -131,7 +131,7 @@ const { ctx, page } = await ouvrir();
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
   await page.waitForFunction(() => window.EPAVE.sons.etat().pret, null, { timeout: 60000 });
   const e = await etatSons(page);
-  ok(e.sons === Object.keys(SONS).length, `${e.sons} bruitages calculés en ${Date.now() - t0} ms après le premier clic`);
+  ok(e.sons >= Object.keys(SONS).length, `${e.sons} bruitages prêts en ${Date.now() - t0} ms après le premier clic`);
   const g = await gains(page);
   ok(['musique', 'effets', 'ambiance', 'interface'].every((b) => g[b] > 0) && Math.abs(g.maitre - 1) < 0.01, `bus : musique ${g.musique.toFixed(2)}, effets ${g.effets.toFixed(2)}, ambiance ${g.ambiance.toFixed(2)}, interface ${g.interface.toFixed(2)}, général ${g.maitre.toFixed(2)}`);
   await page.waitForFunction(() => window.EPAVE.sons.etat().continusActifs.includes('station'), null, { timeout: 5000 }).catch(() => {});
