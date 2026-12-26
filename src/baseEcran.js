@@ -84,7 +84,9 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
 
   // --- Panneau ---------------------------------------------------------------------------------------------
   const bouton = (texte, action, o = {}) => el('button', { class: `bouton ${o.classe || ''}`, type: 'button', 'data-action': o.id, onclick: action }, texte);
-  const agir = (fn, ok) => { let r = null; partie.modifier((e) => { r = fn(e); }); if (r?.ok) { partie.sauverMaintenant(); ok?.(r); } else if (r?.manque) { ecrans.message(texteManque(r.manque)); } return r; };
+  // Le panneau change sous la souris après un achat : le second clic d'un double-clic ne doit rien payer.
+  let achat = -1e9;
+  const agir = (fn, ok) => { if (performance.now() - achat < 450) return null; let r = null; partie.modifier((e) => { r = fn(e); }); if (r?.ok) { achat = performance.now(); partie.sauverMaintenant(); ok?.(r); } else if (r?.manque) { ecrans.message(texteManque(r.manque)); } return r; };
   const ficheArrivant = (S) => el('div', { class: 'base-arrivant' }, visage(S, 'pv-visage-petit'), el('div', {}, el('strong', {}, `${S.nom}, ${S.metier}`), el('p', {}, S.service.texte),
     bouton(dire(T.installer, { nom: S.nom }), () => { anime = S && emplacementsEtat(partie.etat).find((x) => x.survivant === S)?.E.module; agir((e) => installer(e, S.id), () => ecrans.message(dire(TP.installeMessage, { nom: S.nom, service: S.service.nom }))); }, { classe: 'base-orange', id: 'installer' })));
 
@@ -148,7 +150,7 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
   function commencerDeplacement(id) { fermer(); enDeplacement = id; consigne.hidden = false; ecran.classList.add('base-deplace'); maj(partie.etat); }
   function finirDeplacement(k) {
     const id = enDeplacement; enDeplacement = null; consigne.hidden = true; ecran.classList.remove('base-deplace'); vue.apercu(null); vue.survoler(-1);
-    if (k !== null && k !== ou[id]) { anime = id; agir((e) => deplacer(e, id, k)); } else maj(partie.etat);
+    if (k !== null && k !== ou[id]) { anime = id; if (!agir((e) => deplacer(e, id, k))?.ok) maj(partie.etat); } else maj(partie.etat);
   }
 
   // --- Souris : glisser tourne la vue (sans déclencher le clic), molette, survol ------------------------------
@@ -166,6 +168,8 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
   document.addEventListener('keydown', (e) => { if (!actif || e.key !== 'Escape' || document.querySelector('dialog[open]')) return; if (enDeplacement) finirDeplacement(null); else if (ouvert) fermer(true); });
 
   const possible = () => window.innerWidth >= 1181 && window.innerHeight >= 600 && studioDisponible();
+  // Le code de la scène se télécharge pendant l'écran titre : la base est là dès l'arrivée.
+  setTimeout(() => { if (possible()) import('./base3d.js').catch(() => {}); }, 2500);
   return {
     possible,
     ouvrir(id) { if (!actif) return false; choisir(id); return true; },
@@ -174,7 +178,7 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
       if (!possible()) return false;
       try { promesse ??= import('./base3d.js').then((m) => m.creerBase3d(ecran, { surCadre: placerTout })); vue = await promesse; } catch (e) { console.warn('Base 3D indisponible', e); return false; }
       if (ecrans.actuel !== 'phare') return true;
-      if (!actif) { actif = true; ecran.classList.add('phare-base'); ecran.classList.remove('phare-forge'); vue.lancer(); maj(partie.etat); }
+      if (!actif) { actif = true; ecran.classList.add('phare-base'); ecran.classList.remove('phare-forge', 'base-attend'); vue.lancer(); maj(partie.etat); }
       return true;
     },
     sortir() { if (enDeplacement) finirDeplacement(null); fermer(); if (!actif) return; actif = false; vue.arreter(); ecran.classList.remove('phare-base'); for (const b of [...boutons.values(), ...autres.values(), ...terrains]) for (const q of ['transform', 'width', 'height', 'zIndex']) b.style[q] = ''; },

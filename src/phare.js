@@ -300,7 +300,7 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
     forgerSecours();
   }
   function forgerSecours() {
-    base.sortir();
+    base.sortir(); element.classList.remove('base-attend');
     // Petit écran : l'ancien dessin suffit, la 3D n'est même pas chargée.
     if (window.innerWidth < 1181 || window.innerHeight < 600) { element.classList.remove('phare-forge'); return; }
     const construits = [...boutons].filter(([, b]) => b.classList.contains('module-construit')).map(([id]) => id);
@@ -313,6 +313,8 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
   return {
     element,
     entrer() {
+      // Le temps que la base se charge : le ciel seul, jamais l'ancien écran.
+      element.classList.toggle('base-attend', base.possible() && !element.classList.contains('phare-base'));
       rafraichir(partie.etat);
       suiviCrise.maj(partie.etat);
       // EC : migration, faisceau rallumé ; puis Phare vivant : survivants ramenés (sauvetage) ; puis la crise.

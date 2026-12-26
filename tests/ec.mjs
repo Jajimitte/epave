@@ -219,8 +219,7 @@ async function faireObjectif(page, o) {
   const [choix] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-id="fichier-importer"]').click()]);
   await choix.setFiles(chemin);
   await page.waitForTimeout(400);
-  const conf = page.locator('dialog[open]').getByRole('button', { name: /Remplacer|Charger|Importer/ });
-  if (await conf.count()) { await conf.last().click(); await page.waitForTimeout(400); }
+  await page.waitForFunction((f) => window.EPAVE.partie.etat.ressources.ferraille === f, ferrailleAvant, { timeout: 8000 }).catch(() => {});
   ok((await partie(page)).ressources.ferraille === ferrailleAvant, `import du fichier : partie remise (ferraille ${ferrailleAvant})`);
   await fermerFenetres(page);
   // Sauvegarde illisible : restauration en un clic au démarrage.

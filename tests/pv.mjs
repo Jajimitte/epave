@@ -191,7 +191,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   await page.screenshot({ path: `${dossier}/pv-installes.png` });
   // Orvel : remise au Chantier.
   await modifier(page, (e) => { e.ressources.ferraille = 500; e.ressources.minerai = 500; e.ressources.donnees = 50; });
-  await page.locator('.module[data-id="chantier"]').click(); await page.locator('.base-entrer').click({ timeout: 5000 }).catch(() => {});
+  await page.locator('.module[data-id="chantier"]').click(); if (await page.locator('.phare-base').count()) await page.locator('.base-entrer').click();
   await page.waitForFunction(() => window.EPAVE.ecrans.actuel === 'chantier');
   await page.waitForTimeout(400);
   const base = MODULES_VAISSEAU.find((m) => m.id === 'coque').niveaux[1].cout;

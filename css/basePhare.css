@@ -2,6 +2,8 @@
    d'un bâtiment au survol, un signal s'il y a quelque chose à y faire, un seul panneau à droite. */
 .base-vue { display: none; }
 #ecran-phare:not(.phare-base) :is(.base-seul, .base-signal, .base-nv, .base-panneau, .base-consigne, .partir-sous) { display: none; }
+#ecran-phare.base-attend > * { visibility: hidden; }
+#ecran-phare.base-attend::after { display: none; }
 .partir-textes { display: grid; }
 #ecran-phare.phare-base { position: absolute; inset: 0; width: auto; height: auto; margin: 0; display: block; max-width: none; padding: 0; overflow: hidden; }
 #ecran-phare.phare-base::after, .phare-base :is(.faisceaux, .tour, .lanterne, .phare-image) { display: none !important; }

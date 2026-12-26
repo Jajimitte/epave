@@ -96,7 +96,7 @@ ok(!e.modules.baie.construit && await page.locator('.base-panneau').isVisible(),
 await modifier(page, 'e.ressources.noyaux = 1; e.ressources.ferraille = 40;');
 await page.waitForTimeout(250);
 await page.screenshot({ path: `${dossier}/e7b-1366-construction.png` });
-for (let i = 0; i < 5; i++) await page.locator('[data-action="construire-baie"]').click({ timeout: 300 }).catch(() => {});
+{ const b = await page.locator('[data-action="construire-baie"]').boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2, { clickCount: 5 }); await page.waitForTimeout(400); }
 e = await etat(page);
 ok(e.modules.baie.construit && e.ressources.noyaux === 0, `construite pour 1 noyau, clics répétés sans double paiement (noyaux ${e.ressources.noyaux})`);
 await page.locator('.base-entrer').click();

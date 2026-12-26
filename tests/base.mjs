@@ -16,9 +16,12 @@ const etat = () => page.evaluate(() => JSON.parse(JSON.stringify({ base: window.
 const module = (id) => page.locator(`.module[data-id="${id}"]`), action = (id) => page.locator(`.base-panneau [data-action="${id}"]`);
 const donner = (r) => page.evaluate((x) => window.EPAVE.partie.modifier((e) => Object.assign(e.ressources, x)), r);
 await charger();
+// À chaque image depuis l'arrivée : l'ancien écran (ses panneaux de modules) ne doit jamais se voir.
+await page.evaluate(() => { window.ancien = 0; window.vues = 0; const f = () => { const e = document.querySelector('#ecran-phare'), b = document.querySelector('.module[data-id="chantier"]'); if (e && b && window.EPAVE.ecrans.actuel === 'phare') { window.vues++; if (!e.classList.contains('phare-base') && getComputedStyle(b).visibility !== 'hidden') window.ancien++; } requestAnimationFrame(f); }; f(); });
 await page.getByRole('button', { name: 'Nouvelle partie' }).click();
 await page.waitForSelector('.phare-base', { timeout: 40000 }); await page.waitForTimeout(2500);
 ok(await page.locator('.base-vue').isVisible(), 'la base 3D est affichée');
+ok(await page.evaluate(() => window.vues > 0 && window.ancien === 0), 'à l\'arrivée : jamais l\'ancien écran, pas même une image');
 ok(await page.locator('.base-panneau').isHidden(), 'aucun panneau à l\'arrivée');
 ok(await page.locator('.base-terrain:not(.base-absent)').count() === 7, 'sept terrains libres, cinq bâtiments');
 
@@ -33,6 +36,7 @@ let e = await etat();
 ok(e.m.infirmerie.construit && e.r.noyaux === 0 && e.base.places.infirmerie === 10, 'Infirmerie bâtie sur le terrain choisi, payée une fois');
 await page.screenshot({ path: `${dossier}/base-travaux.png` });
 ok(await page.locator('.base-panneau h2').textContent() === 'Infirmerie', 'le panneau passe au bâtiment');
+{ const b = await action('ameliorer').boundingBox(), r = await page.evaluate(async () => { const m = await import('/src/base.js'); return Boolean(m.prochain(window.EPAVE.partie.etat, 'infirmerie')); }); ok(Boolean(b) && r && e.base.niveaux.infirmerie !== 2, 'le double-clic sur Construire n\'a pas acheté le niveau 2'); }
 await action('ameliorer').click(); await page.waitForTimeout(500); e = await etat();
 ok(e.base.niveaux.infirmerie === 2 && e.r.ferraille === 25, `améliorée au niveau 2 (ferraille ${e.r.ferraille})`);
 await action('ameliorer').click(); ok((await etat()).base.niveaux.infirmerie === 2, 'pas assez pour le niveau 3 : refusé');
@@ -68,5 +72,6 @@ const vue = await page.evaluate(async () => { const m = await import('/src/base.
 
 const c2 = await nav.newContext({ viewport: { width: 1000, height: 700 } }), p2 = await c2.newPage(); p2.on('pageerror', (x) => erreurs.push(x.message)); await charger(p2); await p2.getByRole('button', { name: 'Nouvelle partie' }).click(); await p2.waitForTimeout(1000);
 ok(await p2.locator('.phare-base').count() === 0 && await p2.locator('.module[data-id="chantier"]').isVisible() && await p2.locator('.base-terrain:visible').count() === 0, 'petite fenêtre : l\'ancien écran, sans les terrains');
+ok(await page.evaluate(() => !document.querySelector('#ecran-phare').classList.contains('base-attend')), 'plus rien en attente');
 ok(!erreurs.length, `console sans erreur ${erreurs.slice(0, 3).join(' | ')}`);
 console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon.'); await nav.close(); process.exit(echecs ? 1 : 0);
