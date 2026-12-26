@@ -174,7 +174,19 @@ R['fenetre'] = [[(O('UIClick_ScifiTraditionalOpen_OS_01'), 0, {}), (O('DOORHdwr_
 R['achat'] = [[(O('UIClick_MetalOpen_OS_01'), 0, {}), (O('UIClick_ScifiTraditionalConfirm_OS_01'), -2, d(dt=.18, st=2)), (O('MECHLvr_LeverPull_OS_06'), -5, {})]]
 R['refus'] = [[(O('UIAlert_MetalError_OS_01'), -4, d(st=-4, lp=5000)), (O('UIAlert_ScifiHightechError_OS_01'), 0, d(st=-6))]]
 
+# --- Greffes, crises, chapitre ---
+R['greffe-offre'] = [[(O('CREAMnstr_CreatureCreepy_OS_02'), -9, d(st=-6, dur=1.6, fin=.8, lp=2500)), (O('GORESqsh_BloodSquishSlimy_OS_02'), -3, d(st=-5, dur=.9, fin=.4, lp=4000)), (O('UIClick_ScifiTraditionalOpen_OS_01'), 0, d(dt=.35, st=-5))]]
+R['greffe'] = [[(O('MECHLvr_LeverPull_OS_05'), 0, d(st=-2)), (O('GORESqsh_BloodSquishSlimy_OS_01'), -2, d(dt=.12, st=-3, dur=.7, fin=.3)), (O('GOREBone_BonesBreaking_OS_02'), -8, d(dt=.18, st=-5, dur=.5, fin=.2, lp=5000)), (O('MACHInd_Hydraulic_OS_01'), -7, d(dt=.4, dur=.7, fin=.4))]]
+R['crise'] = [[(O('DSGNImpt_ImpactCreepyReverb_OS_01'), 0, d(dur=2.2, fin=1.3)), (O('UIAlert_ScifiTraditionalError_OS_01'), -4, d(dt=.15, st=-5)), (O('UIAlert_ScifiTraditionalError_OS_01'), -5, d(dt=.75, st=-5)), (K('lowFrequency_explosion_000'), -5, d(st=-2))]]
+R['indice'] = [[(O('MECHSwtch_SwitchSmallOn_OS_01'), -3, {}), (K('computerNoise_002'), -13, d(dur=.7, fin=.3, lp=6000)), (O('UIClick_ScifiTraditionalConfirm_OS_01'), 0, d(dt=.35, st=-3)), (O('UIClick_ScifiTraditionalConfirm_OS_01'), -3, d(dt=.7, st=2)), (K('forceField_004'), -11, d(dt=.35, st=3))]]
+R['revelation'] = [[(K('spaceEngineLarge_003'), -4, d(inv=True, dur=1.7, fin=.1, st=-2)), (O('DSGNImpt_ImpactCreepyReverb_OS_02'), 0, d(dt=1.6, dur=2.8, fin=2)), (K('lowFrequency_explosion_000'), -1, d(dt=1.6, st=-3)), (O('CREAMnstr_CreatureCreepyReverb_OS_03'), -7, d(dt=1.9, st=-5, dur=2.4, fin=1.4))]]
+R['faisceau'] = [[(O('MECHLvr_LeverPull_OS_01'), 0, d(st=-4)), (O('MACHHvac_HVACOn_OS_01'), -2, d(dt=.45, dur=4.2, fin=2, st=2)), (K('spaceEngineLarge_003'), -5, d(dt=.6, inv=True, dur=1.7, fin=.1)), (O('DOORMetl_HatchOpen_OS_01'), -3, d(dt=2.2, st=-6)), (K('lowFrequency_explosion_001'), 0, d(dt=2.25, st=-2)), (K('forceField_001'), -2, d(dt=2.3, st=-7)), (K('spaceEngineLow_004'), -5, d(dt=2.3, dur=3.4, fin=2.6))]]
+
 T = {
+    'boucle-laser': ([(K('engineCircular_003'), 0, d(st=4, hp=120, lp=5200)), (K('spaceEngineSmall_002'), -7, d(st=7, lp=6000)), (S('loop_machine_02'), -14, d(st=5, lp=5000))], 4),
+    'boucle-roche': ([(O('TOOLPowr_CircularSaw_OS_01'), 0, d(deb=1, dur=1.6, st=-14, lp=3000)), (O('METLFric_ScratchCreepy_OS_01'), -9, d(st=-9, lp=2200))], 4),
+    'boucle-distorsion': ([(K('spaceEngineLarge_003'), 0, d(st=-4)), (K('thrusterFire_002'), -5, d(hp=250, lp=5200, st=-3)), (K('spaceEngineLow_001'), -3, d(st=-5))], 6),
+    'boucle-tracteur': ([(O('MACHMisc_MachineHum_LOOP_01'), 0, d(st=-5, hp=60, lp=1200)), (K('spaceEngineLow_002'), -5, d(st=3, hp=60, lp=900)), (O('CHAINMvmt_ChainsCreepy_OS_01'), -20, d(st=-4, lp=2600))], 8),
     'boucle-reacteur': ([(K('spaceEngineLow_001'), 0), (K('spaceEngineLarge_004'), -5, d(st=-3)), (K('engineCircular_002'), -16, d(st=-6, lp=900))], 7),
     'boucle-poussee': ([(K('thrusterFire_002'), 0, d(hp=120, lp=7000)), (K('spaceEngineLarge_003'), -4)], 5),
     'boucle-epave': ([(O('AMBInd_RoomToneMachineRoom_LOOP_01'), 0, d(st=-3, lp=1800)), (O('DSGNDron_DroneCreepy_OS_01'), -15, d(deb=6, st=-10, lp=700)), (O('MACHMisc_MachineHum_LOOP_01'), -14, d(st=-7, lp=600))], 16),

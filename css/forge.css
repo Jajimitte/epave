@@ -80,7 +80,7 @@
 .forgee .cmd-relief { filter: brightness(1.22) saturate(1.15); }
 .cmd-bulle { display: none; }
 .forgee .cmd-bulle:not([hidden]) {
-  display: block; position: absolute; right: 18px; bottom: calc(100% + 10px); width: 22rem; padding: .7rem .9rem .8rem; pointer-events: none;
+  display: block; position: absolute; right: 18px; bottom: calc(100% + 10px); width: 22rem; padding: .7rem .9rem .8rem; pointer-events: none; z-index: 9;
   background: rgba(5, 9, 8, .95); border: 1px solid rgba(155, 217, 148, .45); border-top: 2px solid var(--console); font-family: var(--police-ui);
 }
 .cmd-bulle div { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
@@ -147,4 +147,13 @@
 /* 26 déc. : aucun ancien dessin ne passe avant la vraie image (icônes, portrait). */
 @media (min-width: 1181px) {
   #ecran-expedition .cmd-grille .cmd-bouton svg:not(.repli), .cadres #ecran-expedition .portrait-svg { visibility: hidden; }
+}
+
+/* L'info-bulle prend la place de la barre des greffes. */
+.forgee .console-cmd:has(.cmd-bulle:not([hidden])) .greffes-barre { visibility: hidden; }
+
+/* Écran étroit : le métier passe à la ligne au lieu d'être coupé. */
+@media (max-width: 1680px) {
+  .forgee .info-ecran { grid-template-columns: minmax(10rem, 13rem) minmax(0, 1fr); gap: .8rem; padding-right: .5rem; }
+  .forgee .info-metier { white-space: normal; overflow: visible; line-height: 1.15; }
 }

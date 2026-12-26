@@ -8,7 +8,7 @@
 // canvas (true si elle a changé) ; r.dessiner(scene) calcule et dessine une image ;
 // r.versEcran(x, y) / r.versMonde(x, y) convertissent monde <-> pixels CSS (plan du jeu) ;
 // r.empreinte() -> les 4 coins (monde) de la vue au sol, pour la minicarte ;
-// r.marquerClic(x, y) : anneau vert à l'endroit touché ;
+// r.marquerClic(x, y, objet) : anneau vert qui se referme sur l'endroit (ou l'objet) touché ;
 // r.alleger() : cran suivant de l'allègement automatique si l'appareil peine (false au
 // dernier cran) ; r.zoom (pixels CSS par unité au niveau du vaisseau) ; r.mesures (temps de la
 // dernière image, en ms) ; r.densite (pixels de rendu par pixel CSS) ; r.cranAllegement ;
@@ -817,6 +817,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   scene.add(marqueur);
   let tMarqueur = 0;
   const clic = { x: 0, y: 0 };
+  let clicObjet = false; // un objet visé : l'anneau se referme sur lui au lieu de s'ouvrir
   // Mise en évidence (objet visé ou à portée) : quatre crans couleur lampe qui tournent.
   const crans = new THREE.Group();
   {
@@ -1324,7 +1325,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     if (marqueur.visible) {
       tMarqueur += dt;
       placer(marqueur, clic.x, clic.y, 3);
-      marqueur.scale.setScalar(((16 + tMarqueur * 40) / zoomCourant));
+      marqueur.scale.setScalar((clicObjet ? 90 - tMarqueur * 90 : 34 - tMarqueur * 45) / zoomCourant);
       marqueur.material.opacity = Math.max(0, 1 - tMarqueur * 1.6);
       if (tMarqueur > 0.6) marqueur.visible = false;
     }
@@ -1664,7 +1665,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       const r = e?.groupe?.userData.rayon || (genre === 'sortie' ? 18 : 12);
       return r * 0.75 * echelleObjet(ref) * echelle * zoomCourant;
     },
-    marquerClic(x, y) { clic.x = x; clic.y = y; tMarqueur = 0; marqueur.visible = true; },
+    marquerClic(x, y, objet = false) { clic.x = x; clic.y = y; tMarqueur = 0; marqueur.visible = true; clicObjet = objet; },
     // Combat (E4).
     ajouterCouche(fn) { couches.push(fn); },
     get interne() {

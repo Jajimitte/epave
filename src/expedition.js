@@ -121,6 +121,7 @@ import { SAUVEGARDE } from '../data/regles.js';
 import { VAISSEAU, SCANNER, CAMERA, CONTAMINATION, TYPES_POI, SORTIES, RADAR, ZONE_MORTE, DISTANCES, DISTORSION, TIR } from '../data/galaxies.js';
 import { ARMES } from '../data/armes.js';
 import { creerCombat } from './combat.js';
+import { jouerSon } from './sons.js';
 import { sonsCombat } from './sonsJeu.js'; // ES : bruitages du combat
 import { ESPECES } from '../data/especes.js'; // les visages de l'essaim, un par secteur
 import { creerCombat3D } from './combat3d.js';
@@ -983,7 +984,9 @@ export function creerExpedition({ terminer }) {
     };
     for (const s of g.sorties) tester('sortie', s, etatsSorties[s.i]);
     for (const q of g.pois) if (!q.absente && !q.emportee) tester('poi', q, etatsPois[q.i]);
-    if (meilleur) { cible = { x: meilleur.ref.x, y: meilleur.ref.y, objet: meilleur }; distorsionAuto(); return; }
+    // Chaque ordre se voit et s'entend : marque au sol, bip de radio, Kael qui répond.
+    jouerSon('radio', { volume: 0.55 }); kaelReagit('parle', 700);
+    if (meilleur) { cible = { x: meilleur.ref.x, y: meilleur.ref.y, objet: meilleur }; rendu.marquerClic(meilleur.ref.x, meilleur.ref.y, true); distorsionAuto(); return; }
     const m = rendu.versMonde(p.x, p.y);
     cible = { x: m.x, y: m.y, objet: null };
     rendu.marquerClic(m.x, m.y);
@@ -1303,6 +1306,7 @@ export function creerExpedition({ terminer }) {
         if (d < dm) { dm = d; meilleur = { genre: 'sortie', ref: s }; }
       }
     }
+    if (combat.boss.liste.some((b) => b.etat === 'combat')) meilleur = null; // face à un boss : ni bouton, ni départ ailleurs
     const loin = Boolean(meilleur) && dm > (meilleur.genre === 'sortie' ? VAISSEAU.porteeSortie : VAISSEAU.porteeExamen);
     const cle = meilleur ? `${nomProche(meilleur)}${meilleur.ref.i}${loin ? '~' : ''}` : '';
     proche = meilleur; procheLoin = loin;
@@ -1323,7 +1327,7 @@ export function creerExpedition({ terminer }) {
 
   function examinerProche() {
     if (fenetreOuverte() || chuteEnCours || saut) return;
-    if (!proche) { annoncer(T.rienTitre, T.rienAExaminer); return; }
+    if (!proche) { if (!combat.boss.actif) annoncer(T.rienTitre, T.rienAExaminer); return; }
     if (!procheLoin) { cible = null; ouvrir(proche); return; }
     // Trop loin pour ouvrir : le vaisseau y va tout seul et ouvre en arrivant.
     cible = { x: proche.ref.x, y: proche.ref.y, objet: proche };

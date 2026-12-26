@@ -577,6 +577,12 @@ export function creerMoteurSons(ctx, sorties, { cache = null, apres = null } = {
       };
     },
     distorsion(n, D) {
+      const b = n.boucle('boucle-distorsion');
+      if (b) {
+        const lp = n.filtre('lowpass', 800, 0.6), g = n.gain(0.8);
+        b.connect(lp).connect(g).connect(n.sortie);
+        return (c, t, tau) => { const i = borne(c.intensite ?? 1, 0, 1); b.playbackRate.setTargetAtTime(0.8 + 0.5 * i, t, tau); lp.frequency.setTargetAtTime(700 + 5200 * i, t, tau); };
+      }
       const lp = n.filtre('lowpass', 160, 0.7), gg = n.gain(0.8);
       n.bruit().connect(lp).connect(gg).connect(n.sortie);
       const bp = n.filtre('bandpass', D.air[0], 1.4), ga = n.gain(0.35);
@@ -591,6 +597,12 @@ export function creerMoteurSons(ctx, sorties, { cache = null, apres = null } = {
       };
     },
     laser(n, D) {
+      const b = n.boucle('boucle-laser'), roche = n.boucle('boucle-roche');
+      if (b && roche) {
+        const g = n.gain(0.8), gr = n.gain(0);
+        b.connect(g).connect(n.sortie); roche.connect(gr).connect(n.sortie);
+        return (c, t, tau) => { const k = borne(c.grain ?? 0, 0, 1); gr.gain.setTargetAtTime(0.7 * k, t, tau); b.playbackRate.setTargetAtTime(1 - 0.07 * k, t, tau); };
+      }
       const lp = n.filtre('lowpass', D.filtre, 3), gt = n.gain(0.5);
       const os = [n.osc('sawtooth', D.note), n.osc('sawtooth', D.note * 1.012)];
       const lfo = n.osc('sine', 6.5), prof = n.gain(9);
@@ -612,6 +624,8 @@ export function creerMoteurSons(ctx, sorties, { cache = null, apres = null } = {
     },
     // RT : deux notes graves qui battent l'une contre l'autre, sous un filtre qui respire.
     tracteur(n, D) {
+      const b = n.boucle('boucle-tracteur');
+      if (b) { b.connect(n.sortie); return () => {}; }
       const lp = n.filtre('lowpass', 420, 2), g = n.gain(0.6);
       for (const o of [n.osc('triangle', D.note), n.osc('triangle', D.note * 1.5 + D.bat), n.osc('sawtooth', D.note + 0.7)]) o.connect(lp);
       const lfo = n.osc('sine', D.bat / 4), prof = n.gain(130);
