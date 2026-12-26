@@ -318,6 +318,7 @@ export function creerExpedition({ terminer }) {
   // Caméra : écart avec le vaisseau, lissé (aucun retard dû à la vitesse, même en distorsion).
   const ecartCam = { x: 0, y: 0 };
   // Zoom : champ visible (unités du monde sur le plus petit côté), visé et affiché.
+  let rapproche = 0, tRapproche = 0, zoomLibre = false; // vue rapprochée en combat (CAMERA.combat)
   let champ = bornerChamp(reglages.valeurs.champ), champVise = champ, minuterieZoom = null;
   // Zone morte et radar.
   let zoneMorte = false;
@@ -1234,8 +1235,10 @@ export function creerExpedition({ terminer }) {
     return Math.min(r.width || 1, r.height || 1) / champ;
   }
 
+  const champEcran = () => champ > CAMERA.combat.champ ? champ + (CAMERA.combat.champ - champ) * rapproche : champ;
   function zoomer(facteur) {
     if (!g) return;
+    if (tRapproche > 0) { champ = champEcran(); rapproche = 0; zoomLibre = true; champVise = champ; } // il reprend la main
     champVise = bornerChamp(champVise / facteur);
     bZoomPlus.setAttribute('aria-disabled', String(champVise <= CAMERA.champMin + 0.5));
     bZoomMoins.setAttribute('aria-disabled', String(champVise >= CAMERA.champMax - 0.5));
@@ -1248,6 +1251,12 @@ export function creerExpedition({ terminer }) {
   function suivreCamera(dt) {
     champ += (champVise - champ) * (1 - Math.exp(-CAMERA.lissage * dt));
     if (Math.abs(champVise - champ) < 0.5) champ = champVise;
+    const Z = CAMERA.combat, l2 = Z.distance ** 2;
+    tRapproche = Math.max(0, tRapproche - dt);
+    for (const e of combat.ennemis) if (e.etat === 'agressif' && (e.x - v.x) ** 2 + (e.y - v.y) ** 2 < l2) { tRapproche = Z.reste; break; }
+    if (!tRapproche) zoomLibre = false;
+    const but = tRapproche && !zoomLibre && champ > Z.champ && champ < Z.plusLarge ? 1 : 0;
+    rapproche += (but - rapproche) * (1 - Math.exp(-Z.douceur * dt));
     const vit = Math.hypot(v.vx, v.vy);
     let ox = 0, oy = 0;
     if (vit > 1) {
@@ -1793,7 +1802,7 @@ export function creerExpedition({ terminer }) {
     }
     const s = sceneRendu, ma = moinsAnim.matches;
     s.saut = enSaut ? saut.anim.rendu : null;
-    s.cam = cam; s.champ = enSaut ? champ * (1 - 0.2 * Math.min(1, saut.anim.rendu.p * 1.5)) : champ; s.decalage = decalage; s.dt = dt; s.moinsAnim = ma; s.t = tAnim; s.vaisseau = v; s.trainee = trainee;
+    s.cam = cam; s.champ = enSaut ? champ * (1 - 0.2 * Math.min(1, saut.anim.rendu.p * 1.5)) : champEcran(); s.rapproche = rapproche; s.decalage = decalage; s.dt = dt; s.moinsAnim = ma; s.t = tAnim; s.vaisseau = v; s.trainee = trainee;
     s.rayonScanner = g.rayonScanner;
     s.cible = cible && !cible.objet ? cible : null;
     s.survol = cible?.objet ? cible.objet.ref : proche ? proche.ref : null;
@@ -1862,6 +1871,7 @@ export function creerExpedition({ terminer }) {
           canvas, etiquettes: calqueEtiquettes, modele: () => modeleVaisseau(), // EV
         });
         combat3d = creerCombat3D(rendu, combat, { secteur: () => chapitreExp.secteur?.id || 1 + Math.floor(((g?.profondeur || 1) - 1) / 5) });
+        rendu.surDepart((x, y, h) => combat3d.bouche(x, y, h));
         boss3d = creerBoss3D(rendu, combat);
         creerTracteur3D(rendu, tracteurExp.scene); // RT
         return rendu;

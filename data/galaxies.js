@@ -186,6 +186,9 @@ export const RADAR = {
 // (molette, pincement, boutons + et -) entre champMin et champMax ; mémorisé.
 export const CAMERA = {
   champDefaut: 1800,
+  // En combat la vue se rapproche d'elle-même (jamais au-delà du zoom choisi, et plus du tout
+  // si le joueur touche au zoom pendant le combat) ; de très loin (plusLarge), elle ne bouge pas.
+  combat: { champ: 1150, plusLarge: 2600, distance: 760, reste: 2.5, douceur: 1.6 },
   champMin: 380,              // zoom le plus serré (de près, on voit les rivets)
   champMax: 4400,             // zoom le plus large
   pas: 1.3,                   // facteur d'un appui sur + ou -

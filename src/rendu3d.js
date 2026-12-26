@@ -84,7 +84,7 @@ import { creerAlea, deriver } from './alea.js';
 import { attenuationBord, densiteEtoiles } from './galaxie.js';
 import { ALPHA_INCONNU } from './brouillard.js';
 import { TYPES_POI, SORTIES, FIN_GALAXIE, TIR } from '../data/galaxies.js';
-import { RENDU, ALLEGEMENT, FOND, CAMERA_3D, OBJETS, AMBIANCES, PELLICULE, VOILE, MATIERES } from '../data/rendu3d.js';
+import { RENDU, ALLEGEMENT, FOND, CAMERA_3D, OBJETS, AMBIANCES, PELLICULE, VOILE, MATIERES, LISIBILITE } from '../data/rendu3d.js';
 
 const echelleType = (type) => OBJETS.echelles[type] ?? OBJETS.poi;
 // RT : une épave légendaire est plus grande ; emportée par le faisceau, elle rapetisse (ref.part).
@@ -534,7 +534,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     const t = cv.map((c, k) => { const x = new THREE.CanvasTexture(c); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(2, 1); if (!k) x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; return x; });
     return { map: t[0], bumpMap: t[1] };
   })();
-  const rochers = new THREE.InstancedMesh(geoRocher, new THREE.MeshStandardMaterial({ ...texRoche, vertexColors: true, color: 0xe2d0bc, emissive: 0x16100b, roughness: 0.9, metalness: 0.08, bumpScale: 3 }), ROCHERS_MAX);
+  const rochers = new THREE.InstancedMesh(geoRocher, new THREE.MeshStandardMaterial({ ...texRoche, vertexColors: true, color: LISIBILITE.rocher, emissive: 0x0b0a0a, roughness: 0.9, metalness: 0.08, bumpScale: 3 }), ROCHERS_MAX);
   // Fondu d'apparition, par rocher : grain fin qui se remplit (tramage), sans transparence à trier.
   const fonduRochers = new THREE.InstancedBufferAttribute(new Float32Array(ROCHERS_MAX), 1); fonduRochers.setUsage(THREE.DynamicDrawUsage);
   geoRocher.setAttribute('aFondu', fonduRochers);
@@ -612,11 +612,14 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   }
   const TRAITS_MAX = 24;
   const geoTrait = new THREE.BoxGeometry(1, 1, 1);
-  const matTrait = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.4, 0.7), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const matTrait = new THREE.MeshBasicMaterial({ color: new THREE.Color(...LISIBILITE.tir), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const matHalo = new THREE.MeshBasicMaterial({ color: new THREE.Color(...LISIBILITE.tirHalo), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  let auDepart = null;
   const traitsTir = [];
   for (let i = 0; i < TRAITS_MAX; i++) {
     const m = new THREE.Mesh(geoTrait, matTrait);
     m.visible = false; m.frustumCulled = false; m.renderOrder = 40;
+    const halo = new THREE.Mesh(geoTrait, matHalo); halo.scale.set(1.12, 3.4, 3.4); halo.frustumCulled = false; halo.renderOrder = 39; m.add(halo);
     scene.add(m);
     traitsTir.push({ m, actif: false, x: 0, y: 0, h: 0, r: null, age: 0, duree: 0.1 });
   }
@@ -685,11 +688,12 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
         vBouche.copy(ud.bouches[Math.min(d.bouche, ud.bouches.length - 1)]);
         (tour ? ud.tourelle : ud.corps).localToWorld(vBouche);
         tr.actif = true; tr.x = vBouche.x + camMonde.x; tr.y = vBouche.z + camMonde.y; tr.h = vBouche.y; tr.r = d.r; tr.age = 0; tr.duree = Math.max(0.03, d.duree);
+        auDepart?.(tr.x, tr.y, tr.h);
       }
       departs.length = 0;
     }
     // Traits : du point de départ (fixe dans le monde) vers le rocher, allongés dans leur axe.
-    const long = 46 / zoomCourant, epais = 2.6 / zoomCourant; // taille constante à l'écran
+    const long = 58 / zoomCourant, epais = 3 / zoomCourant; // taille constante à l'écran
     for (const tr of traitsTir) {
       if (!tr.actif) continue;
       tr.age += dt;
@@ -1269,6 +1273,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     anneauSelection.scale.setScalar(ec * 8.6);
     anneauScanner.position.copy(anneauSelection.position);
     anneauScanner.scale.setScalar(sc.rayonScanner);
+    anneauScanner.visible = !(sc.rapproche > 0.6); // il ne barre pas le combat
     // Lueur rouille derrière le vaisseau en distorsion ; anneau de charge qui se resserre.
     lueurMoteur.visible = k > 0.02 || b > 0.02;
     if (lueurMoteur.visible) {
@@ -1569,6 +1574,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     get decorEnCache() { return casesRochers.size; },
     set rochersDetruits(ens) { detruits = ens; },
     rocherProche, rocher: rocherParId,
+    surDepart(f) { auDepart = f; },
     tirer(bouche, r, duree) { if (departs.length < TRAITS_MAX) departs.push({ bouche, r, duree }); },
     exploser,
     // EG : ralenti très court des moments forts (expedition.js ralentit le jeu avec).

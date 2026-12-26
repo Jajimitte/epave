@@ -18,6 +18,8 @@
 import { creerModelesEnnemis } from './ennemis3d.js';
 import { creerTolerie } from './tolerie.js';
 import { creerArmes3D } from './armes3d.js';
+import { creerLisibilite } from './lisibilite3d.js';
+import { LISIBILITE, OBJETS } from '../data/rendu3d.js';
 import { ESPECES, ESPECES_PAR_SECTEUR, PART_ETRANGERE } from '../data/especes.js';
 
 const MAX_REJETONS = 72, MAX_SENTINELLES = 24, MAX_LUEURS = 460, MAX_ETINCELLES = 260, MAX_CHIFFRES = 24;
@@ -54,16 +56,13 @@ export function creerCombat3D(rendu, combat, { secteur = () => 1 } = {}) {
   const bulle = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 14), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     // Onde qui part du point touché (uDir, uOnde de 0 à 1).
-    uniforms: { uA: { value: 0 }, uC: { value: new THREE.Color(0.72, 0.95, 1.02) }, uT: { value: 0 }, uDir: { value: new THREE.Vector3(1, 0, 0) }, uOnde: { value: 1 } },
+    uniforms: { uA: { value: 0 }, uC: { value: new THREE.Color(0.32, 0.85, 1.35) }, uT: { value: 0 }, uDir: { value: new THREE.Vector3(1, 0, 0) }, uOnde: { value: 1 } },
     vertexShader: 'varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){vec4 w=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-w.xyz);vP=position;gl_Position=projectionMatrix*w;}',
     fragmentShader: 'uniform float uA;uniform vec3 uC;uniform float uT;uniform vec3 uDir;uniform float uOnde;varying vec3 vN;varying vec3 vV;varying vec3 vP;'
-      // Un film de gaz : à peine un liseré au repos, des filets qui s'arrachent là où ça touche.
-      + 'float a3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}'
-      + 'float br(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(a3(i),a3(i+vec3(1,0,0)),f.x),mix(a3(i+vec3(0,1,0)),a3(i+vec3(1,1,0)),f.x),f.y),mix(mix(a3(i+vec3(0,0,1)),a3(i+vec3(1,0,1)),f.x),mix(a3(i+vec3(0,1,1)),a3(i+vec3(1,1,1)),f.x),f.y),f.z);}'
-      + 'void main(){float f=pow(1.-abs(dot(vN,vV)),3.2);vec3 q=vP*vec3(4.5,3.,4.5)+20.;float n=br(q+vec3(0.,uT*1.4,0.));float m=br(q*2.7+n*2.2-uT*.8);'
-      + 'float filet=pow(1.-abs(2.*m-1.),7.);'
-      + 'float d=distance(normalize(vP),uDir);float o=1.-uOnde;float onde=exp(-pow((d-uOnde*1.7)*4.5,2.))*o;float tache=exp(-d*d*6.)*o*o;'
-      + 'gl_FragColor=vec4(uC*(f*(.35+.75*n)+onde*(.16+filet*1.5)+tache*(.4+filet*1.8+n*.4))*uA,1.);}',
+      // Un dôme net : liseré bleu, tache vive là où ça touche, et une onde qui en part.
+      + 'void main(){float f=pow(1.-abs(dot(vN,vV)),2.6);float d=distance(normalize(vP),uDir);float o=1.-uOnde;'
+      + 'float onde=exp(-pow((d-uOnde*2.)*5.,2.))*o;float tache=exp(-d*d*9.)*o;'
+      + 'gl_FragColor=vec4(uC*(f*.55+onde*.75*(.35+f)+tache*.8+.03)*uA,1.);}',
   }));
   bulle.visible = false; bulle.renderOrder = 38; bulle.frustumCulled = false;
   scene.add(bulle);
@@ -117,6 +116,7 @@ export function creerCombat3D(rendu, combat, { secteur = () => 1 } = {}) {
   }
 
   const armes3 = creerArmes3D(I, { lueur, eclair, gerbe, alea });
+  const lisible = creerLisibilite(I, MAX_REJETONS + MAX_SENTINELLES + 1);
 
   // --- Une image -----------------------------------------------------------------------------
   let tBouclier = 0, tCoque = 0, vaisseauDetruit = false, vx = 0, vy = 0;
@@ -135,13 +135,15 @@ export function creerCombat3D(rendu, combat, { secteur = () => 1 } = {}) {
     const demi = Math.max(I.largeur, I.hauteur) / z * 0.75 + 300;
     nLueurs = 0;
     modeles.temps(t);
+    lisible.debut();
+    if (!vaisseauDetruit && !sc.saut) lisible.unite(v.x, v.y, 8, OBJETS.vaisseau * e * 7, -1, 0);
     for (const en of combat.ennemis) {
       if (Math.abs(en.x - camMonde.x) > demi || Math.abs(en.y - camMonde.y) > demi) continue;
       const garde = en.type !== 'rejeton', agressif = en.etat === 'agressif';
       if (!en.espece) { en.espece = especeDe(en); en.eveil = 0; }
       en.eveil += ((agressif ? 1 : 0) - en.eveil) * Math.min(1, dt * 3);
       const L = modeles.lot(en.espece, garde ? 'garde' : 'essaim', garde ? MAX_SENTINELLES : MAX_REJETONS), R = L.reglages, oeil = L.espece.oeil;
-      const k = R.taille * e, h = garde ? en.h + Math.sin(t * 1.7 + en.ph) * 3 : en.h;
+      const k = R.taille * LISIBILITE.ennemis * e, h = garde ? en.h + Math.sin(t * 1.7 + en.ph) * 3 : en.h;
       if (garde) { eul.set(0, -en.angle + Math.sin(t * 0.9 + en.ph) * 0.05, Math.sin(t * 1.3 + en.ph) * 0.08); ech.set(k, k, k); } else {
         // Nage : légère ondulation (lacet et roulis) et pulsation du corps.
         const ond = Math.sin(t * 11 + en.ph * 5);
@@ -151,7 +153,8 @@ export function creerCombat3D(rendu, combat, { secteur = () => 1 } = {}) {
       quat.setFromEuler(eul);
       pos.set(en.x - camMonde.x, h, en.y - camMonde.y);
       mat4.compose(pos, quat, ech);
-      if (!L.poser(mat4, (en.ph * 0.159) % 1, en.tFlash > 0 ? 1 : 0, en.eveil)) continue;
+      if (!L.poser(mat4, (en.ph * 0.159) % 1, en.tFlash > 0 ? 0.35 : 0, en.eveil)) continue;
+      lisible.unite(en.x, en.y, h, k * (garde ? 2.9 : 2.3), en.pv / en.pvMax, en.eveil);
       // Yeux (et, pour un garde, le point de tir : il s'allume avant le coup).
       const ca = Math.cos(en.angle) * k, sa = Math.sin(en.angle) * k, i = 0.5 + 0.6 * en.eveil;
       for (const [ox, oh, oz, ot] of R.yeux) lueur(en.x + ox * ca - oz * sa, en.y + ox * sa + oz * ca, h + oh * k, ot * k * 1.5, oeil[0] * i, oeil[1] * i, oeil[2] * i);
@@ -160,17 +163,18 @@ export function creerCombat3D(rendu, combat, { secteur = () => 1 } = {}) {
         lueur(en.x + R.tir[0] * ca, en.y + R.tir[0] * sa, h + R.tir[1] * k, (1.1 + charge) * k, oeil[0] * j, oeil[1] * j, oeil[2] * j);
       }
     }
-    for (const L of modeles.lots.values()) L.finir(1.5 / (z * L.reglages.taille * e));
+    for (const L of modeles.lots.values()) L.finir(1.5 / (z * L.reglages.taille * LISIBILITE.ennemis * e));
+    lisible.fin();
 
     // Projectiles : cœur clair, halo rouge orangé et traîne (deux lueurs plus petites derrière).
     for (const p of combat.projectiles) {
       if (!p.actif) continue;
       const pul = 1 + 0.15 * Math.sin(t * 22 + p.x * 0.01);
       const vn = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / vn, uy = p.vy / vn;
-      lueur(p.x - ux * 34, p.y - uy * 34, 9, 26, 0.9, 0.22, 0.06);
-      lueur(p.x - ux * 17, p.y - uy * 17, 9, 36, 1.4, 0.35, 0.1);
-      lueur(p.x, p.y, 9, 62 * pul, 2.4, 0.55, 0.18);
-      lueur(p.x, p.y, 9, 20, 3.5, 2.6, 1.6);
+      lueur(p.x - ux * 34, p.y - uy * 34, 9, 26, 0.9, 0.1, 0.03);
+      lueur(p.x - ux * 17, p.y - uy * 17, 9, 36, 1.4, 0.16, 0.05);
+      lueur(p.x, p.y, 9, 62 * pul, 2.4, 0.26, 0.08);
+      lueur(p.x, p.y, 9, 18, 3.5, 1.9, 1.3);
     }
 
     // Laser minier : de la tourelle à la cible.
@@ -209,7 +213,7 @@ export function creerCombat3D(rendu, combat, { secteur = () => 1 } = {}) {
     if (bulle.visible) {
       bulle.material.uniforms.uOnde.value = Math.min(1, bulle.material.uniforms.uOnde.value + dt * 2.4);
       bulle.position.set(v.x - camMonde.x, 8, v.y - camMonde.y);
-      const r = 9.5 * 7.2 * e;
+      const r = OBJETS.vaisseau * 7.2 * e;
       bulle.scale.set(r, r * 0.42, r);
       bulle.material.uniforms.uA.value = tBouclier;
       bulle.material.uniforms.uT.value = t;
@@ -259,11 +263,13 @@ export function creerCombat3D(rendu, combat, { secteur = () => 1 } = {}) {
   return {
     toucheBouclier() { tBouclier = 1; directionCoup(); },
     toucheCoque(x, y) { tCoque = 1; gerbe(x, y, 8, 10, 220, 0.5, 3.2, 1.2, 0.4); eclair(x, y, 10, 70, 0.22, 2.5, 0.7, 0.3); },
+    // Départ d'un trait du canon : éclair à la bouche (rendu3d.js donne la place exacte).
+    bouche(x, y, h) { eclair(x, y, h + 2, 44, 0.09, 1.1, 2, 2.6); },
     roquette(m) { armes3.depart(m); },
     arc(points, n) { armes3.decharge(points, n); },
     impact(x, y, genre) {
       if (genre === 'roquette') { armes3.eclater(x, y); return; }
-      if (genre === 'ennemi' || genre === 'nid') { gerbe(x, y, 8, 4, 130, 0.35, 2.6, 0.35, 0.25); eclair(x, y, 9, 26, 0.12, 2.2, 0.6, 0.35); } else if (genre === 'rocher') eclair(x, y, 4, 18, 0.1, 2, 1.1, 0.5);
+      if (genre === 'ennemi' || genre === 'nid') { gerbe(x, y, 12, 7, 260, 0.3, 1.4, 2.4, 3.2); eclair(x, y, 14, 58, 0.14, 1.2, 2, 2.6); } else if (genre === 'rocher') eclair(x, y, 4, 18, 0.1, 2, 1.1, 0.5);
       else if (genre === 'projectile') { gerbe(x, y, 9, 12, 200, 0.45, 3, 0.9, 0.3); eclair(x, y, 10, 90, 0.25, 3, 0.9, 0.3); }
       // E6 : explosion d'une charge volatile (rouille vive), onde du bouclier (bleu pâle, large).
       else if (genre === 'explosion') { gerbe(x, y, 10, 16, 260, 0.5, 3, 1.3, 0.35); eclair(x, y, 12, 150, 0.3, 3, 1.2, 0.35); }
@@ -280,7 +286,9 @@ export function creerCombat3D(rendu, combat, { secteur = () => 1 } = {}) {
       I.effets?.explosion(obj.x, obj.y, obj.h ?? 8, genre === 'nid' ? 220 : genre === 'sentinelle' ? 120 : 100, genre === 'nid' ? 'nid' : chair ? 'chair' : 'feu');
       if (genre === 'nid') I.effets?.momentFort('nid');
     },
+    // Les barres de vie disent le reste : un chiffre seulement pour la coque et un boss.
     chiffre(x, y, nombre, genre) {
+      if (genre === 'ennemi' || genre === 'nid' || genre === 'bouclier') return;
       const c = chiffres[prochainChiffre]; prochainChiffre = (prochainChiffre + 1) % MAX_CHIFFRES;
       c.x = x; c.y = y; c.age = 0; c.dx = (alea() - 0.5) * 18;
       if (c.genre !== genre) { c.genre = genre; c.e.dataset.genre = genre; }

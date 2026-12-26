@@ -152,10 +152,12 @@ export function creerEffets3D(THREE, { scene, camMonde, bruit, materiaux }) {
       // Chair : giclée de lambeaux qui retombent et fondent, brume rouge sombre qui se dissout,
       // un éclat rouge au cœur (pas de flamme de métal).
       const n = genre === 'chair' ? 14 : genre === 'nid' ? 30 : 44;
-      plan(feu, x, y, h + 4, T * 0.5, T * 1.3, 0.3, 1.8, 0.45, 0.3);
-      plan(feu, x, y, h + 3, T * 0.4, T * 0.95, 0.6, 1.1, 0.28, 0.2, 0, 0, T * 0.1);
+      const q = genre === 'chair' ? 0.6 : 1; // un Rejeton qui crève ne doit pas cacher le combat
+      plan(feu, x, y, h + 4, T * 0.5 * q, T * 1.3 * q, 0.22 + 0.08 * q, 1.8, 0.45, 0.3);
+      if (q === 1) plan(feu, x, y, h + 3, T * 0.4, T * 0.95, 0.6, 1.1, 0.28, 0.2, 0, 0, T * 0.1);
+      else onde(x, y, 3, T * 0.75, 1.5, 0.3, 0.2, 0.3);
       for (let k = 0; k < n * peu; k++) solide(chair, x, y, h + 2, T * (genre === 'chair' ? 0.09 : 0.06), T * 3.5, 1.6, 1);
-      for (let k = 0; k < (genre === 'chair' ? 3 : 6) * peu; k++) plan(fumee, x + (A() - 0.5) * T * 0.4, y + (A() - 0.5) * T * 0.4, h, T * 0.6, T * (1.5 + A() * 0.6), 1.6 + A() * 0.8, 0.42, 0.05, 0.06, (A() - 0.5) * T * 0.5, (A() - 0.5) * T * 0.5, T * 0.1);
+      for (let k = 0; k < (genre === 'chair' ? 1 : 6) * peu; k++) plan(fumee, x + (A() - 0.5) * T * 0.4, y + (A() - 0.5) * T * 0.4, h, T * 0.6 * q, T * q * (1.5 + A() * 0.6), 1.6 + A() * 0.8, 0.42, 0.05, 0.06, (A() - 0.5) * T * 0.5, (A() - 0.5) * T * 0.5, T * 0.1);
       if (genre !== 'chair') {
         onde(x, y, 3, T * 1.6, 1.7, 0.32, 0.24, 0.8);
         for (let k = 0; k < 4; k++) plan(feu, x + (A() - 0.5) * T * 0.8, y + (A() - 0.5) * T * 0.8, h + 6, T * 0.3, T * (0.8 + A() * 0.5), 0.6 + A() * 0.4, 1.4, 0.4, 0.25);

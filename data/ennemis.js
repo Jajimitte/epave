@@ -15,7 +15,7 @@ export const ENNEMIS = {
   rejeton: {
     nom: 'Rejeton', pv: 14, vitesse: 410, acceleration: 1100,
     degats: 5, recharge: 1.1,          // secondes entre deux morsures d'un même Rejeton
-    contact: 62,                       // distance de contact (du centre du vaisseau)
+    contact: 118,                      // distance de contact (du centre du vaisseau)
     aggro: 720,                        // le vaisseau à cette distance d'un Rejeton : tout l'essaim attaque
     abandon: 1700,                     // plus loin que ça du vaisseau : il rentre
     laisse: 3200,                      // ou plus loin que ça de son repaire

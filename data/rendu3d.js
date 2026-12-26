@@ -36,9 +36,19 @@ export const CAMERA_3D = { fov: 38, elevation: 53.5 };
 // avec le vaisseau (environ 12,5 unités de modèle de long, soit 119 unités du monde) : une
 // épave fait 3 à 4 fois sa longueur (comme le croiseur du prototype), la station marchande
 // et le nid-mère sont grands, le signal (balise) petit.
+// Combat lisible (26 déc.) : src/lisibilite3d.js et src/combat3d.js.
+export const LISIBILITE = {
+  ennemis: 1.35,                             // grossissement des ennemis à l'écran
+  ombre: { taille: 3.4, force: 0.62 },       // tache sombre sous une unité (en rayons)
+  hostile: [0.85, 0.035, 0.02],                // cercle des ennemis qui attaquent
+  barre: { min: 30, max: 76, hauteur: 7, bloc: 7 }, // pixels
+  rocher: 0x8f8a86,                         // les rochers restent au second plan
+  tir: [2.6, 4.2, 5.4], tirHalo: [0.3, 0.75, 1.25], // traits du canon : bleu pâle (à nous), le rouge est à eux
+};
+
 export const OBJETS = {
   echelleExposant: 0.6, echelleMin: 0.8, echelleMax: 2,
-  vaisseau: 9.5,          // facteur du modèle du vaisseau (son modèle mesure environ 12,5 x 15)
+  vaisseau: 12.2,         // facteur du modèle du vaisseau (son modèle mesure environ 12,5 x 15)
   legende: 1.45,          // RT : une épave légendaire, par rapport à une épave ordinaire
   poi: 4,                 // facteur par défaut des modèles des points d'intérêt
   echelles: {

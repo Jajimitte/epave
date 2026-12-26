@@ -312,8 +312,8 @@ export function creerCombat(hote) {
         const b = ennemis[j];
         if (b.type !== 'rejeton') continue;
         const dx = b.x - a.x, dy = b.y - a.y, dd = dx * dx + dy * dy;
-        if (dd > 44 * 44 || dd < 0.01) continue;
-        const dist = Math.sqrt(dd), p = (44 - dist) * 0.5 / dist;
+        if (dd > 74 * 74 || dd < 0.01) continue;
+        const dist = Math.sqrt(dd), p = (74 - dist) * 0.5 / dist;
         a.x -= dx * p; a.y -= dy * p; b.x += dx * p; b.y += dy * p;
       }
     }
