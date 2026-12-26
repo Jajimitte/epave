@@ -375,7 +375,9 @@ export function creerBaie({ retour }) {
 
   function panneauVide() {
     majDetail = null;
-    detail.replaceChildren(el('div', { class: 'ba-vide-detail' },
+    const vue = el('div', { class: 'fiche-vue ba-vue', 'aria-hidden': 'true', hidden: true });
+    import('./forgePhare.js').then((F) => { const c = F.vueModule('baie', 640, 330); if (c) { vue.append(c); vue.hidden = false; } }, () => {});
+    detail.replaceChildren(el('div', { class: 'ba-vide-detail' }, vue,
       el('div', { class: 'ba-silhouette', 'aria-hidden': 'true' }, icone('baie', 'icone ba-grande-icone')),
       el('h3', { class: 'ba-titre-detail' }, T.titre),
       el('p', {}, T.quaiVide),

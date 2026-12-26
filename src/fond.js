@@ -1,7 +1,8 @@
 // Fond spatial dessiné sur un canvas plein écran, derrière l'interface.
 //
 // fond.mode('titre' | 'phare' | 'expedition') change la scène :
-// - titre : étoiles qui dérivent lentement, Arkhal (étoile mourante), immobile.
+// - titre (aussi les écrans du Phare) : la nébuleuse (assets/phare/nebuleuse.webp), assombrie ;
+//   une seule image, puis plus rien à redessiner.
 // - phare : même ciel, plus le faisceau du phare qui balaie lentement ; son origine est
 //   donnée par fond.sourceFaisceau(() => ({ x, y })) (pixels écran), fournie par phare.js.
 // - expedition : rien (l'écran d'expédition a son propre canvas opaque) ; le fond n'est
@@ -24,6 +25,7 @@ let modeActuel = 'titre';
 let source = null;
 let attente = 0;
 let t0 = 0;
+let nebuleuse = null, voile = null; // la nébuleuse à la taille de l'écran, et la même assombrie
 let fige = false; // plus rien à redessiner tant que le mode ne change pas
 
 // Générateur pseudo-aléatoire à graine : le ciel est identique à chaque visite.
@@ -137,6 +139,24 @@ function preparer() {
   arkhal.rayon = R;
   attente = 1;
   fige = false;
+  cadrerNebuleuse();
+}
+
+// La nébuleuse remplace le ciel dessiné dès qu'elle est lue ; sans elle, l'ancien ciel reste.
+const image = new Image();
+image.onload = () => { cadrerNebuleuse(); fige = false; attente = 1; };
+image.src = new URL('../assets/phare/nebuleuse.webp', import.meta.url).href;
+function cadrerNebuleuse() {
+  if (!image.naturalWidth || !L) return;
+  const faire = (ombre) => {
+    const c = document.createElement('canvas'), x = c.getContext('2d', { alpha: false }), k = Math.max((L * dpr) / image.naturalWidth, (H * dpr) / image.naturalHeight);
+    c.width = Math.round(L * dpr); c.height = Math.round(H * dpr);
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(image, (c.width - image.naturalWidth * k) / 2, (c.height - image.naturalHeight * k) / 2, image.naturalWidth * k, image.naturalHeight * k);
+    if (ombre) { x.fillStyle = `rgba(7, 8, 9, ${ombre})`; x.fillRect(0, 0, c.width, c.height); }
+    return c;
+  };
+  nebuleuse = faire(0); voile = faire(0.5);
 }
 
 function positionArkhal() {
@@ -147,6 +167,12 @@ function positionArkhal() {
 function dessiner(t) {
   const s = (t - t0) / 1000;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  if (nebuleuse && modeActuel !== 'expedition') {
+    ctx.drawImage(modeActuel === 'phare' ? nebuleuse : voile, 0, 0, L, H);
+    if (modeActuel === 'phare') dessinerFaisceau(s); else fige = true;
+    return;
+  }
 
   // Ciel qui dérive (très lentement).
   const derive = moinsAnim.matches ? 0 : (s * 4) % L;
@@ -174,7 +200,11 @@ function dessiner(t) {
   ctx.drawImage(arkhal, p.x - d / 2, p.y - d / 2, d, d);
   ctx.globalAlpha = 1;
 
-  // Faisceau du phare.
+  dessinerFaisceau(s);
+}
+
+// Faisceau du phare.
+function dessinerFaisceau(s) {
   if (modeActuel === 'phare' && source) {
     const o = source();
     if (o) {

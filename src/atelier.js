@@ -15,7 +15,7 @@ import { partie } from './sauvegarde.js';
 import { fond } from './fond.js';
 import { ICONES } from './icones.js';
 import { statsHeros, acheterObjet, equiper, prixObjet, fabriquerConsommable, bonusHeros } from './heros.js';
-import { dessinerPortraitHeros, blocNiveau, blocStats, blocVoies, investir, texteBonus } from './ficheHeros.js';
+import { dessinerPortraitHeros, blocNiveau, blocStats, blocEquipement, blocVoies, investir, texteBonus } from './ficheHeros.js';
 import { texteManque } from './chantier.js';
 import { modificateurs } from './modificateurs.js';
 import { EMPLACEMENTS_HEROS, EQUIPEMENT, CONSOMMABLES, NOMS_BONUS, TEXTES_HEROS as T } from '../data/heros.js';
@@ -84,6 +84,14 @@ export function creerAtelier({ retour }) {
 
   // --- Gauche : le héros ------------------------------------------------------------------
   const portrait = el('canvas', { class: 'at-portrait', 'aria-hidden': 'true' });
+  // Kael en transmission, comme dans la console de bord ; il s'arrête quand l'écran est caché.
+  let anime = false;
+  function montrerKael() {
+    if (anime || !portrait.clientWidth || !partie.etat) return;
+    anime = true;
+    import('./heros3d.js').then((m) => m.animerPortrait(portrait, partie.etat.heros.equipement), () => dessinerPortraitHeros(portrait, partie.etat.heros.equipement));
+  }
+  const zonePorte = el('div', {});
   const zoneNiveau = el('div', {});
   const zoneStats = el('div', {});
   const legende = el('p', { class: 'at-legende', 'aria-live': 'polite' });
@@ -92,7 +100,8 @@ export function creerAtelier({ retour }) {
     el('div', { class: 'at-identite' }, portrait,
       el('div', { class: 'at-identite-texte' }, el('h3', { class: 'hr-nom' }, T.nom), el('span', { class: 'hr-metier' }, T.metier), zoneNiveau)),
     el('h3', { class: 'ch-sous-titre' }, T.stats), zoneStats,
-    el('h3', { class: 'ch-sous-titre' }, T.bonusTitre), zoneBonus, legende);
+    el('h3', { class: 'ch-sous-titre' }, T.bonusTitre), zoneBonus,
+    el('h3', { class: 'ch-sous-titre' }, T.equipement), zonePorte, legende);
 
   // --- Droite : onglets -------------------------------------------------------------------
   const ONGLETS = [['equipement', T.ongletEquipement], ['consommables', T.ongletConsommables], ['competences', T.ongletCompetences]];
@@ -149,7 +158,7 @@ export function creerAtelier({ retour }) {
                 'aria-label': `${o.prix ? T.acheter : T.fabriquer} : ${o.nom}`, onclick: () => clicAcheter(o) }, o.prix ? T.acheter : T.fabriquer)];
           }
           const li = el('li', { class: `at-objet${equipe ? ' at-equipe' : ''}${possede ? ' at-possede' : ''}`, 'data-id': o.id, title: `${o.nom} : ${texteObjet(o)}` },
-            el('span', { class: 'at-objet-texte' }, el('strong', { class: 'at-objet-nom' }, o.nom), el('span', { class: 'at-objet-effet' }, texteObjet(o))),
+            el('span', { class: 'at-objet-texte' }, el('strong', { class: 'at-objet-nom' }, o.nom), el('span', { class: 'at-objet-effet' }, texteObjet(o).replace(/ ([%m])/g, '\u00a0$1'))),
             action, el('span', { class: 'ch-refus at-refus', role: 'status' }));
           li.addEventListener('pointerenter', () => designer(o));
           li.addEventListener('focusin', () => designer(o));
@@ -240,11 +249,12 @@ export function creerAtelier({ retour }) {
     zoneBonus.replaceChildren(...(b.length ? b.map(([k, q]) => el('li', { class: q < 0 && k !== 'contamination' && k !== 'prixAtelier' ? 'at-malus' : '' },
       el('span', {}, NOMS_BONUS[k] || k), el('strong', {}, `${q > 0 ? '+' : '−'}${Math.abs(q)} %`)))
       : [el('li', { class: 'at-bonus-vide' }, T.bonusAucun)]));
+    zonePorte.replaceChildren(blocEquipement(e));
     dessinerEquipement(e);
     dessinerConsommables(e);
     dessinerCompetences(e);
     designer(designe && document.querySelector(`.at-objet[data-id="${designe.id}"]:hover`) ? designe : null);
-    dessinerPortraitHeros(portrait, e.heros.equipement);
+    montrerKael();
     onglets.competences.classList.toggle('at-a-depenser', e.heros.points > 0);
     // Focus gardé sur le bouton cliqué (il est redessiné).
     const sel = f.objet ? `.at-bouton[data-objet="${f.objet}"]` : f.fabriquer ? `[data-fabriquer="${f.fabriquer}"]` : f.voie ? `.hr-investir[data-voie="${f.voie}"]` : null;
@@ -272,7 +282,7 @@ export function creerAtelier({ retour }) {
       montrer(ONGLETS.some(([id]) => id === onglet) ? onglet : 'equipement');
       for (const [k] of ONGLETS) onglets[k].toggleAttribute('data-focus-initial', k === actif);
       rafraichir(partie.etat);
-      requestAnimationFrame(() => partie.etat && dessinerPortraitHeros(portrait, partie.etat.heros.equipement));
+      requestAnimationFrame(montrerKael);
     },
   };
 }

@@ -1,0 +1,100 @@
+/* Les menus du Phare (26 déc.) : même main que l'écran titre et la console de bord. Un en-tête de
+   tôle, du verre vert pour ce qu'on lit, l'orange pour ce qui lance (partir, construire). PC. */
+
+/* --- Le Phare ------------------------------------------------------------------------------- */
+.cadres .phare-forge .station { width: min(100%, 55rem); }
+.cadres .phare-forge .module {
+  background: linear-gradient(158deg, rgba(233, 249, 220, .1) 0 24%, transparent 24.6%), repeating-linear-gradient(0deg, rgba(155, 217, 148, .06) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 42%, #23352a, #07100b 88%);
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, .8), inset 0 0 0 1px rgba(155, 217, 148, .28);
+}
+.cadres .phare-forge .module:is(:hover, :focus-visible) {
+  background: linear-gradient(158deg, rgba(233, 249, 220, .2) 0 24%, transparent 24.6%), repeating-linear-gradient(0deg, rgba(155, 217, 148, .1) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 42%, #416348, #12251a 90%);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, .5), inset 0 0 0 2px #c4efbb;
+}
+.cadres .phare-forge .module-echafaudage { background: repeating-linear-gradient(0deg, rgba(241, 166, 101, .05) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 42%, #2e1f15, #100b08 88%); box-shadow: inset 0 0 0 1px rgba(236, 142, 82, .45); }
+.cadres .phare-forge .module-echafaudage:is(:hover, :focus-visible) { background: repeating-linear-gradient(0deg, rgba(241, 166, 101, .09) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 42%, #5a3820, #20130b 90%); box-shadow: inset 0 0 0 2px #ffb469; }
+.cadres .phare-forge .module-nom { color: #f6f3e2; }
+.cadres .phare-forge .module-role { color: #c6d0bd; }
+.cadres .phare-forge .phare-bas { align-self: end; justify-self: center; width: min(100%, 50rem); padding: .1rem; border: 9px solid transparent; border-image: var(--plaque) 44 / 22px / 7px stretch; background: linear-gradient(180deg, #1c1f1e, #0a0c0c) padding-box; }
+.cadres .phare-forge .phare-bas .bouton { border-radius: 0; }
+.cadres .phare-forge .bouton-partir { max-width: none; }
+
+/* Ce qui lance : l'orange du titre. */
+.cadres .bouton-partir, .cadres .prep-partir, .cadres .ba-envoyer:not([disabled]), .cadres .fenetre-module .bouton + .bouton-principal {
+  border: 1px solid #ffc07a; color: #1f0b02; text-shadow: none; font-weight: 700; box-shadow: none; border-radius: 0;
+  background: linear-gradient(180deg, #ff9b45, #c9541a);
+}
+.cadres :is(.bouton-partir, .prep-partir, .ba-envoyer:not([disabled])):is(:hover, :focus-visible) { background: linear-gradient(180deg, #ffb469, #dd6826); border-color: #ffe0b8; box-shadow: none; }
+
+/* --- Fenêtres --------------------------------------------------------------------------------- */
+.cadres .fenetre::backdrop { background: rgba(4, 5, 6, .66); }
+.cadres .fenetre-cadre {
+  border: none;
+  background: linear-gradient(180deg, rgba(155, 217, 148, .05), transparent 40%), linear-gradient(180deg, #1a2220, #0b0f0e);
+}
+.cadres .fenetre-entete { padding: .55rem .7rem .55rem 1.3rem; border-bottom: 2px solid #0a0c0c; background: linear-gradient(90deg, #e0702a 0 6px, transparent 6px), linear-gradient(180deg, #3a403e, #1f2423); border-radius: 9px 9px 0 0; }
+.cadres .fenetre-entete h2 { font-size: 1.5rem; color: #fff2dc; }
+.cadres .bouton-fermer { color: #e4dccb; background: rgba(0, 0, 0, .3); border-color: #59605d; border-radius: 0; }
+.cadres .bouton-fermer:hover { color: #1f0b02; background: #ff9b45; border-color: #ffc07a; }
+.cadres .fenetre-actions { border-top-color: #2c3331; }
+.cadres .fenetre-actions::before, .cadres .fenetre-actions::after { content: none; }
+
+/* Fenêtre d'un bâtiment : sa vue à gauche, ce qu'il fait à droite. */
+.cadres .fenetre-module { width: min(60rem, calc(100vw - 24px)); }
+.cadres .fiche-avec-vue { grid-template-columns: 22.5rem minmax(0, 1fr); column-gap: 1.4rem; align-content: start; font-size: 1.1rem; }
+.cadres .fiche-avec-vue > * { grid-column: 2; margin: 0; }
+.cadres .fiche-avec-vue > .fiche-vue {
+  grid-column: 1; grid-row: 1 / span 5; align-self: start; position: relative; aspect-ratio: 36 / 25; overflow: hidden;
+  background: url('../assets/phare/nebuleuse.webp') 52% 12% / 260% auto; box-shadow: 0 0 0 1px #56605b;
+}
+.cadres .fiche-vue canvas { width: 100%; height: 100%; display: block; }
+.cadres .fiche-vue::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 34px rgba(0, 0, 0, .75); }
+
+/* --- Chantier, Atelier, Baie, Préparation --------------------------------------------------------- */
+.cadres .ch-haut { padding: .1rem .3rem; border: 9px solid transparent; border-image: var(--plaque) 44 / 22px / 7px stretch; background: linear-gradient(180deg, #262b2a, #0d1010) padding-box; }
+.cadres .ch-titres h2 { color: #fff2dc; text-shadow: none; }
+.cadres .ch-ressources { border: none; background: none; box-shadow: none; }
+.cadres .ch-atelier { padding-top: .7rem; }
+.cadres .ch-onglets { gap: .4rem; border-bottom: 2px solid #46504b; }
+.cadres .ch-onglet { border: 1px solid #3c4441; border-bottom: none; background: linear-gradient(180deg, #232928, #141817); color: #c3c9bd; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
+.cadres .ch-onglet:hover { background: linear-gradient(180deg, #38423e, #1d2422); }
+.cadres .ch-onglet[aria-selected="true"] { background: linear-gradient(180deg, #54784f, #2a4129); border-color: #8fc588; color: #f7fbea; text-shadow: none; }
+.cadres .ch-onglet:focus-visible { outline-offset: -4px; }
+
+/* Atelier : Kael en grand ; rien de coupé dans les effets. */
+.cadres .at-portrait { height: clamp(11rem, 25vh, 17rem); aspect-ratio: 5 / 6; border: none; box-shadow: 0 0 0 1px #56705a, 0 0 0 5px #0a0f0c, 0 0 0 6px #3f4a45; margin: 6px; }
+.cadres .at-objet-effet { white-space: normal; line-height: 1.12; }
+
+/* Mêmes fonds que les fenêtres : un vert très sombre, les cartes un peu plus claires. */
+.cadres .ch-baie, .cadres .ch-atelier, .cadres .prep-bloc, .cadres .ba-detail { background: linear-gradient(180deg, rgba(155, 217, 148, .05), transparent 40%), linear-gradient(180deg, #1a2220, #0b0f0e); }
+.cadres :is(.ch-module, .at-emplacement, .at-conso, .ch-arme, .ba-carte, .ba-choix) { border-color: #3d4844; background: linear-gradient(180deg, rgba(214, 240, 206, .07), transparent 40%), linear-gradient(180deg, #27312e, #151b19); }
+.cadres :is(.ch-module, .at-emplacement, .at-conso, .ch-arme, .ba-carte, .ba-choix):hover { border-color: #6f8f6c; }
+.cadres .ba-choix[aria-pressed="true"] { border-color: #9bd994; background: linear-gradient(180deg, #37503a, #1b281d); }
+.cadres :is(.ch-module, .at-emplacement) h3 { color: #f6f3e2; }
+
+/* Atelier : ce que Kael porte, sur deux colonnes. */
+.cadres .at-heros .hr-equipement { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem 1rem; margin: 0; }
+/* Fiche du héros : plus large, tout se lit, même ce qui n'est pas encore acquis. */
+.cadres .fenetre-heros { width: min(84rem, calc(100vw - 24px)); }
+.cadres .hr-comp-effet { color: #9aa396; }
+.cadres .hr-acquise .hr-comp-effet { color: #d8dfcf; }
+.cadres .fiche-vue[hidden] { display: none; }
+.cadres .ba-vue { position: relative; width: min(100%, 40rem); aspect-ratio: 64 / 33; overflow: hidden; margin-bottom: .6rem; background: url('../assets/phare/nebuleuse.webp') 60% 14% / 180% auto; box-shadow: 0 0 0 1px #56605b; }
+.cadres .hr-equipement strong { white-space: normal; }
+@media (min-height: 881px) { .cadres .phare-forge .module-role { display: block; } }
+@media (max-height: 880px) {
+  .cadres .fenetre-entete { padding-block: .25rem; }
+  .cadres .fenetre-entete h2 { font-size: 1.3rem; }
+}
+/* Les cartes prennent toute la place du panneau. */
+@media (min-height: 881px) {
+  .cadres .ch-armes { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .cadres .ch-arme { font-size: 1.1rem; grid-template-columns: 7.5rem minmax(0, 1fr); column-gap: 1.1rem; }
+  .cadres .ch-arme-visuel { width: 7.5rem; height: 7.5rem; border-radius: 0; background: radial-gradient(ellipse at 50% 55%, rgba(251, 218, 162, .16), transparent 68%), #0a0f0d; }
+  .cadres .ch-arme-visuel .icone { width: 4.6rem; height: 4.6rem; }
+  .cadres .at-panneau-consommables:not([hidden]) { height: 100%; grid-template-rows: minmax(0, 1fr) auto; }
+  .cadres .at-consos { align-content: stretch; }
+  .cadres .at-conso { grid-template-rows: auto minmax(0, 1fr) auto auto auto; font-size: 1.1rem; }
+  .cadres .at-conso-visuel { height: auto; min-height: 7rem; }
+  .cadres .at-conso-visuel svg { width: 8rem; height: 8rem; }
+}

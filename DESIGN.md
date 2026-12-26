@@ -244,6 +244,13 @@ Demandée par Andreas : vaisseaux moins polis et plus détaillés, ennemis diff�
 - Arkhal est une vraie étoile (granulation, taches, bord assombri), plus de veines fluo. Le bouclier est un film de gaz qui s'arrache là où ça touche, plus un damier.
 - Refaits la même semaine : le Phare en 3D (un bâtiment par module, échafaudages pour ce qui manque), les cinq boss, trois sortes d'épaves, le comptoir, la balise, la porte, l'écran titre (croiseur mort devant Arkhal), les cadres de tôle des fenêtres.
 
+## Menus du Phare (26 déc., 0.25.0)
+
+- Une seule main pour tout : ciel de nébuleuse (assets/phare/nebuleuse.webp, outils/decor/nebuleuse.py), en-têtes de tôle, verre vert pour ce qu'on lit. L'orange est réservé à ce qui lance : Partir, Construire, Envoyer. Styles dans css/menus.css.
+- Phare : station mieux éclairée, bâtiments plus larges, vitres vertes en service, brunes en échafaudage.
+- Fenêtre d'un bâtiment : sa vue, découpée dans la photo de la station (vueModule, src/forgePhare.js).
+- Atelier : Kael en transmission à la place de l'ancien bonhomme en scaphandre ; ce qu'il porte ; plus d'effet coupé.
+
 ## Combat lisible et console d'un bloc (26 déc., 0.24.0)
 
 Référence d'Andreas : la clarté de StarCraft II (rien n'en est copié).

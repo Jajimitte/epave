@@ -173,7 +173,7 @@ export function investir(voie) {
   return r;
 }
 
-function blocEquipement(etat) {
+export function blocEquipement(etat) {
   return el('ul', { class: 'hr-equipement' }, EMPLACEMENTS_HEROS.map((e) => {
     const o = objetHeros(etat.heros.equipement[e.id]);
     return el('li', {}, el('span', { class: 'texte-secondaire' }, e.nom), el('strong', {}, o?.nom || '—'));

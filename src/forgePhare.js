@@ -19,13 +19,13 @@ function matieres() {
   if (mats) return;
   const b = outils(); O = b.O;
   const peint = (graine, o, m) => new THREE.MeshStandardMaterial({ ...O.outils.matiereMetal(graine, o), bumpScale: 1.5, metalness: 0.6, roughness: 0.66, ...m });
-  const lum = (r, g, bl) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, bl) });
+  const lum = (r, g, bl) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, bl).multiplyScalar(0.62) }); // l'exposition de la photo les remonte
   mats = {
     ...b.mats,
     blanc: peint(91, { rouille: 12, base: 150, plaque: 64, brule: 2, teinte: [6, 4, 0] }, { metalness: 0.35 }),
     bleu: peint(92, { rouille: 14, base: 76, plaque: 256, teinte: [-22, 4, 34] }, { metalness: 0.4 }),
     vert_: peint(93, { rouille: 14, base: 76, plaque: 256, teinte: [-16, 14, -14] }, { metalness: 0.4 }),
-    roche: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0.02, flatShading: true }),
+    roche: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0.02, color: 0x9a8f8a, flatShading: true }),
     fenetre: lum(1.5, 0.68, 0.16), fenetre2: lum(0.5, 0.2, 0.045), froid: lum(0.12, 0.62, 1.05), cuve: lum(0.05, 0.5, 0.13), braise: lum(1.9, 0.24, 0.02), croix: lum(1.2, 0.07, 0.04), feu: lum(4.6, 2.9, 1.1),
     verre: new THREE.MeshStandardMaterial({ color: 0x9fb8b0, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.22 }),
     bache: new THREE.MeshStandardMaterial({ color: 0x4a3d2c, roughness: 0.95, side: THREE.DoubleSide }),
@@ -34,7 +34,7 @@ function matieres() {
 
 function photographier(g, L, H, dpr, feu) {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-  r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setClearColor(0, 0);
+  r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.5; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setClearColor(0, 0);
   const scene = new THREE.Scene(), l = L * U, h = H * U;
   scene.add(new THREE.HemisphereLight(0x7a8ca2, 0x2a1a10, 1.25));
   // La planète orange, en haut à droite ; un contre-jour froid à gauche ; la lanterne au sommet.
@@ -53,6 +53,17 @@ function photographier(g, L, H, dpr, feu) {
   const c = document.createElement('canvas'); c.width = r.domElement.width; c.height = r.domElement.height; c.getContext('2d').drawImage(r.domElement, 0, 0);
   g.traverse((o) => { if (o.isMesh && !o.userData.garder) o.geometry.dispose(); });
   scene.environment.dispose(); r.dispose(); r.forceContextLoss();
+  return c;
+}
+
+let zones = null;
+// Le bâtiment d'un module, découpé dans la photo de la station ; null tant qu'elle n'existe pas.
+export function vueModule(id, l = 360, h = 250) {
+  const z = zones?.m[id];
+  if (!z) return null;
+  const { photo, dpr } = zones, c = document.createElement('canvas'), k = z.l / l, hh = h * k;
+  c.width = l * dpr; c.height = h * dpr;
+  c.getContext('2d').drawImage(photo, z.x * dpr, (z.y - hh * 0.54) * dpr, z.l * dpr, hh * dpr, 0, 0, c.width, c.height);
   return c;
 }
 
@@ -205,7 +216,7 @@ export function forgerPhare({ ecran, station, construits, modele, dpr = Math.min
   };
 
   // --- Les modules ---------------------------------------------------------------------------------
-  const marge = Math.min(...mods.map((m) => (m.s < 0 ? m.x0 : L - m.x1))), W = Math.max(70, Math.min(300, marge - 26));
+  const marge = Math.min(...mods.map((m) => (m.s < 0 ? m.x0 : L - m.x1))), W = Math.max(70, Math.min(390, marge - 26));
   for (const m of mods) {
     const { s, x0, x1, y0, y1, ok } = m, ext = s < 0 ? x0 : x1, int = s < 0 ? x1 : x0, h = y1 - y0, my = (y0 + y1) / 2;
     const X = (d) => ext + s * d; // d pixels vers le large, depuis le bord du bouton
@@ -239,6 +250,8 @@ export function forgerPhare({ ecran, station, construits, modele, dpr = Math.min
   }
   g.updateMatrixWorld();
   const photo = photographier(g, L, H, dpr, feu);
+  // Où est chaque bâtiment sur la photo : les fenêtres du Phare en montrent un morceau (vueModule).
+  zones = { photo, dpr, m: Object.fromEntries(mods.map((m) => [m.id, { x: m.s < 0 ? m.x0 - W - 6 : m.x1 - 10, y: (m.y0 + m.y1) / 2, l: W + 16 }])) };
   photo.className = 'phare-image'; photo.setAttribute('aria-hidden', 'true');
   ecran.querySelector('.phare-image')?.remove();
   ecran.prepend(photo);

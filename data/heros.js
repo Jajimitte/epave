@@ -104,7 +104,7 @@ export const VOIES = [
 
 // Noms lisibles des bonus (fiche du héros, Atelier).
 export const NOMS_BONUS = {
-  degatsArmes: 'dégâts des armes du vaisseau', bouclierMax: 'bouclier', coqueMax: 'coque', vitesse: 'vitesse',
+  degatsArmes: 'armes du vaisseau', bouclierMax: 'bouclier', coqueMax: 'coque', vitesse: 'vitesse',
   degatsHeros: 'dégâts du héros', pvHeros: 'points de vie', defenseHeros: 'défense', butin: 'butin',
   contamination: 'contamination', porteeLampe: 'portée de la lampe', batteries: 'batteries', xp: 'expérience',
   prixAtelier: 'prix de l\'Atelier',

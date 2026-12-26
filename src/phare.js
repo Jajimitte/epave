@@ -162,6 +162,7 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
     el('div', { class: 'scene' }, station, faisceaux.element),
     el('nav', { class: 'phare-bas', 'aria-label': 'Actions' }, bPartir, el('div', { class: 'phare-bas-secondaire' }, bOptions, bMenu)));
 
+  let vueModule = null; // forgePhare.js, une fois chargé
   // --- Fenêtres ---------------------------------------------------------------------
   function ouvrirModule(m) {
     if (garderModule(m.id)) return; // E10 : module tenu par une crise
@@ -173,7 +174,9 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
     if (m.id === 'baie' && construit && baie) { baie(); return; } // E7b : écran de la Baie
     const noyaux = partie.etat?.ressources.noyaux ?? 0;
     const attente = attenduAu(m.id); // le survivant que ce module attend
-    const contenu = el('div', { class: 'fiche-module' },
+    const vue = vueModule?.(m.id);
+    const contenu = el('div', { class: `fiche-module${vue ? ' fiche-avec-vue' : ''}` },
+      vue ? el('div', { class: 'fiche-vue', 'aria-hidden': 'true' }, vue) : null,
       el('div', { class: 'fiche-tete' },
         el('span', { class: 'fiche-icone' }, icone(m.id)),
         el('span', { class: `etiquette ${construit ? 'etiquette-ok' : 'etiquette-verrou'}` }, construit ? T.enService : T.echafaudage)),
@@ -197,7 +200,7 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
     const actions = !construit && m.constructible
       ? [{ texte: T.fermer }, { texte: TEXTES_BAIE.construire.replace('{cout}', pluriel(m.cout, 'noyau', 'noyaux')), principal: true, action: (fermer) => construire(m, fermer) }]
       : [{ texte: T.fermer, principal: true }];
-    ecrans.fenetre({ titre: m.nom, contenu, actions });
+    ecrans.fenetre({ titre: m.nom, contenu, actions, classe: vue ? 'fenetre-module' : '' });
   }
 
   function construire(m, fermer) {
@@ -289,7 +292,7 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
     // Petit écran : l'ancien dessin suffit, la 3D n'est même pas chargée.
     if (window.innerWidth < 1181 || window.innerHeight < 600) { element.classList.remove('phare-forge'); return; }
     const construits = [...boutons].filter(([, b]) => b.classList.contains('module-construit')).map(([id]) => id);
-    import('./forgePhare.js').then((F) => { if (ecrans.actuel === 'phare') F.forgerPhare({ ecran: element, station, construits, modele: modeleVaisseau() }); })
+    import('./forgePhare.js').then((F) => { vueModule = F.vueModule; if (ecrans.actuel === 'phare') F.forgerPhare({ ecran: element, station, construits, modele: modeleVaisseau() }); })
       .catch((e) => { element.classList.remove('phare-forge'); console.warn('Phare 3D indisponible', e); });
   }
   const forgerBientot = (ms) => { clearTimeout(attenteForge); attenteForge = setTimeout(forger, ms); };
