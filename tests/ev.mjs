@@ -45,6 +45,7 @@ const statut = (page, id) => page.locator(`.hv-carte[data-id="${id}"]`).getAttri
 const defilements = (page) => page.evaluate(() => {
   const r = [];
   for (const e of document.querySelectorAll('.ecran:not([hidden]), .ecran:not([hidden]) *')) {
+    if (e.closest('.titre-vaisseau')) continue; // décor : il entre à l'écran en volant
     const s = getComputedStyle(e);
     if (e.scrollHeight > e.clientHeight + 1 && /(auto|scroll)/.test(s.overflowY)) r.push(e.className || e.tagName);
     const b = e.getBoundingClientRect();
