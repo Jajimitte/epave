@@ -98,3 +98,43 @@
   .cadres .at-conso-visuel { height: auto; min-height: 7rem; }
   .cadres .at-conso-visuel svg { width: 8rem; height: 8rem; }
 }
+
+/* --- En expédition ------------------------------------------------------------------------------ */
+/* Le jeu reste visible derrière la fenêtre. */
+.cadres body[data-ecran="expedition"] .fenetre:not(.fenetre-crise)::backdrop { background: rgba(4, 5, 6, .42); backdrop-filter: none; }
+.cadres .fenetre-panneau.avec-vue { width: min(60rem, calc(100vw - 24px)); }
+.cadres .avec-vue .fenetre-corps { grid-template-columns: 22.5rem minmax(0, 1fr); column-gap: 1.4rem; align-items: start; font-size: 1.05rem; }
+.cadres .panneau-vue { position: relative; aspect-ratio: 36 / 25; overflow: hidden; background: #060808; box-shadow: 0 0 0 1px #56605b; }
+
+/* Crise : l'alerte garde son rouge. */
+.cadres .fenetre-crise .fenetre-cadre { background: linear-gradient(180deg, rgba(217, 77, 63, .16), transparent 34%), linear-gradient(180deg, #24110e, #0e0706); }
+.cadres .fenetre-crise .fenetre-entete { border-bottom-color: #0e0706; background: linear-gradient(90deg, #e2402c 0 6px, transparent 6px), linear-gradient(180deg, #5a221a, #2c100c); }
+.cadres .fenetre-crise .fenetre-entete h2 { color: #ffd7c5; }
+.cadres .fenetre-crise .fenetre-actions { border-top-color: #4a211b; }
+
+/* Bilan : Kael à gauche, la sortie à droite. */
+.cadres .bilan-cadre {
+  position: relative; width: min(74rem, 100%); grid-template-columns: 21rem minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
+  border: 9px solid transparent; border-image: var(--plaque) 44 / 22px / 7px stretch; border-radius: 0;
+  background: linear-gradient(180deg, rgba(155, 217, 148, .05), transparent 40%) padding-box, linear-gradient(180deg, #1a2220, #0b0f0e) padding-box;
+}
+.bilan-portrait { display: none; }
+.cadres .bilan-tete { grid-column: 1; grid-row: 1; align-content: start; gap: .3rem; padding: 1.2rem; border: none; }
+.cadres .bilan-portrait { display: block; aspect-ratio: 1; margin-bottom: .8rem; box-shadow: 0 0 0 1px #56705a, 0 0 0 5px #0a0f0c, 0 0 0 6px #3f4a45; background: #050a07; }
+.cadres .bilan-portrait canvas { width: 100%; height: 100%; display: block; }
+.cadres .bilan-chute .bilan-portrait { filter: hue-rotate(-115deg) saturate(1.6); }
+.cadres .bilan-tete h2 { font-size: 1.9rem; line-height: 1.05; color: #fff2dc; }
+.cadres .bilan-chute .bilan-tete h2 { color: #f7806c; }
+.cadres .bilan-galaxie { font-size: 1.1rem; color: #c6d0bd; }
+.cadres .bilan-actions { grid-column: 1; grid-row: 2; padding: 0 1.2rem 1.2rem; border: none; }
+.cadres .bilan-actions .bouton { max-width: none; border: 1px solid #ffc07a; border-radius: 0; box-shadow: none; text-shadow: none; font-weight: 700; color: #1f0b02; background: linear-gradient(180deg, #ff9b45, #c9541a); }
+.cadres .bilan-actions .bouton:is(:hover, :focus-visible) { background: linear-gradient(180deg, #ffb469, #dd6826); }
+.cadres .bilan-corps { grid-column: 2; grid-row: 1 / -1; gap: 1.1rem; padding: 1.2rem 1.4rem; border-left: 2px solid #0a0c0c; font-size: 1.05rem; }
+.cadres .bilan-chiffre { border: none; border-left: 3px solid #6f8f6c; border-radius: 0; padding: .7rem 1rem; background: linear-gradient(90deg, rgba(155, 217, 148, .1), rgba(155, 217, 148, .02)); }
+.cadres .bilan-chiffre strong { font-size: 1.9rem; color: #f6f3e2; }
+.cadres .bilan-bloc h3 { color: #9bd994; }
+.cadres .bilan-ressources { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .5rem; }
+.cadres .bilan-ressources li { padding: .6rem .8rem; border: 1px solid #3d4844; background: linear-gradient(180deg, #27312e, #151b19); }
+.cadres .bilan-ressources .icone { width: 2rem; height: 2rem; }
+.cadres .bilan-ressources strong { font-size: 1.5rem; }
+.cadres .cible-bas span { white-space: nowrap; }

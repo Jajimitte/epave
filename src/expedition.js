@@ -1349,6 +1349,18 @@ export function creerExpedition({ terminer }) {
       sortiesProches.add(objet.ref.i);
       ouvrirPanneauSortie(objet.ref, api);
     }
+    poserVue(objet);
+  }
+  // La fenêtre montre l'objet lui-même, en gros plan ; sans image, elle reste comme avant.
+  function poserVue(objet) {
+    const dlg = document.querySelector('dialog.fenetre-panneau[open]');
+    if (!dlg || dlg.classList.contains('avec-vue') || !document.documentElement.classList.contains('cadres')) return;
+    try {
+      const c = rendu.photo(objet.genre, objet.ref);
+      if (!c) return;
+      dlg.querySelector('.fenetre-corps').prepend(el('div', { class: 'fiche-vue panneau-vue', 'aria-hidden': 'true' }, c));
+      dlg.classList.add('avec-vue');
+    } catch (e) { console.warn('Vue indisponible', e); }
   }
 
   // --- Fenêtres de l'écran ----------------------------------------------------------

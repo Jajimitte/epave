@@ -167,7 +167,7 @@ function construire(THREE, RoomEnvironment, mergeGeometries) {
   cle.shadow.bias = -0.0005;
   cle.shadow.normalBias = 0.02;
   scene.add(cle);
-  const contre = new THREE.DirectionalLight(0x9cc4ff, 1.6);
+  const contre = new THREE.DirectionalLight(0xd2c4b4, 1.1);
   contre.position.set(-18, 9, -12);
   scene.add(contre);
   for (const z of [-9, 9]) {
@@ -186,14 +186,14 @@ function construire(THREE, RoomEnvironment, mergeGeometries) {
 
   // --- Hangar -----------------------------------------------------------------------------
   const texSol = texture(THREE, 512, (g, t) => {
-    g.fillStyle = '#161b20'; g.fillRect(0, 0, t, t);
+    g.fillStyle = '#1a1816'; g.fillRect(0, 0, t, t);
     const n = 4, c = t / n;
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const v = 22 + ((x * 7 + y * 13) % 5) * 3;
-      g.fillStyle = `rgb(${v},${v + 4},${v + 8})`; g.fillRect(x * c + 2, y * c + 2, c - 4, c - 4);
+      g.fillStyle = `rgb(${v + 5},${v + 3},${v})`; g.fillRect(x * c + 2, y * c + 2, c - 4, c - 4);
       g.fillStyle = 'rgba(255,255,255,.04)';
       for (let k = 0; k < 6; k++) g.fillRect(x * c + 10 + k * 18, y * c + 10, 6, c - 20);
-      g.fillStyle = '#3a434b';
+      g.fillStyle = '#4a443c';
       for (const [a, b] of [[8, 8], [c - 10, 8], [8, c - 10], [c - 10, c - 10]]) g.fillRect(x * c + a, y * c + b, 3, 3);
     }
     g.strokeStyle = '#05070a'; g.lineWidth = 3;
@@ -213,7 +213,7 @@ function construire(THREE, RoomEnvironment, mergeGeometries) {
   });
   texBandes.repeat.set(24, 1);
   const disque = new THREE.Mesh(new THREE.CylinderGeometry(9.4, 9.6, 0.24, 64),
-    new THREE.MeshStandardMaterial({ color: 0x1d2329, metalness: 0.7, roughness: 0.5, envMapIntensity: 0.22 }));
+    new THREE.MeshStandardMaterial({ color: 0x24211d, metalness: 0.45, roughness: 0.78, envMapIntensity: 0.2 }));
   disque.position.y = 0.12;
   disque.receiveShadow = true;
   scene.add(disque);

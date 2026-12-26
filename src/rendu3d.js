@@ -1665,6 +1665,28 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       const r = e?.groupe?.userData.rayon || (genre === 'sortie' ? 18 : 12);
       return r * 0.75 * echelleObjet(ref) * echelle * zoomCourant;
     },
+    // Gros plan d'un objet pour sa fenêtre : la même scène, cadrée serré, puis l'image normale est
+    // refaite dans la foulée (rien ne clignote). r : rayon à l'écran, en pixels.
+    photo(genre, ref, l = 360, h = 250) {
+      if (!L || !H) return null;
+      const c = document.createElement('canvas'), k = Math.min(2, window.devicePixelRatio || 1), p = versEcran(ref.x, ref.y);
+      const sh = Math.max(64, Math.min(H * 0.8, this.rayonEcran(genre, ref) * 3)), sw = (sh * L) / H;
+      const caches = [onde, anneauScanner, marqueur, crans, reticule, destination, anneauSelection, vaisseau].filter((q) => q?.visible);
+      const avant = { ...camera.view };
+      for (const q of caches) q.visible = false;
+      camera.setViewOffset(L, H, p.x - sw / 2 + avant.offsetX, p.y - sh / 2 + avant.offsetY, sw, sh);
+      try {
+        rendre();
+        c.width = l * k; c.height = h * k;
+        const ph = canvas.height, pl = Math.min(canvas.width, (ph * l) / h);
+        c.getContext('2d').drawImage(canvas, (canvas.width - pl) / 2, 0, pl, ph, 0, 0, c.width, c.height);
+      } finally {
+        camera.setViewOffset(L, H, avant.offsetX, avant.offsetY, L, H);
+        for (const q of caches) q.visible = true;
+        rendre();
+      }
+      return c;
+    },
     marquerClic(x, y, objet = false) { clic.x = x; clic.y = y; tMarqueur = 0; marqueur.visible = true; clicObjet = objet; },
     // Combat (E4).
     ajouterCouche(fn) { couches.push(fn); },

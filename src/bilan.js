@@ -8,6 +8,7 @@
 
 import { el, svg, nombre, duree } from './outils.js';
 import { fond } from './fond.js';
+import { partie } from './sauvegarde.js';
 import { ICONES } from './icones.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TEXTES } from '../data/textes.js';
@@ -24,10 +25,11 @@ export function creerBilan({ continuer }) {
   const sousTitre = el('p', { class: 'bilan-galaxie' });
   const titre = el('h2', { id: 'bilan-titre' }, T.titre);
   const corps = el('div', { class: 'bilan-corps' });
+  const portrait = el('canvas', {}); // Kael en transmission, sur PC
   const bContinuer = el('button', { class: 'bouton bouton-principal bouton-titre', type: 'button', 'data-focus-initial': '', onclick: continuer }, T.continuer);
   const element = el('section', { id: 'ecran-bilan', class: 'ecran', 'aria-labelledby': 'bilan-titre' },
     el('div', { class: 'bilan-cadre' },
-      el('header', { class: 'bilan-tete' },
+      el('header', { class: 'bilan-tete' }, el('div', { class: 'bilan-portrait', 'aria-hidden': 'true' }, portrait),
         el('span', { class: 'bilan-sur' }, T.sousTitre),
         titre,
         sousTitre),
@@ -44,6 +46,7 @@ export function creerBilan({ continuer }) {
       fond.mode('titre');
       if (!b) { continuer(); return; }
       sousTitre.textContent = `${b.nom} · ${TEXTES.expedition.profondeur} ${b.profondeur}`;
+      if (portrait.clientWidth) import('./heros3d.js').then((m) => m.animerPortrait(portrait, partie.etat?.heros?.equipement), () => {});
       titre.textContent = b.chute ? TC.bilanTitreChute : T.titre;
       element.classList.toggle('bilan-chute', Boolean(b.chute));
       const rapporte = RESSOURCES.filter((r) => b.cargaison[r.id] > 0);

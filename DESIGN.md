@@ -244,6 +244,12 @@ Demandée par Andreas : vaisseaux moins polis et plus détaillés, ennemis diff�
 - Arkhal est une vraie étoile (granulation, taches, bord assombri), plus de veines fluo. Le bouclier est un film de gaz qui s'arrache là où ça touche, plus un damier.
 - Refaits la même semaine : le Phare en 3D (un bâtiment par module, échafaudages pour ce qui manque), les cinq boss, trois sortes d'épaves, le comptoir, la balise, la porte, l'écran titre (croiseur mort devant Arkhal), les cadres de tôle des fenêtres.
 
+## Fenêtres d'expédition (26 déc., 0.26.0)
+
+- La fenêtre d'une épave, d'un signal, de débris, d'un nid ou d'une sortie montre l'objet en gros plan (rendu.photo, src/rendu3d.js : la même scène cadrée serré, deux images calculées à l'ouverture, rien ensuite). Le jeu reste visible derrière.
+- Bilan : Kael en transmission à gauche (rouge après une chute), la sortie et le butin à droite.
+- Crises : rouge d'alerte rétabli. Hangar : sol neutre et mat, plus de reflet bleu.
+
 ## Menus du Phare (26 déc., 0.25.0)
 
 - Une seule main pour tout : ciel de nébuleuse (assets/phare/nebuleuse.webp, outils/decor/nebuleuse.py), en-têtes de tôle, verre vert pour ce qu'on lit. L'orange est réservé à ce qui lance : Partir, Construire, Envoyer. Styles dans css/menus.css.
