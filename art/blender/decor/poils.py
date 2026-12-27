@@ -85,7 +85,7 @@ def chevelure(H, mat, long=.16, sens='arriere', combien=330, larg=.020, s=.45, g
     for p, n in zip(X, N_):
         z = (p[2] - E[2]) / (H['haut'] - E[2]); l = long * R.uniform(.72, 1.12) * (1 if p[2] > E[2] - u * .2 else .55); av = L_(E[1] + u * .1, E[1] + u * .8, p[1]); h = haut * (.35 + .75 * np.clip(z, 0, 1)) * (.35 + .65 * av) * R.uniform(.75, 1.2); P, Q = peigner(p, n, champ, l, _surf(H), h, R, 9, onde=onde, corps=H['C'].get('bvh'))
         if dedans is not None:                             # sous une capuche : rien ne dépasse sur les côtés
-            for q in P: q.x = max(-H['larg'] - dedans, min(H['larg'] + dedans, q.x))
+            for q in P: dedans(q)
         L.append((P, Q, larg * R.uniform(.7, 1.25) * (.55 + .45 * av)))
     return rubans(L, mat)
 

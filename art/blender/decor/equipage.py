@@ -335,9 +335,18 @@ def lunettes(H, mat='acier', front=True, serre=.014):
     c = np.array([0, E[1] + u * 1.05]); q = H['b'][np.abs(H['b'][:, 2] - z - .008) < .010][:, :2] - c; q = q[np.abs(q[:, 0]) < H['larg'] * 1.02]; sg = []      # la sangle épouse le crâne
     for d in range(28, 333, 13): a = math.radians(d); v = np.array([math.sin(a), -math.cos(a)]); sg.append((*(c + v * (float((q @ v).max()) * .985 + serre)), z + .010 * (1 - math.cos(a))))
     cable(sg, .008, 'gomme', 5, 1)
+def dans_capuche(H):
+    """garde un point à l'intérieur de la capuche (même profil que capuche)"""
+    E, u, piv = H['E'], H['u'], H['piv']; ht, bas = H['haut'] + .036, piv[2] - .055
+    def f(p):
+        t = min(1., max(.02, (ht - p.z) / (ht - bas))); r = (H['larg'] + .040) * min(1., t * 3.4) ** .55 * (1 - .10 * math.sin(math.pi * min(1, t * 1.05))) - .024; y0 = E[1] + u * 1.35; x, y = p.x, (p.y - y0) / 1.22; d = math.hypot(x, y)
+        if d > r: p.x = x * r / d; p.y = y0 + y * r / d * 1.22
+    return f
+
+
 def capuche(H, C, mat, ouvert=.55):
     """capuche tombant sur les épaules"""
-    E, u, piv = H['E'], H['u'], H['piv']; ctr = Vector((0, E[1] + u * 1.35, E[2] + u * .10)); bm = bmesh.new(); G = []; n = 26; m = 13; fr = E[1] - u * .05
+    E, u, piv = H['E'], H['u'], H['piv']; ctr = Vector((0, E[1] + u * 1.35, E[2] + u * .10)); bm = bmesh.new(); G = []; n = 48; m = 26; fr = E[1] - u * .05
     for i in range(n + 1):
         a = math.radians(-ouvert * 0 + 38 + (360 - 76) * i / n); L = []                       # tour vertical : 0 = devant
         for j in range(m + 1):
@@ -348,7 +357,7 @@ def capuche(H, C, mat, ouvert=.55):
         for j in range(m): bm.faces.new((A[j][0], B[j][0], B[j + 1][0], A[j + 1][0])); bm.faces.new((A[j][1], A[j + 1][1], B[j + 1][1], B[j][1]))
     for L in (V[0], V[-1]):
         for j in range(m): bm.faces.new((L[j][0], L[j + 1][0], L[j + 1][1], L[j][1]))
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0008); bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=1, use_grid_fill=True, smooth=1.); F._obj(bm, mat, 0, lisse=80)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0008); F._obj(bm, mat, 0, lisse=80)
 
 
 # ---------------------------------------------------------------- matières
@@ -438,7 +447,7 @@ def yse():                                                    # tirée du sommei
 def oriane():                                                 # pèlerine : robe, os et cordons, longs cheveux gris sous la capuche
     C = personne('oriane', 'mains'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'toile_k', -.04, .030, plis=.016, col=False); jambes(C, 'toile_f'); gants(C, 'laine', nu=True); pan(C, 'toile_k', w + .05, .09, 0, 360, .13, 34, 9, 4.); pan(C, 'cuir', w + .06, .30, -13, 13, .07, 6, 6, 6.); ceinturon(C, w + .05, .055, 'os'); bracelets(C, 'cuir'); cable([(-.08, pose_sur(C, -.08, sh + .02)[0].y - .01, sh + .02), (0, pose_sur(C, 0, sh - .15)[0].y - .012, sh - .15), (.08, pose_sur(C, .08, sh + .02)[0].y - .01, sh + .02)], .004, 'cuir_n', 5)
     for x in (-.05, -.025, 0, .025, .05): z = sh - .135 + abs(x) * .9; p = pose_sur(C, x, z)[0]; griffe([(x, p.y - .015, z), (x * 1.1, p.y - .022, z - .035), (x, p.y - .018, z - .065 + abs(x) * .4)], .011, 'os', .6)
-    def tt(H): E, u = H['E'], H['u']; cheveux(H, 'chev_gris', .005, .004); chevelure(H, 'gris', .26, 'raie', 260, .016, haut=.004, onde=.05, garde=lambda b: (b[:, 1] < E[1] + u * .85).astype(float), dedans=.016); sourcils(H, 'gris', combien=30); capuche(H, C, 'toile_k')
+    def tt(H): E, u = H['E'], H['u']; cheveux(H, 'chev_gris', .005, .004); chevelure(H, 'gris', .26, 'raie', 260, .016, haut=.004, onde=.05, garde=lambda b: (b[:, 1] < E[1] + u * .85).astype(float), dedans=dans_capuche(H)); sourcils(H, 'gris', combien=30); capuche(H, C, 'toile_k')
     return C, tt
 
 
