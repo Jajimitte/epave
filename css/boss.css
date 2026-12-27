@@ -27,6 +27,12 @@
   box-shadow: 0 8px 22px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(247, 126, 103, .12);
   pointer-events: none;
 }
+.boss-barre.en-tete { min-width: 0; gap: .1rem; }
+.boss-barre.en-tete .boss-piste { height: 12px; }
+.boss-barre.en-tete .boss-sur { display: none; }
+.boss-barre.en-tete .boss-icone { width: 26px; height: 26px; }
+.boss-barre.en-tete .boss-nom { font-size: 1.15rem; }
+.exp-reperes.combat-boss .exp-repere { visibility: hidden; }
 .boss-tete { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .55rem; }
 .boss-icone { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #572c23; background: radial-gradient(circle, rgba(217, 77, 63, .28), rgba(19, 8, 8, .9) 70%); color: #f77157; }
 .boss-icone .icone { width: 24px; height: 24px; filter: drop-shadow(0 0 4px rgba(248, 80, 58, .8)); }

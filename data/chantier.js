@@ -102,7 +102,7 @@ export const MODULES_VAISSEAU = [
   },
   {
     id: 'moteurs', nom: 'Moteurs', piece: 'moteurs',
-    description: 'Les deux moteurs à anneau. Plus de poussée : vitesse normale, croisière et boost en profitent.',
+    description: 'Les tuyères et leurs pompes. Plus de poussée : vitesse normale, croisière et boost en profitent.',
     effets: [{ cle: 'vitesse', nom: 'Vitesse', unite: ' km/s' }],
     niveaux: [
       { valeurs: { vitesse: VAISSEAU.vitesseMax } },

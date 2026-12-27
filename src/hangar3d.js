@@ -25,9 +25,8 @@
 //   la 3D et la monte dans le cadre (cadre.dataset.vue = '3d', le plan est alors caché),
 //   sortir() l'arrête. Sans 3D, cadre.dataset.vue = '2d' et le plan reste.
 //
-// Mise en scène : sol de plaques d'acier, plateforme ronde à bandes rouille, berceau sous la
-// quille, bornes lumineuses ; parois à nervures, rampes de lampes ambrées, baie vitrée sur
-// l'espace ; lumière principale chaude (ombres), contre-jour froid, reflets d'un
+// Mise en scène : un quai taillé dans l'astéroïde (art/blender/vaisseaux/hangar.py), sa grande
+// porte ouverte sur l'espace ; lumière principale chaude (ombres), contre-jour froid, reflets d'un
 // environnement de studio. Au Chantier, le vaisseau tourne lentement (pas si le système
 // demande moins d'animations ; en préparation, il reste face aux pastilles) ; on le fait
 // pivoter en glissant,
@@ -35,9 +34,10 @@
 // qu'au changement d'armes ; si l'affichage peine, l'allègement automatique de l'exploration
 // (fluidite.js) baisse la définition puis coupe les ombres (CRANS).
 
+import { creerAlea } from './alea.js';
 import { tirer } from './pellicule.js';
 import { VAISSEAUX } from '../data/vaisseaux.js';
-import { pret, matiere } from './coques3d.js';
+import { pret, matiere, piece as coque, LUEUR } from './coques3d.js';
 import { creerObjets } from './objets3d.js';
 import { horloge } from './horloge.js';
 import { creerFluidite } from './fluidite.js';
@@ -77,7 +77,7 @@ export function chargerHangar() {
         import('three'),
         import('three/addons/environments/RoomEnvironment.js'),
         import('three/addons/utils/BufferGeometryUtils.js'),
-        ...VAISSEAUX.map((v) => pret(v.id)), // les coques : mesurées et photographiées dès l'ouverture
+        ...[...VAISSEAUX.map((v) => v.id), 'quai', 'hall', 'armes'].map(pret), // les coques : mesurées et photographiées dès l'ouverture
       ]);
       return construire(THREE, RoomEnvironment, mergeGeometries);
     })();
@@ -121,19 +121,6 @@ export function hangarSurPlan(cadre, plan, { vue = 'chantier', badges = [], surP
       h?.demonter(cadre);
     },
   };
-}
-
-// Texture de canvas (sRGB, répétée).
-function texture(THREE, taille, dessin, repeter = 1) {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = taille;
-  dessin(cv.getContext('2d'), taille);
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(repeter, repeter);
-  t.anisotropy = 8;
-  return t;
 }
 
 function construire(THREE, RoomEnvironment, mergeGeometries) {
@@ -185,169 +172,18 @@ function construire(THREE, RoomEnvironment, mergeGeometries) {
   // Pièces fondues, comme en exploration. Les canons sont dans les groupes « montures » : on peut
   // toujours les cacher pour montrer une autre arme.
   const objets = creerObjets(THREE, { segments: 1, fusion: mergeGeometries });
-  const objetsHalo = objets.glow;
 
-  // --- Hangar -----------------------------------------------------------------------------
-  const texSol = texture(THREE, 512, (g, t) => {
-    g.fillStyle = '#1a1816'; g.fillRect(0, 0, t, t);
-    const n = 4, c = t / n;
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-      const v = 22 + ((x * 7 + y * 13) % 5) * 3;
-      g.fillStyle = `rgb(${v + 5},${v + 3},${v})`; g.fillRect(x * c + 2, y * c + 2, c - 4, c - 4);
-      g.fillStyle = 'rgba(255,255,255,.04)';
-      for (let k = 0; k < 6; k++) g.fillRect(x * c + 10 + k * 18, y * c + 10, 6, c - 20);
-      g.fillStyle = '#4a443c';
-      for (const [a, b] of [[8, 8], [c - 10, 8], [8, c - 10], [c - 10, c - 10]]) g.fillRect(x * c + a, y * c + b, 3, 3);
-    }
-    g.strokeStyle = '#05070a'; g.lineWidth = 3;
-    for (let k = 0; k <= t; k += c) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, t); g.moveTo(0, k); g.lineTo(t, k); g.stroke(); }
-  }, 14);
-  const sol = new THREE.Mesh(new THREE.PlaneGeometry(180, 180),
-    new THREE.MeshStandardMaterial({ map: texSol, metalness: 0.55, roughness: 0.62, envMapIntensity: 0.35 }));
-  sol.rotation.x = -Math.PI / 2;
-  sol.receiveShadow = true;
-  scene.add(sol);
-
-  // Plateforme : disque d'acier, couronne à bandes rouille, anneau de lampes ambrées.
-  const texBandes = texture(THREE, 256, (g, t) => {
-    g.fillStyle = '#14100c'; g.fillRect(0, 0, t, t);
-    g.fillStyle = '#c8642c';
-    for (let k = -t; k < t * 2; k += 32) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 16, 0); g.lineTo(k + 16 + t, t); g.lineTo(k + t, t); g.fill(); }
-  });
-  texBandes.repeat.set(24, 1);
-  const disque = new THREE.Mesh(new THREE.CylinderGeometry(9.4, 9.6, 0.24, 64),
-    new THREE.MeshStandardMaterial({ color: 0x24211d, metalness: 0.45, roughness: 0.78, envMapIntensity: 0.2 }));
-  disque.position.y = 0.12;
-  disque.receiveShadow = true;
-  scene.add(disque);
-  const couronne = new THREE.Mesh(new THREE.RingGeometry(9.6, 10.8, 96, 1),
-    new THREE.MeshStandardMaterial({ map: texBandes, metalness: 0.3, roughness: 0.6 }));
-  couronne.rotation.x = -Math.PI / 2;
-  couronne.position.y = 0.03;
-  couronne.receiveShadow = true;
-  scene.add(couronne);
-  const anneau = new THREE.Mesh(new THREE.TorusGeometry(9.45, 0.07, 6, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 1.0, 0.35) }));
-  anneau.rotation.x = Math.PI / 2;
-  anneau.position.y = 0.26;
-  scene.add(anneau);
-  for (let k = 0; k < 4; k++) { // repères en croix sur le disque
-    const r = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.02, 0.18), new THREE.MeshBasicMaterial({ color: 0x8a4220 }));
-    const a = (k * Math.PI) / 2;
-    r.position.set(Math.cos(a) * 7.6, 0.25, Math.sin(a) * 7.6);
-    r.rotation.y = -a;
-    scene.add(r);
+  // --- Hangar : sculpté (art/blender/vaisseaux/hangar.py) ----------------------------------
+  // quai : le plateau, le berceau, les outils ; hall : le sol, les parois, la grande porte ouverte.
+  for (const id of ['quai', 'hall']) {
+    const p = coque(id, 'corps'), m = new THREE.Mesh(p.geo, matiere(id));
+    m.receiveShadow = true; m.castShadow = id === 'quai';
+    scene.add(m, new THREE.Mesh(p.lueurs, LUEUR));
   }
-
-  // Berceau et pinces d'amarrage.
-  const acier = new THREE.MeshStandardMaterial({ color: 0x39424a, metalness: 0.8, roughness: 0.4, envMapIntensity: 0.7 });
-  const sombre = new THREE.MeshStandardMaterial({ color: 0x1b2025, metalness: 0.7, roughness: 0.5 });
-  const rouille = new THREE.MeshStandardMaterial({ color: 0xc8642c, metalness: 0.35, roughness: 0.5 });
-  const piece = (geo, mat, x, y, z) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    m.castShadow = true; m.receiveShadow = true;
-    scene.add(m);
-    return m;
-  };
-  // Berceau sous la quille : socle, colonne, sabot.
-  piece(new THREE.CylinderGeometry(1.5, 2.1, 0.5, 24), sombre, -0.6, 0.49, 0);
-  piece(new THREE.CylinderGeometry(0.55, 0.8, 1.4, 16), acier, -0.6, 1.2, 0);
-  piece(new THREE.BoxGeometry(4.6, 0.3, 1.1), rouille, -0.2, 1.75, 0);
-  // Bornes lumineuses aux quatre coins de la plateforme.
-  const lampeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 1.6, 0.7) });
-  for (let k = 0; k < 4; k++) {
-    const an = Math.PI / 4 + (k * Math.PI) / 2;
-    const x = Math.cos(an) * 11.6, z = Math.sin(an) * 11.6;
-    piece(new THREE.BoxGeometry(0.9, 1.6, 0.9), acier, x, 0.8, z);
-    piece(new THREE.BoxGeometry(0.94, 0.25, 0.94), rouille, x, 1.2, z);
-    const l = piece(new THREE.BoxGeometry(0.6, 0.14, 0.6), lampeMat, x, 1.66, z);
-    l.castShadow = false;
-    const h = objetsHalo(0xffb347, 2.4, 0.55);
-    h.position.set(x, 1.9, z);
-    scene.add(h);
-  }
-
-  // Parois du hangar : cylindre vu de l'intérieur, nervures, rampe de lampes ambrées,
-  // bandes de danger au pied, grande baie vitrée sur l'espace.
-  const PAROI = { l: 2048, h: 512 };
-  const dessinParoi = (lampes) => (g) => {
-    g.fillStyle = lampes ? '#000' : '#14191e';
-    g.fillRect(0, 0, PAROI.l, PAROI.h);
-    const pas = PAROI.l / 8;
-    for (let k = 0; k < 8; k++) {
-      const x = k * pas;
-      if (!lampes) {
-        for (let r = 0; r < 4; r++) {
-          const v = 24 + ((k * 3 + r * 5) % 4) * 4;
-          g.fillStyle = `rgb(${v},${v + 4},${v + 9})`;
-          g.fillRect(x + 14, 40 + r * 100, pas - 28, 92);
-        }
-        g.fillStyle = '#0a0d10'; g.fillRect(x, 0, 14, PAROI.h);       // nervure
-        g.fillStyle = '#2c343b'; g.fillRect(x + 14, 0, 4, PAROI.h);
-      }
-      // Rampe de lampes horizontale.
-      g.fillStyle = lampes ? '#ffb347' : '#3a2a18';
-      g.fillRect(x + 30, 150, pas - 60, 8);
-      // Petits feux de position verts.
-      g.fillStyle = lampes ? '#62e36c' : '#1c3320';
-      g.fillRect(x + pas / 2 - 4, 60, 8, 8);
-    }
-    // Baie vitrée sur deux panneaux (l'espace et ses étoiles).
-    const bx = pas * 3 + 20, bl = pas * 2 - 40, by = 200, bh = 210;
-    g.fillStyle = lampes ? '#000' : '#05070a';
-    g.fillRect(bx, by, bl, bh);
-    if (lampes) {
-      let graine = 7;
-      const alea = () => { graine = (graine * 16807) % 2147483647; return graine / 2147483647; };
-      for (let k = 0; k < 140; k++) {
-        const c = 120 + alea() * 135 | 0;
-        g.fillStyle = `rgb(${c},${c},${Math.min(255, c + 30)})`;
-        const t = alea() < 0.1 ? 3 : 1.5;
-        g.fillRect(bx + alea() * bl, by + alea() * bh, t, t);
-      }
-      const neb = g.createRadialGradient(bx + bl * 0.65, by + bh * 0.4, 5, bx + bl * 0.65, by + bh * 0.4, bh);
-      neb.addColorStop(0, 'rgba(200,100,44,.35)'); neb.addColorStop(1, 'rgba(200,100,44,0)');
-      g.fillStyle = neb; g.fillRect(bx, by, bl, bh);
-    } else {
-      g.strokeStyle = '#2c343b'; g.lineWidth = 10; g.strokeRect(bx, by, bl, bh);
-      g.fillStyle = '#2c343b';
-      for (let k = 1; k < 4; k++) g.fillRect(bx + (bl * k) / 4 - 3, by, 6, bh);
-    }
-    // Bandes de danger au pied.
-    g.save(); g.beginPath(); g.rect(0, PAROI.h - 46, PAROI.l, 46); g.clip();
-    g.fillStyle = lampes ? '#000' : '#14100c'; g.fillRect(0, PAROI.h - 46, PAROI.l, 46);
-    g.fillStyle = lampes ? '#000' : '#8a4220';
-    for (let k = 0; k < PAROI.l + 60; k += 48) { g.beginPath(); g.moveTo(k, PAROI.h); g.lineTo(k + 24, PAROI.h); g.lineTo(k + 70, PAROI.h - 46); g.lineTo(k + 46, PAROI.h - 46); g.fill(); }
-    g.restore();
-  };
-  const texParoi = (lampes) => {
-    const cv = document.createElement('canvas');
-    cv.width = PAROI.l; cv.height = PAROI.h;
-    const g = cv.getContext('2d');
-    dessinParoi(lampes)(g);
-    const t = new THREE.CanvasTexture(cv);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.wrapS = THREE.RepeatWrapping;
-    t.repeat.set(2, 1);
-    t.anisotropy = 4;
-    return t;
-  };
-  const paroi = new THREE.Mesh(new THREE.CylinderGeometry(33, 33, 18, 96, 1, true),
-    new THREE.MeshStandardMaterial({ map: texParoi(false), emissiveMap: texParoi(true), emissive: 0xffffff, emissiveIntensity: 1.4,
-      metalness: 0.6, roughness: 0.7, envMapIntensity: 0.25, side: THREE.BackSide }));
-  paroi.position.y = 9;
-  scene.add(paroi);
-  // Plafond sombre et poutres.
-  const plafond = new THREE.Mesh(new THREE.CircleGeometry(33, 64), new THREE.MeshStandardMaterial({ color: 0x0b0e11, roughness: 0.9, metalness: 0.3 }));
-  plafond.rotation.x = Math.PI / 2;
-  plafond.position.y = 18;
-  scene.add(plafond);
-  for (let k = 0; k < 3; k++) {
-    const poutre = new THREE.Mesh(new THREE.BoxGeometry(66, 0.9, 0.7), sombre);
-    poutre.position.y = 17.4;
-    poutre.rotation.y = (k * Math.PI) / 3;
-    scene.add(poutre);
-  }
+  // Par la grande porte : la nuit et ses étoiles.
+  const etoiles = new Float32Array(900), al = creerAlea(7);
+  for (let k = 0; k < etoiles.length; k += 3) { const an = -2.45 + (al() - 0.5) * 1.6; etoiles[k] = Math.cos(an) * 90; etoiles[k + 1] = -12 + al() * 50; etoiles[k + 2] = Math.sin(an) * 90; }
+  scene.add(new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(etoiles, 3)), new THREE.PointsMaterial({ color: 0xcfd6d8, size: 0.35, fog: false })));
 
   // --- Vaisseaux (EV) ---------------------------------------------------------------------
   // Un modèle par vaisseau (objets3d.js, vaisseaux3d.js), préparé à la première demande puis
@@ -356,39 +192,11 @@ function construire(THREE, RoomEnvironment, mergeGeometries) {
   // repères de modules (userData.reperes). En silhouette, toutes ses pièces prennent un
   // matériau sombre à liseré froid (vaisseau pas encore obtenu).
   const COTES = [-1, 1];
-  const laserVert = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 3, 0.9) });
-  const jaune = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.1, 0.8) });
-  const cyl = (r, l, mat, x, n = 12) => {
-    const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, n), mat);
-    c.rotation.z = Math.PI / 2; c.position.x = x; c.castShadow = true;
-    return c;
-  };
-  const boite = (w, h, d, mat, x, y = 0, z = 0) => {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-    b.position.set(x, y, z); b.castShadow = true;
-    return b;
-  };
+  const HALOS_ARMES = { laser: [0x62e36c, 1.4, 0.8, 3.7, 0.3], arc: [0xffd99a, 1.2, 0.7, 2.7, 0.42] };
   function modeleArme(id) {
-    const g = new THREE.Group();
-    if (id === 'laser') {
-      g.add(boite(1.5, 0.55, 0.65, acier, -0.5));
-      g.add(cyl(0.13, 3.6, sombre, 1.6));
-      for (const x of [0.5, 1.0, 1.5]) g.add(cyl(0.24, 0.12, rouille, x, 14));
-      g.add(cyl(0.2, 0.4, laserVert, 3.5));
-      const halo = objets.glow(0x62e36c, 1.6, 0.9); halo.position.x = 3.7; g.add(halo);
-    } else if (id === 'roquettes') {
-      g.add(boite(2.4, 0.8, 0.9, acier, 0.4));
-      for (const [y, z] of [[0.18, 0.2], [0.18, -0.2], [-0.18, 0.2], [-0.18, -0.2]]) {
-        const t = cyl(0.12, 0.2, rouille, 1.62); t.position.y = y; t.position.z = z; g.add(t);
-      }
-    } else if (id === 'arc') {
-      g.add(boite(1.3, 0.55, 0.6, acier, -0.5));
-      for (const x of [0.4, 0.9, 1.4, 1.9]) g.add(cyl(0.26, 0.1, jaune, x, 14));
-      g.add(cyl(0.08, 2.2, sombre, 1.2));
-      const halo = objets.glow(0xffd99a, 1.4, 0.8); halo.position.x = 2.4; g.add(halo);
-    } else {
-      g.add(boite(0.9, 0.3, 0.45, sombre, -0.5)); // support vide
-    }
+    const p = coque('armes', ['laser', 'roquettes', 'arc'].includes(id) ? id : 'vide'), g = new THREE.Group(), h = HALOS_ARMES[id];
+    g.add(new THREE.Mesh(p.geo, matiere('armes', 'hangar')), new THREE.Mesh(p.lueurs, LUEUR));
+    if (h) { const halo = objets.glow(h[0], h[1], h[2]); halo.position.set(h[3], h[4], 0); g.add(halo); }
     return g;
   }
 

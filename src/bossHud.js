@@ -56,7 +56,16 @@ export function creerBossHud({ parent, profondeur }) {
   return {
     get visible() { return !racine.hidden; },
     get hauteur() { return racine.hidden ? 0 : hauteur; },
-    placer(top) { racine.style.top = `${Math.round(top)}px`; },
+    // libre { x0, x1, y } : la place entre les onglets et les réserves. Assez large, la barre s'y range
+    // (le boss reste visible) ; sinon elle passe dessous, au centre. Vrai si elle est tout en haut.
+    placer(top, libre) {
+      const large = Boolean(libre) && libre.x1 - libre.x0 >= 340;
+      racine.classList.toggle('en-tete', large);
+      racine.style.top = `${Math.round(large ? libre.y : top)}px`;
+      racine.style.left = large ? `${Math.round((libre.x0 + libre.x1) / 2)}px` : '';
+      racine.style.width = large ? `${Math.round(Math.min(600, libre.x1 - libre.x0))}px` : '';
+      return large;
+    },
     maj(b) {
       const vis = b && b.etat === 'combat' ? b : null;
       if (vis !== affiche) {

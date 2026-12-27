@@ -1225,8 +1225,11 @@ export function creerExpedition({ terminer }) {
     if (forgee) { const r = E.portrait.getBoundingClientRect(); obstacles.push({ x0: r.left - rc.left - 22, x1: r.right - rc.left + 22, y0: r.top - rc.top - 46, y1: rc.height }); }
     zoneLibre = { g: 8, d: rc.width - 8, h: haut + 8, b: bas - (forgee ? 44 : 8), obstacles };
     // E9 : la barre du boss, en haut au centre, repousse les repères et l'annonce plus bas.
-    hudBoss.placer(hautMessages + 10);
-    if (hudBoss.visible) { hautMessages += hudBoss.hauteur + 12; zoneLibre.h = Math.max(zoneLibre.h, hautMessages + 4); }
+    // À côté des onglets s'il y a la place : elle ne cache alors rien du combat.
+    const ro = E.onglets.lastElementChild.getBoundingClientRect(), droite = Math.min(rc.right, ...[cargo, ...E.cote.children].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.top < ro.bottom + 6).map((r) => r.left));
+    const enTete = hudBoss.placer(hautMessages + 10, { x0: ro.right - rc.left + 14, x1: droite - rc.left - 14, y: ro.top - rc.top });
+    calqueReperes.classList.toggle('combat-boss', hudBoss.visible); // les flèches du radar attendront
+    if (hudBoss.visible && !enTete) { hautMessages += hudBoss.hauteur + 12; zoneLibre.h = Math.max(zoneLibre.h, hautMessages + 4); }
     // Journal (E2e) : ses lignes sont un obstacle tant qu'il y en a (hauteur relue seulement
     // quand leur nombre change, dans majReperes).
     const rj = E.journal.getBoundingClientRect();

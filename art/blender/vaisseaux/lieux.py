@@ -47,10 +47,10 @@ def flotte(n, r0, r1, z=1.5, t=(.6, 2.6)):
     for i in range(n): a, r = R.uniform(0, math.tau), R.uniform(r0, r1); eclat_m(math.cos(a) * r, math.sin(a) * r, R.uniform(-z, z), R.uniform(*t), R.uniform(*t) * .7, R.choice(('coque', 'clair', 'fonce', 'rouge', 'acier', 'franche')), *(R.uniform(-70, 70) for _ in range(3)))
 
 
-def roche(cx, cy, cz, r, plat=.7, mat='roche', graine=1):
+def roche(cx, cy, cz, r, plat=.7, mat='roche', graine=1, fin=5):
     """caillou : une boule taillée à grands coups, puis érodée"""
     import bmesh; from mathutils import noise
-    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=5, radius=1); d = Vector((graine * 3.1, 7, graine)); plans = [(Vector((R.gauss(0, 1), R.gauss(0, 1), R.gauss(0, 1))).normalized(), R.uniform(.72, .96)) for _ in range(16)]
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=fin, radius=1); d = Vector((graine * 3.1, 7, graine)); plans = [(Vector((R.gauss(0, 1), R.gauss(0, 1), R.gauss(0, 1))).normalized(), R.uniform(.72, .96)) for _ in range(16)]
     for v in bm.verts:
         p = v.co.copy(); q = 1 + .22 * noise.noise(p * 1.3 + d); p *= q
         for n, l in plans: e = p.dot(n) - l; p -= n * max(0, e) * .85
