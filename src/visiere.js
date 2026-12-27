@@ -1018,7 +1018,9 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
     },
     image(dt, actif = true) {
       if (!ab) return; resize(); suivreSouris(); if (actif) qualite();
-      const d = actif ? Math.min(0.1, dt) : 0; temps += d; if (d) avancer(d); composer.render();
+      const d = actif ? Math.min(0.1, dt) : 0; temps += d; if (d) avancer(d);
+      composer.readBuffer = composer.renderTarget2; composer.writeBuffer = composer.renderTarget1; // la scène toujours dans la cible qui porte la profondeur (sinon une image sur deux est noire)
+      composer.render();
     },
     get enJeu() { return Boolean(ab) && !gele() && !CB.on; },
     get enCombat() { return CB.on; },
