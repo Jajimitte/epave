@@ -6,15 +6,18 @@
 // vaisseau change. PC avec WebGL seulement ; sinon l'épave reste seule.
 
 import * as THREE from 'three';
+import { pret } from './coques3d.js';
 import { outils } from './forgeConsole.js';
 import { studioDisponible } from './studio3d.js';
 
-export function poserVaisseau(cadre, modele = 'canonniere') {
+export async function poserVaisseau(cadre, modele = 'canonniere') {
   const L = Math.min(2560, Math.round(cadre.clientWidth * Math.min(2, window.devicePixelRatio || 1))), H = Math.round((L * 9) / 16);
   if (!L || !studioDisponible()) return;
   const cle = `${L}|${modele}`;
   if (cadre.dataset.vaisseau === cle) return;
   cadre.dataset.vaisseau = cle;
+  if (!await pret(modele)) { cadre.dataset.vaisseau = ''; return; }
+  if (cadre.dataset.vaisseau !== cle) return; // taille ou vaisseau changés entre-temps
   const { O } = outils(), scene = new THREE.Scene(), r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
   r.setClearColor(0, 0); r.setPixelRatio(1); r.setSize(L, H, false);

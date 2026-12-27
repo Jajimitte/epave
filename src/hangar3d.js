@@ -36,6 +36,8 @@
 // (fluidite.js) baisse la définition puis coupe les ombres (CRANS).
 
 import { tirer } from './pellicule.js';
+import { VAISSEAUX } from '../data/vaisseaux.js';
+import { pret, matiere } from './coques3d.js';
 import { creerObjets } from './objets3d.js';
 import { horloge } from './horloge.js';
 import { creerFluidite } from './fluidite.js';
@@ -75,6 +77,7 @@ export function chargerHangar() {
         import('three'),
         import('three/addons/environments/RoomEnvironment.js'),
         import('three/addons/utils/BufferGeometryUtils.js'),
+        ...VAISSEAUX.map((v) => pret(v.id)), // les coques : mesurées et photographiées dès l'ouverture
       ]);
       return construire(THREE, RoomEnvironment, mergeGeometries);
     })();
@@ -431,8 +434,8 @@ function construire(THREE, RoomEnvironment, mergeGeometries) {
       o.castShadow = true;
       o.receiveShadow = true;
       if (o.material.isMeshStandardMaterial) {
+        if (o.material.userData.coque) { o.material = matiere(id, 'hangar'); coqueMats.add(o.material); } // la sienne : le surlignage ne déteint pas ailleurs
         o.material.envMapIntensity = 0.9;
-        if (o.material.map || o.material.userData.couches) coqueMats.add(o.material); // plaques de la coque
       }
     });
     // Emplacements d'armes : canons d'origine + un groupe pour l'arme montée à leur place.

@@ -58,6 +58,7 @@ function photographier(g, L, H, dpr, feu) {
 
 let zones = null;
 // Le bâtiment d'un module, découpé dans la photo de la station ; null tant qu'elle n'existe pas.
+export { pret } from './coques3d.js';
 export function vueModule(id, l = 360, h = 250) {
   const z = zones?.m[id];
   if (!z) return null;

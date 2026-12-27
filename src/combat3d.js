@@ -16,7 +16,6 @@
 // c3.roquette(m) (départ d'un missile), c3.arc(points, n), c3.exploserVaisseau(x, y), c3.remettre() (nouvelle galaxie, vaisseau visible).
 
 import { creerModelesEnnemis } from './ennemis3d.js';
-import { creerTolerie } from './tolerie.js';
 import { creerArmes3D } from './armes3d.js';
 import { creerLisibilite } from './lisibilite3d.js';
 import { LISIBILITE, OBJETS } from '../data/rendu3d.js';
@@ -29,7 +28,8 @@ export function creerCombat3D(rendu, combat, { secteur = () => 1 } = {}) {
   const { THREE, scene, camMonde, objets3d: o, vaisseau, etiquettes } = I;
 
   // Ennemis : une famille par secteur (data/especes.js, ennemis3d.js), faite au premier regard.
-  const modeles = creerModelesEnnemis(THREE, { fusion: I.fusion, scene, chair: o.chair, metal: creerTolerie(o.outils).M.a });
+  const modeles = creerModelesEnnemis(THREE, { scene });
+  let secteurPret = 0;
   // La forme d'une bande : celle du secteur, parfois celle d'un secteur déjà traversé. Tirée du
   // nom de la bande : toute la bande se ressemble, et elle ne change pas au rechargement.
   function especeDe(en) {
@@ -135,6 +135,7 @@ export function creerCombat3D(rendu, combat, { secteur = () => 1 } = {}) {
     const demi = Math.max(I.largeur, I.hauteur) / z * 0.75 + 300;
     nLueurs = 0;
     modeles.temps(t);
+    if (secteur() !== secteurPret) { secteurPret = secteur(); ESPECES_PAR_SECTEUR.slice(0, secteurPret).reverse().forEach(modeles.preparer); } // avant la première rencontre
     lisible.debut();
     if (!vaisseauDetruit && !sc.saut) lisible.unite(v.x, v.y, 8, OBJETS.vaisseau * e * 7, -1, 0);
     for (const en of combat.ennemis) {

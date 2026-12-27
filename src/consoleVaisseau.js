@@ -9,6 +9,7 @@
 
 import { partie } from './sauvegarde.js';
 import { modeleVaisseau } from './vaisseau.js';
+import { pret } from './coques3d.js';
 import { silhouette } from './silhouettes.js';
 import { dessinerPortraitHeros } from './ficheHeros.js';
 
@@ -58,9 +59,10 @@ async function forger(E, b) {
 // Sans cadre 3D, il n'y aura pas d'icônes en relief : les dessins au trait servent.
 function replier(c) { for (const x of c.querySelectorAll('.cmd-bouton svg')) x.classList.add('repli'); }
 // Hologramme : le vrai vaisseau vu de dessus, dans le dessin existant (les fissures restent).
-function poserHologramme(E, F) {
+async function poserHologramme(E, F) {
   const svgHolo = E.holo?.querySelector('.hologramme'), id = modeleVaisseau();
   if (!svgHolo || svgHolo.dataset.photo === id) return;
+  if (!await pret(id) || svgHolo.dataset.photo === id) return;
   const c = F.photoHologramme(id);
   if (!c) return;
   for (const n of [...svgHolo.children]) if (!n.classList.contains('holo-fissures') && !n.classList.contains('holo-bouclier')) n.remove();

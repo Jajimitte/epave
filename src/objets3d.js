@@ -26,7 +26,7 @@
 // les matériaux qui changent par exemplaire (lampes) sont copiés.
 
 import { creerLieux } from './lieux3d.js';
-import { creerAlea, deriver } from './alea.js';
+import { creerAlea } from './alea.js';
 import { construireVaisseau } from './vaisseaux3d.js';
 
 // Bruit fractal lu dans la texture uBruit (période : 16 unités en x et y) ; en z, deux
@@ -379,9 +379,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     return c;
   };
 
-  // --- Vaisseau du joueur ---------------------------------------------------------------
-  // Les modèles sont dans vaisseaux3d.js (tôles usées de tolerie.js) ; ici, les outils communs.
-  const mv = { bague: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.5, 0.45) }) };
+  // --- Vaisseau du joueur : vaisseaux3d.js ----------------------------------------------
   // Plaque extrudée posée à plat : points [x, z] (vrais côtés), hauteur prof, base à y.
   const plaque = (pts, prof, mat, y = 0, bev = 0.25) => {
     const sh = new THREE.Shape(pts.map((p) => new THREE.Vector2(p[0], -p[1])));
@@ -391,64 +389,14 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     return new THREE.Mesh(geo, mat);
   };
   function vaisseau(modele = 'canonniere') {
-    return construireVaisseau(modele, { THREE, plaque, boite, cylindreX, glow, fondre, fusion, mv, m, matiereMetal, uvModele });
+    return construireVaisseau(modele, { THREE, glow, m });
   }
 
-  // --- Épaves, comptoir, balise, porte : lieux3d.js (tôle usée des vaisseaux) ------------
+  // --- Épaves, comptoir, balise, porte, nids, gardien : lieux3d.js -----------------------
   let lieux = null;
-  const L = () => (lieux ||= creerLieux({ THREE, plaque, boite, cylindreX, glow, fusion, fondre, m, matiereMetal, uvModele, sommet }));
+  const L = () => (lieux ||= creerLieux({ THREE, glow }));
 
   const geoSphere = new THREE.SphereGeometry(1, seg(64), seg(48)); // trou noir
-
-  // --- Nid et nid-mère : masse organique sombre qui pulse en rouge -----------------------
-  function masse(graine, rayon, detail) {
-    const geo = new THREE.IcosahedronGeometry(rayon, detail);
-    const p = geo.attributes.position, nr = geo.attributes.normal, v = new THREE.Vector3(), u = new THREE.Vector3();
-    // EG : forme organique lisse (bosses et lobes en ondes superposées, plus quelques grumeaux)
-    // au lieu d'un hérissement au hasard ; normales lissées (la chair luit au lieu de facettes).
-    const forme = (x, y, z) => {
-      const k = 1 / rayon;
-      const h = Math.sin(x * 4.1 * k + y * 5.3 * k + z * 3.7 * k + graine * 7) * 43758.5;
-      return 0.86 + 0.13 * Math.sin(x * 2.1 * k + graine) * Math.cos(z * 1.7 * k - graine) + 0.09 * Math.sin(x * 5.3 * k + z * 4.1 * k + y * 3 * k + graine * 3)
-        + 0.06 * Math.sin(y * 7.7 * k + x * 6.1 * k) + 0.035 * (h - Math.floor(h));
-    };
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i);
-      v.multiplyScalar(forme(v.x, v.y, v.z)); v.y *= 0.6;
-      p.setXYZ(i, v.x, v.y, v.z);
-      u.set(v.x, v.y / 0.36, v.z).normalize();
-      nr.setXYZ(i, u.x, u.y, u.z);
-    }
-    nr.needsUpdate = true;
-    const uv = geo.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * 1.5);
-    return geo;
-  }
-  const geoNid = masse(1.3, 9, 3);
-  const geoNidMere = masse(7.7, 15, 4);
-  const geoBulbe = masse(3.1, 2.2, 2);
-  function nid(mere) {
-    const g = new THREE.Group();
-    const mat = chair.clone();
-    const corps = new THREE.Mesh(mere ? geoNidMere : geoNid, mat);
-    g.add(corps);
-    const a = creerAlea(mere ? 77 : 55);
-    const n = mere ? 9 : 5, R = mere ? 15 : 9;
-    for (let k = 0; k < n; k++) {
-      const ang = a() * Math.PI * 2, d = R * (0.6 + a() * 0.5);
-      const b = new THREE.Mesh(geoBulbe, mat);
-      b.position.set(Math.cos(ang) * d, 1 + a() * 3, Math.sin(ang) * d); b.scale.setScalar(0.8 + a() * 1.3);
-      g.add(b);
-    }
-    // Œil rouge au cœur, et halo (plus grand autour du nid-mère).
-    const coeur = glow(0xff2a20, mere ? 16 : 8, 0.8); coeur.position.y = mere ? 6 : 4; g.add(coeur);
-    const lampes = [{ sprite: coeur, base: 0.8, ph: a() * 6, doux: true }];
-    if (mere) { const h = glow(0xb0101a, 70, 0.45); h.position.y = -4; g.add(h); lampes.push({ sprite: h, base: 0.45, ph: 1, doux: true }); }
-    fondre(g, [corps]);
-    g.userData = { rayon: R * 1.3, haut: sommet(g), pulse: [{ materiau: mat, base: mere ? 0.8 : 0.55, vitesse: mere ? 1.6 : 2.1 }], lampes, tourne: [{ objet: corps, axe: 'y', vitesse: 0.03 }] };
-    return g;
-  }
-
 
   // --- Anomalie : distorsion lumineuse (disque qui tourbillonne) --------------------------
   const matAnomalie = new THREE.ShaderMaterial({
@@ -457,7 +405,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     fragmentShader: BRUIT_T + `uniform float uT;varying vec2 vU;void main(){vec2 q=vU-.5;float r=length(q)*2.;float a=atan(q.y,q.x);
       float s=fbmT(vec3(a*1.6+r*5.-uT*.9,r*3.,uT*.2));float b=smoothstep(1.,.15,r)*smoothstep(.0,.25,r);
       float fil=pow(.5+.5*sin(a*3.+r*14.-uT*2.+s*5.),6.);
-      vec3 c=mix(vec3(.25,.55,1.3),vec3(1.2,.5,1.4),s)*(s*.9+fil*.8)*b;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
+      vec3 c=mix(vec3(.16,.5,.5),vec3(1.1,.75,.4),s)*(s*.9+fil*.8)*b;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
   });
   const geoPlan = new THREE.PlaneGeometry(1, 1);
   function anomalie() {
@@ -466,7 +414,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     d.scale.setScalar(34); d.rotation.x = -Math.PI / 2; g.add(d);
     const d2 = new THREE.Mesh(geoPlan, matAnomalie);
     d2.scale.setScalar(20); d2.rotation.x = inclinaison; d2.position.y = 4; g.add(d2);
-    const c = glow(0x9fb8ff, 12, 0.7); c.position.y = 4; g.add(c);
+    const c = glow(0xbfe0d8, 12, 0.7); c.position.y = 4; g.add(c);
     g.userData = { rayon: 14, haut: sommet(g), tourne: [{ objet: d, axe: 'z', vitesse: 0.4 }], lampes: [{ sprite: c, base: 0.7, ph: 2, doux: true }] };
     return g;
   }
@@ -486,7 +434,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
       float bord=fbmT(vec3(q.y*7.,uT*.4,1.))-.5;float x=q.x-bord*.18*(1.-abs(q.y)*2.);
       float largeur=.035*(1.-pow(abs(q.y)*2.,2.));float coeur=1.-smoothstep(0.,largeur,abs(x));
       float halo=(1.-smoothstep(0.,largeur*6.+.02,abs(x)))*(1.-abs(q.y)*2.);
-      float n=fbmT(vec3(q*12.,uT*.6));vec3 c=vec3(2.6,2.,3.2)*coeur+vec3(.7,.35,1.2)*halo*(.5+n);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
+      float n=fbmT(vec3(q*12.,uT*.6));vec3 c=vec3(2.6,2.7,2.5)*coeur+vec3(.95,.42,.16)*halo*(.5+n);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
   });
   const matPortail = new THREE.ShaderMaterial({
     uniforms: { uT: temps, uBruit: bruit }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
@@ -511,7 +459,7 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     const g = new THREE.Group();
     const f = new THREE.Mesh(geoPlan, matFaille);
     f.scale.set(30, 62, 1); f.rotation.x = inclinaison; f.position.y = 8; g.add(f);
-    const h = glow(0xb080ff, 40, 0.4); h.position.y = 8; g.add(h);
+    const h = glow(0xd08a50, 40, 0.35); h.position.y = 8; g.add(h);
     for (let k = 0; k < 6; k++) {
       const e = boite(1 + k * 0.3, 0.5, 0.8, m.sombre, (k % 2 ? 1 : -1) * (5 + k * 2), -3 + k, (k - 3) * 4, k);
       g.add(e);
@@ -530,38 +478,14 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     const voile = new THREE.Mesh(geoPlan, matPortail); voile.scale.setScalar(40); voile.rotation.x = -Math.PI / 2; support.add(voile);
     const h = glow(0x7fc8ff, 30, 0.35); h.position.y = 10; g.add(h);
     fondre(support, [glyphes, voile]);
-    g.userData = { rayon: 26, haut: sommet(g), tourne: [{ objet: glyphes, axe: 'y', vitesse: 0.12 }] };
+    g.userData = { rayon: 26, haut: 27, tourne: [{ objet: glyphes, axe: 'y', vitesse: 0.12 }] };
     return g;
   }
 
-  // --- Gardien (E3) : monolithe d'obsidienne entouré d'éclats qui tournent, œil rouge, grand
-  // anneau d'alerte au sol (bien visible de loin) ------------------------------------------
-  function gardien() {
-    const g = new THREE.Group();
-    const corps = new THREE.Mesh(new THREE.OctahedronGeometry(9, 0), m.sombre);
-    corps.scale.set(1, 2.2, 1); corps.position.y = 4; g.add(corps);
-    const couronne = new THREE.Group();
-    const a = creerAlea(5005);
-    for (let k = 0; k < 7; k++) {
-      const ang = (k / 7) * Math.PI * 2;
-      const e = new THREE.Mesh(new THREE.TetrahedronGeometry(2.2 + a() * 1.6, 0), m.coque);
-      e.position.set(Math.cos(ang) * 17, a() * 6 - 1, Math.sin(ang) * 17); e.rotation.set(a() * 3, a() * 3, a() * 3);
-      couronne.add(e);
-    }
-    g.add(couronne);
-    const oeil = glow(0xff3020, 14, 0.95); oeil.position.y = 10; g.add(oeil);
-    const halo = glow(0xc02010, 80, 0.4); halo.position.y = 2; g.add(halo);
-    const onde = new THREE.Mesh(new THREE.RingGeometry(22, 23.5, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.6, 0.3), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
-    onde.rotation.x = -Math.PI / 2; g.add(onde);
-    g.userData = { rayon: 24, haut: sommet(g), tourne: [{ objet: couronne, axe: 'y', vitesse: 0.25 }], lampes: [{ sprite: oeil, base: 0.95, ph: 0, doux: true }, { sprite: halo, base: 0.4, ph: 1, doux: true }], onde };
-    return g;
-  }
-  // --- La Source (E3, palier 20) : une masse vivante immense, halo violacé ---------------
+  // --- La Source (E3, palier 20) : un nid-mère immense, une braise au milieu du ciel -----
   function source() {
-    const g = nid(true);
-    const h = glow(0x8a30ff, 120, 0.5); h.position.y = -2; g.add(h);
-    const base = g.userData;
-    g.userData = { ...base, lampes: [...base.lampes, { sprite: h, base: 0.5, ph: 2, doux: true }] };
+    const g = L().nid(true), h = glow(0xc04a18, 120, 0.4); h.position.y = -2; g.add(h);
+    g.userData.lampes.push({ sprite: h, base: 0.4, ph: 2, doux: true });
     return g;
   }
 
@@ -617,13 +541,13 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     texGlow: GLOW,
     vaisseau,
     poi(type, graine) {
-      if (type === 'epave') return copie(modele(`epave${graine % 3}`, () => L().epave(graine % 3, deriver(5150, graine % 3))));
-      if (type === 'planete') return copie(modele(`debris${graine % 3}`, () => L().debris(graine % 3, deriver(7340, graine % 3)))); // champ de débris (« planete » : ancien nom, gardé pour les sauvegardes)
+      if (type === 'epave') return copie(modele(`epave${graine % 3}`, () => L().epave(graine % 3)));
+      if (type === 'planete') return copie(modele(`debris${graine % 3}`, () => L().debris(graine % 3))); // champ de débris (« planete » : ancien nom, gardé pour les sauvegardes)
       if (type === 'marchand') return copie(modele('marchand', L().marchand));
-      if (type === 'nid') return copie(modele('nid', () => nid(false)));
-      if (type === 'nidmere') return copie(modele('nidmere', () => nid(true)));
+      if (type === 'nid') return copie(modele('nid', () => L().nid(false)));
+      if (type === 'nidmere') return copie(modele('nidmere', () => L().nid(true)));
       if (type === 'signal') return copie(modele('signal', L().signal));
-      if (type === 'gardien') return copie(modele('gardien', gardien)); // E3
+      if (type === 'gardien') return copie(modele('gardien', L().gardien)); // E3
       if (type === 'source') return copie(modele('source', source)); // E3
       return copie(modele('anomalie', anomalie));
     },

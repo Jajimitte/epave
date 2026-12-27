@@ -38,11 +38,11 @@ export const CAMERA_3D = { fov: 38, elevation: 53.5 };
 // et le nid-mère sont grands, le signal (balise) petit.
 // Combat lisible (26 déc.) : src/lisibilite3d.js et src/combat3d.js.
 export const LISIBILITE = {
+  rocher: 0x857d76,                         // les rochers restent au second plan
   ennemis: 1.35,                             // grossissement des ennemis à l'écran
   ombre: { taille: 3.4, force: 0.62 },       // tache sombre sous une unité (en rayons)
   hostile: [0.85, 0.035, 0.02],                // cercle des ennemis qui attaquent
   barre: { min: 30, max: 76, hauteur: 7, bloc: 7 }, // pixels
-  rocher: 0x8f8a86,                         // les rochers restent au second plan
   tir: [2.6, 4.2, 5.4], tirHalo: [0.3, 0.75, 1.25], // traits du canon : bleu pâle (à nous), le rouge est à eux
 };
 
@@ -52,17 +52,17 @@ export const OBJETS = {
   legende: 1.45,          // RT : une épave légendaire, par rapport à une épave ordinaire
   poi: 4,                 // facteur par défaut des modèles des points d'intérêt
   echelles: {
-    epave: 7.5,           // coque d'environ 62 unités de modèle (465 du monde, 3,9 vaisseaux), poupe arrachée comprise : 5,5 vaisseaux
-    marchand: 9,          // station d'environ 36 de large (325 du monde, 2,7 vaisseaux)
+    epave: 10,            // environ 70 unités de modèle : presque six vaisseaux
+    marchand: 12,         // environ 36 de large, bras compris : trois vaisseaux et demi
     nidmere: 8,           // masse d'environ 50 de large (400 du monde)
-    nid: 4.5,             // nid ordinaire : 1,6 vaisseau
-    planete: 6,           // champ de débris (2 à 3 vaisseaux)
+    nid: 9,               // environ 26 de large, pattes comprises : deux vaisseaux
+    planete: 11,          // champ de débris (trois à quatre vaisseaux)
     anomalie: 5,
-    signal: 2.4,          // balise : un peu plus petite que le vaisseau
+    signal: 6.5,          // balise : la taille du vaisseau
     troudenoir: 6,
     faille: 6,
     porte: 6,
-    gardien: 9,           // E3 : monolithe d'environ 46 de large avec ses éclats (415 du monde), bien visible
+    gardien: 9,           // E3 : environ 46 de large (415 du monde), bien visible
     source: 13,           // E3 : la Source, plus grande que le nid-mère
   },
   profondeur: -22,      // hauteur des points d'intérêt sous le plan du vaisseau

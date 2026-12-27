@@ -1,14 +1,8 @@
 // Rendu des nids-mères et des gardiens (étape E9), en couche du rendu 3D (rendu3d.js,
-// r.ajouterCouche), comme combat3d.js. Tout est construit en code, dans la charte :
-// - nid-mère : masse de chair veinée, aplatie, qui respire ; une carapace de plaques d'os qui
-//   tombent une à une pendant la première phase, puis le cœur rouge bat à nu ; des tentacules
-//   qui ondulent autour ;
-// - vaisseau-ruche : coque de transport allongée, mangée par la chair (côtes, épines dorsales),
-//   hangars qui rougeoient avant de lâcher leur couvée, moteur rouille ;
-// - croiseur relevé : longue carcasse brisée, ponts ouverts, chair accrochée aux plaques, quatre
-//   tourelles qui suivent le vaisseau, réacteur pâle qui s'ouvre en deuxième phase ;
-// - entité d'écho : noyau noir, anneaux de lumière froide sur trois axes, éclats en orbite ;
-//   elle s'efface et reparaît ailleurs.
+// r.ajouterCouche), comme combat3d.js. Les modèles : bossModeles3d.js. Ici, ce qui bouge : le nid-mère
+// perd ses plaques une à une puis son cœur bat à nu ; la ruche rougeoie avant de lâcher sa couvée ; les
+// tourelles du croiseur suivent le vaisseau, son réacteur s'ouvre en deuxième phase ; l'écho s'efface et
+// reparaît ailleurs ; les pétales de la Source s'écartent.
 // Attaques annoncées au sol (zones rouges qui se remplissent, couloir de charge, trait fin
 // puis rayon), projectiles lumineux à traîne (couleur propre à chaque boss), lueurs d'alerte
 // (évents, hangars, bouches des tourelles). Mort : explosions en chaîne, puis le modèle reste,
@@ -22,13 +16,12 @@
 
 import { creerModelesEnnemis } from './ennemis3d.js';
 import { creerModelesBoss } from './bossModeles3d.js';
-import { creerTolerie } from './tolerie.js';
 
 const MAX_LUEURS = 360;
 const COULEURS_PROJ = {
-  nidmere: [2.3, 0.45, 0.38], ruche: [2.5, 0.95, 0.3], croiseur: [2.6, 1.9, 0.85], echo: [1.1, 0.95, 2.8], source: [2.5, 1.35, 0.5],
+  nidmere: [2.3, 0.45, 0.38], ruche: [2.5, 0.95, 0.3], croiseur: [2.6, 1.9, 0.85], echo: [1.2, 2, 2.1], source: [2.5, 1.35, 0.5],
 };
-const COULEUR_ALERTE = { nidmere: [2.6, 0.35, 0.25], ruche: [2.8, 0.7, 0.2], croiseur: [2.8, 1.6, 0.5], echo: [1.2, 1, 2.8], source: [2.6, 1.3, 0.45] };
+const COULEUR_ALERTE = { nidmere: [2.6, 0.35, 0.25], ruche: [2.8, 0.7, 0.2], croiseur: [2.8, 1.6, 0.5], echo: [1.2, 2.1, 2.2], source: [2.6, 1.3, 0.45] };
 
 export function creerBoss3D(rendu, combat) {
   const I = rendu.interne;
@@ -36,7 +29,7 @@ export function creerBoss3D(rendu, combat) {
   const B = combat.boss;
 
   // Modèles : bossModeles3d.js (pièces et matière des ennemis, ennemis3d.js).
-  const outils = creerModelesEnnemis(THREE, { fusion: I.fusion, scene, chair: o.chair, metal: creerTolerie(o.outils).M.a });
+  const outils = creerModelesEnnemis(THREE, { scene });
   const FABRIQUES = creerModelesBoss(THREE, { outils, fusion: I.fusion });
   const modeles = new Map(); // i -> { b, m }
 
@@ -204,12 +197,12 @@ export function creerBoss3D(rendu, combat) {
         const fond = b.att?.A.type === 'clignement' && b.att.etape === 'alerte' ? b.att.t / b.att.A.alerte : 0;
         const vis2 = mort ? 0.25 : Math.max(0.05, 1 - fond) * (1 - b.voile * 0.7) * (0.85 + 0.15 * Math.sin(t * 23 + b.i) * (b.phase === 2 ? 1 : 0.3));
         etat(m.etat, (0.4 + 1.4 * pouls + ex) * vis2, fl, mort);
-        m.matAnneau.opacity = 0.9 * vis2; m.matEclat.opacity = 0.75 * vis2;
+        m.matAnneau.opacity = 0.9 * vis2;
         m.anneaux.forEach((a, j) => { a.rotation.x += dt * (0.3 + j * 0.2) * (mort ? 0.05 : 1); a.rotation.y += dt * (0.2 - j * 0.15) * (mort ? 0.05 : 1); });
         m.eclats.rotation.y += dt * (mort ? 0.02 : 0.5 + b.phase * 0.25);
         if (!mort) {
           const sa = al && (al.genre === 'salve' || al.genre === 'anneau' || al.genre === 'rayon') ? al.prog : 0;
-          lueur(b.x, b.y, 20, (120 + sa * 140) * e * vis2, (0.7 + sa) * vis2, (0.6 + sa * 0.6) * vis2, (1.8 + sa) * vis2);
+          lueur(b.x, b.y, 20, (120 + sa * 140) * e * vis2, (0.5 + sa) * vis2, (0.95 + sa) * vis2, (1 + sa) * vis2);
         }
       }
       if (!mort && ex) lueur(b.x, b.y, 24, b.D.rayon * 2.2 * e * (0.9 + 0.1 * Math.sin(t * 10)), 0.9, 0.55, 0.12);

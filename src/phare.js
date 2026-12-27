@@ -304,7 +304,7 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
     // Petit écran : l'ancien dessin suffit, la 3D n'est même pas chargée.
     if (window.innerWidth < 1181 || window.innerHeight < 600) { element.classList.remove('phare-forge'); return; }
     const construits = [...boutons].filter(([, b]) => b.classList.contains('module-construit')).map(([id]) => id);
-    import('./forgePhare.js').then((F) => { vueModule = F.vueModule; if (ecrans.actuel === 'phare') F.forgerPhare({ ecran: element, station, construits, modele: modeleVaisseau() }); })
+    import('./forgePhare.js').then(async (F) => { vueModule = F.vueModule; await F.pret(modeleVaisseau()); if (ecrans.actuel === 'phare') F.forgerPhare({ ecran: element, station, construits, modele: modeleVaisseau() }); })
       .catch((e) => { element.classList.remove('phare-forge'); console.warn('Phare 3D indisponible', e); });
   }
   const forgerBientot = (ms) => { clearTimeout(attenteForge); attenteForge = setTimeout(forger, ms); };

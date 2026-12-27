@@ -76,6 +76,7 @@
 import { surveillerContexte } from './contexte3d.js';
 import { tirer, FINITION, GRAIN, imageDuFilm } from './pellicule.js';
 import { creerObjets } from './objets3d.js';
+import { piece, matiere } from './coques3d.js';
 import { creerEffetsSaut } from './saut3d.js';
 import { creerEffets3D } from './effets3d.js';
 import { ICONES } from './icones.js';
@@ -486,55 +487,9 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   poussiere.material.uniforms.uOp.value = 0.55;
 
   // --- Astéroïdes instanciés ------------------------------------------------------------
-  // EG : rocher plus fin (bosses, arêtes et cratères en ondes superposées), normales lissées
-  // sur les arêtes douces, creux assombris (couleur par sommet, comme une occlusion), et une
-  // matière de roche (strates, grain, éclats clairs) avec relief : fini les facettes plates.
-  const geoRocher = new THREE.IcosahedronGeometry(1, 3);
-  {
-    const p = geoRocher.attributes.position, v = new THREE.Vector3();
-    const creux = new Float32Array(p.count);
-    const cratere = [[0.8, 0.3, 0.5], [-0.4, 0.7, -0.6], [0.1, -0.5, 0.86]].map((c) => new THREE.Vector3(...c).normalize());
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i);
-      const h = Math.sin(v.x * 12.9 + v.y * 78.2 + v.z * 37.7) * 43758.5;
-      let n = 0.84 + 0.16 * Math.sin(v.x * 2.3 + 1) * Math.cos(v.z * 2.9) + 0.1 * Math.sin(v.x * 5.1 + v.y * 4.3 + v.z * 3.7)
-        + 0.06 * Math.abs(Math.sin(v.y * 9 + v.x * 7)) + 0.04 * (h - Math.floor(h));
-      for (const c of cratere) { const d = v.distanceTo(c); if (d < 0.42) n -= 0.12 * Math.cos((d / 0.42) * Math.PI * 0.5) ** 2; }
-      creux[i] = n;
-      v.multiplyScalar(n); v.y *= 0.8;
-      p.setXYZ(i, v.x, v.y, v.z);
-    }
-    // Normales lissées : moyenne des faces autour de chaque position (la géométrie n'est pas indexée).
-    geoRocher.computeVertexNormals();
-    const nr = geoRocher.attributes.normal, somme = new Map();
-    const cle = (i) => `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`;
-    for (let i = 0; i < p.count; i++) { const k = cle(i); const s = somme.get(k) || [0, 0, 0]; s[0] += nr.getX(i); s[1] += nr.getY(i); s[2] += nr.getZ(i); somme.set(k, s); }
-    for (let i = 0; i < p.count; i++) { const s = somme.get(cle(i)); v.set(s[0], s[1], s[2]).normalize(); nr.setXYZ(i, v.x, v.y, v.z); }
-    const col = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) { const k = Math.max(0.35, Math.min(1.1, (creux[i] - 0.66) * 2.6)); col[i * 3] = k; col[i * 3 + 1] = k * 0.97; col[i * 3 + 2] = k * 0.94; }
-    geoRocher.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  }
-  const texRoche = (() => {
-    const s = 256, a = creerAlea(4242);
-    const cv = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = c.height = s; return c; });
-    const [gc, gb] = cv.map((c) => c.getContext('2d'));
-    gc.fillStyle = '#6e655c'; gc.fillRect(0, 0, s, s); gb.fillStyle = '#808080'; gb.fillRect(0, 0, s, s);
-    for (let y = 0; y < s; y += 2) { const v = 0.5 + 0.5 * Math.sin(y * 0.11 + Math.sin(y * 0.03) * 3); gc.fillStyle = `rgba(${v > 0.6 ? '150,135,118' : '40,34,30'},${0.12 + 0.1 * a()})`; gc.fillRect(0, y, s, 2); }
-    for (let i = 0; i < 2600; i++) {
-      const x = a() * s, y = a() * s, r = 0.6 + a() * 2.4, c = a();
-      gc.fillStyle = c < 0.5 ? `rgba(20,16,14,${0.25 + a() * 0.4})` : c < 0.9 ? `rgba(160,148,132,${0.2 + a() * 0.3})` : `rgba(200,120,60,${0.3 + a() * 0.3})`;
-      gc.fillRect(x, y, r, r);
-      gb.fillStyle = c < 0.5 ? 'rgba(30,30,30,.5)' : 'rgba(220,220,220,.5)'; gb.fillRect(x, y, r, r);
-    }
-    for (let i = 0; i < 40; i++) {
-      const x = a() * s, y = a() * s, l = 8 + a() * 30, an = a() * 7;
-      gb.strokeStyle = 'rgba(20,20,20,.7)'; gb.lineWidth = 1.2; gb.beginPath(); gb.moveTo(x, y); gb.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); gb.stroke();
-      gc.strokeStyle = 'rgba(18,14,12,.55)'; gc.lineWidth = 1; gc.beginPath(); gc.moveTo(x, y); gc.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); gc.stroke();
-    }
-    const t = cv.map((c, k) => { const x = new THREE.CanvasTexture(c); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(2, 1); if (!k) x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; return x; });
-    return { map: t[0], bumpMap: t[1] };
-  })();
-  const rochers = new THREE.InstancedMesh(geoRocher, new THREE.MeshStandardMaterial({ ...texRoche, vertexColors: true, color: LISIBILITE.rocher, emissive: 0x0b0a0a, roughness: 0.9, metalness: 0.08, bumpScale: 3 }), ROCHERS_MAX);
+  // Un caillou sculpté (art/blender/vaisseaux/rocher.py, coques3d.js), tourné et étiré de mille façons.
+  const geoRocher = piece('rocher', 'corps').geo, matRocher = matiere('rocher'); matRocher.userData.teinte = LISIBILITE.rocher; matRocher.emissive.setHex(0x0b0a0a);
+  const rochers = new THREE.InstancedMesh(geoRocher, matRocher, ROCHERS_MAX);
   // Fondu d'apparition, par rocher : grain fin qui se remplit (tramage), sans transparence à trier.
   const fonduRochers = new THREE.InstancedBufferAttribute(new Float32Array(ROCHERS_MAX), 1); fonduRochers.setUsage(THREE.DynamicDrawUsage);
   geoRocher.setAttribute('aFondu', fonduRochers);

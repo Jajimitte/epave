@@ -18,6 +18,7 @@
 // Rien n'est créé à chaque image.
 
 import * as THREE from 'three';
+import { pret } from './coques3d.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { outils } from './forgeConsole.js';
 import { charger, forme, image, matiere, matiereOmbre, reglerDouceur } from './baseFormes.js';
@@ -156,9 +157,10 @@ c*=.9+.2*g;l*=uPouls;gl_FragColor=vec4(1.-(1.-c)*(1.-min(l,1.)),1.);}`,
   // --- Bâtiments debout ------------------------------------------------------------------------------
   const debout = new Map(), aQuai = new Map(); // id -> { g, n, terrain, monte } ; épaves légendaires
   const vie = { f: 0, e: 0, porte: 0, puissance: 0, vide: 0 }, vu = { ...vie }; let premiere = true, tour = 0, joueur = null, pilote = null, atelier3d = null;
-  function vaisseauJoueur(modele, e) { // le vraie coque du joueur, posée dans la cale du Chantier
+  async function vaisseauJoueur(modele, e) { // le vraie coque du joueur, posée dans la cale du Chantier
     if (joueur && (pilote !== modele || joueur.parent !== e?.g)) { joueur.removeFromParent(); joueur = null; }
     if (!e || joueur) return;
+    if (!await pret(modele) || joueur || !e.g.parent) return;
     atelier3d ??= outils().O; const v = atelier3d.vaisseau(modele), bt = new THREE.Box3().setFromObject(v), t = bt.getSize(new THREE.Vector3());
     joueur = new THREE.Group(); v.position.copy(bt.getCenter(new THREE.Vector3())).multiplyScalar(-1); joueur.add(v); const s = 9.4 / Math.max(t.x, t.z); joueur.scale.setScalar(s); joueur.position.set(0, 2.2 + (t.y * s) / 2, 0.4); joueur.rotation.y = -0.16; pilote = modele; e.g.add(joueur);
   }

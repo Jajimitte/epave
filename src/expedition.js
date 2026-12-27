@@ -1888,6 +1888,7 @@ export function creerExpedition({ terminer }) {
           import('three'),
           import('three/addons/utils/BufferGeometryUtils.js'),
           import('./rendu3d.js'),
+          import('./coques3d.js').then((C) => C.pret(modeleVaisseau())), // la coque avant le premier regard
         ]);
         rendu = creerRendu3D(THREE, { mergeGeometries }, {
           canvas, etiquettes: calqueEtiquettes, modele: () => modeleVaisseau(), // EV
