@@ -22,9 +22,6 @@ import { creerBaie, baieEssais } from './baie.js';
 import { garderModule } from './crisesEcran.js';
 import { profondeurDepart } from './profondeur.js';
 import { lieuDepart } from './secteurs.js'; // EC
-import { sortirGreffe } from './phareVivant.js';
-import { greffe } from './greffes.js';
-import { TEXTES_PHARE_VIVANT } from '../data/phareVivant.js';
 import { TEXTES } from '../data/textes.js';
 import { HORLOGE } from '../data/regles.js';
 
@@ -50,15 +47,11 @@ function partir(graine = null, profondeur = null) {
     const l = lieuDepart(partie.etat);
     const gr = graine ?? l.graine;
     const p = graine === null ? l.profondeur : profondeur ?? profondeurDepart(partie.etat);
-    let gardee = null; // la greffe gardée par Vasko (Labo) part avec le vaisseau
     partie.modifier((e) => {
       e.expeditions += 1;
       e.expedition = nouvelleExpedition(gr, p);
-      gardee = sortirGreffe(e);
-      if (gardee) e.expedition.greffes = [gardee];
     });
     partie.sauverMaintenant();
-    if (gardee) ecrans.message(TEXTES_PHARE_VIVANT.bocalDepart.replace('{nom}', greffe(gardee).nom), 5000);
   }
   ecrans.afficher('expedition');
 }
@@ -111,3 +104,8 @@ ecrans.afficher('titre');
 document.documentElement.classList.add('pret');
 // Accès pour les essais automatiques (tests/e1.mjs, tests/e2.mjs).
 window.EPAVE = { ecrans, partie, horloge, expedition, abordage, baie: baieEssais, partir, audio, musique, sons, pret: true };
+
+// Le navigateur garde ses gestes pour lui : ni sélection (Ctrl+A compris), ni image traînée, ni menu du clic droit en jeu.
+const saisie = (e) => e.target instanceof Element && e.target.closest('input, textarea, [contenteditable]');
+for (const type of ['selectstart', 'dragstart']) document.addEventListener(type, (e) => { if (!saisie(e)) e.preventDefault(); });
+document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && !saisie(e)) e.preventDefault(); });

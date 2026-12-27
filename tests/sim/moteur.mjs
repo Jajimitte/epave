@@ -4,7 +4,7 @@
 // la partie (src/sauvegarde.js), galaxies (genererGalaxie), secteurs, objectifs et indices
 // (src/secteurs.js), combat en temps réel et boss (creerCombat, à 30 images/s quand il se
 // passe quelque chose), abordage (genererEpave, creerAbordage), héros (XP, niveaux,
-// consommables, Atelier), greffes (tirage, modificateurs, effets), crises (déclencheurs,
+// consommables, Atelier), prises, crises (déclencheurs,
 // choix, blocages), saut (appliquerSaut), statistiques du vaisseau (statsVaisseau).
 //
 // Ce qui est recopié ou modélisé ici, faute de pouvoir charger un module qui touche au DOM :
@@ -28,7 +28,7 @@ import { appliquerSaut } from '../../src/saut.js';
 import { creerAlea, deriver } from '../../src/alea.js';
 import { lieuParGraine, lieu, visiter, completer, recompense, liberer, verrouSortie, indices, gardienBattu, secretConnu } from '../../src/secteurs.js';
 import { ajouterXP, xpAction, trouvaille, ajouterConsommable, utiliserConsommable, statsHeros, pointsLibres, depenserPoint, acheterObjet, fabriquerConsommable, prixObjet, objetHeros } from '../../src/heros.js';
-import { tirer as tirerGreffes, greffe as defGreffe, comboAvec } from '../../src/greffes.js';
+import { quantites } from '../../src/prises.js';
 import { verifier as verifierCrise, criseActive, choisir as choisirCrise, guerir, bloque, prixAttente, manqueRessources, compterEpave } from '../../src/crises.js';
 import { genererEpave } from '../../src/abordageGen.js';
 import { creerAbordage, butinVide } from '../../src/abordage.js';
@@ -83,7 +83,7 @@ export function creerSimulation({ profil, graine }) {
     gardien: { tentatives: 0, tVaincu: null, essais: [] },
     tChapitre: null,
     crises: [],
-    greffes: 0,
+    prises: 0,
     niveauHeros: 1,
     blocages: [],
     evenements: [],                                          // journal court
@@ -149,16 +149,8 @@ export function creerSimulation({ profil, graine }) {
     quete(p);
   }
 
-  // --- Greffes ------------------------------------------------------------------------
-  function offrirGreffe(origine) {
-    const e = ex.greffesEtat;
-    const choix = tirerGreffes(deriver(ex.graine >>> 0, 6060, e.n), ex.greffes, g?.profondeur || 1, origine);
-    e.n += 1;
-    if (!choix.length) return;
-    const id = P.choisirGreffe(choix, ex.greffes, alea);
-    if (id) { ex.greffes = [...ex.greffes, id]; m.greffes++; }
-    humain(P.tGreffe, 'lecture');
-  }
+  // --- Prises : une victoire paie tout de suite ------------------------------------------
+  function prendre(origine) { ajouterCargaison(quantites(origine, g?.profondeur || 1, false), 'prises'); m.prises++; }
 
   // --- Combat -------------------------------------------------------------------------
   function creerLeCombat() {
@@ -169,8 +161,7 @@ export function creerSimulation({ profil, graine }) {
       contamination: () => ex?.contamination || 0,
       multiplicateurButin: multButin,
       mods,
-      effets: () => (ex?.greffes?.length ? effetsGreffes() : {}),
-      groupeVaincu: () => offrirGreffe('essaim'),
+      groupeVaincu: () => prendre('essaim'),
       rocherProche: (x, y, p, mn) => rochers.rocherProche(x, y, p, mn, rochersDetruits),
       get rochersDetruits() { return rochersDetruits; },
       tirer() {}, impact() {}, chiffre() {}, vieNid() {}, message() {},
@@ -182,14 +173,14 @@ export function creerSimulation({ profil, graine }) {
       butin: (res) => { ajouterCargaison(res, bossActif ? 'boss' : 'combat'); return ''; },
       nidDetruit: (p) => {
         if (etatsPois[p.i] < 3) etatsPois[p.i] = 3;
-        offrirGreffe('nid');
+        prendre('nid');
         if (p.objectif) atteindre(p.objectif);
         quete(p, 'nid');
       },
       boss: (ev, b) => {
         if (ev !== 'vaincu') return;
         xp(b.type === 'nidmere' ? 'nidmere' : 'gardien'); // comme src/expedition.js
-        offrirGreffe('boss');
+        prendre('boss');
         if (etatsPois[b.i] < 3) etatsPois[b.i] = 3;
         if (b.type === 'nidmere') {
           etat.ressources.noyaux += (b.D.noyaux || 1); m.gains.noyaux += (b.D.noyaux || 1);
@@ -204,12 +195,6 @@ export function creerSimulation({ profil, graine }) {
       chute: () => { chute = true; },
     });
   }
-  let effetsCache = null, effetsListe = null;
-  function effetsGreffes() {
-    if (effetsListe !== ex.greffes) { effetsListe = ex.greffes; effetsCache = effetsGreffesImport(ex.greffes); }
-    return effetsCache;
-  }
-
   // Une image de jeu (vol local, combat actif).
   function image(dt, { cible = null, boost = false, tir = tirActif, ennemisActifs = true, peutTirer = true } = {}) {
     piloter(dt, cible, boost);
@@ -515,7 +500,7 @@ export function creerSimulation({ profil, graine }) {
     etat.plans = [...new Set([...(etat.plans || []), ...e.butin.plans])];
     ex.pvHeros = e.pv >= ab.heros.pvMax ? null : e.pv;
     humain(P.tPanneau, 'abordage');
-    if (pers.f && !ex.greffesEtat.epaves.includes(String(p.graine))) { ex.greffesEtat.epaves.push(String(p.graine)); offrirGreffe('epave'); xp('fouille', 'epave'); }
+    if (pers.f && !ex.prises.includes(String(p.graine))) { ex.prises.push(String(p.graine)); prendre('epave'); xp('fouille', 'epave'); }
     if (pers.f && p.objectif) atteindre(p.objectif);
     utile('épave');
     return pers.f === 1 && !fuir;
@@ -703,7 +688,7 @@ export function creerSimulation({ profil, graine }) {
     const cargaison = { ferraille: 0, minerai: 0, echantillons: 0, donnees: 0 };
     ex = {
       graine: Ld.graine, profondeur: Ld.profondeur, x: 0, y: 0, cargaison, carburant: cap,
-      contamination: 0, dureeMs: 0, galaxies: 1, greffes: [], greffesEtat: { n: 0, attente: [], epaves: [] }, epaves: {},
+      contamination: 0, dureeMs: 0, galaxies: 1, prises: [], epaves: {},
     };
     const g0 = genererGalaxie(Ld.graine, Ld.profondeur);
     ex.x = g0.depart.x; ex.y = g0.depart.y;
@@ -816,5 +801,4 @@ export function creerSimulation({ profil, graine }) {
   };
 }
 
-import { effetsGreffes as effetsGreffesImport } from '../../src/greffes.js';
-export { RES, EQUIPEMENT, MODULES_VAISSEAU, prixObjet, defGreffe, comboAvec, secretConnu, indices, gardienBattu, lieu, danger };
+export { RES, EQUIPEMENT, MODULES_VAISSEAU, prixObjet, secretConnu, indices, gardienBattu, lieu, danger };

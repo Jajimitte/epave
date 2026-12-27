@@ -176,4 +176,4 @@ if __name__ == '__main__':
     if 'arme' in QUOI:
         vider(); F.POUSSIERE = 0.; communs(9)
         ECH = 6.                                       # construite à l'échelle réelle, cuite agrandie : l'usure garde son grain
-        o = arme(); o.data.transform(Matrix.Scale(ECH, 4)); cuire('arme', [o], min(RES, 1024), SPP, SORTIE)
+        o = arme(); o.data.transform(Matrix.Scale(ECH, 4)); cuire('arme', [o], min(RES, 2048), SPP, SORTIE)

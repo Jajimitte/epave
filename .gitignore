@@ -4,3 +4,4 @@ perf-*.json
 __pycache__/
 maquettes/img/
 outils/visages/tetes/r-*
+outils/visages/tetes/e-*

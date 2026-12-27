@@ -336,9 +336,11 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   const champs = ['ressources', 'modules', 'heros', 'consommables', 'expeditions', 'vaisseau', 'secteurs', 'journaux', 'plans', 'baie', 'crise', 'depart', 'descente', 'creeLe'];
   const diff = champs.filter((k) => JSON.stringify(e[k]) !== JSON.stringify(origine[k]));
   ok(!diff.length, `migration main : tout est gardé (${diff.join(', ') || champs.length + ' champs identiques'})`);
-  const ex = ['graine', 'profondeur', 'pois', 'sorties', 'cargaison', 'epaves', 'greffes', 'carburant', 'commenceLe'].filter((k) => JSON.stringify(e.expedition[k]) !== JSON.stringify(origine.expedition[k]));
+  const ex = ['graine', 'profondeur', 'pois', 'sorties', 'epaves', 'carburant', 'commenceLe'].filter((k) => JSON.stringify(e.expedition[k]) !== JSON.stringify(origine.expedition[k]));
   ok(!ex.length && e.expedition.abordage?.graine === origine.expedition.abordage.graine && e.expedition.abordage.poi === origine.expedition.abordage.poi,
     `migration main : expédition et abordage intacts${ex.length ? ` (différents : ${ex.join(', ')})` : ''}`);
+  const avantG = (origine.expedition.greffes || []).length + (origine.expedition.greffesEtat?.attente || []).length;
+  ok(e.expedition.cargaison.echantillons === (origine.expedition.cargaison.echantillons || 0) + 3 * avantG && e.expedition.cargaison.ferraille === origine.expedition.cargaison.ferraille && !('greffes' in e.expedition), `migration main : ${avantG} greffe(s) devenue(s) des échantillons, soute intacte`);
   // Idempotente : deux rechargements, rien ne change ni ne s'empile.
   for (let k = 0; k < 2; k++) {
     await page.reload();

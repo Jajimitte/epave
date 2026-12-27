@@ -43,7 +43,7 @@ export const PARTICULARITES = [
   },
   {
     id: 'morte', nom: 'Galaxie morte', poidsTirage: 33,
-    resume: 'Peu de points d\'intérêt, aucun marchand. Butin rare, mais plus gros.',
+    resume: 'Peu de points d\'intérêt, aucun vaisseau habité. Butin rare, mais plus gros.',
     scanner: 1, nombrePois: 0.45, poids: { marchand: 0 }, doubler: [], butin: 2, chanceVide: 0.5, vitesseEnnemis: 1,
     teinteNuages: [70, 66, 60],
   },
@@ -57,7 +57,7 @@ export const TYPES_POI = {
   planete: { noms: ['Convoi broyé', 'Station éventrée', 'Avant-poste mort'], nom: 'Champ de débris', pluriel: 'Champs de débris', poids: 26 },
   signal: { nom: 'Signal', pluriel: 'Signaux', poids: 14 },
   nid: { nom: 'Nid', pluriel: 'Nids', poids: 12 },
-  marchand: { nom: 'Marchand nomade', pluriel: 'Marchands nomades', poids: 6 },
+  marchand: { nom: 'Vaisseau habité', pluriel: 'Vaisseaux habités', poids: 6 },
   anomalie: { nom: 'Anomalie', pluriel: 'Anomalies', poids: 8 },
   nidmere: { nom: 'Nid-mère', pluriel: 'Nids-mères', poids: 0 },
   // E3 : placés à part, un seul par galaxie (data/profondeur.js) : gardien aux paliers 5, 10

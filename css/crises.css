@@ -9,7 +9,6 @@
 .fenetre-crise .fenetre-cadre {
   background:
     linear-gradient(180deg, rgba(217, 77, 63, .10), transparent 26%),
-    repeating-linear-gradient(0deg, rgba(248, 70, 49, .025) 0 1px, transparent 1px 3px),
     #120a09;
   border-color: #482520;
   border-top: 2px solid var(--alerte);

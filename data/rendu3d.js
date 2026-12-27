@@ -15,13 +15,15 @@ export const RENDU = { bloom: { force: 0.85, seuil: 0.82, proche: 1.3, loin: 1.6
 // puis une définition un peu plus basse (image un peu plus douce, jamais en gros pixels).
 // Le rendu saute directement au cran qui devrait suffire (coût estimé : proportionnel au
 // nombre de pixels, halo compté pour un dixième).
+// lissage : échantillons par pixel sur les bords (0 : aucun). NETTETE : accentuation de l'image finale.
+export const NETTETE = 0.45;
 export const ALLEGEMENT = [
-  { densite: 1.5, bloom: true },
-  { densite: 1.5, bloom: false },
-  { densite: 1, bloom: false },
-  { densite: 0.85, bloom: false },
-  { densite: 0.75, bloom: false },
-  { densite: 0.67, bloom: false },
+  { densite: 1.5, bloom: true, lissage: 4 },
+  { densite: 1.5, bloom: false, lissage: 4 },
+  { densite: 1, bloom: false, lissage: 2 },
+  { densite: 0.85, bloom: false, lissage: 0 },
+  { densite: 0.75, bloom: false, lissage: 0 },
+  { densite: 0.67, bloom: false, lissage: 0 },
 ];
 
 // Caméra RTS : vue plongeante. elevation : angle au-dessus du plan de jeu (degrés), fov :
@@ -96,7 +98,7 @@ export const AMBIANCES = {
 // c'est grand, plus les ombres se bouchent ; lumiere ; teinte (rouge, vert, bleu) ; grain [partout,
 // en plus dans les gris] ; halation : teinte de la lueur autour des lumières fortes (la pellicule
 // rougit là où elle est brûlée).
-export const PELLICULE = { couleur: 0.86, couleurFeu: 1.05, feu: 2.4, violet: 0.3, noirs: 0.009, lumiere: 1.2, teinte: [1.02, 1, 0.96], grain: [0.006, 0.02], halation: [1.25, 0.72, 0.5] };
+export const PELLICULE = { couleur: 0.86, couleurFeu: 1.05, feu: 2.4, violet: 0.3, noirs: 0.009, lumiere: 1.2, teinte: [1.02, 1, 0.96], grain: [0.002, 0.007], halation: [1.25, 0.72, 0.5] };
 
 // Matières (EG) : reflets de l'espace sur les métaux (carte d'environnement calculée une fois
 // par galaxie, aux couleurs de son ciel), intensité de ces reflets.

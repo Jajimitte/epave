@@ -27,6 +27,8 @@ import { creerNiveau, DIRS, cleArete } from './visiereNiveau.js';
 import { creerRegles } from './visiereRegles.js';
 import { creerMonde, CELL, HT } from './visiereMonde.js';
 import { creerMatieres } from './visiereMatieres.js';
+import { creerDialogue } from './vaisseauHabite.js';
+import { TEXTES_EQUIPAGES as TQ } from '../data/equipages.js';
 import { creerCreatures } from './visiereCreatures.js';
 import { CSS, HTML } from './visiereVue.js';
 import { creerAlea, deriver } from './alea.js';
@@ -50,20 +52,25 @@ export async function chargerVisiere(hote, progres = () => {}) {
 
   // Pièces du kit « fonderie » (art/blender/decor/) : KP[nom] = [{ g, m }], KM[matière].
   const KP = {}, KM = {};
-  { let n = 0; const ld = new GLTFLoader(), q = new URL(import.meta.url).search;
-    await Promise.all(FICHIERS.map(async (f) => {
+  const ld = new GLTFLoader(), q = new URL(import.meta.url).search;
+  async function pieces(f) {
       const g = await ld.loadAsync(new URL(`../assets/modeles/decor/${f}.glb`, import.meta.url).href + q);
       for (const o of g.scene.children.slice()) {
         const parts = []; o.updateMatrixWorld(true);
         o.traverse((m) => {
           if (!m.isMesh) return; const k = m.material.name;
-          if (!KM[k]) { const a = KM[k] = m.material; if (a.roughnessMap) { a.aoMap = a.roughnessMap; for (const t of [a.map, a.normalMap, a.roughnessMap]) if (t) t.anisotropy = 4; } }
+          if (!KM[k]) { const a = KM[k] = m.material; if (a.roughnessMap) { a.aoMap = a.roughnessMap; for (const t of [a.map, a.normalMap, a.roughnessMap]) if (t) t.anisotropy = 16; } }
+          // Fichier allégé (art/blender/alleger.py) : positions sur 16 bits, remises en mètres une fois pour toutes.
+          const po = m.geometry.attributes.position;
+          if (po.normalized) { const t = new Float32Array(po.count * 3), w = new THREE.Vector3(); for (let i = 0; i < po.count; i++) w.fromBufferAttribute(po, i).applyMatrix4(m.matrixWorld).toArray(t, i * 3); m.geometry.setAttribute('position', new THREE.BufferAttribute(t, 3)); m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere(); }
           parts.push({ g: m.geometry, m: KM[k] });
         });
         KP[o.name] = parts;
       }
-      progres(++n / FICHIERS.length);
-    })); }
+  }
+  { let n = 0; await Promise.all(FICHIERS.map(async (f) => { await pieces(f); progres(++n / FICHIERS.length); })); }
+  // Les gens des vaisseaux habités : chargés à la première visite.
+  const gens = {};
   KM.temoin.color.set(0x140a02); KM.temoin.emissive.set(0xffa030); KM.temoin.emissiveIntensity = 1.6;
   KM.neon.color.set(0x140a02); KM.oeil.color.set(0x140a02); KM.oeil.emissive.set(0xffb060); KM.oeil.emissiveIntensity = 5;
 
@@ -84,17 +91,18 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x020101);
 scene.fog=new THREE.FogExp2(0x040302,0.052);
 const camera=new THREE.PerspectiveCamera(72,1,0.05,80);scene.add(camera);
 scene.add(new THREE.HemisphereLight(0x3a3040,0x0a0604,0.35));
-const composer=new EffectComposer(renderer);
+// bords lissés (4 échantillons par pixel) : sans eux, chaque arête faisait des marches d'escalier
+const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:4}));composer.setPixelRatio(renderer.getPixelRatio());composer.renderTarget1.samples=0;
 composer.addPass(new RenderPass(scene,camera));
 // garde-fou : un pixel invalide (NaN) que le halo étalerait sur tout l'écran est remis au noir
 composer.addPass(new ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);if(any(isnan(c))||any(isinf(c)))c=vec4(0.,0.,0.,1.);gl_FragColor=vec4(min(c.rgb,vec3(64.)),c.a);}`}));
-const bloom=new UnrealBloomPass(new THREE.Vector2(512,512),0.7,0.55,0.72);composer.addPass(bloom);
+const bloom=new UnrealBloomPass(new THREE.Vector2(512,512),0.4,0.4,0.9);composer.addPass(bloom);
 composer.addPass(new OutputPass());
 /* -------- V3 : passe de la visière (dernière passe, une seule) --------
    grain, légère aberration sur les bords, buée et givre, reflet qui glisse avec la tête,
    éclairs (fusée, grille), et l'effet « temps figé » (désaturé, froid, onde). */
-const VISOR={uniforms:{tDiffuse:{value:null},uT:{value:0},uFreeze:{value:0},uRipple:{value:-1},uFlash:{value:0},uFlashCol:{value:new THREE.Color(1,1,1)},uBreath:{value:0},uFrost:{value:0},uYaw:{value:0},uRes:{value:new THREE.Vector2(1,1)},uGrain:{value:.04}},
+const VISOR={uniforms:{tDiffuse:{value:null},uT:{value:0},uFreeze:{value:0},uRipple:{value:-1},uFlash:{value:0},uFlashCol:{value:new THREE.Color(1,1,1)},uBreath:{value:0},uFrost:{value:0},uYaw:{value:0},uRes:{value:new THREE.Vector2(1,1)},uGrain:{value:.012}},
  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`uniform sampler2D tDiffuse;uniform float uT,uFreeze,uRipple,uFlash,uBreath,uFrost,uYaw,uGrain;uniform vec3 uFlashCol;uniform vec2 uRes;varying vec2 vUv;
  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -104,12 +112,13 @@ const VISOR={uniforms:{tDiffuse:{value:null},uT:{value:0},uFreeze:{value:0},uRip
   if(uRipple>=0.){float d=r-uRipple*1.3;float k=exp(-d*d*120.)*(1.-uRipple);uv+=c/(r+.001)*k*.03;}
   float fogM=uBreath*smoothstep(.62,.0,length((uv-vec2(.5,-.08))*vec2(1.,1.55)))*(.45+.55*fbm(uv*vec2(7.,5.)+vec2(0.,uT*.06)));
   fogM=max(fogM,uFrost*smoothstep(.22,.8,r)*(.55+.45*fbm(uv*vec2(9.,7.))));
-  vec2 ab=c*(.0016+.006*uFreeze+.004*r*r);
+  vec2 ab=c*(.0008*uFreeze+.0012*r*r);
   vec3 col=vec3(texture2D(tDiffuse,uv+ab).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,uv-ab).b);
+  {vec2 e=1./uRes;vec3 v=(texture2D(tDiffuse,uv+vec2(e.x,0.)).rgb+texture2D(tDiffuse,uv-vec2(e.x,0.)).rgb+texture2D(tDiffuse,uv+vec2(0.,e.y)).rgb+texture2D(tDiffuse,uv-vec2(0.,e.y)).rgb)*.25;col=max(col+clamp((texture2D(tDiffuse,uv).rgb-v)*.5,-.1,.1),0.);}
   if(fogM>.01){vec2 px=(2.+fogM*5.)/uRes;vec3 b=col+texture2D(tDiffuse,uv+vec2(px.x,0.)).rgb+texture2D(tDiffuse,uv-vec2(px.x,0.)).rgb+texture2D(tDiffuse,uv+vec2(0.,px.y)).rgb+texture2D(tDiffuse,uv-vec2(0.,px.y)).rgb;
    col=mix(col,b*.2,clamp(fogM*1.7,0.,1.));col=mix(col,vec3(.70,.72,.73),fogM*.3);}
   float l=dot(col,vec3(.299,.587,.114));vec3 fr=vec3(l)*vec3(.6,.86,1.18)+vec3(0.,.012,.03);
-  fr*=.93+.07*sin(gl_FragCoord.y*1.2+uT*5.);col=mix(col,fr,uFreeze*.32);
+  col=mix(col,fr,uFreeze*.32);
   float s=fract(uv.x*.7+uv.y*.45+uYaw*.11);col+=vec3(1.,.9,.75)*smoothstep(.42,.47,s)*smoothstep(.56,.47,s)*.03*(1.-uFreeze);
   col+=uFlashCol*uFlash*(1.-r*.6);
   col+=(h(gl_FragCoord.xy+fract(uT*7.)*vec2(91.,37.))-.5)*uGrain*(1.+uFreeze*.8);
@@ -280,6 +289,7 @@ $('radio').addEventListener('click',()=>{if(!RC)return;if(rTyped<RC.text.length)
   const compte = { f: '', l: '', 1: '', 2: '' };
   function updInv() { for (const [i, v] of [[1, cmd.stimpaks()], [2, cmd.batteries()], ['f', S.fusees], ['l', S.leurres]]) if (compte[i] !== v) { compte[i] = v; $(`n${i}`).textContent = v; } }
   function setObj() {
+    if (N.habite) { $('obj').textContent = TQ.objectif; return; }
     const reste = HOT.some((h) => !h.done && !h.hidden && h.pose.objet) || (N.verrou && !courant);
     $('obj').textContent = !reste ? TV.objectifFini : S.flags.verrou && N.verrou && !courant ? TV.objectifCourant.replace('{salle}', zoneDe(N.machines).nom) : TV.objectif;
   }
@@ -340,7 +350,7 @@ const scanSph=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),new THREE.MeshBas
     return { k: 'vide', t: 'Silence', d: 'rien ne respire' };
   }
   function scan() {
-    if (gele() || CB.on) return;
+    if (gele() || CB.on || S.parle || N.habite) return;
     if (ab.heros.batterie < SONDE.cout) { toast('Batterie trop faible pour le résonateur'); return; }
     ab.main.user(SONDE.cout); SFX.scan(); scanT = 0;
     const res = [], muets = [], p = $('scanp');
@@ -407,17 +417,17 @@ function drawMap(){mg.clearRect(0,0,380,380);
     S.visited.add(`${S.x},${S.z}`); S.seenRooms.add(id);
     ab.main.arriver(N.segDe(S.x, S.z));
     if (id !== S.zone) { S.zone = id; $('room').textContent = zoneDe(id).nom; }
-    if (neuve && zoneDe(id).t !== 'S' && !S.flags[`t${zoneDe(id).t}`]) { S.flags[`t${zoneDe(id).t}`] = 1; if (!CB.on) say(K, auHasard(TV.salles[zoneDe(id).t])); }
+    if (neuve && !N.habite && zoneDe(id).t !== 'S' && !S.flags[`t${zoneDe(id).t}`]) { S.flags[`t${zoneDe(id).t}`] = 1; if (!CB.on) say(K, auHasard(TV.salles[zoneDe(id).t])); }
     cmd.changement();
     if (S.sortie && id === 'S') { S.sortie = false; quitter(); return; }
     if (!CB.on) ambushCheck(id);
   }
-function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;redresser();const[nx,nz]=S.path[0];const d=DIRS.findIndex(([dx,dz])=>dx===nx-S.x&&dz===nz-S.z);if(d<0){S.path=[];return}
+function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;redresser();const[nx,nz]=S.path[0];const d=DIRS.findIndex(([dx,dz])=>dx===nx-S.x&&dz===nz-S.z);if(d<0){S.path=[];return}
   if(Math.abs(S.yaw-S.yawT)>.15)return;if(d!==S.dir){const diff=(d-S.dir+4)%4;turn(diff===3?-1:1);return}if(tryStep(false))S.path.shift();else S.path=[]}
   function versSas() {
-    if (gele() || CB.on) return;
-    if (lab(S.x, S.z) === 'S') { quitter(); return; }
-    const [x, z] = N.zones.S.cases[0]; if (allerCase(x, z)) { S.sortie = true; toast('Retour au sas'); }
+    if (gele() || CB.on || S.parle) return;
+    if (lab(S.x, S.z) !== 'S' && temps > tSortie) { tSortie = temps + 4; toast(N.habite ? TQ.sortir : 'Quitter l\'épave avec ton butin ? Appuie encore sur X'); $('bExit').classList.add('sur'); plusTard(() => $('bExit').classList.remove('sur'), 4000); return; }
+    quitter();
   }
   function quitter() { S.fini = true; SFX.door(); ab.main.arriver(epave.sas); ab.sortir(); }
 
@@ -427,6 +437,7 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;redresser(
   window.addEventListener('keydown', (e) => {
     if (!ab || e.ctrlKey || e.metaKey || e.altKey || fenetreOuverte()) return;
     const c = e.code;
+    if (S.parle) { if (dialogue.touche(c)) e.preventDefault(); return; }
     if (S.doc) { if (['Escape', 'Enter', 'Space'].includes(c)) { e.preventDefault(); closeDoc(); } return; }
     if (CB.on) {
       if (CB.phase !== 'plan') return;
@@ -440,11 +451,12 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;redresser(
     const a = direction(c);
     if (a) { e.preventDefault(); S.path = []; S.sortie = false; tenues.set(c, c === 'ArrowLeft' ? 'tl' : c === 'ArrowRight' ? 'tr' : a); return; }
     if (e.repeat) return;
-    if (c === entree.touche('interagir')) $('bUse').click(); else if (c === 'KeyR') scan(); else if (c === 'KeyL') toggleLamp(); else if (c === 'Digit1') useItem(1); else if (c === 'Digit2') useItem(2);
+    if (c === entree.touche('interagir')) $('bUse').click(); else if (c === 'KeyX') $('bExit').click(); else if (c === 'KeyR') scan(); else if (c === 'KeyL') toggleLamp(); else if (c === 'Digit1') useItem(1); else if (c === 'Digit2') useItem(2);
     else if (c === 'Space' && RC) { e.preventDefault(); $('radio').click(); }
   });
   window.addEventListener('keyup', (e) => tenues.delete(e.code));
   window.addEventListener('blur', () => tenues.clear());
+  let tSortie = -1;
   const bouger = (fn) => () => { S.path = []; S.sortie = false; fn(); };
   $('bF').onclick = bouger(() => { redresser(); tryStep(false); }); $('bB').onclick = bouger(() => { redresser(); tryStep(true); }); $('bL').onclick = bouger(() => turn(-1)); $('bR').onclick = bouger(() => turn(1));
 
@@ -453,13 +465,13 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;redresser(
   // Souris capturée (comme dans un jeu de tir) : elle tourne la tête sans jamais sortir de la fenêtre.
   // Échap la rend ; un clic la reprend. Refusée par le navigateur : la visée suit le curseur, comme avant.
   let prise = false, voulue = false, refusee = !canvas.requestPointerLock || !matchMedia('(pointer: fine)').matches;
-  const occupe = () => !ab || gele() || CB.on || fenetreOuverte();
+  const occupe = () => !ab || gele() || CB.on || S.parle || fenetreOuverte();
   function prendre() {
     if (refusee || prise || occupe()) return;
     voulue = true;
     try { canvas.requestPointerLock()?.catch?.(() => { voulue = false; }); } catch { refusee = true; }
   }
-  const rendre = () => { if (prise) document.exitPointerLock(); };
+  const rendre = () => { if (document.pointerLockElement) document.exitPointerLock(); };
   document.addEventListener('pointerlockchange', () => {
     prise = racine.pointerLockElement === canvas;
     if (prise) { mx = my = 0.5; mouse.set(0, 0); S.tang = camera.rotation.x; S.yaw = S.yawT = camera.rotation.y; cap(); } else if (!occupe()) { voulue = false; S.yawT = S.yaw; }
@@ -500,7 +512,7 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;redresser(
   // Ce qu'on peut faire ici, sans viser : l'objet utile (ou la créature endormie) le plus proche
   // devant soi. Le regard s'incline vers lui et un bouton le propose (touche « Interagir »).
   let cible = null, tCible = 0, penche = 0;
-  const utile = (h) => !h.hidden && !(h.done && ouvrable(h)) && !(h.done && ['grille', 'purge'].includes(h.pose.genre)) && (ouvrable(h) || ['sas', 'grille', 'purge'].includes(h.pose.genre));
+  const utile = (h) => !h.hidden && !(h.done && ouvrable(h)) && !(h.done && ['grille', 'purge'].includes(h.pose.genre)) && (ouvrable(h) || ['sas', 'grille', 'purge', 'personne'].includes(h.pose.genre));
   function visee(dt) {
     tCible -= dt;
     if (tCible <= 0) {
@@ -511,7 +523,7 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;redresser(
         tmpD.set(dx, c.y - 1.62, dz); const l = tmpD.length(); ray.set(tmpC.set(S.pos.x, 1.62, S.pos.z), tmpD.normalize()); ray.far = l - 0.3; occHits.length = 0;
         if (ray.intersectObjects(blockers, false, occHits).length) return; score = n; mieux = o;
       };
-      if (S.mt >= 1 && !CB.on && !gele()) {
+      if (S.mt >= 1 && !CB.on && !gele() && !S.parle) {
         for (const h of HOT) if (utile(h)) voir(hotCenter(h), 3.3, { h });
         if (!mieux) for (const m of MOBS) if (m.state === 'dort') voir(tmpV.copy(m.pos).setY(0.8), 7, { m });
       }
@@ -525,7 +537,7 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;redresser(
     let a = 0; if (cible?.h && refusee) { const c = hotCenter(cible.h); a = Math.max(-0.55, Math.min(0.15, Math.atan2(c.y - 1.62, Math.hypot(c.x - S.pos.x, c.z - S.pos.z)) * 0.75)); }
     penche += (a - penche) * Math.min(1, dt * 4);
   }
-  $('bUse').onclick = () => { if (gele() || CB.on || !cible) return; tCible = 0; if (cible.m) startCombat('surprise', dormeurs(cible.m.zone)); else agir(cible.h); };
+  $('bUse').onclick = () => { if (gele() || CB.on || S.parle || !cible) return; tCible = 0; if (cible.m) startCombat('surprise', dormeurs(cible.m.zone)); else agir(cible.h); };
 
   // --- Marche libre -----------------------------------------------------------------------------
   const tenues = new Map(), vit = new THREE.Vector2(); let tVerrou = 0, foulee = 0;
@@ -557,7 +569,7 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;redresser(
   }
   function marcher(dt) {
     let av = 0, cote = 0, tour = 0;
-    if (!CB.on && !gele() && !fenetreOuverte()) for (const a of tenues.values()) { if (a === 'f') av++; if (a === 'b') av--; if (a === 'r') cote++; if (a === 'l') cote--; if (a === 'tl') tour++; if (a === 'tr') tour--; }
+    if (!CB.on && !gele() && !S.parle && !fenetreOuverte()) for (const a of tenues.values()) { if (a === 'f') av++; if (a === 'b') av--; if (a === 'r') cote++; if (a === 'l') cote--; if (a === 'tl') tour++; if (a === 'tr') tour--; }
     if (S.mt < 1 || CB.on || S.path.length) { vit.set(0, 0); return; }
     if (tour) { S.yawT += Math.sign(tour) * MARCHE.rotation * dt; S.yaw = S.yawT; cap(); }
     const n = Math.hypot(av, cote) || 1, s = Math.sin(S.yawT), c = Math.cos(S.yawT), vx = (-s * av + c * cote) / n * MARCHE.vitesse, vz = (-c * av - s * cote) / n * MARCHE.vitesse, k = 1 - Math.exp(-dt * MARCHE.elan);
@@ -576,7 +588,17 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;redresser(
 
   // --- Fouille ---------------------------------------------------------------------------------------
   const ouvrable = (h) => Boolean(h.pose.objet) || h.pose.genre === 'courant'; // ne sert qu'une fois
+  // Parler à quelqu'un : le regard se pose sur lui, la souris est rendue, le monde continue.
+  const dialogue = creerDialogue({
+    hote: $('app'), etat: () => cmd.etat(), fait: (id) => Boolean(ab?.ouverts.has(`k${id}`)), noter: (id) => ab?.main.noter(`k${id}`), echange: (c) => cmd.echange(c),
+    soigner(part) { ab.soigner(part); repairCracks(); }, son: jouerSon,
+    fini() { const h = S.parle; S.parle = null; if (h) h.ecoute = false; if (!ab) return; S.look = null; S.yawT = S.yaw; cap(); $('app').classList.remove('parle'); updInv(); updBag(); $('app').focus({ preventScroll: true }); voulue = !refusee; },
+  });
+  function parler(h) {
+    if (S.parle) return; S.parle = h; h.ecoute = true; S.path = []; tenues.clear(); S.vu.add(h.id); $('app').classList.add('parle'); SFX.radio(); dialogue.ouvrir(h.pose.qui);
+  }
   function agir(h) {
+    if (h.pose.genre === 'personne') { parler(h); return; }
     if (h.done && ouvrable(h)) { toast(h.pose.genre === 'courant' ? 'Courant rétabli' : 'Déjà fouillé'); return; }
     const g = h.pose.genre, first = !h.done; h.done = true;
     if (h.pose.objet) {
@@ -630,6 +652,7 @@ function followPath(){if(!S.path.length||busy()||gele()||CB.on)return;redresser(
   }
   let bagH = '';
   function updBag() {
+    if (N.habite) { const c = cmd.etat().expedition.cargaison, h = `<div><span>${TQ.cale}</span></div><div class="col">${['ferraille', 'echantillons', 'donnees'].map((id) => `<span>${TQ.noms[id]} <b>${Math.floor(c[id] || 0)}</b></span>`).join('')}</div>`; if (h !== bagH) { bagH = h; $('bag').innerHTML = h; } return; }
     const b = ab.butin, lignes = [['Ferraille', b.ferraille], ['Échantillons', b.echantillons], ['Données', b.donnees], ['Stimpaks', b.stimpak], ['Journaux', b.journaux.length], ['Plans', b.plans.length]].filter(([, n]) => n);
     const tot = HOT.filter((h) => h.pose.objet && !h.pose.genre.startsWith('cache')), h = `<div>${lignes.map(([n, v]) => `<span>${n} <b>${v}</b></span>`).join('') || '<span>Rien ramassé</span>'}</div><div class="col"><span>Fouillé <b>${tot.filter((o) => o.done).length}/${tot.length}</b></span></div>`;
     if (h !== bagH) { bagH = h; $('bag').innerHTML = h; }
@@ -856,6 +879,17 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
 // centre de chaque objet fouillable : calculé une fois (le drone, qui bouge, à chaque image)
 function hotCenter(h){if(!h.ctr||h.dyn){h.ctr=h.ctr||new THREE.Vector3();tmpBox.setFromObject(h.o).getCenter(h.ctr)}return h.ctr}
 const mkPool=[];function marker(i){if(!mkPool[i]){const d=document.createElement('div');d.className='mk';$('mks').appendChild(d);mkPool[i]=d}return mkPool[i]}
+// Conversation : la caméra s'avance jusqu'au visage, un peu décalée pour laisser la place au texte, et revient.
+const PQ={pos:new THREE.Vector3(),yaw:0,yaw0:0,dyaw:0,tang:0,h:null},vQ=new THREE.Vector3();
+function regarderQui(dt){const h=S.parle;S.zoom+=((h?1:0)-S.zoom)*(1-Math.exp(-dt*(h?3.4:5)));if(h)PQ.h=h;if(S.zoom<.002&&!h){S.zoom=0;return}
+  if(!h&&!PQ.h){S.zoom=0;return}const o=PQ.h.o.position,y=PQ.h.ctr.y;vQ.set(S.pos.x-o.x,0,S.pos.z-o.z);if(vQ.lengthSq()<.01)vQ.set(0,0,1);vQ.normalize();const d=Math.min(.92,Math.hypot(S.pos.x-o.x,S.pos.z-o.z));
+  PQ.pos.set(o.x+vQ.x*d,y+.02,o.z+vQ.z*d);PQ.yaw=Math.atan2(vQ.x,vQ.z);PQ.tang=-.17;PQ.yaw0=S.yaw+(prise?0:(.5-mx)*.45*(h?0:1));PQ.dyaw=Math.atan2(Math.sin(PQ.yaw-PQ.yaw0),Math.cos(PQ.yaw-PQ.yaw0))}
+// Lumière de portrait : la lampe du casque passe de côté, plus douce, avec ses ombres ; un filet froid détache l'épaule.
+const LP=lampL.position.clone(),LT=lampT.position.clone(),vK=new THREE.Vector3();
+function portrait(){const z=S.zoom,k=z*z*(3-2*z);if(k<=0){if(lampL.userData.p){lampL.userData.p=false;lampL.position.copy(LP);lampT.position.copy(LT);lampL.angle=.54;fill.intensity=1.5;flareL.intensity=0;flareL.distance=16}return}
+  lampL.userData.p=true;lampL.position.lerpVectors(LP,vK.set(-.78,.62,-.12),k);lampT.position.lerpVectors(LT,vK.set(0,.06,-.8),k);lampL.angle=.54+.12*k;lampL.intensity+=(REGLAGE.cle-lampL.intensity)*k;fill.intensity=1.5+(REGLAGE.appoint-1.5)*k;
+  if(PQ.h){const o=PQ.h.o.position;flareL.position.set(o.x-Math.sin(PQ.yaw)*.75+Math.cos(PQ.yaw)*.7,PQ.h.ctr.y+.45,o.z-Math.cos(PQ.yaw)*.75-Math.sin(PQ.yaw)*.7);flareL.color.set(0xa9c8ff);flareL.distance=2.6;flareL.intensity=REGLAGE.contre*k}}
+const REGLAGE={cle:5.5,appoint:.35,contre:3};
 function update(dt,t){
   if(S.mt<1){S.mt=Math.min(1,S.mt+dt/.5);const k=S.mt<.5?2*S.mt*S.mt:1-(-2*S.mt+2)**2/2;S.pos.lerpVectors(S.from,S.to,k);if(S.mt>=1)arrive()}
   S.yaw+=((S.look??S.yawT)-S.yaw)*Math.min(1,dt*(S.look!=null?6:9));if(S.look==null&&!CB.on&&Math.abs(S.yawT-S.yaw)>Math.PI){S.yaw=S.yawT}
@@ -863,7 +897,9 @@ function update(dt,t){
   visee(dt);
   const bob=S.mt<1?Math.sin(S.mt*Math.PI)*.05:S.marche>.1?Math.sin(foulee/MARCHE.foulee*Math.PI)*.045*S.marche:Math.sin(t*1.4)*.008;S.shake=Math.max(0,S.shake-dt);const sh=S.shake*.12;
   camera.position.set(S.pos.x+(Math.random()-.5)*sh,1.62+bob+(Math.random()-.5)*sh,S.pos.z);
-  if(prise)camera.rotation.set(S.tang*(CB.on?.3:1),S.yaw,0,'YXZ');else camera.rotation.set((.5-my)*.5+(S.mt<1?-.02:0)+penche,S.yaw+(.5-mx)*.45,0,'YXZ');
+  dialogue.avancer(dt);regarderQui(dt);
+  if(S.zoom>.001){const z=S.zoom*S.zoom*(3-2*S.zoom);camera.position.lerp(PQ.pos,z);camera.rotation.set((prise?S.tang:(.5-my)*.5+penche)*(1-z)+PQ.tang*z,PQ.yaw0+PQ.dyaw*z,0,'YXZ')}
+  else if(prise)camera.rotation.set(S.tang*(CB.on?.3:1),S.yaw,0,'YXZ');else camera.rotation.set((.5-my)*.5+(S.mt<1?-.02:0)+penche,S.yaw+(.5-mx)*.45,0,'YXZ');
   for(const k in DOORS){const D=DOORS[k];if(!D.pl)continue;const near=!D.verrou&&Math.hypot(D.mid.x-S.pos.x,D.mid.z-S.pos.z)<3.3;const tg=D.casse?1:D.shut?0:near?1:(CB.on?D.open>.5?1:0:0);if(Math.abs(D.open-tg)>.01){if(D.open<.02&&tg===1)SFX.door();D.open+=(tg-D.open)*Math.min(1,dt*6);D.pl.position.x=-.4-D.open*.78;D.pr.position.x=.4+D.open*.78}}
   monde.lotsMaj(S.x,S.z);const curL=lab(S.x,S.z);buzzT-=dt;
   for(const id in monde.roomLights){let r=1;const ty=zoneDe(id).t;monde.roomLights[id].forEach((l,i)=>{let b=l.base;if(!S.eclaire&&(ty==='c'||ty==='d'||ty==='S')){const n=Math.sin(t*13+i*7+l.position.x)*Math.sin(t*3.1+i);if(n>.85)b*=.1}if(PURGE.t>0&&id===N.purge)b*=1.4+Math.sin(t*22)*.6;l.intensity=b;if(i===0)r=b/l.base});
@@ -875,7 +911,7 @@ function update(dt,t){
   {let d=occHits.length?occHits[0].distance:9;const pres=c=>{tmpD.copy(c).sub(camera.position);const q=tmpD.length();if(q<d&&tmpD.dot(tmpC)>q*.86)d=q};
    for(const h of HOT)if(!h.hidden)pres(hotCenter(h));for(const m of MOBS)if(m.state!=='mort')pres(m.mk.g.position);
    const k=Math.min(1,Math.max(.07,(d-1)/4.4));lampK+=(k-lampK)*Math.min(1,dt*7)}
-  lampL.intensity=S.lamp?(ab.heros.batterie/ab.heros.batterieMax<.1?16*(Math.random()<.1?.2:1):16)*lampK:0;lumieres();
+  lampL.intensity=S.lamp?(ab.heros.batterie/ab.heros.batterieMax<.1?16*(Math.random()<.1?.2:1):16)*lampK:0;lumieres();portrait();
   if(S.lamp&&!CB.on){ab.main.user(dt*LAMPE_ALLUMEE);if(ab.heros.batterie<=0){if(cmd.batteries()>0&&cmd.batterie())toast('Batterie changée');else{S.lamp=false;$('bLamp').classList.remove('on');toast('Batterie vide · dans le noir, ils frappent plus fort')}updInv()}}
   muzzle.intensity*=.75;flashSprite.material.opacity*=.7;gun.position.z+=(-.5-gun.position.z)*Math.min(1,dt*12);
   gun.position.y=-.215+bob*.4;gun.rotation.z=S.mt<1?Math.sin(S.mt*Math.PI*2)*.03:0;
@@ -887,7 +923,7 @@ function update(dt,t){
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
   // survol
   const p=pick(),hv=$('hov'),tp=$('tip');
-  if(p&&(p.hot||p.mob)&&!(CB.on&&(p.hot||CB.phase!=='plan'))){const o=p.hot?p.hot.o:p.mob.mk.g;const bx=tmpBox.setFromObject(o);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  if(p&&!S.parle&&(p.hot||p.mob)&&!(CB.on&&(p.hot||CB.phase!=='plan'))){const o=p.hot?p.hot.o:p.mob.mk.g;const bx=tmpBox.setFromObject(o);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
     for(let i=0;i<8;i++){tmpV.set(i&1?bx.max.x:bx.min.x,i&2?bx.max.y:bx.min.y,i&4?bx.max.z:bx.min.z).project(camera);const sx=(tmpV.x+1)/2*L.w,sy=(1-tmpV.y)/2*L.h;x0=Math.min(x0,sx);y0=Math.min(y0,sy);x1=Math.max(x1,sx);y1=Math.max(y1,sy)}
     x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(L.w,x1);y1=Math.min(L.h,y1);
     hv.style.display='block';hv.style.left=x0-6+'px';hv.style.top=y0-6+'px';hv.style.width=x1-x0+12+'px';hv.style.height=y1-y0+12+'px';hv.style.borderColor=p.mob?'#ff4a3a':'#ffb347';
@@ -898,7 +934,7 @@ function update(dt,t){
   etiquettes();
   // marqueurs des objets proches
   let mi=0;const L0=lab(S.x,S.z);
-  for(const h of HOT){if(h.done||h.hidden||(!ouvrable(h)&&!['sas','grille','purge'].includes(h.pose.genre)))continue;const c=tmpC.copy(hotCenter(h));const d=c.distanceTo(camera.position);if(d>7.5)continue;if(lab(h.cell[0],h.cell[1])!==L0&&d>4.6)continue;
+  for(const h of HOT){if(S.parle||h.done||h.hidden||(!ouvrable(h)&&!['sas','grille','purge','personne'].includes(h.pose.genre)))continue;const c=tmpC.copy(hotCenter(h));const d=c.distanceTo(camera.position);if(d>7.5)continue;if(lab(h.cell[0],h.cell[1])!==L0&&d>4.6)continue;
     tmpD.copy(c).sub(camera.position).normalize();ray.set(camera.position,tmpD);ray.far=d-.3;occHits.length=0;if(ray.intersectObjects(blockers,false,occHits).length)continue;
     c.project(camera);if(c.z>1||Math.abs(c.x)>1||Math.abs(c.y)>1)continue;const e=marker(mi++);e.style.display='block';e.style.left=(c.x+1)/2*L.w+'px';e.style.top=(1-c.y)/2*L.h+'px'}
   for(;mi<mkPool.length;mi++)mkPool[mi].style.display='none';
@@ -915,7 +951,7 @@ function update(dt,t){
   // Qualité automatique : sous 38 images/s pendant 2 s, la définition baisse d'un cran.
 const CRANS=[1.5,1.15,.85,.65];let cran=0,qT=0,qN=0,qP=0;
 function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n;qT=0;qN=0;return}qT+=n-qP;qP=n;qN++;if(qT<2000)return;const f=qN/qT*1000;qT=qN=0;
-  if(f<38&&cran<CRANS.length-1){cran++;const d=Math.min(devicePixelRatio,CRANS[cran]);renderer.setPixelRatio(d);composer.setPixelRatio(d);if(cran===2){lampL.shadow.mapSize.set(512,512);if(lampL.shadow.map){lampL.shadow.map.dispose();lampL.shadow.map=null}}S.redim=true}}
+  if(f<38&&cran<CRANS.length-1){cran++;const d=Math.min(devicePixelRatio,CRANS[cran]);renderer.setPixelRatio(d);composer.setPixelRatio(d);if(cran===1){composer.renderTarget2.dispose();composer.renderTarget2.samples=0}if(cran===2){lampL.shadow.mapSize.set(512,512);if(lampL.shadow.map){lampL.shadow.map.dispose();lampL.shadow.map=null}}S.redim=true}}
   function lumiereCommune() {
     const power = S.eclaire = courant || S.eclaire;
     KM.neon.emissive.set(power ? 0xffb060 : 0xff3a12); KM.neon.emissiveIntensity = power ? 1.5 : 0.8;
@@ -923,12 +959,13 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
   }
 
   const visiere = {
+    chargerGens(nef) { gens[nef] ||= pieces(`equipage-${nef}`).catch((e) => { delete gens[nef]; throw e; }); return gens[nef]; },
     charger({ epave: ep, ab: a, stats: s, reprise, memo, commandes }) {
       visiere.liberer(); jeton++;
       epave = ep; ab = a; stats = s; cmd = commandes; alea = creerAlea(deriver(ep.graine, 71, Date.now() & 0xffff));
       N = creerNiveau(ep, a.ennemis); R = creerRegles(N); lab = N.lab; DOORS = N.portes;
       courant = Boolean(N.verrou) && a.ouverts.has('k900');
-      const eclaire = courant || (!N.verrou && creerAlea(deriver(ep.graine, 72))() < 0.35);
+      const habite = Boolean(N.habite), eclaire = habite || courant || (!N.verrou && creerAlea(deriver(ep.graine, 72))() < 0.35);
       monde = creerMonde(X, { niveau: N, regles: R, graine: ep.graine, ouverts: a.ouverts, courant }); scene.add(monde.world); monde.eclairage(eclaire);
       ({ HOT, MOBS, blockers } = monde); TOUTES = Object.values(monde.roomLights).flat();
       // Où : la case sauvegardée, sinon celle de la salle où était le héros, sinon le sas.
@@ -939,7 +976,7 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
       // enfermé. Il repart du sas.
       if (!courant && lab(x, z) === N.verrou) { ({ x, z, dir } = N.depart); a.main.arriver(ep.sas); }
       const pos = W2(x, z);
-      Object.assign(S, { x, z, dir, yaw: -dir * Math.PI / 2, yawT: -dir * Math.PI / 2, pos, from: pos.clone(), to: pos.clone(), mt: 1, look: null, tang: 0, marche: 0, lamp: a.heros.batterie > 0, fusees: v ? v[3] : EQUIPEMENT_SORTIE.fusee, leurres: v ? v[4] : EQUIPEMENT_SORTIE.leurre,
+      Object.assign(S, { x, z, dir, yaw: -dir * Math.PI / 2, yawT: -dir * Math.PI / 2, pos, from: pos.clone(), to: pos.clone(), mt: 1, look: null, tang: 0, marche: 0, lamp: !habite && a.heros.batterie > 0, parle: null, zoom: 0, vu: new Set(), fusees: v ? v[3] : EQUIPEMENT_SORTIE.fusee, leurres: v ? v[4] : EQUIPEMENT_SORTIE.leurre,
         flags: {}, visited: new Set([`${x},${z}`]), seenRooms: new Set([lab(x, z)]), scanned: {}, grilles: new Set(), purge: false, path: [], shake: 0, doc: false, dead: false, fini: false, sortie: false, zone: lab(x, z), eclaire, redim: true });
       for (const id in N.zones) for (const [cx, cz] of N.zones[id].cases) { const i = N.segDe(cx, cz); if (i >= 0 && a.visitees.has(i)) { S.visited.add(`${cx},${cz}`); S.seenRooms.add(id); if (!dormeurs(id).length) S.flags[`t${N.zones[id].t}`] = 1; } }
       // Devant une salle, la coursive n'est à aucun segment : vue si la salle l'est.
@@ -957,8 +994,11 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
       scanT = -1; FL.t = -1; PURGE.t = 0; flareL.intensity = 0; fzV = 0; bagH = ''; mapT = hudT = 0; pLife.fill(0); for (let i = 0; i < PN; i++) pPos[i * 3 + 1] = -50; pG.attributes.position.needsUpdate = true;
       scene.fog.color.copy(monde.FOGC[N.zones[S.zone].t]); lumiereCommune(); cadrerCarte(); monde.lotsMaj(x, z); setObj(); $('room').textContent = zoneDe(S.zone).nom; updInv();
       camera.position.set(pos.x, 1.62, pos.z); resize(); hud();
-      if (!reprise) { say(K, TV.salles.S[0]); plusTard(() => { if (!CB.on) toast('Avant d\'ouvrir une porte, écoute : Résonance (R)'); }, 2500); }
+      dialogue.fermer(); PQ.h = null; gun.visible = !habite; $('app').classList.remove('parle'); $('app').classList.toggle('habite', habite); $('help').textContent = habite ? TQ.touches : TV.aide;
+      if (habite) { if (!reprise) say(...N.habite.accueil); } else if (!reprise) { say(K, TV.salles.S[0]); plusTard(() => { if (!CB.on) toast('Avant d\'ouvrir une porte, écoute : Résonance (R)'); }, 2500); }
       cmd.changement(); $('app').focus({ preventScroll: true });
+      // La souris a été prise dès le clic sur « Aborder » (ecranAbordage.js) : la visière la garde, on regarde tout de suite librement.
+      voulue = Boolean(document.pointerLockElement);
       // Recharger la page ne rendort personne.
       if (combat) { const l = dormeurs(combat); startCombat('reveil', l.length ? l : dormeurs(S.zone)); }
     },
@@ -972,12 +1012,12 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
     memoire() { const eveil = new Set(CB.on ? alive().map((m) => m.zone) : []); return `${eveil.size ? CB.zone : ''}|${Object.keys(S.scanned).filter((id) => !eveil.has(id)).join(',')}|${[...S.grilles].join(',')}|${S.purge ? 1 : 0}`; },
     fin() { S.dead = true; $('hud').classList.add('dead'); $('app').classList.remove('combat', 'eux'); },
     journal(texte, genre) { if (genre === 'alerte' && ab) toast(texte); },
-    liberer() { rendre(); voulue = false; tenues.clear(); vit.set(0, 0); jeton++; for (const h of HOT) h.tex?.dispose(); cible = null; penche = 0; monde?.liberer(); monde = null; ab = null; HOT = []; MOBS = []; blockers = []; TOUTES = []; closeDoc(); },
+    liberer() { dialogue.fermer(); rendre(); voulue = false; tenues.clear(); vit.set(0, 0); jeton++; for (const h of HOT) h.tex?.dispose(); cible = null; penche = 0; monde?.liberer(); monde = null; ab = null; HOT = []; MOBS = []; blockers = []; TOUTES = []; closeDoc(); },
     essai: {
       get S() { return S; }, get CB() { return CB; }, get N() { return N; }, get R() { return R; }, get mobs() { return MOBS; }, get objets() { return HOT; }, get memoire() { return renderer.info.memory; }, racine,
       agir: (id) => agir(HOT.find((h) => h.id === id)), scan, allerCase, agirCombat, finTour, sim, gestes, vue: (o = {}) => { if ('tang' in o) S.tang = o.tang; }, combat: (kind, zone) => startCombat(kind, dormeurs(zone)),
       regarder(x, z, dir) { Object.assign(S, { x, z, dir, yaw: -dir * Math.PI / 2, yawT: -dir * Math.PI / 2, mt: 1, tang: 0, path: [], pos: W2(x, z) }); arrive(); },
-      get prise() { return prise; }, tenir(a, oui = true) { if (oui) tenues.set(a, a); else tenues.delete(a); },
+      get creatures() { return creatures; }, get monde() { return monde; }, get dialogue() { return dialogue; }, REGLAGE, parler: (qui) => parler(HOT.find((h) => h.pose.qui === qui)), get prise() { return prise; }, tenir(a, oui = true) { if (oui) tenues.set(a, a); else tenues.delete(a); },
       avancer(s) { for (let t = 0; t < s && ab; t += 0.05) avancer(0.05); },
       set rendu(d) { renderer.setPixelRatio(d); composer.setPixelRatio(d); S.redim = true; },
     },
@@ -987,7 +1027,7 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
     mapT -= dt; if (mapT <= 0) { drawMap(); mapT = 0.08; } if (lootT > 0) { lootT -= dt; if (lootT <= 0) $('loot').classList.remove('on'); }
     fzV += ((CB.on ? (CB.phase === 'plan' ? 1 : CB.phase === 'intro' ? 0.5 : 0) : 0) - fzV) * Math.min(1, dt * 4); VU.uFreeze.value = fzV;
     if (VU.uRipple.value >= 0) { VU.uRipple.value += dt / 0.9; if (VU.uRipple.value > 1) VU.uRipple.value = -1; }
-    const fov = 72 - fzV * 5; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    const fov = 72 - fzV * 5 - (S.zoom || 0) * 24; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     flareL.intensity *= 0.25 ** dt; fxTick(dt, t); VU.uT.value = t; VU.uFlash.value *= 0.012 ** dt; VU.uYaw.value = S.yaw; dustMat.uniforms.uT.value = t; dustMat.uniforms.uCam.value.copy(camera.position);
     hudT -= dt; if (hudT <= 0 && ab) { hud(); hudT = 0.1; }
   }

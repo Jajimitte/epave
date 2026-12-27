@@ -7,11 +7,11 @@
 //   data/chantier.js. Sans état ou sans champ vaisseau : tout au niveau 1 (valeurs du jeu
 //   d'avant le Chantier). Le résultat est gelé et réutilisé tant que les niveaux ne changent
 //   pas : on peut l'appeler à chaque image sans rien créer.
-//   E8 : avec un état, les bonus en % de modificateurs(etat) (héros, greffes...) s'appliquent à
+//   E8 : avec un état, les bonus en % de modificateurs(etat) (héros...) s'appliquent à
 //   coqueMax, bouclierMax et vitesse (arrondis) ; même résultat gelé tant qu'ils ne changent pas.
 //   EV : aussi à soute, radarPortee et scannerPortee (bonus du vaisseau piloté, source
 //   « vaisseaux » de src/flotte.js) ; emplacements = ceux du modèle piloté (data/vaisseaux.js).
-//   E6 : aussi à bouclierRecharge (greffes).
+//   E6 : aussi à bouclierRecharge.
 // - niveauxVaisseau(etat) -> { coque, bouclier, radar, scanner, soute, moteurs } (1 à 5).
 // - vaisseauDepart() -> champ vaisseau d'une nouvelle partie :
 //   { niveaux: { tout à 1 }, armes: ['canon', null], armesPossedees: ['canon'],

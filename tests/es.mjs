@@ -4,7 +4,7 @@
 // - mixage : bus musique, effets, ambiance, interface et volume général, chacun son volume ;
 //   compresseur et limiteur de sortie ; esquive de la musique sous un gros bruitage ;
 // - Options : cinq curseurs sans défilement, touche M (lettre M) et N, sourdine onglet caché ;
-// - interface : survol, clic, refus et achat au Chantier, fenêtre, crise, greffe ;
+// - interface : survol, clic, refus et achat au Chantier, fenêtre, crise ;
 // - expédition : réacteur qui suit la vitesse, boost, distorsion (charge, départ, fin), tir
 //   automatique (voix bornées, pas de mitraillette), impacts, morsures, explosions, saut ;
 // - abordage : porte, pas, tir à pied, stimpak, ambiance de l'épave ;

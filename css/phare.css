@@ -112,17 +112,6 @@
 .suivi-tracteur .suivi-crise-voir:hover { border-color: var(--lampe); }
 .suivi-crise-exp:not([hidden]) ~ .suivi-tracteur { margin-top: 5rem; }
 
-/* Vasko : la greffe gardée d'une sortie à l'autre (Labo, fenêtre du retour). */
-.fenetre-bocal { width: min(44rem, calc(100vw - 24px)); }
-.pv-bocal { display: grid; gap: .7rem; }
-.pv-bocal p { margin: 0; }
-.pv-greffes { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
-.pv-greffes li { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: .8rem; padding: .5rem .7rem; border: 1px solid #393128; border-radius: 4px; background: rgba(10, 8, 6, .55); }
-.pv-greffes li.gardee { border-color: #f4b761; background: rgba(66, 45, 22, .5); }
-.pv-greffes svg { width: 36px; height: 36px; }
-.fenetre-bocal:has(.pv-greffes li:nth-child(6)) { width: min(68rem, calc(100vw - 24px)); }
-.fenetre-bocal .pv-greffes:has(li:nth-child(6)) { grid-template-columns: 1fr 1fr; }
-
 /* Visages des survivants (24 déc.) : écran de bord, lignes de balayage. */
 .pv-visage { display: block; border-radius: 6px; background: #0a0f0e; box-shadow: 0 0 0 1px rgba(244, 184, 111, .22), 0 0 18px rgba(0, 0, 0, .7); }
 .pv-visage-grand { width: 11rem; height: 14rem; float: left; }

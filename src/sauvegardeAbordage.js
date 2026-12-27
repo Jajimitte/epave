@@ -4,7 +4,7 @@
 // Partie : journaux (ids des journaux de bord trouvés), plans (ids des plans de vaisseau
 //   trouvés, pour l'étape des vaisseaux). Les consommables sont validés par heros.js (E8).
 // Expédition : abordage (null, ou l'épave en cours : graine, poi, position x et y du héros,
-//   pv, batterie, butin ramassé, ennemis blessés « id:pv; », salle précédente, vis et memo : place et mémoire de la vue visière), epaves
+//   pv, batterie, butin ramassé, ennemis blessés « id:pv; », salle précédente, vis et memo : place et mémoire de la vue visière ; h : équipage d'un vaisseau habité), epaves
 //   ({ graine: { c, v, o, m, f } } : contamination au premier abordage, salles vues, caisses et
 //   consoles ouvertes, ennemis tués, fouillée), pvHeros (santé du héros entre deux
 //   abordages, null = pleine).
@@ -55,6 +55,7 @@ export function validerExpeditionAbordage(x) {
       blesses: typeof a.blesses === 'string' && /^[e0-9.:;]*$/.test(a.blesses) ? a.blesses : '',
       precedente: Math.floor(n(a.precedente, -1)),
     };
+    if (Number.isInteger(a.h) && a.h >= 1 && a.h <= 99) abordage.h = a.h; // vaisseau habité : rang de son équipage + 1
     for (const k of ['x', 'y', 'pv', 'batterie']) if (a[k] !== undefined && a[k] !== null && Number.isFinite(Number(a[k]))) abordage[k] = Math.max(0, Number(a[k]));
     // Vue visière : « x,z,direction,fusées,leurres » (absent : reprise dans la salle du héros).
     if (typeof a.vis === 'string' && /^\d{1,3},\d{1,3},[0-3],\d{1,2},\d{1,2}$/.test(a.vis)) abordage.vis = a.vis;

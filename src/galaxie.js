@@ -30,6 +30,7 @@
 // garde sa place et son rang dans la liste.
 
 import { creerAlea, deriver } from './alea.js';
+import { EQUIPAGES } from '../data/equipages.js';
 import { marquerLegende, legende } from './tracteur.js'; // RT : épaves légendaires
 import { palier, profondeurMax, estGardien, estSource } from './profondeur.js';
 import { lieuParGraine, lieu, sortiesLieu, poidsMenace, marquerObjectifs } from './secteurs.js';
@@ -77,6 +78,26 @@ export function densiteEtoiles(g, x, y) {
   }
   const coeur = Math.exp(-((r / (g.rayon * GENERATION.coeurRayon)) ** 2));
   return f * (0.3 + 0.8 * bras * (1 - 0.4 * u) + 0.5 * coeur);
+}
+
+// Vaisseaux habités : chaque équipage n'est qu'une fois dans une galaxie, le premier pas loin du départ,
+// les autres de plus en plus loin. Aucun dans une galaxie morte. Rien n'est tiré en plus : les autres
+// points ne bougent pas ; un « marchand » en trop redevient un simple signal.
+function peuplerHabites(pois, particularite, graine, depart) {
+  const libre = (p) => !p.objectif && !p.legende;
+  const anciens = pois.filter((p) => p.type === 'marchand' && libre(p));
+  for (const p of anciens) p.type = 'signal';
+  if (particularite.poids.marchand !== 0) {
+    const nb = Math.min(EQUIPAGES.length, Math.max(1, Math.round(pois.length / 10)));
+    const l = pois.filter((p) => p.type === 'signal' && libre(p)).sort((p, q) => Math.hypot(p.x - depart.x, p.y - depart.y) - Math.hypot(q.x - depart.x, q.y - depart.y));
+    const premier = deriver(graine, 89) % EQUIPAGES.length;
+    for (let k = 0; k < Math.min(nb, l.length); k++) {
+      const p = l[Math.min(l.length - 1, Math.round((k / EQUIPAGES.length) ** 1.6 * l.length * 0.3 + k))];
+      if (p.type === 'marchand') continue;
+      p.type = 'marchand'; p.equipage = (premier + k) % EQUIPAGES.length;
+    }
+  }
+  for (const p of pois) if (libre(p) && (p.type === 'marchand' || anciens.includes(p))) p.nom = p.type === 'marchand' ? EQUIPAGES[p.equipage].nom : TYPES_POI.signal.nom;
 }
 
 export function genererGalaxie(graine, profondeur = 1) {
@@ -250,6 +271,7 @@ export function genererGalaxie(graine, profondeur = 1) {
     p.nom = p.legende ? legende(p.legende).nom : TYPES_POI[p.type].nom;
     if (p.type === 'planete') p.nom = TYPES_POI.planete.noms[p.graine % 3];
   });
+  peuplerHabites(pois, particularite, graine, depart);
 
   // 5. Décor : nuages de gaz (le cœur est au centre), bras spiraux.
   const d = creerAlea(deriver(graine, 3));

@@ -32,7 +32,8 @@ import { validerPartieAbordage, validerExpeditionAbordage } from './sauvegardeAb
 import { criseDepart, validerCrise } from './crises.js';
 import { baieDepart, validerBaie } from './baieEtat.js';
 import { nouvelleGraine } from './alea.js';
-import { validerGreffes } from './greffes.js';
+import { validerPrises } from './prises.js';
+import { ECHANTILLONS_PAR_GREFFE } from '../data/prises.js';
 import { secteursDepart, validerSecteurs, migrerSecteurs, tousObjectifs } from './secteurs.js'; // EC
 import { vaisseauxHistoire } from './flotte.js';
 import { phareDepart, validerPhare } from './phareVivant.js'; // Phare vivant
@@ -41,7 +42,7 @@ import { baseDepart, validerBase } from './base.js'; // la base
 import { coeurDepart, validerCoeur } from './coeur.js'; // le coeur et sa boucle
 import { comptoirDepart, validerComptoir } from './comptoir.js'; // les visiteurs
 
-export const VERSION_SAUVEGARDE = 18;
+export const VERSION_SAUVEGARDE = 19;
 const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
 const CLE_COPIES = 'epave.partie.copies'; // EC : copies de secours
@@ -90,7 +91,7 @@ const MIGRATION_COPIES_MAX = 3;
 // v11 (E7b) -> v12 (EV) : plusieurs vaisseaux. Le champ vaisseau gagne modele ('canonniere') et
 //   modelesPossedes (['canonniere']) ; niveaux et armes sont gardés (validerVaisseau).
 // v12 (EV) -> v13 (E6) : greffes. Une expédition en cours gagne greffes (aucune) et greffesEtat
-//   (aucun choix en attente) ; src/greffes.js (validerGreffes) les vérifie.
+//   (aucun choix en attente) , retirés en v19.
 // v13 (E6) -> v14 (EC) : secteurs et chapitres. Nouveau champ secteurs (src/secteurs.js,
 //   migrerSecteurs) : le record de palier devient un avancement de secteur (gardiens abattus
 //   = secteurs libérés, galaxies de profondeur atteinte visitées), expliqué une fois au Phare.
@@ -108,6 +109,19 @@ const MIGRATION_COPIES_MAX = 3;
 //   qui était construit l'est toujours, au niveau 1, à sa place habituelle.
 // Capacité de la soute d'une ancienne sauvegarde : celle du niveau 1.
 const capaciteSoute = () => statsVaisseau(null).soute;
+// v18 -> v19 : les greffes n'existent plus. Celles d'une sortie en cours (tenues ou à choisir) et celle du
+//   bocal de Vasko deviennent des échantillons ; les épaves déjà récompensées restent notées (prises.js).
+function sansGreffes(d) {
+  const compte = (l) => (Array.isArray(l) ? l.length : 0), plus = (r, n) => ({ ...(r || {}), echantillons: (Number(r?.echantillons) || 0) + n * ECHANTILLONS_PAR_GREFFE });
+  let { expedition, ressources } = d; const x = expedition && typeof expedition === 'object' ? expedition : null;
+  if (x) {
+    const n = compte(x.greffes) + compte(x.greffesEtat?.attente), { greffes, greffesEtat, ...reste } = x;
+    expedition = { ...reste, prises: validerPrises(x).prises, ...(n ? { cargaison: plus(x.cargaison, n) } : {}) };
+  }
+  const phare = d.phare && typeof d.phare === 'object' ? { ...d.phare } : d.phare;
+  if (phare?.bocal) { if (phare.bocal.garde) ressources = plus(ressources, 1); delete phare.bocal; }
+  return { ...d, ressources, expedition, phare };
+}
 const MIGRATIONS = {
   1: (d) => ({ ...d, expedition: null }),
   2: (d) => {
@@ -164,6 +178,7 @@ const MIGRATIONS = {
   15: (d) => ({ ...d, phare: validerPhare(d.phare), expedition: d.expedition && typeof d.expedition === 'object' ? { ...d.expedition, ...validerTracteur(d.expedition) } : null }),
   16: (d) => ({ ...d, base: validerBase(d.base) }),
   17: (d) => ({ ...d, coeur: validerCoeur(d.coeur), comptoir: validerComptoir(d.comptoir) }),
+  18: sansGreffes,
 };
 
 // Descente (E3) : record de profondeur (au moins 1) et balises posées (paliers des gardiens).
@@ -319,7 +334,7 @@ function validerExpedition(x, capacite = capaciteSoute()) {
     visites: Object.fromEntries(Object.keys(TYPES_POI).map((t) => [t, Math.max(0, Math.floor(n(x.visites?.[t])))]).filter(([, q]) => q > 0)),
     ...(x.note === 'migreeE2' || x.note === 'migreeE2b' || x.note === 'arrivee' ? { note: x.note } : {}),
     ...validerExpeditionAbordage(x), // E5 : abordage, epaves, pvHeros
-    ...validerGreffes(x), // E6 : greffes, greffesEtat
+    ...validerPrises(x), // épaves fouillées déjà payées
     ...validerTracteur(x), // RT : tracteur, debris
   };
 }

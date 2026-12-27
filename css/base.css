@@ -34,6 +34,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+/* Rien ne se sélectionne ni ne se fait glisser : un clic de jeu ne doit jamais surligner la page en bleu. */
+*, *::before, *::after { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+input, textarea, [contenteditable] { user-select: text; -webkit-user-select: text; }
 html, body {
   margin: 0;
   height: 100%;

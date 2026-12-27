@@ -90,15 +90,6 @@ export const TEXTES_PHARE_VIVANT = {
   archivesVides: 'Aucun journal de bord rapporté pour l\'instant. Ilse attend.',
   archivesTitre: 'Journaux de bord',
   remise: 'Orvel : -{n} % sur les niveaux',
-  // Vasko : la greffe gardée (Labo).
-  bocalTitre: 'Garder une greffe',
-  bocalTexte: 'Vasko peut en garder une seule. Elle sera sur le vaisseau au prochain départ.',
-  bocalVide: "Le bocal est vide. Rentrez avec une greffe : Vasko en gardera une.",
-  bocalGarder: 'Garder',
-  bocalGardee: 'Gardée',
-  bocalAucune: 'Ne rien garder',
-  bocalFait: 'Vasko garde {nom} pour le prochain départ.',
-  bocalDepart: '{nom} : la greffe gardée par Vasko est à bord.',
   escorteBaie: 'Rhéa escorte les sorties.',
   recolteMessage: 'La serre a donné {n} échantillons.',
 };

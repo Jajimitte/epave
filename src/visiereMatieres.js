@@ -49,6 +49,7 @@ const M={
  wall:std({color:0x3b3631,roughness:.74,metalness:.42}),
  metal:std({color:0x4b4540,roughness:.5,metalness:.75}),
  dark:std({color:0x1d1a18,roughness:.6,metalness:.6}),
+ fond:bas({color:0x050403}), // l'intérieur noir d'une caisse vide
  org:std({color:0x140b09,roughness:.6,metalness:0,flatShading:true}),
  glass:std({color:0x99bbcc,roughness:.05,metalness:0,transparent:true,opacity:.22,depthWrite:false}),
  amberLed:bas({color:0xffa040}),redLed:bas({color:0xff2a10}),

@@ -17,9 +17,9 @@ export const MODULES = [
     bientot: null, // écran de l'Atelier (src/atelier.js, E8)
   },
   {
-    id: 'labo', role: 'Remèdes et greffes', nom: 'Labo', colonne: 'gauche', rang: 2, cout: 0,
-    description: "Paillasses, cuves et échantillons sous verre. On peut y garder une greffe en vie d'une expédition à l'autre, si quelqu'un sait s'en occuper.",
-    bientot: 'Garder une greffe au retour d\'expédition', // E6
+    id: 'labo', role: 'Remèdes et prélèvements', nom: 'Labo', colonne: 'gauche', rang: 2, cout: 0,
+    description: "Paillasses, cuves et échantillons sous verre. Ce que l'essaim laisse derrière lui finit ici, et parfois ça soigne.",
+    bientot: 'Des remèdes tirés de l\'essaim',
   },
   {
     id: 'marche', role: 'Commerce', nom: 'Marché', colonne: 'gauche', rang: 3, cout: 2,

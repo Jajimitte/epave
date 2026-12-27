@@ -60,7 +60,7 @@ export function creerAbordage({ epave, etat, persistant, stats, menace = 1, mult
   butin.plans = [...(butin.plans || [])];
 
   const ennemis = [];
-  for (const e of genererEnnemis(epave, epave.profondeur, persistant.c || 0)) {
+  for (const e of epave.habite ? [] : genererEnnemis(epave, epave.profondeur, persistant.c || 0)) {
     if (morts.has(e.id)) continue;
     const D = ENNEMIS_ABORDAGE[e.type];
     const pvMax = Math.round(D.pv * menace);
@@ -412,6 +412,7 @@ export function creerAbordage({ epave, etat, persistant, stats, menace = 1, mult
   }
 
   function fouillee() {
+    if (epave.habite) return false; // on y revient quand on veut
     for (const s of S) {
       for (const c of s.caisses) if (!ouverts.has(c.id)) return false;
       if (s.console && !ouverts.has(s.console.id)) return false;

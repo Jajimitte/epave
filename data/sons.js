@@ -91,8 +91,6 @@ export const SONS = {
   fenetre: { bus: 'interface', gain: -20, variantes: 1, duree: 0.4, voix: 1, ecart: 0.15 },
   achat: { bus: 'interface', gain: -14, variantes: 1, duree: 0.8, voix: 1, ecart: 0.2 },
   refus: { bus: 'interface', gain: -16, variantes: 1, duree: 0.5, voix: 1, ecart: 0.25 },
-  'greffe-offre': { bus: 'interface', gain: -14, variantes: 1, duree: 1.8, voix: 1, ecart: 1, esquive: -3 },
-  greffe: { bus: 'interface', gain: -13, variantes: 1, duree: 1.2, voix: 1, ecart: 0.3 },
   crise: { bus: 'interface', gain: -12, variantes: 1, duree: 2.2, voix: 1, ecart: 2, esquive: -5 },
 
   // Chapitre (EC) : indice trouvé, gardien localisé, secteur repris.

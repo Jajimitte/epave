@@ -4,15 +4,15 @@
 /* --- Le Phare ------------------------------------------------------------------------------- */
 .cadres .phare-forge .station { width: min(100%, 55rem); }
 .cadres .phare-forge .module {
-  background: linear-gradient(158deg, rgba(233, 249, 220, .1) 0 24%, transparent 24.6%), repeating-linear-gradient(0deg, rgba(155, 217, 148, .06) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 42%, #23352a, #07100b 88%);
+  background: linear-gradient(158deg, rgba(233, 249, 220, .1) 0 24%, transparent 24.6%), radial-gradient(ellipse at 50% 42%, #23352a, #07100b 88%);
   box-shadow: inset 0 0 22px rgba(0, 0, 0, .8), inset 0 0 0 1px rgba(155, 217, 148, .28);
 }
 .cadres .phare-forge .module:is(:hover, :focus-visible) {
-  background: linear-gradient(158deg, rgba(233, 249, 220, .2) 0 24%, transparent 24.6%), repeating-linear-gradient(0deg, rgba(155, 217, 148, .1) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 42%, #416348, #12251a 90%);
+  background: linear-gradient(158deg, rgba(233, 249, 220, .2) 0 24%, transparent 24.6%), radial-gradient(ellipse at 50% 42%, #416348, #12251a 90%);
   box-shadow: inset 0 0 18px rgba(0, 0, 0, .5), inset 0 0 0 2px #c4efbb;
 }
-.cadres .phare-forge .module-echafaudage { background: repeating-linear-gradient(0deg, rgba(241, 166, 101, .05) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 42%, #2e1f15, #100b08 88%); box-shadow: inset 0 0 0 1px rgba(236, 142, 82, .45); }
-.cadres .phare-forge .module-echafaudage:is(:hover, :focus-visible) { background: repeating-linear-gradient(0deg, rgba(241, 166, 101, .09) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 42%, #5a3820, #20130b 90%); box-shadow: inset 0 0 0 2px #ffb469; }
+.cadres .phare-forge .module-echafaudage { background: radial-gradient(ellipse at 50% 42%, #2e1f15, #100b08 88%); box-shadow: inset 0 0 0 1px rgba(236, 142, 82, .45); }
+.cadres .phare-forge .module-echafaudage:is(:hover, :focus-visible) { background: radial-gradient(ellipse at 50% 42%, #5a3820, #20130b 90%); box-shadow: inset 0 0 0 2px #ffb469; }
 .cadres .phare-forge .module-nom { color: #f6f3e2; }
 .cadres .phare-forge .module-role { color: #c6d0bd; }
 .cadres .phare-forge .phare-bas { align-self: end; justify-self: center; width: min(100%, 50rem); padding: .1rem; border: 9px solid transparent; border-image: var(--plaque) 44 / 22px / 7px stretch; background: linear-gradient(180deg, #1c1f1e, #0a0c0c) padding-box; }

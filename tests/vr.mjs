@@ -1,35 +1,30 @@
-// Essai de Vasko (Labo : une greffe gardée) et de Rhéa (Baie : l'escorte) : node tests/vr.mjs
-// [dossier]. Port 8814. 1. Règles pures ; 2. sauvetage, Labo, choix au retour, greffe à bord au
-// départ suivant, perdue à la chute ; 3. escorte à la Baie. Compte les échecs, ne s'arrête pas.
+// Essai de Vasko (Labo : prélèvement sur les prises) et de Rhéa (Baie : l'escorte) : node tests/vr.mjs
+// [dossier]. Port 8814. 1. Règles pures ; 2. sauvetage, Labo, prises avec et sans lui ;
+// 3. escorte à la Baie. Compte les échecs, ne s'arrête pas.
 import { mkdirSync } from 'node:fs';
 import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
-import { phareDepart, validerPhare, proposerGreffes, garderGreffe, sortirGreffe, bocal } from '../src/phareVivant.js';
+import { phareDepart, serviceActif } from '../src/phareVivant.js';
 import { estimation, envoyer, resultat, validerBaie, baieDepart, recruter } from '../src/baieEtat.js';
 import { SURVIVANTS } from '../data/survivants.js';
 import { SECTEURS } from '../data/secteurs.js';
-import { GREFFES } from '../data/greffes.js';
+import { quantites } from '../src/prises.js';
 
 const dossier = process.argv[2] || 'captures';
 mkdirSync(dossier, { recursive: true });
 const PORT = 8814, ADRESSE = `http://localhost:${PORT}/`;
 let echecs = 0;
 const ok = (c, m) => { console.log(`${c ? 'OK  ' : 'ÉCHEC'} ${m}`); if (!c) echecs++; };
-const [A, B, C] = GREFFES.map((g) => g.id);
 
 // --- 1. Règles --------------------------------------------------------------------------------
 {
   const objectifs = new Set(SECTEURS.flatMap((S) => [...S.galaxies, S.repaire, ...S.secrets]).filter(Boolean).flatMap((l) => (l.objectifs || []).map((o) => o.id)));
   ok(SURVIVANTS.every((s) => objectifs.has(s.objectif)), 'règles : chaque survivant est caché derrière un vrai objectif');
   const e = { phare: phareDepart(), ressources: {}, expeditions: 1 };
-  ok(!proposerGreffes(e, [A, B]) && !bocal(e).offre.length, 'règles : sans Vasko, rien n\'est gardé');
+  ok(!serviceActif(e, 'prelevement'), 'règles : sans Vasko, pas de prélèvement');
   e.phare.survivants.vasko = 'installe';
-  ok(proposerGreffes(e, [A, B, 'faux']) && bocal(e).offre.join() === [A, B].join(), 'règles : avec Vasko, les greffes rapportées sont proposées');
-  ok(!garderGreffe(e, C).ok && garderGreffe(e, A).ok && garderGreffe(e, B).ok && bocal(e).garde === B, 'règles : une seule gardée, on peut changer d\'avis');
-  ok(JSON.stringify(validerPhare(JSON.parse(JSON.stringify(e.phare)))) === JSON.stringify(e.phare), 'règles : bocal relu à l\'identique');
-  ok(sortirGreffe(e) === B && sortirGreffe(e) === null, 'règles : la greffe ne part qu\'une fois');
-  const v = validerPhare({ bocal: { offre: ['<b>', A, A], garde: B, vu: 'oui' } }).bocal;
-  ok(v.offre.join() === A && v.garde === null && v.vu === false && validerPhare({}).bocal.offre.length === 0, 'règles : bocal abîmé ou absent remis au propre');
+  const n0 = quantites('nid', 4, false), n1 = quantites('nid', 4, serviceActif(e, 'prelevement'));
+  ok(n1.echantillons > n0.echantillons && n1.ferraille === n0.ferraille, `règles : avec Vasko, un nid donne ${n1.echantillons} échantillons au lieu de ${n0.echantillons}`);
 
   const b = { baie: baieDepart(42), phare: phareDepart(), ressources: {}, consommables: {}, secteurs: {}, profondeurs: { record: 5 }, profondeurMax: 5 };
   recruter(b, 0);
@@ -74,7 +69,7 @@ try {
   await page.waitForTimeout(500);
   await fermer();
   await entrer('labo');
-  ok(/[Gg]reffeur défroqué/.test(await page.locator('.base-panneau').textContent()), 'Labo fermé : il dit qui il attend et où chercher');
+  ok(/[Cc]hirurgien défroqué/.test(await page.locator('.base-panneau').textContent()), 'Labo fermé : il dit qui il attend et où chercher');
   await fermer();
   await modifier((e) => { e.secteurs.objectifs.push('s3c-survivant', 's4b-survivant'); });
   await recharger();
@@ -85,50 +80,16 @@ try {
   let e = await etat();
   ok(e.phare.survivants.vasko === 'installe' && e.phare.survivants.rhea === 'installe', 'sauvetage : Vasko et Rhéa installés');
   await page.waitForTimeout(700);
-  ok(/Vasko · Greffe gardée/.test(await page.locator('.module[data-id="labo"]').textContent()), 'Labo en service : « Vasko · Greffe gardée »');
+  ok(/Vasko · Prélèvement/.test(await page.locator('.module[data-id="labo"]').textContent()), 'Labo en service : « Vasko · Prélèvement »');
   await photo('vr-2-phare');
   await entrer('labo');
-  ok(/bocal est vide/.test(await page.locator('.base-panneau [data-service="greffon"]').textContent()), 'Labo : bocal vide au début');
-  await fermer();
-
-  await partir();
-  await modifier((e, l) => { e.expedition.greffes = l; }, [A, B, C]);
-  await page.getByRole('button', { name: 'Rentrer au Phare' }).click();
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
-  await page.waitForFunction(() => !window.EPAVE.partie.etat.expedition, null, { timeout: 20000 });
-  await page.waitForFunction(() => window.EPAVE.ecrans.actuel === 'bilan');
-  ok(/Greffes rapportées \(3\)/.test(await page.locator('#ecran-bilan').textContent()), 'bilan : « Greffes rapportées », plus « perdues »');
-  await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour au Phare' }).click();
-  await page.waitForSelector('dialog.fenetre-bocal[open]', { timeout: 15000 });
-  await page.waitForTimeout(400);
-  await photo('vr-3-bocal');
-  ok(await page.locator('dialog.fenetre-bocal [data-greffe]').count() === 3, 'retour : Vasko propose les trois greffes');
-  await page.locator(`dialog.fenetre-bocal [data-greffe="${B}"]`).click();
-  await page.waitForTimeout(700);
-  e = await etat();
-  ok(e.phare.bocal.garde === B && !(await page.locator('dialog.fenetre-bocal[open]').count()), 'retour : une greffe gardée, la fenêtre se ferme');
-  await recharger();
-  await page.waitForTimeout(1200);
-  ok(!(await page.locator('dialog.fenetre-bocal[open]').count()) && (await etat()).phare.bocal.garde === B, 'rechargement : toujours gardée, pas redemandée');
-  await fermer();
-  await entrer('labo');
-  await page.waitForTimeout(400);
+  ok(/moitié plus d'échantillons/.test(await page.locator('.base-panneau [data-service="prelevement"]').textContent()), 'Labo : le service est expliqué');
   await photo('vr-4-labo');
-  await page.locator(`.base-panneau [data-greffe="${A}"]`).click();
-  await page.waitForTimeout(200);
-  ok((await etat()).phare.bocal.garde === A && /Gardée/.test(await page.locator(`.base-panneau [data-greffe="${A}"]`).textContent()), 'Labo : on peut changer d\'avis');
   await fermer();
   await partir();
-  e = await etat();
-  ok(e.expedition.greffes.join() === A && e.phare.bocal.garde === null && await page.locator(`.greffes-case[data-id="${A}"]`).count() === 1, 'départ suivant : la greffe est à bord, le bocal est vide');
-  await photo('vr-5-depart');
-  await page.evaluate(() => { const c = window.EPAVE.expedition.combat; c.essai.invulnerable = 0; c.essai.blesser(99999); });
-  await page.waitForSelector('.combat-chute.visible', { timeout: 20000 });
-  await page.waitForTimeout(700);
-  await page.locator('.combat-chute').getByRole('button', { name: 'Retour au Phare' }).click();
-  await page.waitForFunction(() => !window.EPAVE.partie.etat.expedition, null, { timeout: 30000 }).catch(() => {});
-  e = await etat();
-  ok(!e.expedition && !e.phare.bocal.offre.length, 'chute : la greffe est perdue, rien n\'est proposé');
+  const r = await page.evaluate(() => { const x = window.EPAVE.expedition, c = () => ({ ...window.EPAVE.partie.etat.expedition.cargaison }), a = c(), f = x.prendre('nid'); return { a, f, b: c() }; });
+  ok(r.f.echantillons === quantites('nid', 1, true).echantillons && r.b.echantillons - (r.a.echantillons || 0) === r.f.echantillons, `en vol : un nid paie tout de suite (${JSON.stringify(r.f)}), Vasko compris`);
+  ok(await page.locator('.greffes-barre, dialog.fenetre-greffes').count() === 0, 'en vol : plus aucune fenêtre de greffe');
 } catch (x) { ok(false, `Vasko : ${x.message.split('\n')[0]}`); }
 
 // --- 3. Rhéa ---------------------------------------------------------------------------------------

@@ -79,7 +79,7 @@ export function creerNiveau(epave, ennemis = []) {
   // disjoncteur est dans une salle des machines, toujours atteignable par les coursives.
   const machines = salles.find((s) => s.sorte === 'machines');
   let verrou = null;
-  if (machines && a() < NIVEAU.verrou) {
+  if (machines && !epave.habite && a() < NIVEAU.verrou) {
     const cible = ['passerelle', 'laboratoire', 'reserve'].map((t) => salles.find((s) => s.sorte === t)).find(Boolean);
     if (cible) verrou = `r${cible.i}`;
   }
@@ -115,6 +115,20 @@ export function creerNiveau(epave, ennemis = []) {
   const baies = [];
   for (const s of salles) if (s.sorte === 'passerelle' && s.pont === 0) for (let c = s.c0; c < s.c1; c++) { baies.push([c - c0, 0]); pris.add(`${c - c0},0,0`); }
 
+  // Vaisseau habité : l'équipage à sa place, face à la porte, et de quoi vivre autour.
+  function meublerHabite(s, id, t, b) {
+    const cp = portesSalle.get(id), cases = [...zones[id].cases].sort((p, q) => Math.abs(q[0] - cp) * 2 - q[1] - (Math.abs(p[0] - cp) * 2 - p[1]));
+    (s.gens || []).forEach((qui, k) => {
+      const [x, z] = cases[k * 2 % cases.length], m = [0, 3, 1].find((d) => mur(x, z, d) && !pris.has(`${x},${z},${d}`)) ?? 0;
+      pris.add(`${x},${z},${m}`);
+      const [dx, dz] = DIRS[m]; poses.push({ genre: 'personne', id: `p${s.i}.${k}`, qui, x, z, libre: [dx * 0.75 + (b() - 0.5) * 0.4, dz * 0.75 + (b() - 0.5) * 0.3], face: Math.atan2((cp - x) * 4 - dx * 0.75, (s.pont * 3 + 1.6 - z) * 4 - dz * 0.75) });
+    });
+    if (t === 'M') poses.push({ genre: 'generateur', id: `x${s.i}`, x: zones[id].cases.at(-1)[0], z: s.pont * 3 + 1, libre: [0.5, -0.5] });
+    if (t === 'Q') for (const k of ['', '.2', '.3']) placer(id, 'couchette', b, { id: `x${s.i}${k}` });
+    if (t === 'I') { placer(id, 'moniteur', b, { id: `x${s.i}` }); placer(id, 'brancard', b); }
+    if (t === 'L') for (const k of ['', '.2', '.3', '.4']) placer(id, 'cryo', b, { id: `y${s.i}${k}` });
+  }
+
   for (const s of salles) {
     const id = `r${s.i}`, b = creerAlea(deriver(epave.graine, 61, s.i)), t = zones[id].t;
     if (id === `r${machines?.i}` && verrou) placer(id, 'courant', b, { id: 'k900' });
@@ -123,7 +137,9 @@ export function creerNiveau(epave, ennemis = []) {
       placer(id, 'caisse', b, { id: c.id, objet: c, scellee, modele: scellee ? 'caisse' : t === 'I' || t === 'Q' || t === 'L' ? (b() < 0.6 ? 'casier' : 'caisse') : b() < 0.3 ? 'casier' : 'caisse' });
     }
     if (s.console) placer(id, 'console', b, { id: s.console.id, objet: s.console });
-    if (t === 'M') { placer(id, 'grille', b, { id: `g${s.i}` }); poses.push({ genre: 'generateur', id: `x${s.i}`, x: zones[id].cases.at(-1)[0], z: s.pont * 3 + 1, libre: [0.5, -0.5] }); }
+    if (epave.habite) meublerHabite(s, id, t, b);
+    else if (t === 'M') { placer(id, 'grille', b, { id: `g${s.i}` }); poses.push({ genre: 'generateur', id: `x${s.i}`, x: zones[id].cases.at(-1)[0], z: s.pont * 3 + 1, libre: [0.5, -0.5] }); }
+    if (epave.habite && t !== 'P') continue;
     if (t === 'P') { const m = zones[id].cases.filter(([, z]) => z === s.pont * 3)[1]; poses.push({ genre: 'fauteuil', id: `x${s.i}`, x: m[0], z: m[1], libre: [0, 0.2] }); placer(id, 'decorConsole', b); }
     if (t === 'Q') { placer(id, 'couchette', b, { id: `x${s.i}` }); placer(id, 'couchette', b, { id: `x${s.i}.2` }); if (b() < 0.4) poses.push({ genre: 'drone', id: `y${s.i}`, x: zones[id].cases[0][0], z: zones[id].cases[0][1], libre: [0, 0] }); }
     if (t === 'I') { placer(id, 'moniteur', b, { id: `x${s.i}` }); placer(id, 'brancard', b); }
@@ -131,7 +147,7 @@ export function creerNiveau(epave, ennemis = []) {
   }
   // Commande de purge, dans la coursive, en face d'une soute.
   let purge = null;
-  const soute = salles.find((s) => s.sorte === 'soute' && `r${s.i}` !== verrou);
+  const soute = !epave.habite && salles.find((s) => s.sorte === 'soute' && `r${s.i}` !== verrou);
   if (soute) {
     const z = soute.pont * 3 + 2, b = creerAlea(deriver(epave.graine, 62));
     const liste = [];
@@ -141,7 +157,7 @@ export function creerNiveau(epave, ennemis = []) {
   // Caches : on ne les voit qu'au résonateur.
   const b = creerAlea(deriver(epave.graine, 63));
   const lieux = melange(Object.keys(zones).filter((id) => zones[id].t !== 'S' && zones[id].t !== 'd' && id !== verrou), b);
-  for (let k = 0; k < 2; k++) {
+  for (let k = 0; k < (epave.habite ? 0 : 2); k++) {
     if (b() >= NIVEAU.cache || !lieux[k]) continue;
     const objet = { id: `c${900 + k}`, graine: deriver(epave.graine, 64, k) };
     if (zones[lieux[k]].t === 'c') placer(lieux[k], 'cachePanneau', b, { id: objet.id, objet });
@@ -151,7 +167,7 @@ export function creerNiveau(epave, ennemis = []) {
   const ecrits = [];
   const coursives = Object.keys(zones).filter((id) => zones[id].t === 'c');
   const textes = melange([...TEXTES_VISIERE.ecrits], b);
-  for (let k = 0; k < (epave.ponts > 2 ? 2 : 1); k++) {
+  for (let k = 0; k < (epave.habite ? 0 : epave.ponts > 2 ? 2 : 1); k++) {
     const m = murs(b.choisir(coursives), b)[0];
     if (m) { pris.add(m.join(',')); ecrits.push({ x: m[0], z: m[1], dir: m[2], texte: textes[k] }); }
   }
@@ -172,7 +188,7 @@ export function creerNiveau(epave, ennemis = []) {
 
   const sas = zones.S.cases[0];
   return {
-    L, H, lab, zones, portes, poses, mobs, renforts, ecrits, baies, verrou, purge,
+    habite: epave.habite || null, L, H, lab, zones, portes, poses, mobs, renforts, ecrits, baies, verrou, purge,
     machines: verrou ? `r${machines.i}` : null,
     segDe: (x, z) => (lab(x, z) === '.' ? -1 : seg[z][x]),
     depart: { x: sas[0], z: sas[1], dir: 1 },

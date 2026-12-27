@@ -1,7 +1,7 @@
 // Essai de l'étape EG (graphismes) : node tests/eg.mjs [dossier] [--logiciel] [--sans-perf]
 // Joue une partie comme un joueur et photographie chaque écran en 1920 x 1080 : titre, Phare,
 // Chantier, préparation, exploration, minage, combat contre un essaim, nid, abordage, nid-mère,
-// saut, bilan, Baie, crise, choix de greffe, fiche du héros, Atelier. Puis mesure la fluidité
+// saut, bilan, Baie, crise, fiche du héros, Atelier. Puis mesure la fluidité
 // (premier cran, halo compris : la qualité Haute) en combat avec 30 ennemis, en 1920 x 1080 et
 // 1366 x 768. Par défaut, Chromium dessine avec la vraie carte graphique (ANGLE Direct3D 11) :
 // les images par seconde sont celles d'un joueur. --logiciel : WebGL logiciel des autres essais.
@@ -30,9 +30,8 @@ async function navigateurEG() {
   if (logiciel) return lancerNavigateur();
   const n = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-frame-rate-limit=false'] });
   const nouveau = n.newContext.bind(n);
-  n.newContext = async ({ greffes = false, ...o } = {}) => {
+  n.newContext = async ({ ...o } = {}) => {
     const ctx = await nouveau(o);
-    if (!greffes) await ctx.addInitScript(() => { try { localStorage.setItem('epave.greffes-manuel', '1'); } catch { /* */ } });
     await ctx.addInitScript(() => { try { localStorage.setItem('epave.avis-rendu', '1'); } catch { /* */ } });
     return ctx;
   };
@@ -40,8 +39,8 @@ async function navigateurEG() {
 }
 const navigateur = await navigateurEG();
 
-async function ouvrir(largeur = 1920, hauteur = 1080, { greffes = false, options = {} } = {}) {
-  const ctx = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, greffes });
+async function ouvrir(largeur = 1920, hauteur = 1080, { options = {} } = {}) {
+  const ctx = await navigateur.newContext({ viewport: { width: largeur, height: hauteur } });
   await ctx.addInitScript((o) => { if (!sessionStorage.getItem('pose')) { sessionStorage.setItem('pose', '1'); localStorage.setItem('epave.options', JSON.stringify({ version: 2, son: false, ...o })); } }, options);
   const page = await ctx.newPage();
   page.erreurs = [];
@@ -62,7 +61,7 @@ const ajouter = (page, type, dx, dy, n) => page.evaluate(({ type, dx, dy, n }) =
 }, { type, dx, dy, n });
 const fermerTout = async (page) => { for (let k = 0; k < 3 && await page.locator('dialog.fenetre-greffes[open] .greffe-carte').count(); k++) { await page.locator('dialog.fenetre-greffes[open] .greffe-carte').first().click(); await page.waitForTimeout(200); } for (let k = 0; k < 6 && await page.locator('dialog[open]').count(); k++) { await page.keyboard.press('Escape'); await page.waitForTimeout(120); } };
 // Attend que le vaisseau soit près de l'objet id (etat.proche). Une fenêtre qui s'ouvre toute
-// seule entre-temps (choix de greffe différé, crise tirée par le temps de jeu) met le jeu en
+// seule entre-temps (crise tirée par le temps de jeu) met le jeu en
 // pause et proche ne bougerait plus : on la ferme et on continue d'attendre.
 async function attendreProche(page, id, ms = 15000) {
   for (let t = 0; t < ms; t += 250) {
@@ -73,7 +72,7 @@ async function attendreProche(page, id, ms = 15000) {
   throw new Error(`proche : ${id} attendu, ${await page.evaluate(() => window.EPAVE.expedition.etat.proche)} trouvé`);
 }
 // Ouvre le panneau de l'objet proche (touche E) jusqu'à voir le bouton data-id, en fermant
-// une fenêtre surprise ouverte à sa place (greffe, crise).
+// une fenêtre surprise ouverte à sa place (crise).
 async function ouvrirPanneau(page, id, ms = 15000) {
   const bouton = page.locator(`dialog[open] button[data-id="${id}"]`);
   for (let t = 0; t < ms; t += 400) {
@@ -93,7 +92,7 @@ async function etape(nom, fn) {
 
 // --- 1. Partie jouée et captures (1920 x 1080) ------------------------------------------------
 {
-  const { ctx, page } = await ouvrir(1920, 1080, { greffes: true });
+  const { ctx, page } = await ouvrir(1920, 1080);
   await etape('titre', async () => { await photo(page, '01-titre', 1500); });
   await etape('phare', async () => {
     await page.getByRole('button', { name: 'Nouvelle partie' }).click();
@@ -218,15 +217,6 @@ async function etape(nom, fn) {
       if (fini) break;
     }
     await photo(page, '15b-nid-detruit', 250);
-  });
-  await etape('greffe', async () => {
-    await page.evaluate(() => { const g = window.EPAVE.expedition.greffes; g.offrir('nid'); });
-    await page.evaluate(() => window.EPAVE.expedition.greffes.ouvrir());
-    await page.waitForSelector('dialog.fenetre-greffes[open]', { timeout: 5000 });
-    await photo(page, '16-greffes', 900);
-    await page.keyboard.press('1');
-    await page.waitForTimeout(400);
-    await fermerTout(page);
   });
   await etape('abordage', async () => {
     await page.evaluate(() => window.EPAVE.expedition.combat.essai.vider());

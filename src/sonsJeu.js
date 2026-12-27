@@ -9,7 +9,7 @@
 // - brancherSons({ expedition, abordage }) (main.js) : sons tenus suivis dix fois par seconde
 //   (réacteur qui suit la vitesse, boost, distorsion, laser et minage, tirs des Sentinelles,
 //   saut selon la sortie, pas du héros, ambiance de la station au Phare et de l'épave), et
-//   sons de l'interface (survol, clic, achat, refus, fenêtre, greffe, crise) lus dans le DOM,
+//   sons de l'interface (survol, clic, achat, refus, fenêtre, crise) lus dans le DOM,
 //   sans toucher aux écrans. Fenêtre ouverte (pause), les sons tenus s'adoucissent ; rien ne
 //   coupe net : chaque son tenu suit son lissage (data/sons.js).
 // Stéréo : le panoramique suit la position à l'écran ; un son loin du vaisseau est plus doux.
@@ -187,7 +187,7 @@ export function brancherSons({ expedition, abordage }) {
 }
 
 // Interface : survol et clic des boutons, achat (réserves qui baissent), refus (message de
-// refus qui apparaît), fenêtres qui s'ouvrent (greffe à choisir, crise), greffe prise.
+// refus qui apparaît), fenêtres qui s'ouvrent (crise).
 function brancherInterface() {
   const BOUTONS = 'button, [role="button"], [role="switch"], [role="radio"], .choix, a[href]';
   let survole = null;
@@ -205,11 +205,10 @@ function brancherInterface() {
     const b = e.target.closest?.(BOUTONS);
     if (!b) return;
     const avant = reserves(), refusAvant = new Set(refus());
-    const greffe = b.closest('.greffe-carte'), p = pan(b);
+    const p = pan(b);
     // Après le clic : le jeu a réagi (achat, refus...) ; on joue le son qui va avec.
     setTimeout(() => {
-      if (greffe) jouerSon('greffe', { pan: p });
-      else if (refus().some((t) => !refusAvant.has(t))) jouerSon('refus', { pan: p });
+      if (refus().some((t) => !refusAvant.has(t))) jouerSon('refus', { pan: p });
       else if (reserves() < avant) jouerSon('achat', { pan: p });
       else jouerSon('clic', { pan: p });
     }, 0);
@@ -222,7 +221,6 @@ function brancherInterface() {
         // Le son de la fenêtre attend qu'elle soit remplie et ouverte.
         setTimeout(() => {
           if (n.querySelector('.crise')) jouerSon('crise');
-          else if (n.querySelector('.greffe-carte') || n.classList.contains('fenetre-greffes')) jouerSon('greffe-offre');
           else jouerSon('fenetre');
         }, 0);
       }

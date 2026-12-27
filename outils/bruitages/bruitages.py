@@ -10,7 +10,7 @@ DOSSIER contient les deux sources (elles ne sont pas dans le dépôt) :
            80-CC0-creature-SFX, 80-CC0-creature-sfx-2, 100-cc0-sfx-2 (rubberduck).
 
 Chaque son est une superposition de couches (une attaque, un corps, un grave, une queue), comme
-le fait un bruiteur : (fichier, dB, {dt retard, st demi-tons, hp, lp, deb, dur, fin fondu}).
+le fait un bruiteur : (fichier ou signal de synthese.py, dB, {dt retard, st demi-tons, hp, lp, deb, dur, fin fondu}).
 Écrit banque.mp3 (tous les sons bout à bout) et banque.json (place de chacun). Un top au
 début du fichier permet au jeu de rattraper le décalage du décodeur MP3 (src/sons.js).
 « ecoute » écrit aussi un WAV par son dans DOSSIER/sortie.
@@ -18,6 +18,7 @@ début du fichier permet au jeu de rattraper le décalage du décodeur MP3 (src/
 import json, os, subprocess, sys
 import numpy as np
 from scipy.signal import butter, sosfilt, resample_poly
+import synthese as Y
 
 SR = 44100
 SRC = sys.argv[1]
@@ -33,6 +34,7 @@ _mem = {}
 
 
 def lire(n):
+    if isinstance(n, np.ndarray): return n
     if n not in _mem:
         f = os.path.join(SRC, n + '.ogg')
         if not os.path.exists(f):
@@ -111,10 +113,10 @@ R['roquette'] = [[(B(f'cannon_0{4 + v % 2}'), -4, d(st=-4, dur=.3, fin=.2)), (S(
 R['roquette-impact'] = [[(B(f'bang_0{[4, 6, 9, 1][v]}'), 0, d(st=-2)), (K(f'explosionCrunch_00{v}'), -3, d(dur=1.1, fin=.7)), (K('lowFrequency_explosion_001'), -4, d(st=3)), (I(f'impactPlate_heavy_00{v}'), -12, d(dt=.05, st=-4))] for v in range(4)]
 R['arc'] = [[(S(f'misc_{["08", "10", "11", "08"][v]}'), -6, d(st=-9, lp=6500)), (K(f'laserLarge_00{v}'), 0, d(st=-5, dur=.5, fin=.3, lp=5000)), (K('forceField_002'), -4, d(st=5)), (B('shot_02'), -5, d(st=-4, lp=7000))] for v in range(4)]
 R['tir-sentinelle'] = [[(K(f'laserLarge_00{v}'), 0, d(st=-3)), (O(f'LASRGun_LaserShootUI_OS_0{1 + v % 2}'), -5, d(st=2, dur=.5, fin=.3)), (B('shot_01'), -9, d(st=-3))] for v in range(3)]
-R['boost'] = [[(K('thrusterFire_002'), 0, d(deb=1 + v, dur=1.3, fin=1.0, hp=70, lp=7000)), (S('rocket_01'), -3, d(st=3, dur=1.2, fin=.6)), (O(f'WHSH_WhooshMedium_OS_0{v + 1}'), -7, d(st=-9))] for v in range(2)]
-R['distorsion-charge'] = [[(K('spaceEngineLarge_003'), -3, d(dur=1.8, inv=True, fin=.1, st=5)), (K('lowFrequency_explosion_000'), -3, d(inv=True, dur=1.8, st=2)), (S('teleport_02'), 0, d(dt=.15)), (O('DSGNImpt_ImpactCreepyReverb_OS_03'), -8, d(inv=True, deb=1.6, dur=1.8))]]
-R['distorsion-depart'] = [[(K('lowFrequency_explosion_000'), 0, {}), (B('cannon_01'), -5, d(st=-5)), (O('DSGNImpt_ImpactCreepyReverb_OS_02'), -3, d(dur=2.4, fin=1.5)), (K('thrusterFire_002'), -9, d(dur=1.8, fin=1.6, hp=400, lp=6000))]]
-R['distorsion-fin'] = [[(K('thrusterFire_002'), -3, d(deb=2, dur=1.6, fin=1.5, lp=4500)), (K('lowFrequency_explosion_001'), 0, d(dt=.05)), (O('DSGNImpt_ImpactCreepyReverb_OS_01'), -7, d(dur=1.8, fin=1.2))]]
+R['boost'] = [[(Y.allumage(v), 0, {}), (B(f'cannon_0{4 + v}'), -13, d(st=-6, lp=2200, dur=.4, fin=.25)), (O('DOORHdwr_SlidingDoorLock_OS_01'), -16, d(st=-4, lp=4000))] for v in range(2)]
+R['distorsion-charge'] = [[(Y.montee(), 0, {}), (O('MECHLvr_LeverPull_OS_01'), -11, d(st=-3, lp=4500)), (O('DSGNImpt_ImpactCreepyReverb_OS_03'), -12, d(inv=True, deb=1.6, dur=1.8))]]
+R['distorsion-depart'] = [[(Y.rupture(), 0, {}), (B('bang_06'), -7, d(st=-9, lp=3200)), (K('lowFrequency_explosion_000'), -6, d(st=-2))]]
+R['distorsion-fin'] = [[(Y.arrivee(), 0, {}), (I('impactPlate_heavy_001'), -13, d(dt=.42, st=-10, lp=1800)), (O('METLFric_ScratchCreepy_OS_02'), -22, d(st=-8, dt=.7, deb=.6, dur=.9, fin=.6, lp=2200))]]
 R['roche-eclate'] = [[(I(f'impactMining_00{v}'), 0, d(st=-5)), (B(f'bang_0{[7, 2, 9][v]}'), -4, d(st=-3)), (O(f'GOREBone_BonesBreaking_OS_0{v + 1}'), -11, d(st=-10, dt=.05, lp=4000, dur=.9)), (I(f'impactMining_00{v + 1}'), -8, d(dt=.16, st=-1))] for v in range(3)]
 # --- Impacts ---
 R['impact-ennemi'] = [[(I(f'impactPunch_heavy_00{v}'), 0, d(st=-2)), (I(f'impactPlate_medium_00{v}'), -8, d(st=-3)), (O(f'GORESqsh_BloodSquishSlimy_OS_0{v % 3 + 1}'), -13, d(dur=.22, fin=.1, lp=5000))] for v in range(4)]
@@ -122,12 +124,12 @@ R['impact-rocher'] = [[(I(f'impactMining_00{v}'), 0, {}), (B('bang_08'), -9, d(d
 R['impact-coque'] = [[(I(f'impactPlate_heavy_00{v}'), 0, d(st=-6)), (I(f'impactMetal_heavy_00{v}'), -5, d(st=-7)), (K('impactMetal_001'), -2, {}), (O(f'METLImpt_MetalHitSurface_OS_0{[1, 3, 5][v]}'), -9, d(st=-8, lp=3500)), (O('METLFric_ScratchCreepy_OS_02'), -20, d(st=-5, dt=.1, deb=.6, dur=.7, fin=.5))] for v in range(3)]
 R['impact-bouclier'] = [[(K(f'forceField_00{v}'), 0, d(st=4)), (K(f'laserLarge_00{v + 1}'), -9, d(st=4, lp=4000)), (I(f'impactGlass_heavy_00{v}'), -15, d(st=-5, lp=5000)), (K('lowFrequency_explosion_001'), -8, d(st=8))] for v in range(3)]
 R['bouclier-tombe'] = [[(K('forceField_001'), 0, d(st=-2)), (O('GLASBrk_WindowPaneSmallBreak_OS_01'), -9, d(st=-7, lp=7000)), (S('teleport_02'), -4, d(deb=.7, st=-4, dur=.9)), (K('lowFrequency_explosion_000'), -3, {}), (S('misc_08'), -13, d(st=-6, dt=.25)), (S('misc_10'), -14, d(st=-7, dt=.5))]]
-R['morsure'] = [[(O(f'GOREBone_BonesBreaking_OS_0{v + 1}'), -3, d(dur=.45, fin=.2, lp=7000)), (O(f'GORESqsh_BloodSquishSlimy_OS_0{v + 1}'), -4, d(dur=.4, fin=.2, lp=6000)), (I(f'impactPunch_medium_00{v}'), 0, d(st=-3)), (C2(f'attack_0{[1, 2, 5][v]}'), -9, d(st=-6))] for v in range(3)]
+R['morsure'] = [[(I(f'impactPunch_medium_00{v}'), -2, d(st=-4)), (O(f'GOREBone_BonesBreaking_OS_0{v + 1}'), -3, d(dt=.04, dur=.35, fin=.2, lp=7000, st=-2)), (O(f'GORESqsh_BloodSquishSlimy_OS_0{v + 1}'), -8, d(dt=.03, dur=.35, fin=.2, lp=5000)), (Y.hargne(v), -5, {})] for v in range(3)]
 # --- Explosions ---
 R['explosion'] = [[(B(f'bang_0{[6, 1, 4][v]}'), 0, d(st=-4)), (K(f'explosionCrunch_00{v + 1}'), -3, d(st=-1, dur=1.6, fin=1.1)), (S('explosion_01'), -2, d(st=-1)), (I(f'impactPlate_heavy_00{v}'), -13, d(dt=.18, st=-6)), (O(f'METLImpt_MetalObjDrop_OS_0{v + 2}'), -20, d(dt=.45, st=-4, lp=5000))] for v in range(3)]
 R['explosion-grosse'] = [[(B(f'bang_{["06", "10"][v]}'), 0, d(st=-7)), (K('explosionCrunch_004'), -1, d(st=-3)), (K('lowFrequency_explosion_000'), 0, d(st=-2)), (B(f'cannon_0{v + 1}'), -5, d(dt=.12, st=-6)), (O(f'DSGNImpt_ImpactCreepyReverb_OS_0{v + 1}'), -7, d(dt=.05, dur=3.6, fin=2.5)), (O('METLImpt_MetalObjDrop_OS_04'), -16, d(dt=.7, st=-6)), (O('METLFric_ScratchCreepy_OS_02'), -20, d(dt=.8, st=-9))] for v in range(2)]
 R['explosion-vaisseau'] = [[(B('bang_06'), 0, d(st=-7)), (K('explosionCrunch_004'), -1, d(st=-4)), (K('lowFrequency_explosion_000'), 0, d(st=-3)), (B('bang_01'), -2, d(dt=.42, st=-6)), (K('explosionCrunch_003'), -4, d(dt=.42, st=-3)), (B('bang_10'), -4, d(dt=1.05, st=-9)), (O('DSGNImpt_ImpactCreepyReverb_OS_02'), -4, d(dt=.4, dur=3.6, fin=2)), (O('METLFric_ScratchCreepyReverb_OS_02'), -15, d(dt=.9, st=-7)), (O('METLImpt_MetalHitSurface_OS_05'), -13, d(dt=1.4, st=-9)), (O('METLImpt_MetalObjDrop_OS_04'), -12, d(dt=1.9, st=-5))]]
-R['nid-vague'] = [[(O(f'CREAMnstr_CreatureCreepyReverb_OS_0{v + 2}'), 0, d(dur=2.6, fin=1)), (O(f'GORESqsh_BloodSquishSlimy_OS_0{v + 2}'), -10, d(st=-6, dur=1.8, fin=.8))] for v in range(2)]
+R['nid-vague'] = [[(Y.grouillement(), 0, {}), (O(f'CREAMnstr_CreatureCreepyReverb_OS_0{v + 2}'), -9, d(st=-3, dur=2.4, fin=1, lp=3500))] for v in range(2)]
 R['boss-engage'] = [[(O('CREAHmn_GiantDeathScream_OS_01'), 0, d(st=-4, deb=1.6, dur=3.2, fin=1.5)), (O('DSGNImpt_ImpactCreepyReverb_OS_02'), -1, d(dt=.9)), (K('explosionCrunch_004'), -8, d(dt=.95, st=-5)), (O('METLFric_ScratchCreepyReverb_OS_01'), -15, d(st=-9))]]
 R['boss-phase'] = [[(O('CREAHmn_GiantDeath_OS_03'), 0, d(st=-3)), (O('DSGNImpt_ImpactCreepyReverb_OS_01'), -2, {}), (K('lowFrequency_explosion_000'), -3, {}), (O('CREAMnstr_CreatureCreepyReverb_OS_03'), -7, {})]]
 R['boss-expose'] = [[(O('CREAHmn_GiantHurt_OS_03'), 0, d(dur=1.6, fin=.6)), (O('METLImpt_MetalHitSurface_OS_01'), -4, d(st=-3)), (O('GLASBrk_GlassBottleBreak_OS_01'), -12, d(st=-7))]]
@@ -139,7 +141,7 @@ R['saut-porte'] = [[(K('forceField_003'), 0, d(st=-5)), (K('spaceEngineLarge_002
 # --- À pied, dans l'épave ---
 R['pas'] = [[(O(f'FEETHmn_ShoeMetal{"Walk" if v < 5 else "Run"}_OS_0{v % 5 + 1}'), 0, {}), (I(f'impactMetal_light_00{v % 5}'), -20, d(st=-10, lp=3000)), (O('METLHndl_ElectricBoxOpen_OS_01'), -24, d(deb=.2 + v * .05, dur=.15, dt=.05))] for v in range(8)]
 R['pas-echelle'] = [[(I(f'impactMetal_medium_00{v}'), 0, d(st=-4)), (O(f'FEETHmn_ShoeMetalLand_OS_0{v % 2 + 1}'), -3, {})] for v in range(3)]
-R['pas-creature'] = [[(O(f'FEETHmn_ShoeMetalLand_OS_0{v % 2 + 1}'), 0, d(st=-5)), (O(f'METLFric_ScratchCreepy_OS_0{v % 2 + 1}'), -13, d(deb=.5 + v * .2, dur=.45, fin=.2, st=-3)), (O(f'GORESqsh_BloodSquishSlimy_OS_0{v + 1}'), -15, d(dur=.3, lp=4000))] for v in range(3)]
+R['pas-creature'] = [[(Y.pattes(v), 0, {}), (O(f'FEETHmn_ShoeMetalLand_OS_0{v % 2 + 1}'), -8, d(st=-6, dur=.35, fin=.2, lp=2200))] for v in range(3)]
 R['porte'] = [[(O('DOORSlid_SlidingDoorOpen_OS_01'), -3, d(st=-3 + v, lp=2600)), (O('MACHInd_Hydraulic_OS_01'), -4, d(deb=.3 + v * .4, dur=.8, fin=.4, st=2, lp=2200)), (O(f'MECHLvr_LeverPull_OS_0{v + 4}'), -4, {}), (O(f'DOORMetl_Hatch{"Open" if v else "Close"}_OS_01'), -2, d(dt=.45, st=-2, dur=1))] for v in range(3)]
 R['porte-coup'] = [[(O('DOORMetl_HatchClose_OS_01'), 0, d(deb=.2, st=-2 - v)), (I(f'impactPlate_heavy_00{v}'), -2, d(st=-7)), (K('impactMetal_001'), -3, {}), (O('METLFric_ScratchCreepy_OS_01'), -16, d(dt=.2, st=-4, dur=.8, fin=.4))] for v in range(3)]
 R['caisse'] = [[(O('OBJLug_CaseOpen_OS_01'), 0, d(st=-2 + v)), (O(f'MECHLock_DoorUnlockKey_OS_0{v % 2 + 2}'), -11, d(dur=.6, fin=.2, lp=8000)), (O(f'MECHLvr_LeverPull_OS_0{v + 3}'), -3, d(dt=.25)), (O('METLHndl_ElectricBoxOpen_OS_01'), -4, d(dt=.42, st=-3)), (O(f'OBJBag_Knapsack{["Nylon", "Leather", "Nylon"][v]}Open_OS_01'), -15, d(dt=.8, dur=.5, fin=.2, lp=6500))] for v in range(3)]
@@ -150,10 +152,10 @@ R['goutte'] = [[(I(f'impactGlass_light_00{v}'), 0, d(st=-6, lp=3500)), (C(f'spit
 R['tir-pied'] = [[(B('shot_03'), 0, d(st=-3 + v)), (B(f'cannon_0{3 + v}'), -5, d(dur=.5, fin=.3)), (K('impactMetal_002'), -4, {}), (O(f'BLLTShel_ShellCasingMetal_OS_0{v + 1}'), -20, d(dt=.28, lp=8000, dur=.6, fin=.3)), (O('MECHLvr_LeverPull_OS_04'), -15, d(dt=.12, dur=.3))] for v in range(3)]
 R['coup-heros'] = [[(O(f'FGHTImpt_PunchHarder_OS_0{v + 1}'), 0, d(dur=.7, fin=.3)), (O(f'GOREBone_SkullCracking_OS_0{v % 2 + 1}'), -10, d(dur=.6, fin=.3, lp=6000)), (I(f'impactPlate_medium_00{v}'), -8, d(st=-4))] for v in range(3)]
 R['fissure'] = [[(O(['GLASBrk_WindowPaneSmallBreak_OS_01', 'GLASBrk_GlassBottleBreak_OS_01', 'GLASBrk_WindowPaneSmallBreak_OS_01'][v]), -3, d(st=-3 * v - 1, lp=9000)), (I(f'impactGlass_heavy_00{v}'), 0, d(st=-4)), (O(f'FGHTImpt_PunchHarder_OS_0{v + 2}'), -1, {}), (O('GOREBone_BonesBreaking_OS_01'), -13, d(dt=.15, st=3, dur=.8, fin=.4))] for v in range(3)]
-R['griffe'] = [[(O(f'WHSH_WhooshMedium_OS_0{v + 1}'), -2, d(st=-3)), (O(f'WEAPSwrd_SwordScrape_OS_0{v % 2 + 1}'), -9, d(dur=.5, fin=.3, st=-5)), (O(f'CREAHmn_OgreHurt_OS_0{v + 1}'), -3, d(st=-5, dur=.6, fin=.3))] for v in range(3)]
-R['mort-creature'] = [[(O(f'CREAHmn_OgreDeath_OS_0{v + 1}'), 0, d(st=-6)), (O(f'GOREBone_BonesBreaking_OS_0{v + 1}'), -8, d(dt=.35, st=-4)), (O('OBJBag_ToolBagDrop_OS_01'), -3, d(dt=.8, st=-3)), (O(f'GORESqsh_BloodSquishSlimy_OS_0{v + 1}'), -13, d(dt=.8, dur=1, fin=.6))] for v in range(3)]
-R['rale'] = [[(O(f'CREAMnstr_CreatureCreepy_OS_0{v + 1}'), 0, d(st=-3)), (O(f'CREAHmn_OgreEffort_OS_01'), -7, d(st=-9 - v, dt=.2)), (O('GOREBone_BonesBreaking_OS_02'), -13, d(dt=.5, st=-3))] for v in range(3)]
-R['cri'] = [[(O('CREAHmn_TrollDeathScream_OS_01'), 0, d(st=1 - 3 * v, dur=1.6, fin=.6)), (C(f'scream_0{v + 1}'), -7, d(st=-5)), (O(f'CREAMnstr_CreatureCreepyReverb_OS_0{v * 2 + 1}'), -8, d(dur=2, fin=1))] for v in range(2)]
+R['griffe'] = [[(Y.hargne(v), 0, {}), (O(f'WHSH_WhooshMedium_OS_0{v + 1}'), -5, d(st=-1, dur=.5, fin=.3)), (O(f'WEAPSwrd_SwordScrape_OS_0{v % 2 + 1}'), -12, d(dt=.10, dur=.35, fin=.25, st=-7, lp=6500))] for v in range(3)]
+R['mort-creature'] = [[(Y.agonie(v), 0, {}), (O(f'GOREBone_BonesBreaking_OS_0{v + 1}'), -7, d(dt=.05, st=-4, dur=.6, fin=.3)), (O('OBJBag_ToolBagDrop_OS_01'), -6, d(dt=.95, st=-5)), (I(f'impactPlate_heavy_00{v}'), -12, d(dt=.97, st=-9, lp=1600)), (O(f'GORESqsh_BloodSquishSlimy_OS_0{v + 1}'), -13, d(dt=1., dur=1, fin=.5, st=-4))] for v in range(3)]
+R['rale'] = [[(Y.rale(v), 0, {}), (O(f'CREAMnstr_CreatureCreepy_OS_0{v + 1}'), -11, d(st=-5, dur=2.2, fin=1, lp=2600)), (O(f'GORESqsh_BloodSquishSlimy_OS_0{v + 1}'), -17, d(dt=.5, st=-6, dur=1, fin=.5, lp=2500))] for v in range(3)]
+R['cri'] = [[(Y.cri(v), 0, {}), (O(f'CREAMnstr_CreatureCreepyReverb_OS_0{v * 2 + 1}'), -10, d(st=-2, dur=1.8, fin=1, lp=5000)), (O('METLFric_ScratchCreepy_OS_01'), -19, d(dt=.1, deb=.4, dur=.8, fin=.5, lp=5000))] for v in range(2)]
 R['sentinelle-reveil'] = [[(O('MOTRSrvo_Servo_OS_01'), 0, d(dur=1.4, fin=.4)), (O('UIAlert_ScifiTraditionalError_OS_01'), -4, d(dt=.5, st=-4)), (O('MECHLvr_LeverPull_OS_05'), -3, d(dt=.2))]]
 R['stimpak'] = [[(O('MECHSwtch_SwitchSmallOn_OS_02'), -3, d(lp=2600)), (O('MACHInd_Hydraulic_OS_01'), -5, d(deb=2.7, dur=.5, fin=.3, st=7, hp=300, dt=.1, lp=2600)), (O('HMNBrth_MaleBreathing_OS_01'), -2, d(deb=.3, dur=1.5, fin=.5, dt=.35, lp=2600))]]
 R['sonde'] = [[(O('UIClick_ScifiTraditionalConfirm_OS_01'), 0, d(st=-5)), (K('forceField_004'), 0, d(st=7)), (O('DSGNImpt_ImpactCreepyReverb_OS_01'), -8, d(dt=.05, dur=2, fin=1.4, st=5))]]
@@ -174,9 +176,7 @@ R['fenetre'] = [[(O('UIClick_ScifiTraditionalOpen_OS_01'), 0, {}), (O('DOORHdwr_
 R['achat'] = [[(O('UIClick_MetalOpen_OS_01'), 0, {}), (O('UIClick_ScifiTraditionalConfirm_OS_01'), -2, d(dt=.18, st=2)), (O('MECHLvr_LeverPull_OS_06'), -5, {})]]
 R['refus'] = [[(O('UIAlert_MetalError_OS_01'), -4, d(st=-4, lp=5000)), (O('UIAlert_ScifiHightechError_OS_01'), 0, d(st=-6))]]
 
-# --- Greffes, crises, chapitre ---
-R['greffe-offre'] = [[(O('CREAMnstr_CreatureCreepy_OS_02'), -9, d(st=-6, dur=1.6, fin=.8, lp=2500)), (O('GORESqsh_BloodSquishSlimy_OS_02'), -3, d(st=-5, dur=.9, fin=.4, lp=4000)), (O('UIClick_ScifiTraditionalOpen_OS_01'), -2, d(dt=.35, st=-6, lp=2200))]]
-R['greffe'] = [[(O('MECHLvr_LeverPull_OS_05'), 0, d(st=-4, lp=2400)), (O('GORESqsh_BloodSquishSlimy_OS_01'), -2, d(dt=.12, st=-5, dur=.7, fin=.3, lp=2400)), (O('GOREBone_BonesBreaking_OS_02'), -8, d(dt=.18, st=-5, dur=.5, fin=.2, lp=2400)), (O('MACHInd_Hydraulic_OS_01'), -7, d(dt=.4, dur=.7, fin=.4, lp=2400))]]
+# --- Crises, chapitre ---
 R['crise'] = [[(O('DSGNImpt_ImpactCreepyReverb_OS_01'), 0, d(dur=2.2, fin=1.3)), (O('UIAlert_ScifiTraditionalError_OS_01'), -4, d(dt=.15, st=-5)), (O('UIAlert_ScifiTraditionalError_OS_01'), -5, d(dt=.75, st=-5)), (K('lowFrequency_explosion_000'), -5, d(st=-2))]]
 R['indice'] = [[(O('MECHSwtch_SwitchSmallOn_OS_01'), -3, {}), (K('computerNoise_002'), -13, d(dur=.7, fin=.3, lp=6000)), (O('UIClick_ScifiTraditionalConfirm_OS_01'), 0, d(dt=.35, st=-3)), (O('UIClick_ScifiTraditionalConfirm_OS_01'), -3, d(dt=.7, st=2)), (K('forceField_004'), -11, d(dt=.35, st=3))]]
 R['revelation'] = [[(K('spaceEngineLarge_003'), -4, d(inv=True, dur=1.7, fin=.1, st=-2)), (O('DSGNImpt_ImpactCreepyReverb_OS_02'), 0, d(dt=1.6, dur=2.8, fin=2)), (K('lowFrequency_explosion_000'), -1, d(dt=1.6, st=-3)), (O('CREAMnstr_CreatureCreepyReverb_OS_03'), -7, d(dt=1.9, st=-5, dur=2.4, fin=1.4))]]
@@ -185,10 +185,10 @@ R['faisceau'] = [[(O('MECHLvr_LeverPull_OS_01'), -4, d(st=-4, lp=3500)), (O('MAC
 T = {
     'boucle-laser': ([(K('engineCircular_003'), 0, d(st=4, hp=120, lp=5200)), (K('spaceEngineSmall_002'), -7, d(st=7, lp=6000)), (S('loop_machine_02'), -14, d(st=5, lp=5000))], 4),
     'boucle-roche': ([(O('TOOLPowr_CircularSaw_OS_01'), 0, d(deb=1, dur=1.6, st=-14, lp=3000)), (O('METLFric_ScratchCreepy_OS_01'), -9, d(st=-9, lp=2200))], 4),
-    'boucle-distorsion': ([(K('spaceEngineLarge_003'), 0, d(st=-4)), (K('thrusterFire_002'), -5, d(hp=250, lp=5200, st=-3)), (K('spaceEngineLow_001'), -3, d(st=-5))], 6),
+    'boucle-distorsion': ([(Y.poussee(8), -5, d(hp=60, lp=1500)), (Y.turbine(8, 146.8, .8), -9, d(lp=1800)), (K('spaceEngineLow_001'), -7, d(st=-5, lp=300))], 6),
     'boucle-tracteur': ([(O('MACHMisc_MachineHum_LOOP_01'), 0, d(st=-5, hp=60, lp=1200)), (K('spaceEngineLow_002'), -5, d(st=3, hp=60, lp=900)), (O('CHAINMvmt_ChainsCreepy_OS_01'), -20, d(st=-4, lp=2600))], 8),
-    'boucle-reacteur': ([(K('spaceEngineLow_001'), 0), (K('spaceEngineLarge_004'), -5, d(st=-3)), (K('engineCircular_002'), -16, d(st=-6, lp=900))], 7),
-    'boucle-poussee': ([(K('thrusterFire_002'), 0, d(hp=120, lp=7000)), (K('spaceEngineLarge_003'), -4)], 5),
+    'boucle-reacteur': ([(Y.ralenti(), 0)], 7),
+    'boucle-poussee': ([(Y.poussee(), 0)], 5),
     'boucle-epave': ([(O('AMBInd_RoomToneMachineRoom_LOOP_01'), 0, d(st=-3, lp=1800)), (O('DSGNDron_DroneCreepy_OS_01'), -15, d(deb=6, st=-10, lp=700)), (O('MACHMisc_MachineHum_LOOP_01'), -14, d(st=-7, lp=600))], 16),
     'boucle-station': ([(O('MACHHvac_HVAC_LOOP_01'), 0), (O('AMBInd_RoomToneMachineRoom_LOOP_01'), -3), (O('MACHMisc_MachineGeneric_LOOP_01'), -9)], 14),
     'boucle-souffle': ([(O('HMNBrth_MaleBreathing_OS_01'), 0, d(hp=180, lp=2200))], 9),

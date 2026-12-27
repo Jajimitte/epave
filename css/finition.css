@@ -40,7 +40,6 @@
 .ecran-vert {
   background:
     linear-gradient(162deg, rgba(255, 255, 255, .05) 0 26%, transparent 26.5%),
-    repeating-linear-gradient(0deg, rgba(155, 217, 148, .05) 0 1px, transparent 1px 3px),
     radial-gradient(ellipse at 50% 40%, #151e18, #020604 82%);
   box-shadow: var(--encastre);
 }

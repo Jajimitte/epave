@@ -1,8 +1,7 @@
 // Banc de simulation : les trois profils de joueur. Chaque profil règle ses seuils, son temps
-// « humain » (lire, choisir, passer au Phare) et ses choix (achats, greffes, signaux, crises,
+// « humain » (lire, choisir, passer au Phare) et ses choix (achats, signaux, crises,
 // exploration). Aucun réflexe n'est demandé au Prudent ni au Fonceur ; seul l'Optimiseur
 // esquive les attaques annoncées des boss.
-import { greffe, comboAvec } from '../../src/greffes.js';
 
 const valeurRes = (r = {}) => (r.ferraille || 0) + 1.5 * (r.minerai || 0) + 1.5 * (r.echantillons || 0) + 5 * (r.donnees || 0) + 8 * (r.carburant || 0);
 
@@ -12,7 +11,7 @@ const valeurRes = (r = {}) => (r.ferraille || 0) + 1.5 * (r.minerai || 0) + 1.5 
 // achats simples (coque, bouclier) et prend le laser quand le jeu lui dit qu'il en faut un.
 export const PRUDENT = {
   id: 'prudent', nom: 'Prudent',
-  lenteur: 1.6, tPanneau: 14, tCoupure: 4, tSaut: 14, tDepart: 25, tGreffe: 15, tPhare: 150, tAchat: 25,
+  lenteur: 1.6, tPanneau: 14, tCoupure: 4, tSaut: 14, tDepart: 25, tPhare: 150, tAchat: 25,
   reaction: 2.5,
   seuilRetour: 0.5, seuilKit: 0, seuilStimpak: 0.45, seuilFuiteAPied: 0.35, tAbordageMax: 400,
   boostFuite: false, esquive: false,
@@ -35,10 +34,6 @@ export const PRUDENT = {
     if ((e.consommables.stimpak || 0) < 2 && ph.fabriquer('stimpak')) n++;
     return n;
   },
-  choisirGreffe(choix) {
-    const pref = ['survie', 'vaisseau'];
-    return [...choix].sort((a, b) => pref.indexOf(greffe(b).categorie) - pref.indexOf(greffe(a).categorie))[0];
-  },
   // Le choix le plus sûr : pas de contamination, sinon le moins risqué.
   choisirSignal(ev) {
     return [...ev.choix].sort((a, b) => ((a.resultat.contamination || 0) > 0) - ((b.resultat.contamination || 0) > 0) || valeurRes(b.resultat.ressources) - valeurRes(a.resultat.ressources))[0];
@@ -57,7 +52,7 @@ export const PRUDENT = {
 // quoi.
 export const FONCEUR = {
   id: 'fonceur', nom: 'Fonceur',
-  lenteur: 0.6, tPanneau: 5, tCoupure: 1, tSaut: 5, tDepart: 8, tGreffe: 4, tPhare: 40, tAchat: 6,
+  lenteur: 0.6, tPanneau: 5, tCoupure: 1, tSaut: 5, tDepart: 8, tPhare: 40, tAchat: 6,
   reaction: 1,
   seuilRetour: 0.15, seuilKit: 0.35, seuilStimpak: 0.25, seuilFuiteAPied: 0.12, tAbordageMax: 300,
   boostFuite: false, esquive: false,
@@ -83,10 +78,6 @@ export const FONCEUR = {
     if (!e.heros.possedes.includes('cloueur') && ph.acheterObjet('cloueur')) n++;
     return n;
   },
-  choisirGreffe(choix) {
-    const pref = ['vaisseau', 'survie', 'systeme', 'arme'];
-    return [...choix].sort((a, b) => pref.indexOf(greffe(b).categorie) - pref.indexOf(greffe(a).categorie))[0];
-  },
   choisirSignal(ev) { return ev.choix[0]; },
   choisirCrise(def, etat, { prixAttente, manque }) {
     return Object.keys(manque(prixAttente)).length ? 'remede' : 'attente';
@@ -100,7 +91,7 @@ export const FONCEUR = {
 // contamination devient forte ou que la soute est pleine de butin.
 export const OPTIMISEUR = {
   id: 'optimiseur', nom: 'Optimiseur',
-  lenteur: 1, tPanneau: 7, tCoupure: 2, tSaut: 8, tDepart: 15, tGreffe: 10, tPhare: 120, tAchat: 12,
+  lenteur: 1, tPanneau: 7, tCoupure: 2, tSaut: 8, tDepart: 15, tPhare: 120, tAchat: 12,
   reaction: 1,
   seuilRetour: 0.3, seuilKit: 0.5, seuilStimpak: 0.5, seuilFuiteAPied: 0.3, tAbordageMax: 600,
   boostFuite: true, esquive: true,
@@ -129,13 +120,6 @@ export const OPTIMISEUR = {
     if ((e.consommables.kit || 0) < 2 && ph.fabriquer('kit')) n++;
     for (const id of ['baie', 'infirmerie']) if (ph.construire(id)) n++;
     return n;
-  },
-  choisirGreffe(choix, tenues) {
-    const score = (id) => {
-      const g = greffe(id);
-      return (comboAvec(id, tenues) ? 10 : 0) + ({ commune: 1, rare: 3, etrange: 2 }[g.rarete] || 0) + (g.categorie === 'arme' ? 1.5 : g.categorie === 'vaisseau' ? 1.2 : 1);
-    };
-    return [...choix].sort((a, b) => score(b) - score(a))[0];
   },
   choisirSignal(ev) {
     return [...ev.choix].sort((a, b) => (valeurRes(b.resultat.ressources) - (b.resultat.contamination || 0) * 0.8) - (valeurRes(a.resultat.ressources) - (a.resultat.contamination || 0) * 0.8))[0];

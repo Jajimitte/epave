@@ -2,7 +2,7 @@
 //   node tests/sim/banc.mjs [--parties=10] [--profils=prudent,fonceur,optimiseur]
 //                           [--json=fichier.json] [--detail] [--graine=1]
 // Joue des parties complètes du chapitre 1 (secteur 1 : indices, gardien, faisceau) avec trois
-// profils (tests/sim/profils.mjs) et des graines différentes (choix du joueur : greffes,
+// profils (tests/sim/profils.mjs) et des graines différentes (choix du joueur :
 // arrêts aux coupures de distorsion, critiques...). Les galaxies du secteur sont fixes (EC :
 // graines fixes), comme dans le jeu. Affiche les chiffres par profil ; --json écrit tout
 // (chaque partie, ses événements) ; --detail affiche le journal de chaque partie.
@@ -74,7 +74,7 @@ for (const [id, parties] of Object.entries(tout)) {
     blocages: parties.flatMap((m) => m.blocages.map((b) => `graine ${m.graine} : ${b.raison}`)),
     niveauxFinaux: parties.map((m) => Object.values(m.final.niveaux).join('')),
     herosFinal: med(parties.map((m) => m.final.heros)),
-    greffes: med(parties.map((m) => m.greffes)),
+    prises: med(parties.map((m) => m.prises)),
     sources: (() => { const o = {}; for (const m of parties) for (const [src, r] of Object.entries(m.sources || {})) for (const [id, q] of Object.entries(r)) { o[src] ||= {}; o[src][id] = (o[src][id] || 0) + q / parties.length; } for (const r of Object.values(o)) for (const id of Object.keys(r)) r[id] = Math.round(r[id]); return o; })(),
     phareSansAchat: `${parties.reduce((n, m) => n + m.phareSansAchat, 0)}/${parties.reduce((n, m) => n + m.phareVisites, 0)}`,
   };
@@ -87,7 +87,7 @@ for (const [id, parties] of Object.entries(tout)) {
   console.log(`   stock (gagné / dépensé / reste) : ${Object.entries(R.stock).map(([k, v]) => `${k} ${v.gagne}/${v.depense}/${v.reste}`).join(' ; ')}`);
   console.log(`   temps (min, moyenne) : ${Object.entries(R.temps).map(([k, v]) => `${k} ${v}`).join(', ')}, s'équiper ${R.farm}`);
   console.log(`   temps sans rien d'utile : ${mn(R.tempsMorts.mediane)} (médiane) ${JSON.stringify(R.tempsMorts.genres)} ; Phare sans achat ${R.phareSansAchat}`);
-  console.log(`   niveaux finaux (coque bouclier radar scanner soute moteurs) : ${R.niveauxFinaux.join(' ')} ; héros niv. ${R.herosFinal} ; greffes ${R.greffes}`);
+  console.log(`   niveaux finaux (coque bouclier radar scanner soute moteurs) : ${R.niveauxFinaux.join(' ')} ; héros niv. ${R.herosFinal} ; prises ${R.prises}`);
   if (R.crises.length) console.log(`   crises : ${R.crises.join(', ')}`);
   if (R.injustes.length) console.log(`   morts injustes (coque ≥ 30 % deux secondes avant) : ${R.injustes.join(', ')}`);
   for (const b of R.blocages) console.log(`   BLOCAGE ${b}`);

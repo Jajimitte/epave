@@ -2,7 +2,7 @@
 // (les trois parties sont indépendantes : elles peuvent tourner en même temps)
 // 1. Sans navigateur, sur le vrai combat (src/combat.js) : départ des salves, missiles qui
 //    touchent toujours, dégâts de zone, cible perdue en vol, sauts de l'arc, machines, jamais
-//    les rochers, nid, recharge gardée, greffes comptées, changement de galaxie.
+//    les rochers, nid, recharge gardée, changement de galaxie.
 // 2. Vaisseau de l'histoire : la piste se précise, l'objectif le débloque, une ancienne partie
 //    qui avait déjà fait l'objectif le reçoit en se chargeant.
 // 3. En jeu : achat des deux armes, montage sur trois emplacements, tir, captures, zéro erreur.

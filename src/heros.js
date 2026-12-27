@@ -13,7 +13,7 @@
 //
 // API :
 // - statsHeros(etat) -> { pvMax, degats, defense, porteeLampe, batteries, vitesse } (base,
-//   niveau, équipement, puis bonus en % de modificateurs(etat) : héros, greffes, crises...).
+//   niveau, équipement, puis bonus en % de modificateurs(etat) : héros, crises...).
 // - Source « heros » des modificateurs : bonusHeros(etat) (passives acquises + équipement),
 //   même objet gelé tant que voies et équipement ne changent pas.
 // - xpPourNiveau(n), xpAction(etat, genre, detail, profondeur) -> XP d'une action ;
@@ -147,7 +147,7 @@ export function synchroniser(etat) {
   const h = etat?.heros;
   if (!h) return;
   h.points = pointsLibres(etat);
-  h.pvMax = statsHeros(etat, bonusHeros(etat) || {}).pvMax; // permanent : sans greffes ni crises
+  h.pvMax = statsHeros(etat, bonusHeros(etat) || {}).pvMax; // permanent : sans les crises
 }
 
 // --- Équipement --------------------------------------------------------------------------

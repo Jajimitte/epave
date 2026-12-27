@@ -85,7 +85,7 @@ import { creerAlea, deriver } from './alea.js';
 import { attenuationBord, densiteEtoiles } from './galaxie.js';
 import { ALPHA_INCONNU } from './brouillard.js';
 import { TYPES_POI, SORTIES, FIN_GALAXIE, TIR } from '../data/galaxies.js';
-import { RENDU, ALLEGEMENT, FOND, CAMERA_3D, OBJETS, AMBIANCES, PELLICULE, VOILE, MATIERES, LISIBILITE } from '../data/rendu3d.js';
+import { RENDU, ALLEGEMENT, NETTETE, FOND, CAMERA_3D, OBJETS, AMBIANCES, PELLICULE, VOILE, MATIERES, LISIBILITE } from '../data/rendu3d.js';
 
 const echelleType = (type) => OBJETS.echelles[type] ?? OBJETS.poi;
 // RT : une épave légendaire est plus grande ; emportée par le faisceau, elle rapetisse (ref.part).
@@ -135,7 +135,7 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, modele = null 
   // halo), seules les passes du halo sont sautées.
   const B = Q.bloom;
   const optCalque = { type: THREE.HalfFloatType, depthBuffer: false };
-  const rtScene = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+  const rtScene = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: ALLEGEMENT[0].lissage }); // bords lissés par la carte graphique
   const rtQuart = [new THREE.WebGLRenderTarget(1, 1, optCalque), new THREE.WebGLRenderTarget(1, 1, optCalque)];
   const rtHuit = [new THREE.WebGLRenderTarget(1, 1, optCalque), new THREE.WebGLRenderTarget(1, 1, optCalque)];
   const camPost = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -162,8 +162,9 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, modele = null 
   const ETALONNAGE = 'uniform vec3 uOmbres;uniform vec3 uGain;uniform float uSat;uniform float uContraste;uniform float uVignette;uniform float uFlash;'
     + 'vec3 etalonner(vec3 c){c=c*uGain+uOmbres*(1.-clamp(dot(c,vec3(.3333))*3.,0.,1.));float l=dot(c,vec3(.2126,.7152,.0722));return max(vec3(0.),mix(vec3(l),c,uSat))*(1.+uFlash)+uFlash*.012;}'
     + GRAIN + 'vec3 finir(vec3 c,vec2 u){c=clamp((c-.5)*uContraste+.5,0.,1.);vec2 d=u-.5;d.x*=1.25;float v=1.-uVignette*smoothstep(.25,.95,dot(d,d)*2.2);return grainer(c*v);}';
-  const fragFinal = 'uniform sampler2D uScene;uniform sampler2D uProche;uniform sampler2D uLoin;uniform float uForce;uniform vec3 uTeinteHalo;uniform float uPoidsProche;uniform float uPoidsLoin;varying vec2 vU;' + ETALONNAGE + 'void main(){'
-    + 'vec3 c=texture2D(uScene,vU).rgb+uTeinteHalo*uForce*(uPoidsProche*texture2D(uProche,vU).rgb+uPoidsLoin*texture2D(uLoin,vU).rgb);'
+  const NET = 'uniform vec2 uPixel;vec3 net(sampler2D t,vec2 u){vec3 c=texture2D(t,u).rgb,v=(texture2D(t,u+vec2(uPixel.x,0.)).rgb+texture2D(t,u-vec2(uPixel.x,0.)).rgb+texture2D(t,u+vec2(0.,uPixel.y)).rgb+texture2D(t,u-vec2(0.,uPixel.y)).rgb)*.25;return max(c+clamp((c-v)*' + NETTETE.toFixed(2) + ',-.12,.12),0.);}';
+  const fragFinal = NET + 'uniform sampler2D uScene;uniform sampler2D uProche;uniform sampler2D uLoin;uniform float uForce;uniform vec3 uTeinteHalo;uniform float uPoidsProche;uniform float uPoidsLoin;varying vec2 vU;' + ETALONNAGE + 'void main(){'
+    + 'vec3 c=net(uScene,vU)+uTeinteHalo*uForce*(uPoidsProche*texture2D(uProche,vU).rgb+uPoidsLoin*texture2D(uLoin,vU).rgb);'
     + 'gl_FragColor=vec4(etalonner(c),1.);' + FINITION + 'gl_FragColor.rgb=finir(gl_FragColor.rgb,vU);}';
   const uEtal = { uOmbres: { value: new THREE.Vector3() }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1 }, uContraste: { value: 1 }, uVignette: { value: 0 }, uFlash: { value: 0 }, uGrain: { value: 0 } };
   const v2 = () => ({ value: new THREE.Vector2() });
@@ -174,7 +175,7 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, modele = null 
     passe(fragFlou, { uTex: { value: rtHuit[0].texture }, uDir: v2() }), passe(fragFlou, { uTex: { value: rtHuit[1].texture }, uDir: v2() }),
   ];
   const matFinal = passe(fragFinal, {
-    uScene: { value: rtScene.texture }, uProche: { value: rtQuart[0].texture }, uLoin: { value: rtHuit[0].texture },
+    uPixel: v2(), uScene: { value: rtScene.texture }, uProche: { value: rtQuart[0].texture }, uLoin: { value: rtHuit[0].texture },
     uForce: { value: B.force }, uTeinteHalo: { value: new THREE.Vector3(...PELLICULE.halation) }, uPoidsProche: { value: B.proche }, uPoidsLoin: { value: B.loin }, ...uEtal,
   }, true);
   // Sans halo, la passe finale ne lit que la scène (une lecture par pixel au lieu de trois :
@@ -191,7 +192,7 @@ export function creerRendu3D(THREE, extras, { canvas, etiquettes, modele = null 
     rtScene.setSize(bw, bh);
     for (const r of rtQuart) r.setSize(qw, qh);
     for (const r of rtHuit) r.setSize(hw, hh);
-    matSeuil.uniforms.uTexel.value.set(1 / bw, 1 / bh);
+    matSeuil.uniforms.uTexel.value.set(1 / bw, 1 / bh); matFinal.uniforms.uPixel.value.set(1 / bw, 1 / bh);
     matReduire.uniforms.uTexel.value.set(1 / qw, 1 / qh);
     flous[0].uniforms.uDir.value.set(1 / qw, 0); flous[1].uniforms.uDir.value.set(0, 1 / qh);
     flous[2].uniforms.uDir.value.set(1 / hw, 0); flous[3].uniforms.uDir.value.set(0, 1 / hh);
@@ -490,13 +491,15 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   // Un caillou sculpté (art/blender/vaisseaux/rocher.py, coques3d.js), tourné et étiré de mille façons.
   const geoRocher = piece('rocher', 'corps').geo, matRocher = matiere('rocher'); matRocher.userData.teinte = LISIBILITE.rocher; matRocher.emissive.setHex(0x0b0a0a);
   const rochers = new THREE.InstancedMesh(geoRocher, matRocher, ROCHERS_MAX);
-  // Fondu d'apparition, par rocher : grain fin qui se remplit (tramage), sans transparence à trier.
+  // Fondu d'apparition, par rocher : transparence portée par le lissage des bords (alphaToCoverage), sans
+  // transparence à trier ni points visibles ; sans lissage (allègement), le rocher grandit simplement.
   const fonduRochers = new THREE.InstancedBufferAttribute(new Float32Array(ROCHERS_MAX), 1); fonduRochers.setUsage(THREE.DynamicDrawUsage);
   geoRocher.setAttribute('aFondu', fonduRochers);
   rochers.material.onBeforeCompile = (sh) => {
     sh.vertexShader = `attribute float aFondu;varying float vFondu;\n${sh.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFondu=aFondu;');
-    sh.fragmentShader = `varying float vFondu;\n${sh.fragmentShader}`.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(vFondu<.995&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=vFondu)discard;');
+    sh.fragmentShader = `varying float vFondu;\n${sh.fragmentShader}`.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=vFondu;');
   };
+  rochers.material.alphaToCoverage = true;
   let seuilRochers = 0, tRochers = 0;
   rochers.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   rochers.frustumCulled = false;
@@ -1179,9 +1182,10 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
             eul.set(r.rx + r.wx * t, r.ry + r.wy * t, r.rz + r.wz * t);
             quat.setFromEuler(eul);
             vec.set(px - camMonde.x, r.h, r.y - camMonde.y);
-            vec2.setScalar(r.s * ROCHER_VISUEL * Math.min(1.5, echelle));
+            const doux = f * f * (3 - 2 * f);
+            vec2.setScalar(r.s * ROCHER_VISUEL * Math.min(1.5, echelle) * (rtScene.samples ? 0.7 + 0.3 * doux : doux));
             mat4.compose(vec, quat, vec2);
-            fonduRochers.array[n] = f * f * (3 - 2 * f);
+            fonduRochers.array[n] = rtScene.samples ? doux : 1;
             rochers.setMatrixAt(n++, mat4);
           }
         }
@@ -1499,6 +1503,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     const pas = ALLEGEMENT[cran];
     dpr = Math.min(window.devicePixelRatio || 1, pas.densite);
     bloomActif = Boolean(Q.bloom && pas.bloom);
+    if (rtScene.samples !== pas.lissage) { rtScene.dispose(); rtScene.samples = pas.lissage; }
     L = cL; H = cH;
     bw = Math.max(1, Math.round(cL * dpr));
     bh = Math.max(1, Math.round(cH * dpr));
@@ -1510,7 +1515,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   }
   const unPixel = new Uint8Array(4);
   // Réglage effectif d'un cran sur cet écran (deux crans identiques ici sont sautés).
-  const reglageCran = (c) => `${Math.min(window.devicePixelRatio || 1, ALLEGEMENT[c].densite)}|${Boolean(Q.bloom && ALLEGEMENT[c].bloom)}`;
+  const reglageCran = (c) => `${Math.min(window.devicePixelRatio || 1, ALLEGEMENT[c].densite)}|${Boolean(Q.bloom && ALLEGEMENT[c].bloom)}|${ALLEGEMENT[c].lissage}`;
   // Taille du canvas suivie sans mesure à chaque image.
   let tailleSale = true;
   const cadre = canvas.parentElement || canvas;

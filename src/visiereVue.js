@@ -109,6 +109,7 @@ button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
 #top{isolation:isolate}
 #bUse{position:absolute;left:50%;bottom:calc(5.5% + 124px);transform:translateX(-50%);max-width:min(420px,60%);min-height:46px;padding:0 18px;font-size:calc(16px*var(--tx));border-color:var(--amb);background:rgba(58,34,8,.9);display:none}
 #bUse.on{display:block}#bUse.mob{border-color:var(--red);background:rgba(70,16,8,.9)}#bUse small{color:var(--mute);margin-left:8px}
+#acts button.sortie.sur{background:#2c6b43;color:#fff;border-color:#8fe0b0}
 #acts button.sortie{border-color:rgba(143,224,176,.6);color:#cfeeda}
 #prise{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);display:none;pointer-events:none;text-align:center;padding:14px 24px;background:rgba(14,9,4,.88);border:1px solid rgba(255,179,71,.55);border-radius:4px}
 #prise.on{display:block}#prise b{display:block;font:700 calc(19px*var(--tx)) 'Chakra Petch',sans-serif;color:var(--amb2)}#prise span{font-size:calc(14px*var(--tx));color:var(--ivo)}
@@ -153,6 +154,10 @@ button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
  #pad{left:4%;transform:none;bottom:4%}#radio{left:30%;bottom:4%;width:36%;padding:6px 10px}#radio .txt{font-size:calc(13px*var(--tx));line-height:1.35}
  #acts{right:4%;bottom:4%;gap:4px}#acts button{font-size:calc(12px*var(--tx));padding:0 8px;min-height:40px}#acts button small{display:none}
 }
+
+/* Vaisseau habité : pas d'arme, pas de résonateur. Pendant une conversation, seul le visage compte. */
+#app.habite :is(#bScan,#if,#il,#menace){display:none}
+#app.parle :is(#stats,#bag,#mapw,#acts,#pad,#bUse,#prise,#radio,#ret,#tip,#hov,#mks,#top,#toast){display:none!important}
 `;
 
 export const HTML = `<div id="app" tabindex="0" role="application" aria-label="Abordage, vue visière">
@@ -200,9 +205,9 @@ export const HTML = `<div id="app" tabindex="0" role="application" aria-label="A
       <div class="row"><button id="bScan">Résonance<small>R</small></button><button id="bLamp" class="on">Lampe<small>L</small></button></div>
       <div class="row"><button id="i1">Stimpak ×<span id="n1">0</span><small>1</small></button><button id="i2">Batterie ×<span id="n2">0</span><small>2</small></button></div>
       <div class="row"><button id="if" title="S'utilise pendant une embuscade">Fusée ×<span id="nf">0</span></button><button id="il" title="S'utilise pendant une embuscade">Leurre ×<span id="nl">0</span></button></div>
-      <div class="row"><button id="bExit" class="sortie">Sortir par le sas</button></div>
+      <div class="row"><button id="bExit" class="sortie">Retour au vaisseau<small>X</small></button></div>
     </div>
-    <div id="help">ZQSD marcher · souris ou ←/→ regarder · clic ou E : fouiller, attaquer · R résonance · L lampe · 1 stimpak · 2 batterie · Échap rendre la souris</div>
+    <div id="help">ZQSD marcher · souris ou ←/→ regarder · clic ou E : fouiller, attaquer · R résonance · L lampe · 1 stimpak · 2 batterie · X retour au vaisseau · Échap rendre la souris</div>
   </div>
 
   <div class="ov" id="docov"><div class="doc" role="dialog" aria-modal="true" aria-labelledby="dt"><h2 id="dt"></h2><div class="meta" id="dm"></div><div id="dx"></div><div class="act"><button id="dclose">Fermer · Échap</button></div></div></div>

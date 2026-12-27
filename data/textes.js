@@ -167,7 +167,7 @@ export const TEXTES = {
     nidmereAide: "Il n'y en a qu'un par galaxie. Le détruire éteindra l'essaim local et rapportera un noyau.",
     sousTitres: {
       planete: 'À fouiller, une seule fois', signal: 'Signal capté',
-      epave: 'Épave à aborder', nid: "Nid de l'essaim", nidmere: "Cœur de l'essaim", marchand: 'Comptoir nomade', anomalie: 'Phénomène inconnu',
+      epave: 'Épave à aborder', nid: "Nid de l'essaim", nidmere: "Cœur de l'essaim", marchand: 'Équipage à bord', anomalie: 'Phénomène inconnu',
     },
     soutePleine: 'Soute pleine ({c}/{c}) : {n} carburant perdu.',
     soutePleines: 'Soute pleine ({c}/{c}) : {n} carburants perdus.',

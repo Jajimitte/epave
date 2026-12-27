@@ -30,6 +30,7 @@ import { TYPES_POI, BUTIN_PLANETE, CONTAMINATION } from '../data/galaxies.js';
 import { SIGNAUX, PLANETE_EVENEMENTS, DESCRIPTIONS, A_VENIR } from '../data/evenements.js';
 import { TEXTES_COMBAT as TC } from '../data/textesCombat.js';
 import { panneauEpave } from './panneauEpave.js';
+import { panneauHabite } from './vaisseauHabite.js';
 
 const T = TEXTES.panneaux;
 let sprites = null;
@@ -253,6 +254,7 @@ function panneauNid(p, api) {
 export function ouvrirPanneauPoi(p, api) {
   if (p.type === 'nid' && api.attaquerNid) return panneauNid(p, api);
   if (p.type === 'epave' && api.aborder) return panneauEpave(p, api); // E5 : abordage
+  if (p.type === 'marchand' && p.equipage !== undefined && api.aborder) return panneauHabite(p, api);
   if (p.type === 'planete') return panneauPlanete(p, api);
   if (p.type === 'signal') return panneauSignal(p, api);
   return panneauDescriptif(p, api);

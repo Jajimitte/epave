@@ -15,7 +15,7 @@
 //   'archives' (lire les journaux de bord trouvés), 'troc' (échanges de TROC),
 //   'mecanique' (remise sur les niveaux du Chantier, REMISE_MECANIQUE),
 //   'soins' (un stimpak par retour, contre SOINS.cout), 'releves' (bonus de modificateurs),
-//   'greffon' (une greffe gardée d'une sortie à l'autre), 'escorte' (ESCORTE de data/baie.js).
+//   'prelevement' (plus d'échantillons sur les prises, data/prises.js), 'escorte' (ESCORTE de data/baie.js).
 // - bonus : bonus de modificateurs (src/modificateurs.js, source « phare ») une fois installé.
 // - arrivee : la ligne du journal du Phare quand il franchit le sas.
 
@@ -67,12 +67,12 @@ export const SURVIVANTS = [
     arrivee: "Orvel pose la main sur la coque du vaisseau amarré, longtemps. Puis il demande où sont les outils.",
   },
   {
-    id: 'vasko', nom: 'Vasko', metier: 'Greffeur défroqué', genre: 'm',
+    id: 'vasko', nom: 'Vasko', metier: 'Chirurgien défroqué', genre: 'm',
     objectif: 's3c-survivant',
-    histoire: "Il recousait les pilotes avec ce que l'essaim laissait derrière lui. Ça tenait. Un jour, une greffe lui a répondu, et il est parti vivre seul au milieu des débris. Il a connu la mère de quelqu'un, ici. Il dit qu'elle posait les bonnes questions. Il ne dit pas de qui il parle.",
+    histoire: "Il recousait les pilotes avec ce que l'essaim laissait derrière lui. Ça tenait. Un jour, un de ses points de suture lui a répondu, et il est parti vivre seul au milieu des débris. Il a connu la mère de quelqu'un, ici. Il dit qu'elle posait les bonnes questions. Il ne dit pas de qui il parle.",
     indice: "Un vieil homme vit seul au milieu des débris, dans Les Voix basses.",
     emplacement: 'labo',
-    service: { id: 'greffon', nom: 'Greffe gardée', texte: 'À chaque retour, Vasko garde une greffe en vie dans un bocal, au choix. Elle attend au prochain départ. Si le vaisseau tombe, elle est perdue avec lui.' },
+    service: { id: 'prelevement', nom: 'Prélèvement', texte: "Vasko sait où couper : moitié plus d'échantillons sur chaque essaim, chaque nid et chaque gardien abattus." },
     arrivee: "Vasko a demandé qu'on éteigne les cuves avant d'entrer. Puis il les a rallumées lui-même, une par une, en leur parlant.",
   },
   {

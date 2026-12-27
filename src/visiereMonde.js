@@ -9,6 +9,7 @@
 import { creerAlea, deriver } from './alea.js';
 import { DIRS, cleArete } from './visiereNiveau.js';
 import { ENNEMIS_ABORDAGE } from '../data/ennemisAbordage.js';
+import { GENS, COUS, AGRANDISSEMENT_TETE, TEXTES_EQUIPAGES } from '../data/equipages.js';
 
 export const CELL = 4, HT = 3;
 const CAISSE = { l: 0.9, p: 0.6, y: 0.735 }; // la caisse du kit : largeur, profondeur, dessus
@@ -196,8 +197,10 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   { const [sx, sz] = zones.S.cases[0], dir = [3, 0, 2, 1].find((d) => edge(sx, sz, sx + DIRS[d][0], sz + DIRS[d][1]) === 'mur');
     if (dir !== undefined) N.poses.push({ genre: 'sas', id: 'sas', x: sx, z: sz, dir, dl: 0 }); }
   for (const p of N.poses) {
+    if (p.genre === 'personne') { personne(p); continue; }
     const D = OBJETS[p.genre];
     let o, nom = D.nom, verbe = D.verbe;
+    if (p.genre === 'sas' && N.habite) verbe = TEXTES_EQUIPAGES.sas;
     if (p.genre === 'caisse') { o = kit(p.modele); if (p.modele === 'casier') { nom = 'Casier'; verbe = 'Ouvrir'; } if (p.scellee) { nom = 'Caisse scellée'; verbe = 'Forcer (bruyant)'; } }
     else if (D.ecran) o = props.console(jeter(screenTex(...D.ecran)), jeter);
     else if (p.genre === 'cachePanneau') { o = kit('panneau'); o.rotation.order = 'YXZ'; }
@@ -215,6 +218,26 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     if (p.genre === 'drone') { h.dyn = true; const ax = p.x * CELL + 0.4, az = p.z * CELL + 0.4; let a = 0; anim.push((t, dt) => { a += dt * 0.6; o.position.set(ax + Math.cos(a) * 0.9, 1.4 + Math.sin(t * 2) * 0.05, az + Math.sin(a) * 0.9); o.rotation.y = -a; }); }
     if (ouverts.has(p.id)) { h.done = true; h.hidden = false; ouvrirVisuel(h); }
   }
+  // Quelqu'un de l'équipage : le corps respire, la tête suit celui qui approche. La machine de bord flotte.
+  function personne(p) {
+    const o = new THREE.Group(), G = GENS[p.qui], ph = p.x * 3.1 + p.z; let tete, haut;
+    if (G.machine) { tete = new THREE.Group(); tete.position.y = haut = 1.62; tete.add(kit('sn_corps', 0.3)); o.add(tete); } else {
+      const c = COUS[p.qui], corps = kit(`eq_${p.qui}`); o.add(corps); tete = new THREE.Group(); tete.position.set(...c); tete.rotation.order = 'YXZ'; tete.add(kit(`et_${p.qui}`, 1 / AGRANDISSEMENT_TETE)); o.add(tete); haut = c[1] + 0.17;
+      anim.push((t) => { const r = Math.sin(t * 1.35 + ph); corps.scale.set(1 + r * 0.004, 1 + r * 0.0022, 1 + r * 0.007); tete.position.y = c[1] * (1 + r * 0.0022); });
+    }
+    o.position.set(p.x * CELL + p.libre[0], 0, p.z * CELL + p.libre[1]); o.rotation.y = p.face; world.add(o);
+    const h = hot(p, o, G.nom, TEXTES_EQUIPAGES.verbe); h.ctr = new THREE.Vector3(o.position.x, haut, o.position.z); h.tete = tete; h.ecoute = false;
+    let ly = 0, lx = 0;
+    anim.push((t, dt, pos) => {
+      const dx = pos.x - o.position.x, dz = pos.z - o.position.z, d = Math.hypot(dx, dz); let a = Math.atan2(dx, dz) - p.face; a = Math.atan2(Math.sin(a), Math.cos(a));
+      const pres = d < 6.5, k = 1 - Math.exp(-dt * 3.2);
+      // Trop de côté, tout le corps se tourne ; sinon la tête seule. Un léger mouvement, jamais figé.
+      if (pres && (h.ecoute || Math.abs(a) > 1.1)) { p.face += a * (1 - Math.exp(-dt * 1.6)); o.rotation.y = p.face; }
+      const y = (pres ? Math.max(-1, Math.min(1, a)) : Math.sin(t * 0.21 + ph) * 0.45) + Math.sin(t * 0.63 + ph * 2) * 0.035, x = (pres ? Math.max(-0.22, Math.min(0.22, -Math.atan2(1.6 - haut, Math.max(0.8, d)))) : 0.05) + Math.sin(t * 0.8 + ph) * 0.018;
+      ly += (y - ly) * k; lx += (x - lx) * k; tete.rotation.set(lx, ly, Math.sin(t * 0.37 + ph) * 0.02);
+      if (G.machine) tete.position.y = haut + Math.sin(t * 1.1 + ph) * 0.05;
+    });
+  }
   // Une seule règle pour tout le vaisseau : caisse fermée au voyant allumé = à fouiller ; couvercle
   // de travers et voyant éteint = vide (le décor, et ce qu'on a déjà ouvert).
   function couvercle(p, fixe) {
@@ -222,7 +245,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
       if (fixe) return dm(gBox, m, x, y, z, p, sx, sy, sz, rx, 0, rz);
       const o = mesh(gBox, m, x, y, z, p); o.scale.set(sx, sy, sz); o.rotation.set(rx, 0, rz); return o;
     };
-    pose(M.noir, 0, CAISSE.y + 0.004, 0, CAISSE.l * 0.84, 0.012, CAISSE.p * 0.8, 0, 0);
+    pose(M.fond, 0, CAISSE.y + 0.004, 0, CAISSE.l * 0.84, 0.012, CAISSE.p * 0.8, 0, 0);
     pose(M.metal, 0, CAISSE.y + 0.2, -CAISSE.p * 0.52, CAISSE.l * 0.96, 0.045, CAISSE.p * 0.92, 1.18, 0.03);
   }
   // Ce qui a été ouvert reste ouvert.
@@ -244,13 +267,15 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   const obstacles = [];
   for (const h of HOT) {
     const g = h.pose.genre; if (h.dyn || g.startsWith('cache')) continue;
-    obstacles.push({ x: h.o.position.x, z: h.o.position.z, r: g === 'generateur' ? 0.95 : g === 'caisse' ? (h.pose.modele === 'casier' ? 0.3 : 0.45) : 0.35, h });
+    obstacles.push({ x: h.o.position.x, z: h.o.position.z, r: g === 'personne' ? 0.5 : g === 'generateur' ? 0.95 : g === 'caisse' ? (h.pose.modele === 'casier' ? 0.3 : 0.45) : 0.35, h });
   }
 
   // --- Décor au hasard, loin de ce qui se fouille et de ce qui dort ---
   {
     const V = (x, y, z) => new THREE.Vector3(x, y, z), occ = [];
     for (const h of HOT) occ.push([h.o.position.x, h.o.position.z, h.pose.genre === 'generateur' ? 1.3 : 1]);
+    // Habité : ni racines, ni œufs, ni débris ; des caisses fermées, un sol tenu.
+    const propre = Boolean(N.habite), VIVANT = /tendrils|eggs|cocoon/;
     for (const m of MOBS) occ.push([m.home.x, m.home.z, 0.8]);
     for (const k in DOORS) occ.push([DOORS[k].mid.x, DOORS[k].mid.z, 1.3]);
     const free = (x, z, r) => { for (const [a, b, rr] of occ) if (Math.hypot(a - x, b - z) < r + rr) return false; return true; };
@@ -259,7 +284,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     const vide = (p, x = 0, y = 0, z = 0, sc = 1, ry = 0, ouvre = true) => {
       const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(sc); g.rotation.y = ry; p.add(g);
       for (const q of KP.caisse) if (q.m.name !== 'temoin') dm(q.g, q.m, 0, 0, 0, g);
-      if (ouvre) couvercle(g, true);
+      if (ouvre && !propre) couvercle(g, true);
     };
     const P = {
       crate(p) { vide(p, 0, 0, 0, 0.9 + R() * 0.2); },
@@ -278,7 +303,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     };
     for (const w of WALLS) {
       if (R() > CH[w.L]) continue;
-      const pool = POOL[w.L], kind = pool[Math.floor(R() * pool.length)], wd = WID[kind], dp = DEP[kind] || 0;
+      const pool = propre ? POOL[w.L].filter((k) => !VIVANT.test(k)) : POOL[w.L], kind = pool[Math.floor(R() * pool.length)], wd = WID[kind], dp = DEP[kind] || 0;
       const lx = (R() - 0.5) * Math.max(0, 3.4 - wd), [wx, wz] = wp(w, lx, dp + 0.2);
       if (!free(wx, wz, Math.max(0.45, wd / 2))) continue;
       const pg = new THREE.Group(); pg.position.set(lx, 0, dp ? dp + 0.32 : 0.3); if (dp) pg.rotation.y = (R() - 0.5) * 0.25;
@@ -288,12 +313,12 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     for (const id in zones) for (const [x, z] of zones[id].cases) {
       const L = zones[id].t, cx = x * CELL, cz = z * CELL, corr = L === 'c' || L === 'd';
       // Taches au sol : huile, résine, sang séché, brûlure.
-      const ns = L === 'A' ? 2 : R() < 0.6 ? 1 : 0;
+      const ns = propre ? 0 : L === 'A' ? 2 : R() < 0.6 ? 1 : 0;
       for (let i = 0; i < ns; i++) {
         const q = L === 'A' ? 1 : L === 'I' || L === 'L' ? (R() < 0.5 ? 2 : 0) : [0, 0, 3, 2][Math.floor(R() * 4)], s = 1 + R() * 1.6;
         dm(X.G.taches[q], M.stain, cx + (R() - 0.5) * 2.4, 0.012 + i * 0.003, cz + (R() - 0.5) * 2.4, null, s, 1, s, 0, R() * 6, 0, 1);
       }
-      const nd = Math.floor(R() * 3);
+      const nd = propre ? 0 : Math.floor(R() * 3);
       for (let i = 0; i < nd; i++) { const a = R() * 6.28, rr = 1.25 + R() * 0.5, px = cx + Math.cos(a) * rr, pz = cz + Math.sin(a) * rr; if (!free(px, pz, 0.15)) continue; const s = 0.06 + R() * 0.16; dm(gBox, R() < 0.5 ? M.dark : M.metal, px, s * 0.3, pz, null, s * (1 + R()), s * 0.6, s, 0, R() * 6, R() * 0.4); }
       // Câbles en guirlande sous le plafond.
       if (R() < (corr || L === 'M' ? 0.55 : 0.3)) {
@@ -302,7 +327,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
         dm(jeter(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(p0, mid, p2), 16, 0.022, 5, false)), R() < 0.3 ? M.cableY : M.cable, 0, 0, 0, null, 1, 1, 1, 0, 0, 0, 1);
       }
       // Câbles arrachés (certains se balancent et crachent des étincelles), filaments dans les soutes.
-      if ((corr || L === 'A' || L === 'M' || L === 'S') && R() < (L === 'A' ? 0.7 : 0.35)) {
+      if (!propre && (corr || L === 'A' || L === 'M' || L === 'S') && R() < (L === 'A' ? 0.7 : 0.35)) {
         const ox = (R() < 0.5 ? -1 : 1) * (1.15 + R() * 0.5), oz = (R() < 0.5 ? -1 : 1) * (1.15 + R() * 0.5), len = 0.7 + R() * (L === 'A' ? 1.6 : 1.1);
         const pts = [V(0, 0, 0), V((R() - 0.5) * 0.15, -len * 0.4, (R() - 0.5) * 0.15), V((R() - 0.5) * 0.3, -len * 0.8, (R() - 0.5) * 0.3), V((R() - 0.5) * 0.35, -len, (R() - 0.5) * 0.35)];
         const g = jeter(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, L === 'A' ? 0.03 : 0.02, 5, false));
@@ -323,7 +348,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
       if (s.cd <= 0) { s.cd = 2.5 + Math.random() * 6; s.tip.getWorldPosition(tmp); const d = tmp.distanceTo(pos); if (d < 16) emit(tmp.x, tmp.y, tmp.z, 12, 0xffb050, 1.8, 0.55, -7, 1.2); if (d < 6) SFX.buzz(); }
     }
   });
-  bakeDeco(); lotsInit(); eclairage(courant);
+  bakeDeco(); lotsInit(); eclairage(courant || Boolean(N.habite));
 
   return {
     world, blockers, HOT, MOBS, anim, roomCells, roomLights, boites, centres, NEON, FOGC, lotsMaj, eclairage, ouvrirVisuel, obstacles,

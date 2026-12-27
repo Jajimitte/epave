@@ -3,7 +3,7 @@
 plan : roche, ville et porte (1 : endormi, 2 : fréquenté, 3 : gagné par l'essaim). lueur : la seule
 lumière du coeur, que le jeu fait battre par-dessus. maille : le relief sur lequel tout est projeté.
 """
-import re, cuire, modeles, essai, concepts as CO
+import re, cuire, modeles, essai, concepts as CO, falaise
 from cuire import *
 from concepts import _fb, lisse, flanc
 from PIL import ImageFilter, ImageChops
@@ -12,7 +12,7 @@ SRC = open(os.path.join(SORTIE, '..', '..', '..', 'data', 'base.js')).read()
 TER = [tuple(float(q) for q in t) for t in re.findall(r'\[(-?[\d.]+), (-?[\d.]+), (\d)\]', SRC[SRC.index('TERRAINS'):SRC.index('CAMERA')])]
 TER = [(x, -z, h) for x, z, h in TER]; assert len(TER) == 12
 CAM = eval(re.search(r'CAMERA = \{ de: (.*?), vers: (.*?), angle: ([\d.]+)', SRC).expand(r'(\1, \2, \3)')); G = lambda p: Vector((p[0], -p[2], p[1]))
-CO.PLOTS = [(x, y) for x, y, _ in TER]; LARG = int(os.environ.get('LARG', 2048)); OBJ = CO.OBJ
+CO.PLOTS = [(x, y) for x, y, _ in TER]; LARG = int(os.environ.get('LARG', 4096)); OBJ = CO.OBJ
 
 
 def terrasse(x, y): return 4 * lisse(-15.5, -11.5, y + 2.2 * _fb(x * .12, 5, 5, 3)) * (1 - lisse(8, 4, abs(x - 1.5))) + 4 * lisse(-24, -6, y) * lisse(8, 4, abs(x - 1.5))
@@ -36,7 +36,7 @@ def range_(nom, dz=0): o = partie(nom); o.location = (0, 0, dz * K); OBJ.append(
 
 def comptoir(stade):
     R.seed(17); OBJ.extend(CO.asteroide()); fd = modeles.forme(essai.terrain); CO.cacher(fd)
-    for x, y, h in TER: CO.poser(fd, x, y, h, R.uniform(-14, 14))
+    for x, y, h in TER: CO.poser(fd, x, y, h, 0)
     R.seed(90); CO.porte(stade); range_('porte', 4)
     R.seed(300)
     sites = [(-20, 12), (17, 11), (-13, 19), (25, 18), (-30, 11), (13, 21), (37, 12), (-24, 22), (31, 23), (-41, 13), (-10, 28), (20, 27), (44, 10), (-34, 19), (10, 30), (-18, 30), (27, 30), (-45, 9)]
@@ -118,7 +118,7 @@ def peindre(stade, lueur_seule):
     else: b.inputs['Emission Strength'].default_value = 0
     for o in bpy.data.objects:
         if o.data and getattr(o.data, 'materials', None) and any(x and x.name.startswith('soleil') for x in o.data.materials): o.visible_shadow = False
-    r = sc.render; w = LARG if not lueur_seule else LARG // 2; sc.cycles.use_denoising = True; r.film_transparent = True; r.resolution_x = w; r.resolution_y = w * 9 // 16; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'; nom = f"{'lueur' if lueur_seule else 'roche'}{stade}"; t = os.environ.get('BRUT', '/tmp'); r.filepath = f'{t}/{nom}.png'
+    r = sc.render; w = LARG if not lueur_seule else LARG // 4; sc.cycles.use_denoising = True; r.film_transparent = True; r.resolution_x = w; r.resolution_y = w * 9 // 16; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'; nom = f"{'lueur' if lueur_seule else 'roche'}{stade}"; t = os.environ.get('BRUT', '/tmp'); r.filepath = f'{t}/{nom}.png'
     if lueur_seule: sc.view_settings.look = 'None'
     bpy.ops.render.render(write_still=True); im = Image.open(r.filepath).convert('RGBA')
     if lueur_seule: f = Image.new('RGB', im.size); f.paste(im, (0, 0), im); f = ImageChops.screen(f, f.point(lambda v: max(0, v - 150) * 2).filter(ImageFilter.GaussianBlur(w * .012)).point(lambda v: int(v * .7)))
@@ -127,9 +127,9 @@ def peindre(stade, lueur_seule):
 
 
 def mailler():
-    scene(); comptoir_roche = CO.asteroide()[0]; me = comptoir_roche.data; o = comptoir_roche; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    scene(); comptoir_roche = CO.asteroide(.5)[0]; me = comptoir_roche.data; o = comptoir_roche; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     P = G(CAM[0]) * K; bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.dot((P - f.calc_center_median()).normalized()) < -.45], context='FACES'); bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.to_mesh(me); n0 = len(bm.faces); bm.free()
-    d = o.modifiers.new('d', 'DECIMATE'); d.ratio = min(1, 52000 / n0); bpy.ops.object.modifier_apply(modifier='d')
+    d = o.modifiers.new('d', 'DECIMATE'); d.ratio = min(1, 60000 / n0); bpy.ops.object.modifier_apply(modifier='d')
     while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
     me.uv_layers.new(name='uv'); [setattr(l, 'uv', (0, 0)) for l in me.uv_layers[0].data]; print('maille', n0, ecrire(o, os.path.join(SORTIE, 'roche.bin')), flush=True)
 

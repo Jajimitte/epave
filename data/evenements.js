@@ -112,10 +112,6 @@ export const DESCRIPTIONS = {
   nidmere: [
     "Le nid-mère. Une structure vivante de la taille d'une station, qui pulse lentement. Toute l'activité de l'essaim de cette galaxie converge ici.",
   ],
-  marchand: [
-    "Un vaisseau-comptoir rafistolé, couvert de lampes. Le marchand vous salue par radio, d'une voix fatiguée, sans demander qui vous êtes.",
-    "Une barge nomade, ses conteneurs empilés sous des bâches. On vous fait signe d'approcher lentement.",
-  ],
   anomalie: [
     "L'espace se plie ici. Les étoiles derrière se dédoublent, et les instruments donnent deux lectures à la fois.",
     "Une zone où la lumière arrive avec du retard. Votre propre vaisseau y apparaît, quelques secondes en arrière.",
@@ -126,7 +122,6 @@ export const DESCRIPTIONS = {
 // data/textesCombat.js).
 export const A_VENIR = {
   epave: "Abordage à l'étape E5.",
-  marchand: 'Le commerce arrivera dans une prochaine étape.',
   anomalie: "L'étude des anomalies arrivera dans une prochaine étape.",
 };
 

@@ -22,7 +22,7 @@ export function creerCreatures(X) {
   const gBox = new THREE.BoxGeometry(1, 1, 1), gCyl = new THREE.CylinderGeometry(1, 1, 1, 10).rotateX(Math.PI / 2);
 
 function makeRejeton(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const E=(n,p)=>{const o=kit(n,.4);p.add(o);return o},Gr=(p,x,y,z,sx=1)=>{const o=new THREE.Group();o.position.set(x,y,z);o.scale.x=sx;p.add(o);return o};
-  // V4 : il se blinde avec la tôle du vaisseau (art/blender/decor/essaim.py)
+  // V4 : il se blinde avec la tôle du vaisseau (art/blender/decor/creatures.py)
   E('rj_corps',b);const ab=Gr(b,0,.5,-.36);E('rj_abdomen',ab);const hd=Gr(b,0,.56,.3);E('rj_tete',hd);const mand=[],legs=[],arms=[];
   for(const s of[-1,1]){const mg=Gr(hd,s*.075,-.06,.17,s);E('rj_mandibule',mg);mand.push({mg,s});
     [.16,0,-.18].forEach((z,i)=>{const hip=Gr(b,s*.17,.5,z,s),base=(1-i)*-s*.42;E('rj_patte',hip);hip.rotation.y=base;legs.push({hip,ph:i*2.1+(s>0?Math.PI:0),base,s})});
@@ -33,20 +33,12 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
   E('cc_jambes',b);const tor=Gr(b,0,1,0);tor.rotation.x=.45;E('cc_torse',tor);const hd=Gr(tor,0,.84,.05);hd.rotation.x=-.3;E('cc_tete',hd);const jaw=Gr(hd,0,-.08,.08);E('cc_machoire',jaw);
   const arms=[];for(const s of[-1,1]){const sh=Gr(tor,s*.3,.65,0,s);E('cc_bras',sh);arms.push({sh,s})}
   return{g,b,tor,arms,hd,jaw,grow:[]}}
-  // Drone de sécurité : le caisson des drones de bord, blindé, deux canons, un œil rouge.
+  // Drone de sécurité : un œil blindé sous une hélice carénée, deux canons jumelés, le regard rouge.
   function makeSentinelle() {
     const g = new THREE.Group(), b = new THREE.Group(); g.add(b);
-    const corps = kit('drone', 1.9); corps.traverse((o) => { if (o.material === KM.oeil) o.material = oeilS; }); b.add(corps);
-    const piece = (geo, m, x, y, z, sx, sy, sz) => { const o = mesh(geo, m, x, y, z, b); o.scale.set(sx, sy, sz); return o; };
-    const canons = [];
-    for (const s of [-1, 1]) {
-      piece(gBox, M.metal, s * 0.4, 0.04, 0.02, 0.1, 0.34, 0.44).rotation.z = s * 0.18;
-      piece(gBox, M.dark, s * 0.31, 0.0, 0.0, 0.12, 0.08, 0.1);
-      canons.push(piece(gCyl, M.dark, s * 0.4, -0.12, 0.3, 0.035, 0.035, 0.5));
-      piece(gCyl, oeilS, s * 0.4, -0.12, 0.555, 0.018, 0.018, 0.01);
-    }
-    piece(gBox, oeilS, 0, 0.3, 0.12, 0.26, 0.02, 0.02);
-    return { g, b, canons };
+    const piece = (nom, x, sx = 1) => { const o = kit(nom, 0.4), p = new THREE.Group(); o.traverse((q) => { if (q.material === KM.oeil) q.material = oeilS; }); p.position.x = x; p.scale.x = sx; p.add(o); b.add(p); return p; };
+    piece('sn_corps', 0);
+    return { g, b, canons: [-1, 1].map((s) => piece('sn_canon', s * 0.47, s)) };
   }
   // Les liens : des filaments de chair, de la nuque et des épaules jusqu'au plafond (origine au plafond).
   const LIENS = [0, 1, 2].map((v) => {
@@ -117,7 +109,7 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
     g.position.set(m.pos.x - look.x * (lu * 0.18 + kb), 0, m.pos.z - look.z * (lu * 0.18 + kb));
     b.position.y = 0.95 + m.eveil * 0.5 + Math.sin(t * 2.1 + m.n) * 0.04;
     b.rotation.x = (1 - m.eveil) * 0.4 - lu * 0.15; b.rotation.z = Math.sin(t * 1.3 + m.n) * 0.05 + (mv ? 0.12 : 0);
-    for (const c of canons) c.position.z = 0.3 - lu * 0.1;
+    for (const c of canons) c.position.z = -lu * 0.12;
     if (!eveil) g.rotation.y += Math.sin(t * 0.5 + m.n) * dt * 0.25;
   }
 function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';

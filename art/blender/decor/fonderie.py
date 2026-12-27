@@ -252,7 +252,7 @@ ACIER, APPRET, SUIE = (.17, .155, .14), (.085, .028, .013), (.012, .009, .007)
 MARQUES = {'blanc': (.62, .55, .43), 'noir': (.018, .016, .014), 'ocre': (.56, .27, .035)}
 
 
-def matiere(nom, coul, usure=.5, rug=.62, metal=0., crasse=1., pochoir=None, rouille=.5, relief=1., fond=ACIER, graine=0., nu_metal=.85, appret=APPRET, larmes=False, poussiere=.38):
+def matiere(nom, coul, usure=.5, rug=.62, metal=0., crasse=1., pochoir=None, rouille=.5, relief=1., fond=ACIER, graine=0., nu_metal=.85, appret=APPRET, larmes=False, poussiere=.38, plis=0.):
     """peinture sur acier : éclats aux arêtes (apprêt rouge puis métal nu), coulures, crasse
     dans les creux, poussière sur le dessus. metal = 1 : acier brut, sans peinture."""
     m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree; g = N(nt); nt.nodes.clear()
@@ -303,6 +303,12 @@ def matiere(nom, coul, usure=.5, rug=.62, metal=0., crasse=1., pochoir=None, rou
     # relief : épaisseur de peinture, bosses, grain
     h = g.m('ADD', g.m('MULTIPLY', g.m('SUBTRACT', 1., g.m('MAXIMUM', ap, nu)), .0016 if not metal else 0.), g.m('ADD', g.m('MULTIPLY', gros, .02), g.m('MULTIPLY', fin, .0012)))
     h = g.m('SUBTRACT', h, g.m('MULTIPLY', ray, .0007))
+    if plis:                                               # étoffe : plis cassés, trame ; les creux s'assombrissent
+        def crete(e, et, dec, puiss):
+            n1 = g.bruit(co, e, 2, .45, .9, etire=et, dec=graine + dec); return g.m('POWER', g.m('SUBTRACT', 1., g.m('MULTIPLY', g.m('ABSOLUTE', g.m('SUBTRACT', n1, .5)), 5.), borne=True), puiss)
+        pl = g.m('ADD', g.m('MULTIPLY', crete(5.5, (1, 1, 2.2), 21, 1.6), .62), g.m('ADD', g.m('MULTIPLY', crete(12, (1.7, 1.7, 1), 27, 1.5), .34), g.m('MULTIPLY', crete(30, (1, 1, 1), 31, 1.3), .10)))
+        zone = g.rampe(g.bruit(co, 2.6, 2, .5, dec=graine + 33), .30, .62, .30, 1.); pl = g.m('MULTIPLY', pl, zone); h = g.m('ADD', h, g.m('MULTIPLY', pl, .011 * plis))
+        c = g.mix(g.rampe(pl, .05, .42, .42, 0.), c, tuple(q * .30 for q in coul)); c = g.mix(g.rampe(pl, .55, .95, 0., .30), c, tuple(min(1, q * 1.9 + .015) for q in coul))
     if larmes:                                             # tôle larmée : ellipses croisées, polies par les bottes
         s2 = g.n('ShaderNodeSeparateXYZ'); g.lier(co, s2.inputs[0]); q = []
         for k in (0, 1): t = g.m('DIVIDE', s2.outputs[k], .105); q.append((g.m('SUBTRACT', g.m('FRACT', t), .5), g.m('FLOOR', t)))
@@ -317,7 +323,7 @@ def matiere(nom, coul, usure=.5, rug=.62, metal=0., crasse=1., pochoir=None, rou
     for i, v in enumerate((g.m('MULTIPLY', AO, g.rampe(aol.outputs['AO'], 0., .8, .4, 1.)), r, me)): g.lier(v, orm.inputs[i])
     bs = g.n('ShaderNodeBsdfPrincipled'); g.lier(c, bs.inputs['Base Color']); g.lier(r, bs.inputs['Roughness']); g.lier(me, bs.inputs['Metallic']); g.lier(bu.outputs[0], bs.inputs['Normal'])
     em = g.n('ShaderNodeEmission'); out = g.n('ShaderNodeOutputMaterial'); nt.links.new(bs.outputs[0], out.inputs[0])
-    m['cuire'] = True; MATS[nom] = m
+    m['cuire'] = True; m['teinte'] = coul; MATS[nom] = m
     m_sorties[nom] = dict(couleur=c, orm=orm.outputs[0], bs=bs.outputs[0], em=em, out=out)
     return m
 
@@ -334,7 +340,7 @@ def lueur(nom, coul):
 
 
 # ---------------------------------------------------------------- cuisson
-def cuire(nom, objets, res=2048, spp=12, sortie='.', travail='/tmp/epave_decor', deplier=True):
+def cuire(nom, objets, res=2048, spp=12, sortie='.', travail='/tmp/epave_decor', deplier=True, avant_export=None):
     """déplie les modules dans une planche commune, cuit, exporte sortie/nom.glb"""
     import time; t0 = time.time(); os.makedirs(travail, exist_ok=True); os.makedirs(sortie, exist_ok=True)
     bpy.ops.object.select_all(action='DESELECT')
@@ -342,6 +348,8 @@ def cuire(nom, objets, res=2048, spp=12, sortie='.', travail='/tmp/epave_decor',
     for i, o in enumerate(objets): o.location = (i * 14, 0, 0); o.select_set(True)
     bpy.context.view_layer.objects.active = objets[0]
     if deplier:
+        for o in objets:                                   # la planche commune a sa propre couche d'UV
+            u = o.data.uv_layers.get('planche') or o.data.uv_layers.new(name='planche'); o.data.uv_layers.active = u; u.active_render = True
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
         bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.0015, scale_to_bounds=False)
         bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.0015, rotate=True)
@@ -380,6 +388,7 @@ def cuire(nom, objets, res=2048, spp=12, sortie='.', travail='/tmp/epave_decor',
         fi = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('material_index', fi)
         me.materials.clear(); [me.materials.append(m) for m in nv]
         me.polygons.foreach_set('material_index', np.array(idx, np.int32)[fi]); o.location = (0, 0, 0)
+    if avant_export: avant_export()
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in objets]
     chemin = os.path.join(sortie, nom + '.glb')
     bpy.ops.export_scene.gltf(filepath=chemin, export_format='GLB', use_selection=True, export_yup=True, export_image_format='WEBP', export_image_quality=86, export_apply=False)

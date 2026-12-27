@@ -375,17 +375,6 @@ const R = {
       k.ton({ t, f: 98, gain: 0.3, att: 0.008, tau: 0.05, duree: 0.12 });
     }
   },
-  'greffe-offre'(k) {
-    const P = [[1, 0.4, 0.9], [1.19, 0.25, 0.7], [2.51, 0.15, 0.5], [3.01, 0.08, 0.35]];
-    k.metal({ f: 392, partiels: P, gain: 0.35, att: 0.01 });
-    k.metal({ t: 0.35, f: 466, partiels: P, gain: 0.28, att: 0.01 });
-    k.ton({ f: 98, onde: 'sawtooth', gain: 0.2, att: 0.6, tau: 0.5, filtre: ['lowpass', 400, 1] });
-  },
-  greffe(k) {
-    k.ton({ f: 110, f2: 55, glisse: 0.08, gain: 0.7, tau: 0.08 });
-    k.souffle({ gain: 0.4, att: 0.01, tau: 0.1, type: 'bandpass', f: 700, f2: 300, glisse: 0.3, q: 2 });
-    k.ton({ f: 330, f2: 660, glisse: 0.5, gain: 0.2, att: 0.1, tau: 0.25 });
-  },
   // Chapitre : indice trouvé (deux notes claires), gardien localisé (accord qui s'ouvre sur un
   // grondement), faisceau rallumé (montée grave puis accord large).
   indice(k) {
