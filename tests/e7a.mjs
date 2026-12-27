@@ -229,7 +229,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   await page.keyboard.down('ArrowRight');
   // La vitesse stabilisée, pas celle atteinte en une seconde : une machine lente dessine trop peu d'images pour finir d'accélérer.
   let vit = 0;
-  for (let k = 0, avant = -1; k < 20 && Math.abs(vit - avant) > 1; k++) {
+  for (let k = 0, avant = -99; k < 20 && Math.abs(vit - avant) > 1; k++) {
     avant = vit; await page.waitForTimeout(1100); vit = (await page.evaluate(() => window.EPAVE.expedition.etat)).vitesse;
   }
   await page.keyboard.up('ArrowRight');

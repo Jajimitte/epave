@@ -64,6 +64,8 @@ const recharger = async () => { await page.evaluate(() => window.EPAVE.partie.sa
 const fermer = async () => { for (let k = 0; k < 8 && await page.locator('dialog[open]').count(); k++) { await page.keyboard.press('Escape'); await page.waitForTimeout(150); } };
 const voler = () => page.waitForFunction(() => window.EPAVE.expedition.pret && window.EPAVE.ecrans.actuel === 'expedition', null, { timeout: 120000 });
 const partir = async () => { await page.evaluate(() => window.EPAVE.partir()); await voler(); await page.waitForTimeout(300); };
+// La base en 3D : toucher un bâtiment ouvre son panneau ; « Entrer » mène à la salle (le Labo n'en a pas).
+const entrer = async (id) => { await page.locator(`.module[data-id="${id}"]`).click(); if (id !== 'labo') await page.locator('.base-entrer').click(); await page.waitForTimeout(300); };
 const photo = (n) => page.screenshot({ path: `${dossier}/${n}.png` });
 
 // --- 2. Vasko ------------------------------------------------------------------------------------
@@ -71,8 +73,8 @@ try {
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
   await page.waitForTimeout(500);
   await fermer();
-  await page.locator('.module[data-id="labo"]').click();
-  ok(/Greffeur défroqué/.test(await page.locator('dialog[open]').textContent()), 'Labo fermé : il dit qui il attend et où chercher');
+  await entrer('labo');
+  ok(/[Gg]reffeur défroqué/.test(await page.locator('.base-panneau').textContent()), 'Labo fermé : il dit qui il attend et où chercher');
   await fermer();
   await modifier((e) => { e.secteurs.objectifs.push('s3c-survivant', 's4b-survivant'); });
   await recharger();
@@ -85,8 +87,8 @@ try {
   await page.waitForTimeout(700);
   ok(/Vasko · Greffe gardée/.test(await page.locator('.module[data-id="labo"]').textContent()), 'Labo en service : « Vasko · Greffe gardée »');
   await photo('vr-2-phare');
-  await page.locator('.module[data-id="labo"]').click();
-  ok(/bocal est vide/.test(await page.locator('dialog[open] [data-service="greffon"]').textContent()), 'Labo : bocal vide au début');
+  await entrer('labo');
+  ok(/bocal est vide/.test(await page.locator('.base-panneau [data-service="greffon"]').textContent()), 'Labo : bocal vide au début');
   await fermer();
 
   await partir();
@@ -109,12 +111,12 @@ try {
   await page.waitForTimeout(1200);
   ok(!(await page.locator('dialog.fenetre-bocal[open]').count()) && (await etat()).phare.bocal.garde === B, 'rechargement : toujours gardée, pas redemandée');
   await fermer();
-  await page.locator('.module[data-id="labo"]').click();
+  await entrer('labo');
   await page.waitForTimeout(400);
   await photo('vr-4-labo');
-  await page.locator(`dialog[open] [data-greffe="${A}"]`).click();
+  await page.locator(`.base-panneau [data-greffe="${A}"]`).click();
   await page.waitForTimeout(200);
-  ok((await etat()).phare.bocal.garde === A && /Gardée/.test(await page.locator(`dialog[open] [data-greffe="${A}"]`).textContent()), 'Labo : on peut changer d\'avis');
+  ok((await etat()).phare.bocal.garde === A && /Gardée/.test(await page.locator(`.base-panneau [data-greffe="${A}"]`).textContent()), 'Labo : on peut changer d\'avis');
   await fermer();
   await partir();
   e = await etat();
@@ -133,7 +135,7 @@ try {
 try {
   await modifier((e) => { e.expedition = null; e.modules.baie = { ...(e.modules.baie || {}), construit: true }; });
   await recharger(); await page.waitForTimeout(800); await fermer();
-  await page.locator('.module[data-id="baie"]').click();
+  await entrer('baie');
   await page.waitForFunction(() => window.EPAVE.ecrans.actuel === 'baie');
   await page.getByRole('button', { name: 'Recruter' }).first().click();
   await page.locator('dialog[open]').getByRole('button', { name: 'Engager' }).first().click();

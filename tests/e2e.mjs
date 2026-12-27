@@ -176,9 +176,9 @@ for (const ecran of [{ largeur: 1366, hauteur: 768 }, { largeur: 390, hauteur: 8
   const info = await page.evaluate(() => { const r = window.EPAVE.expedition.rendu._debug.renderer; r.info.autoReset = false; r.info.reset(); window.EPAVE.expedition.mesurerImage(); const n = r.info.render.calls; r.info.autoReset = true; return n; });
   ok(info < 160, `appels de dessin par image en Haute, bloom compris : ${info} (E2d : 258)`);
 
-  // Échelles : épave 3 à 4 vaisseaux, signal plus petit que le vaisseau x 2, marchand le plus grand.
+  // Échelles : épave 3 vaisseaux au moins, marchand proche, nid-mère une fois et demie le nid (modèles de 50 et 26 de large), signal petit.
   const ech = OBJETS.echelles;
-  ok(ech.epave / OBJETS.vaisseau * 62 / 12.5 >= 3 && ech.marchand > ech.epave * 0.9 && ech.nidmere > ech.nid && ech.signal < OBJETS.poi, `échelles (data/rendu3d.js) : épave ${(ech.epave / OBJETS.vaisseau * 62 / 12.5).toFixed(1)} fois le vaisseau, marchand ${ech.marchand}, nid-mère ${ech.nidmere}, signal ${ech.signal}`);
+  ok(ech.epave / OBJETS.vaisseau * 62 / 12.5 >= 3 && ech.marchand > ech.epave * 0.9 && ech.nidmere * 50 > ech.nid * 26 * 1.5 && ech.signal < OBJETS.vaisseau, `échelles (data/rendu3d.js) : épave ${(ech.epave / OBJETS.vaisseau * 62 / 12.5).toFixed(1)} fois le vaisseau, marchand ${ech.marchand}, nid-mère ${ech.nidmere}, signal ${ech.signal}`);
 
   // a. Boost au clavier (Maj maintenue), sans distorsion.
   await page.focus('.exp-carte');
