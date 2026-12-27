@@ -20,3 +20,14 @@ def armes():
     B(2.5, 0, .37, .1, .1, .1, 'fenetre', 0); out.append(('arc', partie('arc')))
     socle(); T((-.5, 0, .28), (-.5, 0, .42), .26, 'acier', 10, .04); out.append(('vide', partie('vide')))
     return out
+
+
+def ferraille():
+    """Débris à remorquer (src/tracteur3d.js) : un bout de coque arraché, sa nervure tordue, un tuyau. Environ 3 m."""
+    matieres(97, (.30, .10, .028), [('coque', 'noir', '07', -.6, .1, .5)])
+    H([(x, y, z) for x, y in ((-1.5, -.8), (.9, -.95), (1.5, -.2), (1.2, .7), (-.9, .95), (-1.6, .3)) for z in (-.12, .1)], 'coque', .06)
+    H([(1.0, -.7, .1), (2.3, -.5, .75), (2.1, .5, .9), (1.1, .6, .1), (1.0, -.7, -.1), (2.35, -.5, .58), (2.15, .5, .72), (1.1, .6, -.1)], 'fonce', .04)
+    H([(x, y, z) for x, y in ((-1.2, -.5), (-.2, -.6), (-.1, -.05), (-1.1, .1)) for z in (.1, .42)], 'franche', .06)
+    for x in (-.9, .1, .9): H([(x + s * .09, y, z) for s in (-1, 1) for y, z in ((-.8, -.12), (.8, -.12), (.6, -.45), (-.6, -.5))], 'acier', .03)
+    C([(-1.9, .55, .3), (-.8, .5, .22), (.4, .35, .3), (1.5, .75, .9)], .11, 'rouge'); C([(-1.4, -.6, -.2), (-2.0, -.8, -.5), (-2.2, -.6, -1.0)], .06)
+    return [('corps', partie('corps'))]

@@ -1,8 +1,7 @@
 // Plan du vaisseau vu de dessus (étape E7a), en SVG, pour le Chantier et la préparation de
-// l'expédition. Même silhouette que le vaisseau 3D (DESIGN.md, E2f.1) : canonnière en
-// flèche, coque claire à grandes plaques, pont gris acier, livrée rouille (nez, bouts
-// d'aile, bande dorsale), verrière ambre, deux moteurs à anneau, deux canons sous les ailes
-// (les deux emplacements d'armes) et une tourelle dorsale.
+// l'expédition, quand la vraie vue 3D (hangar3d.js) n'est pas disponible : la canonnière
+// photographiée de dessus (art/blender/vaisseaux/tableaux.py), les zones de ses modules et
+// ses deux emplacements d'armes par-dessus.
 //
 // - creerPlan({ baie }) -> { element, allumer(piece|null), armes(liste), choisir(i|null) }
 //   baie : true = le vaisseau est amarré dans sa baie (pinces, portique, lampes).
@@ -13,6 +12,8 @@
 
 import { svg } from './outils.js';
 
+const VUE = new URL('../assets/vues/plan.webp', import.meta.url).href + new URL(import.meta.url).search;
+
 const T = 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
 export const ICONES_ARMES = {
   canon: `<g ${T}><path d="M3 9.5h11M3 14.5h11"/><rect x="13" y="7" width="7" height="10" rx="1.5"/><path d="M20 10h1.5M20 14h1.5"/></g>`,
@@ -22,7 +23,7 @@ export const ICONES_ARMES = {
 };
 
 // Positions des deux canons (sous l'aile haute, sous l'aile basse).
-const EMPLACEMENTS = [{ x: 192, y: 57 }, { x: 192, y: 170 }];
+const EMPLACEMENTS = [{ x: 212, y: 55 }, { x: 212, y: 172 }];
 
 function dessinArme(id, k) {
   const { x, y } = EMPLACEMENTS[k];
@@ -106,54 +107,12 @@ const VAISSEAU = `
 <g class="pv-piece" data-piece="bouclier">
   <ellipse cx="222" cy="120" rx="196" ry="104" fill="url(#pv-champ)" stroke="#62e36c" stroke-opacity=".28" stroke-width="1.2" stroke-dasharray="3 7"/>
 </g>
-<g class="pv-piece" data-piece="moteurs">
-  <ellipse cx="44" cy="105" rx="22" ry="8" fill="url(#pv-flamme)" class="pv-flamme"/>
-  <ellipse cx="44" cy="135" rx="22" ry="8" fill="url(#pv-flamme)" class="pv-flamme"/>
-  <rect x="58" y="95" width="56" height="20" rx="5" fill="url(#pv-acier)" stroke="#11161a"/>
-  <rect x="58" y="125" width="56" height="20" rx="5" fill="url(#pv-acier)" stroke="#11161a"/>
-  <path d="M80 95v20M80 125v20M96 95v20M96 125v20" stroke="#2b3237"/>
-  <ellipse cx="60" cy="105" rx="4.5" ry="10" fill="#2a1d14" stroke="#c8642c" stroke-width="3"/>
-  <ellipse cx="60" cy="135" rx="4.5" ry="10" fill="#2a1d14" stroke="#c8642c" stroke-width="3"/>
-  <ellipse cx="59" cy="105" rx="2" ry="5.5" fill="#ffd99a"/>
-  <ellipse cx="59" cy="135" rx="2" ry="5.5" fill="#ffd99a"/>
-</g>
-<g class="pv-piece" data-piece="coque">
-  <path d="M268 98L196 30h-24l4 68z" fill="url(#pv-plaque)" stroke="#3a342e" stroke-width="1.2"/>
-  <path d="M268 142l-72 68h-24l4-68z" fill="url(#pv-plaque)" stroke="#3a342e" stroke-width="1.2"/>
-  <path d="M196 30h-24l.7 12h36z" fill="#c8642c"/>
-  <path d="M196 210h-24l.7-12h36z" fill="#c8642c"/>
-  <path d="M174 64h46M175 82h59M174 176h46M175 158h59" stroke="#6f6a62" stroke-width="1"/>
-  <path d="M392 120l-52-16-60-10H150l-46 6v40l46 6h130l60-10z" fill="url(#pv-plaque)" stroke="#3a342e" stroke-width="1.4"/>
-  <path d="M150 94v52M204 94v52M250 94v52M300 97v46M340 104v32" stroke="#7a756c" stroke-width="1"/>
-  <g fill="#5a544c"><circle cx="156" cy="99" r="1.3"/><circle cx="156" cy="141" r="1.3"/><circle cx="244" cy="99" r="1.3"/><circle cx="244" cy="141" r="1.3"/><circle cx="294" cy="101" r="1.3"/><circle cx="294" cy="139" r="1.3"/></g>
-  <path d="M332 120l-40-11H160l-26 4v14l26 4h132z" fill="#5b636a" stroke="#3a424a"/>
-  <path d="M392 120l-36-11v22z" fill="#c8642c"/>
-  <rect x="166" y="117" width="122" height="6" fill="#c8642c"/>
-  <ellipse cx="318" cy="120" rx="16" ry="7" fill="#ffb347" stroke="#5a3a1a"/>
-  <ellipse cx="322" cy="118" rx="7" ry="2.4" fill="#ffd99a" opacity=".8"/>
-</g>
-<g class="pv-piece" data-piece="soute">
-  <rect x="178" y="102" width="56" height="10" rx="2" fill="#3e464d" stroke="#1a1f23"/>
-  <rect x="178" y="128" width="56" height="10" rx="2" fill="#3e464d" stroke="#1a1f23"/>
-  <path d="M192 102v10M206 102v10M220 102v10M192 128v10M206 128v10M220 128v10" stroke="#1a1f23"/>
-  <g fill="#ffd99a"><rect x="181" y="105" width="7" height="4"/><rect x="195" y="105" width="7" height="4" opacity=".6"/><rect x="181" y="131" width="7" height="4" opacity=".8"/></g>
-</g>
-<g class="pv-piece" data-piece="radar">
-  <path d="M150 120h-14" stroke="#30373d" stroke-width="3"/>
-  <circle cx="148" cy="120" r="10" fill="#2b3237" stroke="#9aaaa1" stroke-width="1.4"/>
-  <path d="M141 113a10 10 0 0 1 14 0M143.5 116a6 6 0 0 1 9 0" fill="none" stroke="#62e36c" stroke-width="1.2"/>
-  <circle cx="148" cy="120" r="2" fill="#62e36c"/>
-</g>
-<g class="pv-piece" data-piece="scanner">
-  <path d="M384 105q20 15 0 30M392 100q26 20 0 40" fill="none" stroke="#62e36c" stroke-width="1.2" opacity=".55"/>
-  <circle cx="370" cy="120" r="4" fill="#11161a" stroke="#62e36c" stroke-width="1.4"/>
-  <circle cx="370" cy="120" r="1.6" fill="#62e36c"/>
-</g>
-<g class="pv-tourelle">
-  <rect x="258" y="117.5" width="32" height="5" rx="1" fill="#4a535b" stroke="#11161a"/>
-  <circle cx="256" cy="120" r="10" fill="url(#pv-acier)" stroke="#11161a"/>
-  <circle cx="256" cy="120" r="4" fill="#30373d"/>
-</g>
+<image href="${VUE}" x="0" y="0" width="420" height="240"/>
+<g class="pv-piece pv-zone" data-piece="moteurs"><rect x="82" y="70" width="70" height="100" rx="4"/></g>
+<g class="pv-piece pv-zone" data-piece="coque"><rect x="82" y="14" width="244" height="212" rx="4"/></g>
+<g class="pv-piece pv-zone" data-piece="soute"><rect x="104" y="94" width="50" height="52" rx="4"/></g>
+<g class="pv-piece pv-zone" data-piece="radar"><circle cx="170" cy="120" r="20"/></g>
+<g class="pv-piece pv-zone" data-piece="scanner"><circle cx="318" cy="120" r="18"/></g>
 <g class="pv-emplacement" data-emplacement="0"></g>
 <g class="pv-emplacement" data-emplacement="1"></g>
 <g class="pv-numeros">

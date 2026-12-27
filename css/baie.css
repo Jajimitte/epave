@@ -219,9 +219,14 @@
 
 /* --- Panneau vide, recrutement, résumé, archives ------------------------------------------ */
 
-.ba-vide-detail { display: grid; justify-items: center; align-content: center; gap: .9rem; height: 100%; text-align: center; max-width: 34rem; margin: 0 auto; }
-.ba-silhouette { color: #46494a; }
-.ba-grande-icone { width: 6rem; height: 6rem; }
+/* Personne au quai : la photo du quai (art/blender/vaisseaux/tableaux.py) remplit le panneau, le texte en bas. */
+.ba-detail:has(> .ba-vide-detail) { padding: 0; }
+.ba-vide-detail {
+  display: grid; justify-items: start; align-content: end; gap: .8rem; height: 100%; padding: 1.6rem 2rem;
+  background: linear-gradient(180deg, transparent 45%, rgba(6, 9, 9, .55) 66%, rgba(6, 9, 9, .94)), url('../assets/vues/quai.webp') 50% 60% / cover;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, .7);
+}
+.ba-vide-detail p { max-width: 36rem; margin: 0; font-size: 1.05rem; }
 
 .fenetre-baie { width: min(44rem, calc(100vw - 24px)); }
 .fenetre-baie.fenetre-recrutement { width: min(62rem, calc(100vw - 24px)); }

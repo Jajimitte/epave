@@ -54,7 +54,7 @@ export function creerEffetsSaut(THREE, scene, { glow, inclinaison }) {
     const a = creerAlea(4111);
     const pts = [];
     for (let k = 0; k <= 24; k++) pts.push([n / 2 + (a() - 0.5) * n * 0.07, (k / 24) * n]);
-    for (const [l, c, w] of [[26, 'rgba(150,90,255,.35)', 1], [12, 'rgba(200,170,255,.8)', 1], [4, 'rgba(255,255,255,1)', 1]]) {
+    for (const [l, c, w] of [[26, 'rgba(80,140,180,.35)', 1], [12, 'rgba(180,220,240,.8)', 1], [4, 'rgba(255,255,255,1)', 1]]) {
       x.strokeStyle = c; x.lineWidth = l * w; x.lineCap = 'round'; x.lineJoin = 'round';
       x.beginPath();
       pts.forEach(([px, py], k) => {
@@ -65,8 +65,8 @@ export function creerEffetsSaut(THREE, scene, { glow, inclinaison }) {
       x.stroke();
     }
   }));
-  const fente = sprite(dechirure, new THREE.Color(1.8, 1.5, 2.4), true, 47);
-  const lueurFaille = glow(0xb080ff, 1, 0); lueurFaille.visible = false; lueurFaille.renderOrder = 44; scene.add(lueurFaille);
+  const fente = sprite(dechirure, new THREE.Color(1.4, 1.9, 2.3), true, 47);
+  const lueurFaille = glow(0x86b8d8, 1, 0); lueurFaille.visible = false; lueurFaille.renderOrder = 44; scene.add(lueurFaille);
 
   // --- Porte ancienne ----------------------------------------------------------------------
   // Glyphes procéduraux : traits et arcs tirés d'une graine (aucun alphabet repris).

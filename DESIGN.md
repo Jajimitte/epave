@@ -62,7 +62,7 @@ Station verticale autour du phare, modules accrochés qui s'allument une fois co
 - À faire plus tard (voulu par Andreas) : retravailler l'habillage de tout le jeu, et rendre chaque vaisseau beau et désirable.
 
 ## Vaisseaux du joueur (EV, 8 décembre : demande d'Andreas, de vraies images)
-- Cinq vaisseaux, chacun un vrai modèle 3D fait en code (src/vaisseaux3d.js, même charte que la canonnière : plaques, rouille, lampes ambrées), chiffres et textes dans data/vaisseaux.js, règles dans src/flotte.js. Leurs forces passent par les modificateurs (source « vaisseaux », bonus en %) ; le nombre d'emplacements d'armes est propre à chacun.
+- Cinq vaisseaux, chacun un vrai modèle sculpté (voir « La fonderie », plus bas ; posé par src/vaisseaux3d.js), chiffres et textes dans data/vaisseaux.js, règles dans src/flotte.js. Leurs forces passent par les modificateurs (source « vaisseaux », bonus en %) ; le nombre d'emplacements d'armes est propre à chacun.
   - Canonnière (départ) : équilibrée, 2 emplacements.
   - Cargo lourd (achat au Chantier, 120 ferraille et 60 minerai) : poutre et conteneurs, quatre moteurs ; soute +50 %, coque +35 %, bouclier +10 %, butin +15 %, vitesse −18 %, 1 emplacement.
   - Intercepteur (fabriqué avec un plan) : aiguille à ailes delta, grand moteur central ; vitesse +22 %, dégâts des armes +15 %, scanner +10 %, coque −30 %, bouclier −15 %, 2 emplacements.
@@ -203,7 +203,7 @@ Rejetons (essaim organique, nombreux), Carcasses (équipages morts relevés, ré
 - Les sept survivants ont aussi leur visage : fenêtre de sauvetage et emplacements du Phare (src/phareVivantEcran.js).
 - Baie : 24 récupérateurs, un visage par prénom (outils/visages/recrues.py, assets/visages/r-<prénom>.webp) ; bonnet, lunettes de soudeur ou bandeau moulés sur le crâne. Jamais deux fois le même prénom dans l'équipage et les candidats.
 - Coût : aucun calcul 3D en jeu. Les 60 poses de Kael et le visage de chacun sont photographiés à l'avance par outils/visages/photos.mjs (assets/visages/*.webp) ; en jeu, un collage d'image dix fois par seconde. Fabriquées pendant la partie, elles divisaient la fluidité par trois pendant trente secondes sur une machine lente.
-- Commandes : chaque touche montre un petit objet 3D photographié à l'avance (outils/icones, assets/commandes, posé par src/iconesCommandes.js), pas un trait.
+- Commandes : chaque touche montre un petit objet 3D photographié à l'avance (art/blender/vaisseaux/icones.py, assets/commandes, posé par src/iconesCommandes.js), pas un trait.
 
 ## Bruitages et mixage (ES, 8 décembre)
 - Depuis le 26 déc., les bruitages viennent d'une banque de vrais sons (assets/bruits/, crédits dans le README) ; les recettes en code (src/sons.js) servent de secours seulement. 47 bruitages et 5 sons tenus (src/sons.js, réglages dans data/sons.js), joués par `jouerSon(nom, { pan, volume, hauteur, retard })` ; les sons tenus par `sonContinu(nom).regler({ niveau, ... })`.
@@ -229,7 +229,7 @@ Rejetons (essaim organique, nombreux), Carcasses (équipages morts relevés, ré
 
 Demandée par Andreas : vaisseaux moins polis et plus détaillés, ennemis différents, une console au niveau d'un grand jeu de stratégie, le côté sombre et l'inconnu. La caméra reste libre (on peut seulement s'approcher plus près).
 
-- Vaisseaux (`src/vaisseaux3d.js`, `src/tolerie.js`) : tôles rapportées, rouille, conduites, moteurs usés. Les cinq modèles partagent les mêmes matières.
+- Vaisseaux (`src/vaisseaux3d.js`) : cinq coques sculptées, remplacées en 0.29.0 (voir « La fonderie »).
 - Ennemis de l'espace (`data/especes.js`, `src/ennemis3d.js`) : une famille par secteur (essaim, squatteurs, abyssaux, ombres), avec une part d'étrangers. Seule l'apparence change, jamais les règles de combat. Les ombres gardent un contour rouge : on doit toujours les retrouver à l'écran.
 - Console (`src/forgeConsole.js`, `css/forge.css`) : vraie pièce 3D photographiée une fois à la taille de l'écran, puis posée derrière les boutons. Rien n'est recalculé à chaque image. Quand la contamination monte, la chair pousse sur le cadre. À partir de 1181 px de large ; en dessous ou sans WebGL, l'ancien cadre CSS.
 - Portrait vivant (`animerPortrait`, `src/heros3d.js`) : Kael respire et regarde autour de lui (boucle de photos).
@@ -295,3 +295,14 @@ Référence d'Andreas : la clarté de StarCraft II (rien n'en est copié).
 - Portrait de Kael : une transmission radio monochrome qui tient la pose.
 - Jamais d'ancien dessin en attendant la 3D : place vide, puis la vraie image.
 - Écran titre « Face à l'épave » (choix d'Andreas) : le croiseur mort en image (assets/titre/), le vaisseau piloté par-dessus (src/decorTitre.js), menu orange à gauche. Plus de bonhomme ni d'étoile.
+
+## La fonderie (27 déc., 0.29.0)
+
+Demande : moins « IA polie », plus sérieux, au niveau de lisibilité des extraits de référence. Tout ce qui vole est refait.
+
+- Une matière commune : blindage épais à pans coupés, joints profonds, boulons, peinture mate qui s'écaille. La petite mécanique reste au fond des tranchées. Une seule couleur franche par vaisseau, des fentes à la place des verrières. Rien de rond, rien de lisse.
+- L'essaim n'est pas une autre matière : il se blinde avec la tôle de nos épaves. Plus on descend, plus on le reconnaît.
+- Sculpté et cuit sous Blender, tout en code : `art/blender/vaisseaux/` (coques, creatures, lieux, boss, armes, hangar, rocher). `cuire.py planche id` montre, `cuire.py cuire id` écrit `assets/modeles/vaisseaux/<id>` : une géométrie .nef et trois images. Le jeu les lit avec `src/coques3d.js`, qui donne une pièce et sa matière.
+- Sont sculptés : cinq vaisseaux et leurs armes, huit ennemis, cinq boss, les lieux de l'espace, l'astéroïde commun, la ferraille à remorquer, le quai et le hall du Chantier.
+- Images fixes : `icones.py` (les neuf commandes), `tableaux.py` (la Baie, le plan de secours).
+- Barre de boss : elle se range entre les onglets et les réserves, et les flèches du radar se taisent pendant le combat. Avant, elles cachaient le boss.

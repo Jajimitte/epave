@@ -1,5 +1,5 @@
 // Icônes des commandes en relief (24 déc., « plus proche de StarCraft ») : chaque touche montre un
-// petit objet 3D photographié à l'avance (outils/icones, assets/commandes).
+// petit objet 3D photographié à l'avance (art/blender/vaisseaux/icones.py, assets/commandes).
 // - poserIcones(grille) : remplace les traits des boutons [data-id] par leur image ; le trait reste
 //   si l'image manque.
 const DOSSIER = new URL('../assets/commandes/', import.meta.url);

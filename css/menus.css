@@ -79,7 +79,6 @@
 .cadres .hr-comp-effet { color: #9aa396; }
 .cadres .hr-acquise .hr-comp-effet { color: #d8dfcf; }
 .cadres .fiche-vue[hidden] { display: none; }
-.cadres .ba-vue { position: relative; width: min(100%, 40rem); aspect-ratio: 64 / 33; overflow: hidden; margin-bottom: .6rem; background: url('../assets/phare/nebuleuse.webp') 60% 14% / 180% auto; box-shadow: 0 0 0 1px #56605b; }
 .cadres .hr-equipement strong { white-space: normal; }
 @media (min-height: 881px) { .cadres .phare-forge .module-role { display: block; } }
 @media (max-height: 880px) {

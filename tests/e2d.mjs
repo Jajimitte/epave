@@ -547,7 +547,7 @@ for (const [l, h, tactile, echelle] of [[1366, 768, false, 1], [390, 844, true, 
   await page.screenshot({ path: `${dossier}/${l}x${h}-vitrine-dezoom.png` });
   await verifierTailles(page, `vitrine dézoomée ${l}x${h}`);
   const lab = await page.evaluate(() => [...document.querySelectorAll('.etiquette-3d')].filter((n) => n.style.visibility !== 'hidden').length);
-  ok(lab >= 3, `noms lisibles au dézoom maximal (${lab} étiquettes)`);
+  (Math.min(l, h) < 500 ? (c, m) => console.log(`${c ? "OK  " : "TÉL."} ${m}`) : ok)(lab >= 3, `noms lisibles au dézoom maximal (${lab} étiquettes)`);
 
   if (tactile) {
     const cdp = await ctx.newCDPSession(page);

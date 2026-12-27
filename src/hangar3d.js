@@ -157,7 +157,7 @@ function construire(THREE, RoomEnvironment, mergeGeometries) {
   cle.shadow.bias = -0.0005;
   cle.shadow.normalBias = 0.02;
   scene.add(cle);
-  const contre = new THREE.DirectionalLight(0xd2c4b4, 1.1);
+  const contre = new THREE.DirectionalLight(0xa9c6d6, 1.5);
   contre.position.set(-18, 9, -12);
   scene.add(contre);
   for (const z of [-9, 9]) {
@@ -175,10 +175,16 @@ function construire(THREE, RoomEnvironment, mergeGeometries) {
 
   // --- Hangar : sculpté (art/blender/vaisseaux/hangar.py) ----------------------------------
   // quai : le plateau, le berceau, les outils ; hall : le sol, les parois, la grande porte ouverte.
-  for (const id of ['quai', 'hall']) {
-    const p = coque(id, 'corps'), m = new THREE.Mesh(p.geo, matiere(id));
+  // Le décor reste plus sombre que le vaisseau. Tout ce qui dépasse 12,5 m est coupé : la caméra
+  // peut monter et regarder d'en haut sans se retrouver derrière le plafond.
+  const coupe = [new THREE.Plane(new THREE.Vector3(0, -1, 0), 12.5)], lueurHall = LUEUR.clone();
+  renderer.localClippingEnabled = true; lueurHall.clippingPlanes = coupe;
+  for (const [id, teinte] of [['quai', 0x8c8a88], ['hall', 0x56585c]]) {
+    const mat = matiere(id); mat.userData.teinte = teinte; mat.color.setHex(teinte);
+    const p = coque(id, 'corps'), m = new THREE.Mesh(p.geo, mat);
+    if (id === 'hall') mat.clippingPlanes = coupe;
     m.receiveShadow = true; m.castShadow = id === 'quai';
-    scene.add(m, new THREE.Mesh(p.lueurs, LUEUR));
+    scene.add(m, new THREE.Mesh(p.lueurs, id === 'hall' ? lueurHall : LUEUR));
   }
   // Par la grande porte : la nuit et ses étoiles.
   const etoiles = new Float32Array(900), al = creerAlea(7);

@@ -16,7 +16,7 @@ RES = int(os.environ.get('RES', 2048)); SPP = int(os.environ.get('SPP', 2))
 LUEURS = {'cuve': (.5, 1.9, .6), 'fenetre': (2.2, 1.0, .34), 'froid': (1.5, 2.3, 2.8), 'feu': (3.0, 1.7, .7), 'braise': (2.4, .5, .08), 'temoin': (2.4, .3, .1)}
 
 
-def faire(nom): vider(); R.seed(zlib.crc32(nom.encode()) % 9999); kit.K = .2; coques.PAS_TOLE[0] = 2.9 if nom in lieux.LIEUX else 2 if nom[:5] == 'boss_' else 1.2; return (coques.VAISSEAUX | creatures.CREATURES | lieux.LIEUX | {'armes': armes.armes, 'quai': hangar.quai, 'hall': hangar.hall} | {'boss_' + k: f for k, f in boss.BOSS.items()})[nom]()
+def faire(nom): vider(); R.seed(zlib.crc32(nom.encode()) % 9999); kit.K = .2; coques.PAS_TOLE[0] = 2.9 if nom in lieux.LIEUX else 2 if nom[:5] == 'boss_' else 1.2; return (coques.VAISSEAUX | creatures.CREATURES | lieux.LIEUX | {'armes': armes.armes, 'ferraille': armes.ferraille, 'quai': hangar.quai, 'hall': hangar.hall} | {'boss_' + k: f for k, f in boss.BOSS.items()})[nom]()
 
 
 def ecrire(pieces, chemin, nom0=''):
@@ -76,7 +76,7 @@ def planche(nom):
     sc.render.engine = 'CYCLES'; sc.cycles.samples = 10; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 3; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = .5
     r = sc.render; r.resolution_x, r.resolution_y = 900, 560
     for k, (pos, ech) in enumerate((((34, -40, 26), 19), ((-3, -30, 48), 19))):
-        c = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', c); sc.collection.objects.link(co); sc.camera = co; c.clip_end = 1000; pos = [q * 3 for q in pos]; ech = ech if nom in coques.VAISSEAUX else dict(epave0=84, epave1=80, epave2=80, porte=66, gardien=48, nidmere=56, signal=22, nid=34).get(nom, 38) * kit.K / K if nom in lieux.LIEUX else dict(mere=31, ruche=25, croiseur=40, echo=20, source=46)[nom[5:]] * kit.K / K if nom[:5] == 'boss_' else dict(quai=32, hall=76)[nom] if nom in ('quai', 'hall') else 5.2 / K if 'essaim' in nom.split('_')[1] else 6.4 / K; co.location = [q * K for q in pos]; co.rotation_euler = (Vector((.4 * K, 0, 0)) - co.location).to_track_quat('-Z', 'Y').to_euler(); c.type = 'ORTHO'; c.ortho_scale = ech * K;
+        c = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', c); sc.collection.objects.link(co); sc.camera = co; c.clip_end = 1000; pos = [q * 3 for q in pos]; ech = ech if nom in coques.VAISSEAUX else dict(ferraille=8, epave0=84, epave1=80, epave2=80, porte=66, gardien=48, nidmere=56, signal=22, nid=34).get(nom, 38) * kit.K / K if nom in lieux.LIEUX else dict(mere=31, ruche=25, croiseur=40, echo=20, source=46)[nom[5:]] * kit.K / K if nom[:5] == 'boss_' else dict(quai=32, hall=76)[nom] if nom in ('quai', 'hall') else 5.2 / K if 'essaim' in nom else 6.4 / K; co.location = [q * K for q in pos]; co.rotation_euler = (Vector((.4 * K, 0, 0)) - co.location).to_track_quat('-Z', 'Y').to_euler(); c.type = 'ORTHO'; c.ortho_scale = ech * K;
         if nom == 'hall': c.type = 'PERSP'; c.lens = 32; a = (.9, 3.6)[k]; co.location = [q * K for q in (math.cos(a) * 21, -math.sin(a) * 21, 9)]; co.rotation_euler = (Vector((0, 0, 3 * K)) - co.location).to_track_quat('-Z', 'Y').to_euler()
         r.filepath = os.path.join(os.environ['PLANCHES'], f'nef-{nom}-{k}.png'); bpy.ops.render.render(write_still=True)
     print('ok', nom, flush=True)

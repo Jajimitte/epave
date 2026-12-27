@@ -9,6 +9,7 @@
 // creerTracteur3D(rendu, scene)
 
 import { couleurHex } from './tracteur.js';
+import { piece, matiere } from './coques3d.js';
 
 const H_EPAVE = -135; // hauteur du milieu d'une épave légendaire (sous le plan du vaisseau)
 const MAX_DEBRIS = 48, MAX_LUEURS = 64, ANNEAUX = 5;
@@ -17,17 +18,8 @@ export function creerTracteur3D(rendu, scene) {
   const I = rendu.interne;
   const { THREE, scene: monde, camMonde, objets3d: o } = I;
 
-  // Débris : trois plaques et un tube, fondus en une pièce (environ 3 unités de large).
-  const geoDebris = (() => {
-    const l = [];
-    const plaque = (w, h, d, x, y, z, rx, rz) => { const b = new THREE.BoxGeometry(w, h, d).toNonIndexed(); b.deleteAttribute('uv'); b.rotateX(rx); b.rotateZ(rz); b.translate(x, y, z); l.push(b); };
-    plaque(3, 0.22, 1.7, 0, 0, 0, 0.12, 0.08);
-    plaque(1.5, 0.2, 1.2, 1.5, 0.45, 0.3, -0.5, 0.75);
-    plaque(1.1, 0.7, 0.5, -0.9, 0.4, -0.35, 0.3, -0.2);
-    const t = new THREE.CylinderGeometry(0.13, 0.13, 3.4, 6).toNonIndexed(); t.deleteAttribute('uv'); t.rotateZ(1.25); t.translate(-0.4, 0.1, 0.75); l.push(t);
-    return I.fusion(l, false);
-  })();
-  const debris = new THREE.InstancedMesh(geoDebris, new THREE.MeshStandardMaterial({ color: 0xb9a893, metalness: 0.55, roughness: 0.6, emissive: 0x3a2208, emissiveIntensity: 0.5 }), MAX_DEBRIS);
+  // Débris : un bout de coque sculpté (art/blender/vaisseaux/armes.py, ferraille), environ 3 unités de large.
+  const debris = new THREE.InstancedMesh(piece('ferraille', 'corps').geo, matiere('ferraille'), MAX_DEBRIS);
   debris.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   debris.frustumCulled = false; debris.count = 0; debris.renderOrder = 20;
   monde.add(debris);

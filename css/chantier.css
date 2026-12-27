@@ -136,8 +136,8 @@
 /* --- Plan du vaisseau : pièces éclairées ---------------------------------------------- */
 
 .plan-vaisseau .pv-piece { transition: opacity .18s, filter .18s; }
-.plan-vaisseau.plan-allume .pv-piece:not(.allume) { opacity: .55; }
-.plan-vaisseau.plan-allume .pv-piece[data-piece="coque"]:not(.allume) { opacity: .7; }
+.plan-vaisseau .pv-zone { fill: rgba(155, 217, 148, .14); stroke: #9bd994; stroke-width: 1.5; opacity: 0; }
+.plan-vaisseau .pv-zone.allume { opacity: 1; }
 .plan-vaisseau .pv-piece.allume { filter: drop-shadow(0 0 3px #9bd994) drop-shadow(0 0 7px rgba(155, 217, 148, .55)); }
 .plan-vaisseau .pv-piece[data-piece="bouclier"].allume ellipse { stroke-opacity: .9; stroke-dasharray: none; stroke-width: 2; }
 .plan-vaisseau .pv-marquage { font: 600 9px var(--police-ui); letter-spacing: .2em; fill: #46494a; }

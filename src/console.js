@@ -39,7 +39,7 @@ const PICTOS = {
   boost: 'M8 22l7-7-7-7M15 22l7-7-7-7',
   zoomPlus: 'M13 6a7 7 0 1 0 .1 0M10 13h6M13 10v6M18 18l6 6',
   zoomMoins: 'M13 6a7 7 0 1 0 .1 0M10 13h6M18 18l6 6',
-  rentrer: 'M12 25h6l-1-13h-4zM10 8h10v4H10zM15 4v4M6 25h18',
+  rentrer: 'M5 19l3-7 7-4 8 3 3 8-4 6H9zM12 25v-7h6v7M15 3v6M12.5 6.5L15 9l2.5-2.5',
   tir: 'M15 4v6M15 20v6M4 15h6M20 15h6M15 9a6 6 0 1 0 .1 0', // viseur (E2f.2)
 };
 
