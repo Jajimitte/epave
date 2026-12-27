@@ -223,6 +223,7 @@ const auditTailles = (page) => page.evaluate(() => {
   await page.waitForSelector('.phare-base', { timeout: 40000 }); await page.waitForTimeout(500);
   ok(await page.evaluate(() => document.activeElement.dataset.id) === 'chantier', 'focus initial sur le Chantier');
   const actif = () => page.evaluate(() => document.activeElement.dataset.id);
+  await page.locator('.module[data-id="atelier"]').focus();
   await page.keyboard.press('ArrowRight');
   ok(await actif() === 'labo', `flèche droite -> le bâtiment voisin, Labo (${await actif()})`);
   await page.keyboard.press('Enter');

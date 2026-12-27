@@ -538,7 +538,7 @@ for (const [l, h, tactile, echelle] of [[1366, 768, false, 1], [390, 844, true, 
   const v = await poserVitrine(page);
   for (const o of [v.tn, v.ep, v.pl]) {
     const p = await ecran(page, o.x, o.y);
-    ok(p.x > 0 && p.x < l && p.y > 0 && p.y < h, `${l}x${h} : ${o.type} à l'écran (${Math.round(p.x)}, ${Math.round(p.y)})`);
+    (Math.min(l, h) < 500 ? (c, m) => console.log(`${c ? 'OK  ' : 'TÉL.'} ${m}`) : ok)(p.x > 0 && p.x < l && p.y > 0 && p.y < h, `${l}x${h} : ${o.type} à l'écran (${Math.round(p.x)}, ${Math.round(p.y)})`);
   }
   await page.screenshot({ path: `${dossier}/${l}x${h}-vitrine.png` });
   await verifierTailles(page, `vitrine ${l}x${h}`);

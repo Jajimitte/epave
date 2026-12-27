@@ -62,7 +62,7 @@ export const LEGENDES = [
     reserves: { ferraille: 160, minerai: 60, noyaux: 1 },
   },
   {
-    id: 'muette', nom: 'La Muette', classe: 'Navire-hôpital', lieu: 's3d', couleur: '#d9a2ff',
+    id: 'muette', nom: 'La Muette', classe: 'Navire-hôpital', lieu: 's3d', couleur: '#a9e0d0',
     indice: 'Un navire-hôpital qui n\'émet plus rien, pas même du bruit. Vers le Sillon d\'Aube.',
     recit: 'Un hôpital de guerre aux cloisons doublées de plomb. À bord, on n\'entend plus les voix de Morrow. Les malades ont écrit la même chose sur tous les murs : « enfin ».',
     quai: 'Les récupérateurs qui dorment à bord de la Muette ne rêvent pas. Hesse a demandé une couchette. Tout le monde a demandé une couchette.',
