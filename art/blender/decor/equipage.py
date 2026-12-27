@@ -205,7 +205,8 @@ def finitions(C, mat, poches=True, patte=True):
 def peau_de_bete(C, zone, mat='fourrure', long=.06, combien=620, ep=.020, sens=(0, .1, -1), graine=5, larg=.028):
     """fourrure cousue : une doublure et ses touffes ; zone(b) -> poids par sommet du corps"""
     q = etoffe(C, 'cuir_n', lambda b: zone(b) > .3, ep, .004, 900, .010, graine=graine); me = q.data; me.calc_loop_triangles(); v = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', v); n = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('normal', n); f = np.empty(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get('vertices', f)
-    v = v.reshape(-1, 3); fourrure(v, n.reshape(-1, 3), f.reshape(-1, 3), np.ones(len(v)), mat, long, combien, larg, sens, graine=graine); surface(C)
+    v = v.reshape(-1, 3); n = n.reshape(-1, 3); ax = v - v.mean(0); n = n if (n * ax).sum(1).mean() > 0 else -n                # poils vers le dehors, quel que soit le sens de la doublure
+    fourrure(v, n, f.reshape(-1, 3), np.ones(len(v)), mat, long, combien, larg, sens, graine=graine); surface(C)
 
 
 def mantelet(C, mat='fourrure', bas=.10, cote=0, **k):
@@ -364,9 +365,11 @@ def capuche(H, C, mat, ouvert=.55):
     for i in range(n + 1):
         a = math.radians(-ouvert * 0 + 38 + (360 - 76) * i / n); L = []                       # tour vertical : 0 = devant
         for j in range(m + 1):
-            t = j / m; zc = (H['haut'] + .036) * (1 - t) + (piv[2] - .055) * t; k = min(1., t * 3.4) ** .55; r = (H['larg'] + .040) * k * (1 - .10 * math.sin(math.pi * min(1, t * 1.05))) + .095 * L_(.62, 1, t) ** 1.3; d = Vector((math.sin(a), -math.cos(a) * 1.22, 0)); av = max(0, math.cos(a)); L.append(Vector((ctr.x, ctr.y - .02 * av, zc)) + d * r + Vector((0, -.018 * av * (1 - t), .006 * NZ.noise(Vector((a * 3, t * 5, 2))))) + d * .010 * NZ.noise(Vector((a * 4, t * 6, 9))))
+            t = j / m; zc = (H['haut'] + .036) * (1 - t) + (piv[2] - .055) * t; k = min(1., t * 3.4) ** .55; r = (H['larg'] + .040) * k * (1 - .10 * math.sin(math.pi * min(1, t * 1.05))) + .068 * L_(.45, 1, t); d = Vector((math.sin(a), -math.cos(a) * 1.22, 0)); av = max(0, math.cos(a)); L.append(Vector((ctr.x, ctr.y - .02 * av, zc)) + d * r + Vector((0, -.018 * av * (1 - t), .006 * NZ.noise(Vector((a * 3, t * 5, 2))))) + d * .010 * NZ.noise(Vector((a * 4, t * 6, 9))))
         G.append(L)
-    V = [[(bm.verts.new(p), bm.verts.new(p + (ctr - p).normalized() * .009)) for p in L] for L in G]
+    def ep(i, j):                                             # épaisseur vers l'intérieur, d'équerre avec le tissu (au bas évasé, viser le centre collait les deux faces)
+        q = (G[min(n, i + 1)][j] - G[max(0, i - 1)][j]).cross(G[i][min(m, j + 1)] - G[i][max(0, j - 1)]); return q.normalized() * .010 if q.length > 1e-9 else Vector((0, 0, -.010))
+    sg = 1 if ep(n // 2, m // 2).dot(ctr - G[n // 2][m // 2]) > 0 else -1; V = [[(bm.verts.new(p), bm.verts.new(p + ep(i, j) * sg)) for j, p in enumerate(L)] for i, L in enumerate(G)]
     for A, B in zip(V, V[1:]):
         for j in range(m): bm.faces.new((A[j][0], B[j][0], B[j + 1][0], A[j + 1][0])); bm.faces.new((A[j][1], A[j + 1][1], B[j + 1][1], B[j][1]))
     for L in (V[0], V[-1]):

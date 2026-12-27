@@ -235,6 +235,8 @@ p { margin: 0; }
   width: min(30rem, calc(100vw - 24px));
   pointer-events: none;
 }
+/* À la base, l'annonce passe au-dessus du bouton de départ. */
+body:has(#ecran-phare:not([hidden])) #annonces { bottom: 7.4rem; }
 .annonce {
   padding: .7rem 1rem;
   background: var(--panneau-haut);

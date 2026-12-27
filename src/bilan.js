@@ -15,6 +15,8 @@ import { TEXTES } from '../data/textes.js';
 import { TYPES_POI } from '../data/galaxies.js';
 import { TEXTES_PROFONDEUR } from '../data/textesProfondeur.js';
 import { TEXTES_COMBAT as TC } from '../data/textesCombat.js';
+import { TEXTES_REGIE as TR } from '../data/regie.js';
+import { etatOrdre, suivre } from './regie.js';
 
 const T = TEXTES.bilan;
 
@@ -35,6 +37,14 @@ export function creerBilan({ continuer }) {
 
   function bloc(titre, ...contenu) {
     return el('section', { class: 'bilan-bloc' }, el('h3', {}, titre), ...contenu);
+  }
+
+  // Où en est l'ordre de la Régie, tant qu'on l'a en tête (il se transmet depuis la base).
+  function ordre() {
+    if (!partie.etat) return null;
+    const vue = structuredClone(partie.etat); suivre(vue); const O = etatOrdre(vue); if (!O) return null;
+    const ou = O.pret ? TR.pret : O.ordre.genre === 'faire' ? TR.enCours.replace('{fait}', O.fait).replace('{n}', O.ordre.n) : '';
+    return bloc(TR.bilan.replace('{titre}', O.ordre.titre), el('p', { class: O.pret ? 'bilan-ordre pret' : 'bilan-ordre' }, ou || O.ordre.texte));
   }
 
   return {
@@ -73,7 +83,8 @@ export function creerBilan({ continuer }) {
         bloc(`${T.visites} (${b.nbVisites})`, visites.length
           ? el('ul', { class: 'bilan-visites' }, visites.map(([type, n]) =>
             el('li', {}, el('span', {}, n > 1 ? TYPES_POI[type].pluriel : TYPES_POI[type].nom), el('strong', {}, String(n)))))
-          : el('p', { class: 'texte-secondaire' }, T.aucun))].filter(Boolean));
+          : el('p', { class: 'texte-secondaire' }, T.aucun)),
+        ordre()].filter(Boolean));
     },
   };
 }

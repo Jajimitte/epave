@@ -54,10 +54,10 @@ def semer(v, n, F_, poids, combien, R):
 
 def peigner(p, n, champ, long, surf, haut, R, pas=8, souple=.55, onde=.10, corps=None, colle=None):
     """une mèche : part de la racine, suit champ(p) le long de la surface, puis pend ; colle : hauteur au-dessus de laquelle elle reste plaquée au crâne"""
-    p = Vector(p); n = Vector(n); P, Q = [p - n * .002], [n]; d = Vector(champ(p)).normalized(); h = long / pas; ph = R.uniform(0, 6.28)
+    p = Vector(p); n = Vector(n); P, Q = [p + n * (-.002 if colle is None else .0012)], [n]; d = Vector(champ(p)).normalized(); h = long / pas; ph = R.uniform(0, 6.28)
     for i in range(pas):
         c = Vector(champ(p)); c = c - n * c.dot(n) * (.9 if (p - P[0]).length < long * .6 else .2); d = (d * (1 - souple) + c.normalized() * souple).normalized(); s = d.cross(n); p = p + (d + s * onde * math.sin(ph + i * .9)) * h
-        for S_, e in ((surf, haut * min(1, (i + 1) / 2.5)), (corps, .012)):
+        for S_, e in ((surf, max(haut * min(1, (i + 1) / (2.5 if colle is None else 1.6)), .0028 if colle is not None else 0)), (corps, .012)):
             if S_ is None: continue
             q = S_.find_nearest(p)
             if q[0] is None: continue
@@ -81,13 +81,16 @@ def chevelure(H, mat, long=.16, sens='arriere', combien=330, larg=.020, s=.45, g
     q = H['masq'][:, 0]; de = (b[:, 1] < E[1] + u * 1.7) & (b[:, 2] > E[2] - u * .1); bord = cKDTree(b[de & (q < .3)]); li = np.zeros(len(b)); k = np.flatnonzero(de & (q > .12)); li[k] = np.clip(1.3 - bord.query(b[k])[0] / .016, 0, 1)      # la lisière du front : mèches fines, semées serré sur 2 cm
     if garde is not None: li = li * garde(b)
     if li.sum() > 9: X2, N2 = semer(b, H['n'], H['F'], li, int(combien * .9), R); X = np.concatenate([X, X2]); N_ = np.concatenate([N_, N2])
+    if sens == 'raie':                                      # de part et d'autre de la raie, le crâne ne se voit pas
+        r_ = np.clip(1.2 - np.abs(b[:, 0]) / .022, 0, 1) * (H['masq'][:, 0] > .3) * (b[:, 2] > E[2] + u * .4) * (garde(b) if garde is not None else 1)
+        if (r_ > .02).sum() > 9: X2, N2 = semer(b, H['n'], H['F'], r_, int(combien * .7), R); X = np.concatenate([X, X2]); N_ = np.concatenate([N_, N2])
     yo = E[1] + u * 1.35; L = []
 
     dehors = H['larg'] * 1.04
     def champ(p):
         ar = L_(yo - u * .2, yo + u * .9, p.y); cote = L_(.02, .06, abs(p.x)); sx = 1 if p.x > 0 else -1
-        if sens == 'raie': return (-sx * .55 if abs(p.x) > dehors else sx * (1.15 - cote * 1.05), .35 - .15 * cote, -.35 - 1.7 * max(cote, ar))
-        return (-sx * .5 if abs(p.x) > dehors else sx * (.06 + .10 * cote), 1.05 - .85 * ar, .10 - .55 * cote * (1 - ar) - 1.9 * ar)
+        if sens == 'raie': d_ = L_(dehors * .97, dehors * 1.12, abs(p.x)); return (sx * ((1.15 - cote * 1.05) * (1 - d_) - .45 * d_), .35 - .15 * cote, -.35 - 1.7 * max(cote, ar))
+        d_ = L_(dehors * .97, dehors * 1.12, abs(p.x)); return (sx * ((.06 + .10 * cote) * (1 - d_) - .4 * d_), 1.05 - .85 * ar, .10 - .55 * cote * (1 - ar) - 1.9 * ar)
     for i, (p, n) in enumerate(zip(X, N_)):
         z = (p[2] - E[2]) / (H['haut'] - E[2]); l = long * R.uniform(.72, 1.12) * (1 if p[2] > E[2] - u * .2 else .55); av = L_(E[1] + u * .1, E[1] + u * .8, p[1]); h = haut * (.35 + .75 * np.clip(z, 0, 1)) * (.35 + .65 * av) * R.uniform(.75, 1.2); P, Q = peigner(p, n, champ, l, _surf(H), h, R, 9, onde=onde, corps=H['C'].get('bvh'), colle=E[2] - u * .1)
         if dedans is not None:                             # sous une capuche : rien ne dépasse sur les côtés

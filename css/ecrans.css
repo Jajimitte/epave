@@ -1348,3 +1348,6 @@ html[data-peripherique="tactile"] .exp-boost { display: grid; }
   .exp-boost { width: 4rem; height: 4rem; bottom: calc(var(--console-h) + 10px); }
   .console-ips { right: 8px; top: 12px; }
 }
+
+.bilan-ordre { margin: 0; font-family: var(--police-ui); }
+.bilan-ordre.pret { color: var(--console); font-weight: 600; }
