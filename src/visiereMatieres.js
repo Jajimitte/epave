@@ -52,7 +52,7 @@ const M={
  fond:bas({color:0x050403}), // l'intérieur noir d'une caisse vide
  org:std({color:0x140b09,roughness:.6,metalness:0,flatShading:true}),
  glass:std({color:0x99bbcc,roughness:.05,metalness:0,transparent:true,opacity:.22,depthWrite:false}),
- amberLed:bas({color:0xffa040}),redLed:bas({color:0xff2a10}),
+ amberLed:bas({color:0xb85e1a}),redLed:bas({color:0xb81c0a}),
  cable:std({color:0x141211,roughness:.55,metalness:.2}),
  cableY:std({color:0x6a5212,roughness:.55,metalness:.2}),
  copper:std({color:0xb06a30,roughness:.3,metalness:.9,emissive:0x501800,emissiveIntensity:.6}),

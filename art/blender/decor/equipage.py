@@ -77,9 +77,9 @@ def etoffe(C, mat, garde, ep, plis=.010, tris=3000, ourlet=.012, axes=None, ajus
         if ajust: e += ajust(p)
         v.co = p + n[v.index] * e
     k = sum(len(q.vertices) - 2 for q in m.polygons)
-    tris *= DENS
-    if k > tris: d = o.modifiers.new('d', 'DECIMATE'); d.ratio = tris / k
-    q = o.modifiers.new('o', 'SOLIDIFY'); q.thickness = ourlet; q.offset = -1; q.use_rim_only = True; me = bpy.data.meshes.new_from_object(o.evaluated_get(dg())); bpy.data.objects.remove(o); bm = bmesh.new(); bm.from_mesh(me); q = F._obj(bm, mat, 0, lisse=58); C['nu'].append(q); return q
+    tris *= DENS * 2.4                                      # assez de matière pour des plis ronds : sinon le tissu a des facettes
+    if k > tris: d = o.modifiers.new('d', 'DECIMATE'); d.ratio = tris / k; d = o.modifiers.new('a', 'SMOOTH'); d.iterations = 2; d.factor = .4
+    q = o.modifiers.new('o', 'SOLIDIFY'); q.thickness = ourlet; q.offset = -1; q.use_rim_only = True; me = bpy.data.meshes.new_from_object(o.evaluated_get(dg())); bpy.data.objects.remove(o); bm = bmesh.new(); bm.from_mesh(me); q = F._obj(bm, mat, 0, lisse=120); C['nu'].append(q); return q
 
 
 def surface(C):
@@ -319,7 +319,7 @@ def calotte(H, garde, ep, mat, tris=1300, relief=.0, etir=0, ourlet=.006, graine
     k = len(fk) * 2
     tris *= DENS
     if k > tris: d = o.modifiers.new('d', 'DECIMATE'); d.ratio = tris / k
-    q = o.modifiers.new('o', 'SOLIDIFY'); q.thickness = ourlet; q.offset = -1; q.use_rim_only = True; m2 = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); bm = bmesh.new(); bm.from_mesh(m2); return F._obj(bm, mat, 0, lisse=60)
+    q = o.modifiers.new('o', 'SOLIDIFY'); q.thickness = ourlet; q.offset = -1; q.use_rim_only = True; m2 = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); bm = bmesh.new(); bm.from_mesh(m2); return F._obj(bm, mat, 0, lisse=100)
 
 
 def chev(H, s=.35, sous=9.):                                  # sans la barbe (peinte sur la peau) ; sous : rien au-dessus du bord d'un bonnet
@@ -348,7 +348,7 @@ def capuche(H, C, mat, ouvert=.55):
         for j in range(m): bm.faces.new((A[j][0], B[j][0], B[j + 1][0], A[j + 1][0])); bm.faces.new((A[j][1], A[j + 1][1], B[j + 1][1], B[j][1]))
     for L in (V[0], V[-1]):
         for j in range(m): bm.faces.new((L[j][0], L[j + 1][0], L[j + 1][1], L[j][1]))
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0008); F._obj(bm, mat, 0, lisse=62)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0008); bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=1, use_grid_fill=True, smooth=1.); F._obj(bm, mat, 0, lisse=80)
 
 
 # ---------------------------------------------------------------- matières
@@ -438,7 +438,7 @@ def yse():                                                    # tirée du sommei
 def oriane():                                                 # pèlerine : robe, os et cordons, longs cheveux gris sous la capuche
     C = personne('oriane', 'mains'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'toile_k', -.04, .030, plis=.016, col=False); jambes(C, 'toile_f'); gants(C, 'laine', nu=True); pan(C, 'toile_k', w + .05, .09, 0, 360, .13, 34, 9, 4.); pan(C, 'cuir', w + .06, .30, -13, 13, .07, 6, 6, 6.); ceinturon(C, w + .05, .055, 'os'); bracelets(C, 'cuir'); cable([(-.08, pose_sur(C, -.08, sh + .02)[0].y - .01, sh + .02), (0, pose_sur(C, 0, sh - .15)[0].y - .012, sh - .15), (.08, pose_sur(C, .08, sh + .02)[0].y - .01, sh + .02)], .004, 'cuir_n', 5)
     for x in (-.05, -.025, 0, .025, .05): z = sh - .135 + abs(x) * .9; p = pose_sur(C, x, z)[0]; griffe([(x, p.y - .015, z), (x * 1.1, p.y - .022, z - .035), (x, p.y - .018, z - .065 + abs(x) * .4)], .011, 'os', .6)
-    def tt(H): E, u = H['E'], H['u']; cheveux(H, 'chev_gris', .005, .004); chevelure(H, 'gris', .26, 'raie', 260, .016, haut=.004, onde=.05, garde=lambda b: (b[:, 1] < E[1] + u * .85).astype(float)); sourcils(H, 'gris', combien=30); capuche(H, C, 'toile_k')
+    def tt(H): E, u = H['E'], H['u']; cheveux(H, 'chev_gris', .005, .004); chevelure(H, 'gris', .26, 'raie', 260, .016, haut=.004, onde=.05, garde=lambda b: (b[:, 1] < E[1] + u * .85).astype(float), dedans=.016); sourcils(H, 'gris', combien=30); capuche(H, C, 'toile_k')
     return C, tt
 
 

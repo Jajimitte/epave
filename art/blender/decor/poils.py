@@ -71,7 +71,7 @@ def _surf(H):
     return H['surf']
 
 
-def chevelure(H, mat, long=.16, sens='arriere', combien=330, larg=.020, s=.45, garde=None, haut=.010, onde=.07, graine=1):
+def chevelure(H, mat, long=.16, sens='arriere', combien=330, larg=.020, s=.45, garde=None, haut=.010, onde=.07, graine=1, dedans=None):
     """cheveux ; sens : arriere (coiffés en arrière), raie (raie au milieu), court"""
     R = np.random.default_rng(graine); E, u, piv = H['E'], H['u'], H['piv']; b = H['b']; m = H['masq'][:, 0].copy(); m[(b[:, 1] < E[1] + u * 1.0) & (b[:, 2] < E[2] - u * .3)] = 0; m[m < s] = 0
     if garde is not None: m = m * garde(b)
@@ -83,7 +83,10 @@ def chevelure(H, mat, long=.16, sens='arriere', combien=330, larg=.020, s=.45, g
         if sens == 'raie': return (-sx * .55 if abs(p.x) > dehors else sx * (1.15 - cote * 1.05), .35 - .15 * cote, -.35 - 1.7 * max(cote, ar))
         return (-sx * .5 if abs(p.x) > dehors else sx * (.06 + .10 * cote), 1.05 - .85 * ar, .10 - .55 * cote * (1 - ar) - 1.9 * ar)
     for p, n in zip(X, N_):
-        z = (p[2] - E[2]) / (H['haut'] - E[2]); l = long * R.uniform(.72, 1.12) * (1 if p[2] > E[2] - u * .2 else .55); av = L_(E[1] + u * .1, E[1] + u * .8, p[1]); h = haut * (.35 + .75 * np.clip(z, 0, 1)) * (.35 + .65 * av) * R.uniform(.75, 1.2); P, Q = peigner(p, n, champ, l, _surf(H), h, R, 9, onde=onde, corps=H['C'].get('bvh')); L.append((P, Q, larg * R.uniform(.7, 1.25) * (.55 + .45 * av)))
+        z = (p[2] - E[2]) / (H['haut'] - E[2]); l = long * R.uniform(.72, 1.12) * (1 if p[2] > E[2] - u * .2 else .55); av = L_(E[1] + u * .1, E[1] + u * .8, p[1]); h = haut * (.35 + .75 * np.clip(z, 0, 1)) * (.35 + .65 * av) * R.uniform(.75, 1.2); P, Q = peigner(p, n, champ, l, _surf(H), h, R, 9, onde=onde, corps=H['C'].get('bvh'))
+        if dedans is not None:                             # sous une capuche : rien ne dépasse sur les côtés
+            for q in P: q.x = max(-H['larg'] - dedans, min(H['larg'] + dedans, q.x))
+        L.append((P, Q, larg * R.uniform(.7, 1.25) * (.55 + .45 * av)))
     return rubans(L, mat)
 
 

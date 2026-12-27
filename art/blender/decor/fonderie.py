@@ -9,6 +9,7 @@ couleur, ORM (ombre de contact, rugosité, métal) et relief (normal map).
 """
 import bpy, bmesh, math, os, random
 import numpy as np
+ECH_OMBRE = int(os.environ.get('OMBRE', 16))   # rayons par point pour les creux
 from mathutils import Vector
 from PIL import Image, ImageDraw, ImageFont
 
@@ -265,8 +266,8 @@ def matiere(nom, coul, usure=.5, rug=.62, metal=0., crasse=1., pochoir=None, rou
     # arêtes : écart entre la normale et la normale arrondie
     bev = g.n('ShaderNodeBevel', samples=12); bev.inputs[0].default_value = .045
     dot = g.n('ShaderNodeVectorMath', operation='DOT_PRODUCT'); g.lier(bev.outputs[0], dot.inputs[0]); g.lier(geo.outputs['True Normal'], dot.inputs[1])
-    ao = g.n('ShaderNodeAmbientOcclusion', samples=16); ao.inputs['Distance'].default_value = .22; AO = ao.outputs['AO']
-    aol = g.n('ShaderNodeAmbientOcclusion', samples=16); aol.inputs['Distance'].default_value = .9
+    ao = g.n('ShaderNodeAmbientOcclusion', samples=ECH_OMBRE); ao.inputs['Distance'].default_value = .22; AO = ao.outputs['AO']
+    aol = g.n('ShaderNodeAmbientOcclusion', samples=ECH_OMBRE); aol.inputs['Distance'].default_value = .9
     arete = g.m('MULTIPLY', g.rampe(dot.outputs['Value'], .999, .90), g.rampe(AO, .35, .7))
     gros = g.bruit(co, 1.7, 5, .6, dec=graine); moy = g.bruit(co, 7, 8, .68, .3, dec=graine + 3); fin = g.bruit(co, 38, 6, .7, dec=graine + 5)
     eclat = g.m('ADD', g.m('MULTIPLY', arete, .60), g.m('ADD', g.m('MULTIPLY', g.m('SUBTRACT', moy, .5), 1.7), g.m('MULTIPLY', g.m('SUBTRACT', gros, .5), .9)))
@@ -373,6 +374,10 @@ def cuire(nom, objets, res=2048, spp=12, sortie='.', travail='/tmp/epave_decor',
     mats = [m for m in MATS.values()]
     cible = {}
     for m in mats: cible[m.name] = m.node_tree.nodes.new('ShaderNodeTexImage')
+    poils = []                                             # les mèches, opaques le temps de la cuisson : traverser chaque ruban coûtait dix fois le reste
+    for m in bpy.data.materials:
+        if m.name.startswith('poil_') and m.node_tree:
+            sorti = next(n for n in m.node_tree.nodes if n.type == 'OUTPUT_MATERIAL'); l = sorti.inputs[0].links[0].from_socket; poils.append((m, sorti, l)); m.node_tree.links.new(m.node_tree.nodes.new('ShaderNodeBsdfDiffuse').outputs[0], sorti.inputs[0])
     poub = bpy.data.images.new('poubelle', 8, 8)
     for k, im in ims.items():
         t = time.time()
@@ -384,9 +389,10 @@ def cuire(nom, objets, res=2048, spp=12, sortie='.', travail='/tmp/epave_decor',
                 else: m.node_tree.links.new(s[k], s['em'].inputs[0]); m.node_tree.links.new(s['em'].outputs[0], s['out'].inputs[0])
         for o in objets:
             bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
-            bpy.ops.object.bake(type='NORMAL' if k == 'relief' else 'EMIT')
+            bpy.ops.object.bake(type='NORMAL' if k == 'relief' else 'EMIT'); print(f'    {o.name} {time.time() - t:.0f}s', flush=True)
         im.filepath_raw = os.path.join(travail, f'{nom}_{k}.png'); im.file_format = 'PNG'; im.save(); im.pack()
         print(f'  {nom} {k} {time.time() - t:.0f}s', flush=True)
+    for m, sorti, l in poils: m.node_tree.links.new(l, sorti.inputs[0])
     f = bpy.data.materials.new(nom); f.use_nodes = True; nt = f.node_tree; b = nt.nodes['Principled BSDF']
     def tx(im): n = nt.nodes.new('ShaderNodeTexImage'); n.image = im; return n.outputs[0]
     nt.links.new(tx(ims['couleur']), b.inputs['Base Color']); sp = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(tx(ims['orm']), sp.inputs[0])

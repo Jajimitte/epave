@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fonderie import *
 import fonderie as F
 RES = int(os.environ.get('RES', 2048)); SPP = int(os.environ.get('SPP', 10)); QUOI = sys.argv[1:] or ['murs', 'baies', 'sols', 'portes']
-SORTIE = os.path.abspath(os.path.join(ICI, '..', '..', '..', 'assets', 'modeles', 'decor'))
+SORTIE = os.environ.get('SORTIE') or os.path.abspath(os.path.join(ICI, '..', '..', '..', 'assets', 'modeles', 'decor'))
 
 IVOIRE, ROUILLE, OCRE, ARDOISE, VERT = (.33, .29, .215), (.17, .042, .018), (.50, .235, .035), (.075, .085, .088), (.115, .145, .115)
 

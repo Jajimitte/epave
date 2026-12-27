@@ -62,7 +62,7 @@ export async function chargerVisiere(hote, progres = () => {}) {
           if (!m.isMesh) return; const k = m.material.name;
           if (!KM[k]) { const a = KM[k] = m.material; if (a.roughnessMap) { a.aoMap = a.roughnessMap; for (const t of [a.map, a.normalMap, a.roughnessMap]) if (t) t.anisotropy = 16; } }
           // Cheveux, barbes, fourrures (art/blender/decor/poils.py) : des rubans découpés selon leur transparence.
-          if (k.startsWith('poil_')) { const h = KM[k]; h.alphaTest = 0.38; h.transparent = false; h.depthWrite = true; h.alphaToCoverage = false; h.side = THREE.DoubleSide; h.shadowSide = THREE.DoubleSide; if (h.map) h.map.anisotropy = 16; }
+          if (k.startsWith('poil_')) { const h = KM[k]; h.alphaTest = 0.38; h.transparent = false; h.depthWrite = true; h.alphaToCoverage = false; if (/fourrure/.test(k)) h.color.setScalar(0.42); h.roughness = 1; h.side = THREE.DoubleSide; h.shadowSide = THREE.DoubleSide; if (h.map) h.map.anisotropy = 16; }
           // Fichier allégé (art/blender/alleger.py) : positions sur 16 bits, remises en mètres une fois pour toutes.
           const po = m.geometry.attributes.position;
           if (po.normalized) { const t = new Float32Array(po.count * 3), w = new THREE.Vector3(); for (let i = 0; i < po.count; i++) w.fromBufferAttribute(po, i).applyMatrix4(m.matrixWorld).toArray(t, i * 3); m.geometry.setAttribute('position', new THREE.BufferAttribute(t, 3)); m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere(); }
@@ -155,12 +155,12 @@ reflets();canvas.addEventListener('webglcontextrestored',reflets);
     for (const l of P) { l.d = Math.hypot(l.x - fx, l.z - fz); const n = monde.NEON[l.zone]; l.force = l.vif * n.emissiveIntensity / (n.userData.base || 1); }
     P.sort((a, b) => a.d - b.d); const l5 = P[5] ? P[5].d : 99, l2 = P[2] ? P[2].d : 99;
     for (let i = 0; i < P.length && i < 5; i++) P[i].force *= Math.min(1, (l5 - P[i].d) / 3) * 2.6;
-    ZENITH.forEach((v, i) => { const l = P[i]; if (!l) { v.intensity = 0; return; } v.position.set(l.x, 2.74, l.z); v.target.position.set(l.x, 0, l.z); v.target.updateMatrixWorld(); v.color.copy(l.color); v.intensity = l.force * 6.5 * Math.min(1, (l2 - l.d) / 1.6); });
+    ZENITH.forEach((v, i) => { const l = P[i]; if (!l) { v.intensity = 0; return; } v.position.set(l.x, 2.74, l.z); v.target.position.set(l.x, 0, l.z); v.target.updateMatrixWorld(); v.color.copy(l.color); v.intensity = l.force * 6.5 * Math.min(1, (l2 - l.d) / 1.6) * (1 - S.zoom * 0.7); });
   }
   function lumieres() {
     const o = camera.position; for (const l of TOUTES) l.d = Math.hypot(l.position.x - o.x, l.position.z - o.z);
     TOUTES.sort((a, b) => a.d - b.d); const lim = TOUTES[4] ? TOUTES[4].d : 99;
-    VRAIES.forEach((v, i) => { const l = TOUTES[i]; if (!l) { v.intensity = 0; return; } v.position.copy(l.position); v.color.copy(l.color); v.distance = l.distance; v.intensity = l.intensity * Math.min(1, (lim - l.d) / 2.5); });
+    VRAIES.forEach((v, i) => { const l = TOUTES[i]; if (!l) { v.intensity = 0; return; } v.position.copy(l.position); v.color.copy(l.color); v.distance = l.distance; v.intensity = l.intensity * Math.min(1, (lim - l.d) / 2.5) * (1 - S.zoom * 0.5); }); // en conversation, la salle baisse : le visage garde ses ombres
   }
 /* -------- lampe du casque -------- */
 const lampL=new THREE.SpotLight(0xfff1dc,16,26,.54,.6,.95);lampL.position.set(.12,-.04,-1.12);lampL.castShadow=true;lampL.shadow.mapSize.set(1024,1024);lampL.shadow.bias=-.0006;lampL.shadow.camera.near=.2;
@@ -903,7 +903,7 @@ const LP=lampL.position.clone(),LT=lampT.position.clone(),vK=new THREE.Vector3()
 function portrait(){const z=S.zoom,k=z*z*(3-2*z);if(k<=0){if(lampL.userData.p){lampL.userData.p=false;lampL.position.copy(LP);lampT.position.copy(LT);lampL.angle=.54;fill.intensity=1.5;flareL.intensity=0;flareL.distance=16}return}
   lampL.userData.p=true;lampL.position.lerpVectors(LP,vK.set(-.78,.62,-.12),k);lampT.position.lerpVectors(LT,vK.set(0,.06,-.8),k);lampL.angle=.54+.12*k;lampL.intensity+=(REGLAGE.cle-lampL.intensity)*k;fill.intensity=1.5+(REGLAGE.appoint-1.5)*k;
   if(PQ.h){const o=PQ.h.o.position;flareL.position.set(o.x-Math.sin(PQ.yaw)*.75+Math.cos(PQ.yaw)*.7,PQ.h.ctr.y+.45,o.z-Math.cos(PQ.yaw)*.75-Math.sin(PQ.yaw)*.7);flareL.color.set(0xa9c8ff);flareL.distance=2.6;flareL.intensity=REGLAGE.contre*k}}
-const REGLAGE={cle:5.5,appoint:.35,contre:3};
+const REGLAGE={cle:3.3,appoint:.22,contre:2.6};
 function update(dt,t){
   if(S.mt<1){S.mt=Math.min(1,S.mt+dt/.5);const k=S.mt<.5?2*S.mt*S.mt:1-(-2*S.mt+2)**2/2;S.pos.lerpVectors(S.from,S.to,k);if(S.mt>=1)arrive()}
   S.yaw+=((S.look??S.yawT)-S.yaw)*Math.min(1,dt*(S.look!=null?6:9));if(S.look==null&&!CB.on&&Math.abs(S.yawT-S.yaw)>Math.PI){S.yaw=S.yawT}
@@ -925,7 +925,7 @@ function update(dt,t){
   {let d=occHits.length?occHits[0].distance:9;const pres=c=>{tmpD.copy(c).sub(camera.position);const q=tmpD.length();if(q<d&&tmpD.dot(tmpC)>q*.86)d=q};
    for(const h of HOT)if(!h.hidden)pres(hotCenter(h));for(const m of MOBS)if(m.state!=='mort')pres(m.mk.g.position);
    const k=Math.min(1,Math.max(.07,(d-1)/4.4));lampK+=(k-lampK)*Math.min(1,dt*7)}
-  lampL.intensity=S.lamp?(ab.heros.batterie/ab.heros.batterieMax<.1?16*(Math.random()<.1?.2:1):16)*lampK:0;lumieres();plafonniers();portrait();brume.maj(camera,VRAIES,monde.plafonniers,(S.lamp?.5*Math.max(.3,lampK):0)*(1-S.zoom),scene.fog.color,t);
+  lampL.intensity=S.lamp?(ab.heros.batterie/ab.heros.batterieMax<.1?10*(Math.random()<.1?.2:1):10)*lampK:0;lumieres();plafonniers();portrait();brume.densite(.045*(1-S.zoom*.65));brume.maj(camera,VRAIES,monde.plafonniers,(S.lamp?.5*Math.max(.3,lampK):0)*(1-S.zoom),scene.fog.color,t);
   if(S.lamp&&!CB.on){ab.main.user(dt*LAMPE_ALLUMEE);if(ab.heros.batterie<=0){if(cmd.batteries()>0&&cmd.batterie())toast('Batterie changée');else{S.lamp=false;$('bLamp').classList.remove('on');toast('Batterie vide · dans le noir, ils frappent plus fort')}updInv()}}
   muzzle.intensity*=.75;flashSprite.material.opacity*=.7;gun.position.z+=(-.5-gun.position.z)*Math.min(1,dt*12);
   gun.position.y=-.215+bob*.4;gun.rotation.z=S.mt<1?Math.sin(S.mt*Math.PI*2)*.03:0;
