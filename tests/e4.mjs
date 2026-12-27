@@ -191,7 +191,8 @@ for (const [largeur, hauteur] of [[1366, 768], [1920, 1080]]) {
   e = await etat(page);
   const d0 = e.tir.cible ? Math.hypot(e.tir.cible.x - e.x, e.tir.cible.y - e.y) : Infinity;
   ok(e.tir.actif && e.tir.cible && d0 <= PORTEE_LASER, `${nom} : G avec laser : astéroïde visé à ${Math.round(d0)} (portée ${PORTEE_LASER})`);
-  await page.waitForTimeout(3000);
+  // Le résultat, pas le chrono : en 1920, le rendu logiciel ne dessine que quelques images par seconde.
+  await page.waitForFunction(([d, m]) => { const x = window.EPAVE.expedition.etat; return x.tir.detruits > d && (x.cargaison.minerai || 0) > m; }, [det0, min0], { timeout: 30000 }).catch(() => {});
   e = await etat(page);
   ok(e.tir.detruits > det0 && e.cargaison.minerai > min0, `${nom} : le laser mine (${e.tir.detruits - det0} rochers, +${e.cargaison.minerai - min0} minerai)`);
   // Clics frénétiques sur Tir.

@@ -227,8 +227,11 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   // Vitesse : pilotage au clavier une seconde, sans croisière ni boost.
   await page.locator('.exp-carte').focus();
   await page.keyboard.down('ArrowRight');
-  await page.waitForTimeout(1100);
-  const vit = (await page.evaluate(() => window.EPAVE.expedition.etat)).vitesse;
+  // La vitesse stabilisée, pas celle atteinte en une seconde : une machine lente dessine trop peu d'images pour finir d'accélérer.
+  let vit = 0;
+  for (let k = 0, avant = -1; k < 20 && Math.abs(vit - avant) > 1; k++) {
+    avant = vit; await page.waitForTimeout(1100); vit = (await page.evaluate(() => window.EPAVE.expedition.etat)).vitesse;
+  }
   await page.keyboard.up('ArrowRight');
   ok(vit > 330 && vit < 380, `moteurs niveau 5 : ${Math.round(vit)} km/s en pilotage (375 ; 300 avant)`);
   ok(page.erreurs.length === 0, `console sans erreur (${page.erreurs.join(' | ')})`);
