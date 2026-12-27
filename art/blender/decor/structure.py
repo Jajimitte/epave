@@ -62,7 +62,7 @@ def main_courante():
 def mur_plaque(nom, texte):
     """A : grande plaque blindée au centre"""
     P = Pochoir(-2, 0, 2, 3)
-    P.texte(texte, -.62, 1.86, .52, 'noir'); P.texte('ARKHAL · FONDERIE NAVALE', -.62, 1.50, .062, 'noir', 'chakra')
+    P.texte(texte, -.62, 1.86, .52, 'noir'); P.texte('RÉGIE · FONDERIE D\'ARKHAL', -.62, 1.50, .062, 'noir', 'chakra')
     P.rect(-1.42, 1.57, .18, 1.578, 'noir'); P.danger(.98, 1.44, 1.62, 1.56, .12)
     P.texte('NE PAS OBSTRUER', 1.3, 1.62, .058, 'noir', 'chakra')
     P.texte('PRESSION', -1.3, .84, .085, 'blanc'); P.poly([(.6, .78), (.9, .78), (.9, .72), (1.02, .84), (.9, .96), (.9, .90), (.6, .90)], 'blanc'); P.texte('SAS', 1.28, .84, .16, 'blanc')
@@ -142,7 +142,7 @@ def mur_grille(nom):
 
 def mur_lisse(nom):
     """D : une seule grande plaque nue, pour les inscriptions"""
-    P = Pochoir(-2, 0, 2, 3); P.texte('ARKHAL', -1.24, .84, .13, 'blanc'); P.danger(.72, .78, 1.6, .90, .14)
+    P = Pochoir(-2, 0, 2, 3); P.texte('RÉGIE', -1.16, .84, .13, 'blanc'); P.signe(-1.55, .84, .22); P.danger(.72, .78, 1.6, .90, .14)
     matiere('bas', ARDOISE, usure=.6, pochoir=P, graine=63, rouille=.7); matiere('haut', IVOIRE, usure=.6, graine=66, rouille=.9)
     base_mur(P); bardage([(-1.85, -.62), (-.62, .62), (.62, 1.85)], 'bas'); main_courante()
     plaque(rect(-1.82, 1.35, 1.82, 2.36, .12), -.02, -.15, 'haut', .022)
@@ -220,7 +220,7 @@ def plafond(nom):
 
 def porte(verrou=0):
     P = Pochoir(-2, 0, 2, 3); P.danger(-1.02, .18, -.86, 2.2, .16); P.danger(.86, .18, 1.02, 2.2, .16)
-    P.texte('SAS', 1.52, 1.85, .19, 'noir'); P.texte('02', 1.52, 1.62, .19, 'noir'); P.texte('ARKHAL', -1.5, 1.80, .10, 'noir'); P.texte('ARKHAL', 0, 2.62, .15, 'blanc'); 
+    P.texte('SAS', 1.52, 1.85, .19, 'noir'); P.texte('02', 1.52, 1.62, .19, 'noir'); P.signe(-1.5, 1.80, .30, 'noir'); P.texte('RÉGIE', -1.5, 1.55, .085, 'noir'); P.texte('RÉGIE', .10, 2.62, .15, 'blanc'); P.signe(-.36, 2.62, .24); 
     matiere('cadre', ROUILLE, usure=.62, pochoir=P, graine=51); matiere('joue', IVOIRE, usure=.6, pochoir=P, graine=54); matiere('bande', (.05, .045, .04), usure=.55, pochoir=P, graine=57)
     for s in (-1, 1):
         x = lambda *v: sorted(s * q for q in v)

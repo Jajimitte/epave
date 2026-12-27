@@ -13,7 +13,7 @@ def oct_xy(x, y, c): return [(-x + c, -y), (x - c, -y), (x, -y + c), (x, y - c),
 
 
 def caisse():
-    P = Pochoir(-.5, 0, .5, .8); P.texte('FRET', -.02, .43, .15, 'blanc'); P.texte('ARKHAL · 240 KG', -.02, .31, .042, 'blanc', 'chakra'); P.danger(-.36, .15, .36, .20, .07)
+    P = Pochoir(-.5, 0, .5, .8); P.texte('FRET', -.02, .43, .15, 'blanc'); P.texte('RÉGIE · 240 KG', -.02, .31, .042, 'blanc', 'chakra'); P.signe(.27, .44, .15); P.danger(-.36, .15, .36, .20, .07)
     matiere('caisse', VERT, usure=.68, pochoir=P, graine=71)
     dalle(oct_xy(.45, .33, .07), .06, .60, 'caisse', .014)
     for x in (-.28, .28): bloc(x, 0, .035, .12, .62, .07, 'sombre', .01)
@@ -41,7 +41,7 @@ def casier():
 
 
 def console():
-    P = Pochoir(-.6, 0, .6, 1.5); P.texte('ARKHAL', -.24, .42, .09, 'blanc'); P.danger(.10, .38, .42, .45, .07)
+    P = Pochoir(-.6, 0, .6, 1.5); P.texte('RÉGIE', -.18, .42, .09, 'blanc'); P.signe(-.42, .42, .13); P.danger(.10, .38, .42, .45, .07)
     matiere('pupitre', ROUILLE, usure=.62, pochoir=P, graine=81); matiere('cadre_ecran', IVOIRE, usure=.55, graine=83)
     profil([(.22, 0), (-.16, 0), (-.16, .10), (-.12, .16), (-.12, .58), (-.30, .74), (-.30, .82), (.02, .92), (.22, .92)], -.46, .46, 'pupitre', .018)
     for s in (-1, 1): profil([(.25, 0), (-.22, 0), (-.22, .12), (-.16, .2), (-.16, .56), (-.34, .72), (-.34, .86), (0, .97), (.10, 1.34), (.25, 1.34)], *sorted((s * .45, s * .52)), 'sombre', .012)

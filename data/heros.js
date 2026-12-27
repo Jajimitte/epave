@@ -183,7 +183,7 @@ export const TROUVAILLES = { chance: 0.3, poids: { stimpak: 3, batterie: 3, kit:
 export const TEXTES_HEROS = {
   nom: 'Kael',
   metier: 'Récupérateur',
-  histoire: 'Récupérateur du Phare d\'Arkhal. Le reste est dans des journaux qu\'il n\'a pas encore retrouvés.',
+  histoire: 'Récupérateur au service de la Régie, prêté à la concession 40. L\'armure ne lui appartient pas. Le reste est dans des journaux qu\'il n\'a pas encore retrouvés.',
   ficheTitre: 'Fiche du héros',
   niveau: 'Niveau {n}',
   niveauMax: 'Niveau maximal',

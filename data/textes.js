@@ -2,7 +2,7 @@
 
 export const TEXTES = {
   titre: {
-    sousTitre: "Au bord d'Arkhal, le Phare tient encore.",
+    sousTitre: "Au bord d'Arkhal, pour la Régie, le Phare tient encore.",
     continuer: 'Continuer',
     nouvellePartie: 'Nouvelle partie',
     options: 'Options',

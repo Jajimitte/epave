@@ -74,7 +74,8 @@ export const GENS = {
   seraphin: {
     nom: 'Séraphin', role: 'Tient le comptoir', debut: 'debut', retour: 'encore',
     n: {
-      debut: { texte: "Regarde-moi ça, un vivant. Le dernier client sentait la résine. J'ai refusé son argent, il n'a pas insisté. Qu'est-ce qu'il te faut ?", choix: [{ t: 'Voir la marchandise', vers: 'etal' }, { t: 'Il sentait la résine ?', vers: 'resine' }] },
+      debut: { texte: "Regarde-moi ça, un vivant. Le dernier client sentait la résine. J'ai refusé son argent, il n'a pas insisté. Qu'est-ce qu'il te faut ?", choix: [{ t: 'Voir la marchandise', vers: 'etal' }, { t: 'Il sentait la résine ?', vers: 'resine' }, { t: 'Tu travailles pour la Régie ?', vers: 'regie' }] },
+      regie: { texte: "Tout le monde travaille pour la Régie. Ma coque est à elle, mon air est à elle, et je lui verse un loyer sur le vide entre les deux. Toi, tu portes son armure. Demande-toi ce qu'elle t'a loué d'autre.", choix: [{ t: 'Voir la marchandise', vers: 'etal' }] },
       encore: { texte: "Tiens, te revoilà entier. Le comptoir est ouvert.", choix: [{ t: 'Voir la marchandise', vers: 'etal' }, { t: 'Du nouveau sur les routes ?', vers: 'routes' }] },
       etal: { texte: "Stimpaks d'avant, batteries chargées de ce matin. Je paie les échantillons un bon prix : il y a des gens qui étudient ça. Ne me demande pas lesquels.", choix: [
         { t: 'Un stimpak', cout: { ferraille: 16 }, gain: { stimpak: 1 }, vers: 'merci' },

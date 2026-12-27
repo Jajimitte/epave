@@ -242,6 +242,7 @@ for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   const bRemede = page.locator('dialog[open] .crise-choix-remede .crise-bouton');
   await Promise.all([1, 2, 3, 4, 5].map(() => bRemede.click({ timeout: 1500 }).catch(() => {})));
   await page.waitForTimeout(400);
+  await page.waitForFunction(() => window.EPAVE.expedition.etat.quete, null, { timeout: 10000 }).catch(() => {}); // posée à l'image suivante
   let c = await crise(page);
   let ex = await etat(page);
   ok(c.active?.choix === 'remede' && ex.quete?.genre === 'poi', `${nom} : remède choisi (5 clics) : quête en cours, cible marquée (${ex.quete && ex.pois[ex.quete.i].type})`);

@@ -686,6 +686,7 @@ for (const [l, h] of [[320, 640], [360, 740]]) {
   const { ctx, page } = await ouvrir({ largeur: 1366, hauteur: 768 });
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
   await page.evaluate((g) => window.EPAVE.partir(g), graine('grande'));
+  await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 60000 });
   await page.waitForTimeout(500);
   await page.evaluate(() => window.EPAVE.expedition.balayer());
   await page.waitForTimeout(200);

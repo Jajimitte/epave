@@ -8,7 +8,7 @@ export const CSS = `:host{--amb:#ffb347;--amb2:#ffcf8a;--red:#ff4a3a;--ivo:#efe6
 canvas#gl,canvas#cracks{position:absolute;inset:0;width:100%;height:100%;display:block}
 canvas#cracks{pointer-events:none}
 #visor{position:absolute;inset:0;pointer-events:none;background:
- radial-gradient(ellipse 75% 70% at 50% 48%,transparent 55%,rgba(255,150,40,.10) 78%,rgba(255,140,30,.22) 100%),
+ radial-gradient(ellipse 75% 70% at 50% 48%,transparent 60%,rgba(210,170,110,.05) 80%,rgba(200,150,90,.11) 100%),
  linear-gradient(115deg,transparent 30%,rgba(255,230,190,.045) 38%,transparent 44%,transparent 70%,rgba(255,230,190,.03) 74%,transparent 78%)}
 #flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(255,40,20,.0),rgba(255,30,10,.55));opacity:0}
 svg#helmet{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}

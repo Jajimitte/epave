@@ -18,18 +18,18 @@ export const WROT = [0, -Math.PI / 2, Math.PI, Math.PI / 2];
 // Ambiance de chaque sorte de salle. tint : teinte des parois ; off / on : lumière sans / avec
 // le courant ; neon : plafonnier ; fog : brume.
 const TH = {
-  S: { tint: 0x9a958e, off: 0xff7a48, on: 0xffd0a0, neon: 0xff5a30, fog: 0x070403 },
-  c: { tint: 0x8f8a84, off: 0xff6236, on: 0xffc890, neon: 0xff4a20, fog: 0x070302 },
-  d: { tint: 0x8f8a84, off: 0xff6236, on: 0xffc890, neon: 0xff4a20, fog: 0x070302 },
-  A: { tint: 0x8a8272, off: 0xd8b48a, on: 0xe0b078, neon: 0xc87a38, fog: 0x080604 },
-  R: { tint: 0x8c8678, off: 0xffa468, on: 0xffd0a0, neon: 0xd8803c, fog: 0x070503 },
-  Q: { tint: 0xa08a72, off: 0xff8a58, on: 0xffc080, neon: 0xff9a50, fog: 0x080503 },
-  I: { tint: 0xc8d6e2, off: 0x8fb4ff, on: 0xc4e6ff, neon: 0x8fd0ff, fog: 0x03070c },
-  L: { tint: 0xc4d2cc, off: 0xa8d8c0, on: 0xd0f0e0, neon: 0xa0e0c4, fog: 0x030806 },
-  M: { tint: 0x9a8270, off: 0xff8a3c, on: 0xffa850, neon: 0xff8a30, fog: 0x0b0602 },
-  P: { tint: 0x7f8a99, off: 0x8aa4e0, on: 0xb0c4ff, neon: 0x6f9aff, fog: 0x03050b },
+  S: { tint: 0x9a958e, off: 0xccb898, on: 0xf6e6cc, neon: 0xe8d0a8, fog: 0x15130d },
+  c: { tint: 0x8f8a84, off: 0xb9c4ae, on: 0xf2e6cc, neon: 0xd6e2c4, fog: 0x11140f },
+  d: { tint: 0x8f8a84, off: 0xd8a070, on: 0xf2e6cc, neon: 0xffb070, fog: 0x14110c },
+  A: { tint: 0x8a8272, off: 0xc9b083, on: 0xe8cfa2, neon: 0xe0bd80, fog: 0x1a160d },
+  R: { tint: 0x8c8678, off: 0xd4b48a, on: 0xf4dcb4, neon: 0xeec48e, fog: 0x16130d },
+  Q: { tint: 0xa08a72, off: 0xc9b89a, on: 0xf6e2c2, neon: 0xeed6b0, fog: 0x13120d },
+  I: { tint: 0xc8d6e2, off: 0xa4c0c8, on: 0xd4ecf0, neon: 0xbfe2e6, fog: 0x0d1517 },
+  L: { tint: 0xc4d2cc, off: 0xa6cbb2, on: 0xd4f0dc, neon: 0xb4e2c0, fog: 0x0d1611 },
+  M: { tint: 0x9a8270, off: 0xf0903c, on: 0xffb868, neon: 0xffa04a, fog: 0x1c1208 },
+  P: { tint: 0x7f8a99, off: 0x93a9c4, on: 0xc4d6ec, neon: 0xa4c0e0, fog: 0x0d1218 },
 };
-const TEINTE = { S: 0xffffff, c: 0xffffff, d: 0xf4f4ff, A: 0xc4b8a4, R: 0xe0d8c8, Q: 0xffe6c8, I: 0xd4e8f4, L: 0xd8ece2, M: 0xffdcb8, P: 0xc4d2ec };
+const TEINTE = { S: 0xffffff, c: 0xffffff, d: 0xf4f4ff, A: 0xc4b8a4, R: 0xe0d8c8, Q: 0xf2ead8, I: 0xd4e8f4, L: 0xd8ece2, M: 0xffdcb8, P: 0xc4d2ec };
 const MURS = { c: ['mur_a', 'mur_b', 'mur_c', 'mur_b', 'mur_c'], d: ['mur_b', 'mur_c'], S: ['mur_a', 'mur_b'], A: ['mur_c', 'mur_d', 'mur_c', 'mur_a'], R: ['mur_c', 'mur_a', 'mur_d'], Q: ['mur_d', 'mur_a', 'mur_d', 'mur_c'], I: ['mur_d', 'mur_d', 'mur_a'], L: ['mur_d', 'mur_a', 'mur_d'], M: ['mur_b', 'mur_c', 'mur_b'], P: ['mur_a', 'mur_d'] };
 // Meubles tirés au hasard le long des murs, chance par mur.
 const POOL = {
@@ -76,6 +76,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     FOGC[t] = new THREE.Color(TH[t].fog);
     WM[t] = M.wall; // parois invisibles (elles arrêtent la lampe et les clics) : le mur vu est dans le kit
   }
+  const plafonniers = [];
   for (const id in zones) NEON[id] = jeter(new THREE.MeshStandardMaterial({ color: 0x101010, emissive: TH[zones[id].t].neon, emissiveIntensity: 1.6 }));
 
   // --- Pièces répétées : dessinées en lots, limitées aux cases proches du joueur ---
@@ -130,6 +131,8 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     const alongX = (lab(x - 1, z) !== '.' || lab(x + 1, z) !== '.') && L === 'c', ry = alongX ? Math.PI / 2 : 0;
     kitIn(L === 'c' || L === 'd' || L === 'S' || (L === 'M' && (x + z) % 2) ? 'sol_grille' : 'sol_tole', cx, 0, cz, ry, x, z, TEINTE[L]);
     kitIn('plafond', cx, 0, cz, ry, x, z, TEINTE[L], 'neon');
+    // Sans le courant, un plafonnier sur trois est mort.
+    { const vit = courant || N.habite || (x * 13 + z * 7) % 3 !== 0; plafonniers.push({ x: cx, z: cz, zone: id, color: new THREE.Color(), vif: vit ? 1 : 0.06, d: 0, force: 0 }); }
     for (const k of [-0.12, 0.12]) dm(gTube, NEON[id], cx + (alongX ? 0 : k), 2.785, cz + (alongX ? k : 0), null, 1, 1, 1, 0, ry, 0, 1);
     for (let d = 0; d < 4; d++) {
       const [dx, dz] = DIRS[d], e = edge(x, z, x + dx, z + dz);
@@ -176,12 +179,13 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     centres[id] = moy(cs);
     const xs = cs.map((v) => v[0]), zs = cs.map((v) => v[1]);
     boites[id] = { x0: Math.min(...xs) * CELL - 2, x1: Math.max(...xs) * CELL + 2, z0: Math.min(...zs) * CELL - 2, z1: Math.max(...zs) * CELL + 2 };
-    roomLights[id] = paquets.map((l) => { const [x, z] = moy(l); return { position: new THREE.Vector3(x * CELL, 2.15, z * CELL), color: new THREE.Color(0xff3018), intensity: 3, distance: 11, base: 5 }; });
+    roomLights[id] = paquets.map((l) => { const [x, z] = moy(l); return { position: new THREE.Vector3(x * CELL, 2.15, z * CELL), color: new THREE.Color(0xd0c4a4), intensity: 3, distance: 11, base: 5 }; });
   }
   function eclairage(power) {
     for (const id in roomLights) {
       const t = zones[id].t, th = TH[t];
-      for (const l of roomLights[id]) { l.color.set(power ? th.on : th.off); l.base = power ? (t === 'c' ? 8 : 14) : t === 'c' ? 5 : t === 'A' ? 16 : t === 'S' || t === 'd' ? 8 : 12; l.distance = power ? 15 : 13; }
+      for (const l of roomLights[id]) { l.color.set(power ? th.on : th.off); l.base = power ? (t === 'c' ? 4 : 7) : t === 'c' ? 1.6 : t === 'A' ? 4.5 : t === 'S' || t === 'd' ? 2.2 : 3.6; l.distance = power ? 15 : 13; }
+      for (const p of plafonniers) if (p.zone === id) { p.color.set(power ? th.on : th.neon); if (power) p.vif = 1; }
       NEON[id].emissive.set(power ? th.on : th.neon); NEON[id].userData.base = power ? 2.4 : 1.6;
     }
   }
@@ -351,7 +355,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   bakeDeco(); lotsInit(); eclairage(courant || Boolean(N.habite));
 
   return {
-    world, blockers, HOT, MOBS, anim, roomCells, roomLights, boites, centres, NEON, FOGC, lotsMaj, eclairage, ouvrirVisuel, obstacles,
+    world, blockers, HOT, MOBS, anim, roomCells, roomLights, boites, centres, NEON, FOGC, plafonniers, lotsMaj, eclairage, ouvrirVisuel, obstacles,
     retablir() { for (const k in DOORS) if (DOORS[k].verrou) { DOORS[k].verrou = false; DOORS[k].frame.material = M.amberLed; } eclairage(true); },
     liberer() { world.removeFromParent(); for (const o of corbeille) o.dispose?.(); world.clear(); },
   };

@@ -12,7 +12,7 @@ function cv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;r
 function noise(g,w,h,n,a,col){for(let i=0;i<n;i++){g.fillStyle=`rgba(${col},${Math.random()*a})`;const s=Math.random()*3+1;g.fillRect(Math.random()*w,Math.random()*h,s,s)}}
 function tex(c,rep){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;if(rep)t.repeat.set(rep[0],rep[1]);t.anisotropy=4;return t}
 function crateTex(){const[c,g]=cv(256,256);g.fillStyle='#4a3a26';g.fillRect(0,0,256,256);g.strokeStyle='#2a2016';g.lineWidth=10;g.strokeRect(5,5,246,246);
-  g.lineWidth=6;g.beginPath();g.moveTo(10,10);g.lineTo(246,246);g.stroke();g.fillStyle='rgba(220,160,60,.75)';g.font='bold 34px sans-serif';g.textAlign='center';g.fillText('ARKHAL',128,60);
+  g.lineWidth=6;g.beginPath();g.moveTo(10,10);g.lineTo(246,246);g.stroke();g.fillStyle='rgba(220,160,60,.75)';g.font='bold 34px sans-serif';g.textAlign='center';g.fillText('RÉGIE',128,60);
   g.font='bold 18px sans-serif';g.fillText('LOT 9',128,225);noise(g,256,256,5000,.3,'0,0,0');return c}
 function screenTex(lines,col='#ffb347',bg='#0b0703'){const[c,g]=cv(256,160);g.fillStyle=bg;g.fillRect(0,0,256,160);g.fillStyle=col;g.font='bold 15px monospace';
   lines.forEach((l,i)=>g.fillText(l,12,26+i*20));for(let y=0;y<160;y+=3){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,y,256,1)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}

@@ -95,24 +95,25 @@ function materiaux() {
   });
   // Casque : peinture claire fatiguée, éraflures, numéro au pochoir.
   const casque = toile(256, (g, t) => {
-    g.fillStyle = '#9ea3a2'; g.fillRect(0, 0, t, t);
+    g.fillStyle = '#a39c8b'; g.fillRect(0, 0, t, t);
     for (let k = 0; k < 1200; k++) { g.fillStyle = `rgba(0,0,0,${a() * 0.08})`; g.fillRect(a() * t, a() * t, 2 + a() * 8, 1); }
     g.strokeStyle = 'rgba(40,44,46,.55)'; g.lineWidth = 1;
     for (let k = 0; k < 60; k++) { const x = a() * t, y = a() * t; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (a() - 0.5) * 30, y + (a() - 0.5) * 14); g.stroke(); }
-    g.fillStyle = '#c8642c'; g.fillRect(0, t * 0.44, t, t * 0.05);
+    g.fillStyle = '#93391a'; g.fillRect(t * 0.2, 0, t * 0.12, t);
     g.fillStyle = 'rgba(30,30,30,.75)'; g.font = '700 34px sans-serif'; g.fillText('07', t * 0.62, t * 0.36);
     salir(g, t, 16, 'rgba(30,24,18,.45)');
   });
-  // Visière : verre ambré sombre en bas, plus chaud en haut, un reflet net en biais.
+  // Fente de l'armure : verre noir, un trait de visée, un reflet net en biais.
   const vitre = toile(256, (g, t) => {
     const d = g.createLinearGradient(0, 0, 0, t);
-    d.addColorStop(0, '#b8741e'); d.addColorStop(0.45, '#5a3008'); d.addColorStop(1, '#1a0c02');
+    d.addColorStop(0, '#0c0e0f'); d.addColorStop(0.5, '#15110d'); d.addColorStop(1, '#060606');
     g.fillStyle = d; g.fillRect(0, 0, t, t);
+    g.fillStyle = '#ff7a24'; g.fillRect(t * 0.2, t * 0.46, t * 0.6, t * 0.05); // le trait de visée
     g.save(); g.translate(t * 0.42, t * 0.3); g.rotate(-0.5);
     const r = g.createLinearGradient(0, -14, 0, 14);
-    r.addColorStop(0, 'rgba(255,236,200,0)'); r.addColorStop(0.5, 'rgba(255,236,200,.85)'); r.addColorStop(1, 'rgba(255,236,200,0)');
+    r.addColorStop(0, 'rgba(255,236,200,0)'); r.addColorStop(0.5, 'rgba(255,236,200,.25)'); r.addColorStop(1, 'rgba(255,236,200,0)');
     g.fillStyle = r; g.fillRect(-t * 0.22, -14, t * 0.44, 28);
-    g.fillStyle = 'rgba(255,236,200,.35)'; g.fillRect(-t * 0.12, 22, t * 0.24, 6);
+    g.fillStyle = 'rgba(255,236,200,.10)'; g.fillRect(-t * 0.12, 22, t * 0.24, 6);
     g.restore();
   });
   vitre.wrapS = vitre.wrapT = THREE.ClampToEdgeWrapping;
@@ -481,8 +482,8 @@ export function dessinerPortrait(canvas, equipement, { fond = true } = {}) {
 }
 
 // --- Portrait vivant (console de l'expédition) ------------------------------------------------
-// Kael dans son scaphandre, casque ouvert : il respire, cligne, regarde ses écrans, parle dans son
-// micro, encaisse les coups. Des images faites à l'avance (outils/visages/pilote.py), fondues l'une
+// Kael dans son armure de la Régie, casque fermé : elle respire, veille, regarde ses écrans, parle dans son
+// micro, encaisse les coups. Des images faites à l'avance (outils/visages/armure.py), fondues l'une
 // dans l'autre : aucun calcul 3D pendant la partie.
 const VISAGES = new URL('../assets/visages/', import.meta.url);
 const PLANCHE = { l: 432, h: 540, colonnes: 8, calme: [0, 44], parle: [44, 12], douleur: [56, 8] }; // [première image, nombre]

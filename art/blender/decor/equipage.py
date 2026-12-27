@@ -7,6 +7,7 @@ import sys, os, json, struct
 ICI = os.path.dirname(os.path.abspath(__file__)); VIS = os.path.join(ICI, '..', '..', '..', 'outils', 'visages')
 sys.path[:0] = [ICI, VIS]
 from sculpture import *
+from poils import *
 import maillage as MH, essaim as E0
 from equipages import EQUIPAGES
 from mathutils.bvhtree import BVHTree
@@ -176,8 +177,8 @@ def plaque_(prof, larg, mat, M, ep=.016, galbe=.5):
     from sculpture import plaque as pl; return pl(prof, larg, mat, ep, galbe, M, .004)
 
 
-def torse(C, mat, bas=-.06, ep=.022, manches=True, plis=.011, tris=4600, col=True, gilet=None, lisse=3):
-    zt = C['at']['spine05'][2] + bas; cou = C['at']['neck01'][2]; hd = lambda b: PT['tete'] * (b[:, 2] > cou + .035)
+def torse(C, mat, bas=-.06, ep=.022, manches=True, plis=.011, tris=4600, col=True, gilet=None, lisse=3, ras=.035):
+    zt = C['at']['spine05'][2] + bas; cou = C['at']['neck01'][2]; hd = lambda b: PT['tete'] * (b[:, 2] > cou + ras)
     g = lambda b: ((PT['tronc'] + PT['bras'] * (1 if manches else 0) + PT['jambe'] + PT['tete'] > .45) & (b[:, 2] > zt) & (hd(b) < .5) & (PT['main'] < .55))
     o = etoffe(C, mat, g, ep, plis, tris, ajust=lambda p: .012 * (1 - L_(zt, zt + .10, p.z)) * (abs(p.x) < .24), graine=1., lisse=lisse)
     if gilet: etoffe(C, gilet, lambda b: (PT['tronc'] > .5) & (b[:, 2] > zt + .05) & (b[:, 2] < cou - .045), ep + .014, .005, 1700, .016, graine=8.)
@@ -196,6 +197,52 @@ def finitions(C, mat, poches=True, patte=True):
     w, sh = C['at']['spine05'][2], C['at']['upperarm01.L'][2]
     if patte: sangle(C, [(.004, sh + .045), (.006, w + .30), (.004, w + .02)], .034, mat, ep=.006, n=22); [bloc(.006, pose_sur(C, .006, z)[0].y - .010, z, .013, .006, .013, 'acier', .004) for z in np.linspace(w + .09, sh, 5)]
     if poches: [poche(C, s * .092, sh - .105, .088, .095, mat, ep=.016) for s in (-1, 1)]
+
+
+
+def peau_de_bete(C, zone, mat='fourrure', long=.06, combien=620, ep=.020, sens=(0, .1, -1), graine=5, larg=.028):
+    """fourrure cousue : une doublure et ses touffes ; zone(b) -> poids par sommet du corps"""
+    q = etoffe(C, 'cuir_n', lambda b: zone(b) > .3, ep, .004, 900, .010, graine=graine); me = q.data; me.calc_loop_triangles(); v = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', v); n = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('normal', n); f = np.empty(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get('vertices', f)
+    v = v.reshape(-1, 3); fourrure(v, n.reshape(-1, 3), f.reshape(-1, 3), np.ones(len(v)), mat, long, combien, larg, sens, graine=graine); surface(C)
+
+
+def mantelet(C, mat='fourrure', bas=.10, cote=0, **k):
+    """peau jetée sur les épaules ; cote : 1 ou -1, une seule épaule"""
+    sh, cou = C['at']['upperarm01.L'][2], C['at']['neck01']; bx = abs(C['at']['upperarm01.L'][0])
+    def zone(b): h = sh - bas - .05 * (np.abs(b[:, 0]) > bx * .9) + .05 * (b[:, 1] < cou[1] - .05) * (np.abs(b[:, 0]) < .05); g = ((PT['tronc'] + PT['bras'] + PT['tete'] > .5) & (b[:, 2] > h) & (b[:, 2] < cou[2] + .035) & (np.abs(b[:, 0]) < bx + .085)); return (g & (b[:, 0] * cote > .015 if cote else g)).astype(float)
+    peau_de_bete(C, zone, mat, **{'ep': .040, **k})
+
+
+def collet(C, mat='fourrure', **k):
+    """col de fourrure, serré autour du cou"""
+    cou = C['at']['neck01']; k = {**dict(long=.042, combien=380, ep=.016, sens=(0, 0, -.35)), **k}
+    peau_de_bete(C, lambda b: ((b[:, 2] > cou[2] - .055 + .03 * (b[:, 1] < cou[1] - .05)) & (b[:, 2] < cou[2] + .045) & (np.hypot(b[:, 0], (b[:, 1] - cou[1]) * .9) < .125)).astype(float), mat, **k)
+
+
+def bracelets(C, mat='cuir', fer=None, laine=True):
+    """avant-bras : bandes de laine, brassard de cuir lacé, plaque de fer"""
+    for c in 'LR':
+        e, p = (Vector(C['at'][f'{k}.{c}']) for k in ('lowerarm01', 'wrist')); d = (p - e).normalized(); L = (p - e).length; s = d.cross(Vector((0, 0, 1))).normalized(); o = s.cross(d); ray = lambda t: .058 - .016 * t
+        for t0, t1, m, g in ((.22, .92, mat, .004),) + (((.12, .22, 'laine', .007), (.90, .99, 'laine', .006)) if laine else ()):
+            bm = bmesh.new(); R = []
+            for i in range(9 if t1 - t0 > .3 else 4):
+                n_ = 8 if t1 - t0 > .3 else 3; t = t0 + (t1 - t0) * i / n_; q = e + d * L * t; R.append([bm.verts.new(q + (s * math.cos(a) + o * math.sin(a)) * (ray(t) + g + .0025 * math.sin(i * 2.6 + a * 2))) for a in [math.tau * j / 14 for j in range(14)]])
+            for A, B in zip(R, R[1:]):
+                for j in range(14): bm.faces.new((A[j], A[(j + 1) % 14], B[(j + 1) % 14], B[j]))
+            bm.faces.new(R[0]); bm.faces.new(R[-1]); F._obj(bm, m, .002, lisse=60)
+        for t in (.34, .56, .78): cable([tuple(e + d * L * t + (s * math.cos(a) + o * math.sin(a)) * (ray(t) + .008)) for a in [math.tau * j / 10 for j in range(11)]], .0035, 'cuir_n', 5, 2)
+        if fer: bloc_ = plaque_; bloc_([(-.040, 0), (0, .014), (.040, 0)], [.10, .13, .09], fer, Matrix.Translation(e + d * L * .52 + Vector((0, -1, .15)).normalized() * (ray(.5) + .006)) @ d.to_track_quat('Y', 'Z').to_matrix().to_4x4(), .010, .5)
+
+
+def clous(C, pts, mat='acier', r=.007):
+    for x, z in pts: p, n = pose_sur(C, x, z); tube(tuple(p - n * .004), tuple(p + n * .008), r, mat, 8, .002)
+
+
+def ecailles(C, mat, z0, z1, l=.15, rangs=5, y=-1):
+    """plastron de lames de cuir rivetées"""
+    for i in range(rangs):
+        z = z1 + (z0 - z1) * i / max(1, rangs - 1); w = l * (1 - .16 * i / rangs); sangle(C, [(-w, z + .012), (0, z - .012), (w, z + .012)], (z1 - z0) / rangs * 1.30, mat, y, .010 + .003 * (rangs - i) / rangs, 12); y == -1 and clous(C, [(x * w * .92, z + .006) for x in (-1, -.5, .5, 1)], r=.0055)
+    surface(C)
 
 
 def plastron(C, mat, l=.135, h=.125):
@@ -260,7 +307,7 @@ def tete(nom, C, sol, coiffe):
     vg = o.vertex_groups.new(name='g'); vis = np.zeros(len(ids)); vis[np.unique(ix[Fk[fin]])] = 1; [vg.add([i], float(1 - .75 * w), 'REPLACE') for i, w in enumerate(vis)]; d = o.modifiers.new('d', 'DECIMATE'); d.ratio = min(1, 5200 * DENS / (len(Fk) * 2)); d.vertex_group = 'g'; m2 = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.vertex_groups.clear(); o.data = m2; m2.materials.clear(); m2.materials.append(MATS['peau_' + nom]); m2.polygons.foreach_set('use_smooth', np.ones(len(m2.polygons), bool)); PIECES.append(o)
     for c in 'GD':                                            # yeux
         x, y, zz, r = mp['yeux'][c]; bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=18, v_segments=12, radius=r * .0985); q = F._obj(bm, 'oeil_' + nom, 0, lisse=90); q.data.transform(Matrix.Rotation(math.radians(90), 4, 'X')); at = q.data.attributes.new('angle', 'FLOAT', 'POINT'); at.data.foreach_set('value', [math.acos(max(-1, min(1, -v.co.normalized().y))) for v in q.data.vertices]); p = bl(np.array([[x, y, zz]]))[0] - [0, 0, sol] + dep; q.data.transform(Matrix.Translation(p))
-    E = (bl(np.array([mp['yeux']['G'][:3]]))[0] - [0, 0, sol] + dep); u = mp['unite'] * .1; H = dict(b=b, n=nf, F=Fk, E=E, u=u, masq=P['masques'].reshape(-1, 4) / 255., piv=piv, haut=b[ids][:, 2].max(), arr=b[ids][b[ids][:, 2] > E[2]][:, 1].max(), larg=np.abs(b[ids][b[ids][:, 2] > E[2]][:, 0]).max()); coiffe(H)
+    E = (bl(np.array([mp['yeux']['G'][:3]]))[0] - [0, 0, sol] + dep); u = mp['unite'] * .1; H = dict(C=C, b=b, n=nf, F=Fk, E=E, u=u, masq=P['masques'].reshape(-1, 4) / 255., piv=piv, haut=b[ids][:, 2].max(), arr=b[ids][b[ids][:, 2] > E[2]][:, 1].max(), larg=np.abs(b[ids][b[ids][:, 2] > E[2]][:, 0]).max()); coiffe(H)
     o = module('et_' + nom, True); o.data.transform(Matrix.Scale(AGR, 4) @ Matrix.Translation(-Vector(piv))); return o
 
 
@@ -320,72 +367,79 @@ def personne(nom, pose):
 Z = lambda C, k: C['at'][k][2]
 
 
-def seraphin():                                               # marchand : long manteau de cuir, écharpe, bourses
-    C = personne('seraphin', 'mains'); torse(C, 'cuir', .0, .026, plis=.013); finitions(C, 'cuir', False); jambes(C, 'toile_f'); gants(C, nu=False, mat='laine'); w = Z(C, 'spine05'); pan(C, 'cuir', w + .06, .42, 18, 342, .10); ceinture(C, w + .055, .05, 'cuir_n'); sh = Z(C, 'upperarm01.L')
-    sangle(C, [(.15, sh + .03), (.02, w + .28), (-.13, w + .10)], .05, 'cuir_n'); [poche(C, x, w - .02, .085, .10, m) for x, m in ((-.13, 'toile_k'), (.12, 'toile_o'))]; n = C['at']['neck01']
-    for i, (r, z, m) in enumerate(((.105, -.005, 'toile_r'), (.098, .030, 'toile_r'))): cable([(math.sin(a) * r, n[1] - .01 - math.cos(a) * r * 1.12, n[2] + z - .035 * max(0, math.cos(a)) + .008 * math.sin(a * 3 + i)) for a in [math.tau * k / 14 for k in range(15)]], .030, m, 9, 2)
-    [bloc(x, pose_sur(C, x, z)[0].y - .004, z, .05, .008, .07, m, .003, rz=r) for x, z, m, r in ((-.07, sh - .10, 'tole_o', 6), (-.02, sh - .16, 'acier', -5))]; return C, lambda H: (cheveux(H, 'chev_gris', .006, .004, sous=.80), bonnet(H, 'laine'), lunettes(H))
+def ceinturon(C, z, larg=.07, boucle='acier'):
+    """large ceinture de cuir, boucle forgée, clous"""
+    ceinture(C, z, larg, 'cuir'); p = pose_sur(C, 0, z)[0]; tube((0, p.y - .002, z), (0, p.y - .026, z), larg * .62, boucle, 12, .006); tube((0, p.y - .02, z), (0, p.y - .034, z), larg * .30, boucle, 8, .004)
 
 
-def nour():                                                   # mécanicienne : combinaison ouverte, harnais d'outils
-    C = personne('nour', 'ceinture'); torse(C, 'toile_o', -.02, .020, plis=.012); jambes(C, 'toile_o', genoux='tole_i'); gants(C); w = Z(C, 'spine05'); finitions(C, 'toile_o'); ceinture(C, w + .02, .055); sh = Z(C, 'upperarm01.L')
-    for s in (-1, 1): sangle(C, [(s * .085, sh + .05), (s * .095, w + .26), (s * .10, w + .04)], .038, 'cuir'); poche(C, s * .15, w - .05, .08, .13, 'cuir')
+def seraphin():                                               # marchand : manteau de cuir, peau sur les épaules, grande barbe grise
+    C = personne('seraphin', 'mains'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'cuir', .0, .024, plis=.012, col=False, ras=-.02); finitions(C, 'cuir', False); jambes(C, 'toile_f'); gants(C, 'cuir_n', nu=True); pan(C, 'cuir', w + .06, .30, 18, 342, .10); ceinturon(C, w + .055)
+    sangle(C, [(.15, sh - .02), (.02, w + .28), (-.14, w + .10)], .05, 'cuir_n', ep=.016, n=24); clous(C, [(.12 - .23 * t, sh - .05 - .30 * t) for t in (.2, .4, .6, .8)]); [poche(C, x, w - .02, .085, .11, m) for x, m in ((-.14, 'toile_k'), (.13, 'cuir_n'))]; bracelets(C, 'cuir_n'); mantelet(C, 'fourrure_g', .09, long=.07, combien=820)
+    def tt(H): cheveux(H, 'chev_gris', .005, .004); chevelure(H, 'gris', .19, 'arriere', 360, .020); barbe(H, 'gris', .085, 230, .014, menton=1.7); sourcils(H, 'gris'); E, u, y = H['E'], H['u'], H['E'][1] - H['u'] * .30; zb = E[2] - u * 1.75; natte([(0, y + .012, zb + .02), (0, y - .012, zb - .035), (0, y - .016, zb - .10)], .013, 'chev_gris', 'acier')
+    return C, tt
+
+
+def nour():                                                   # mécanicienne : cuir et laine, tempes rasées, tresses, bandeau peint sur les yeux
+    C = personne('nour', 'ceinture'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'toile_o', -.02, .018, plis=.012, gilet='cuir_n', col=False); jambes(C, 'toile_f', genoux='cuir'); gants(C, 'cuir_n'); ceinturon(C, w + .03, .06); bracelets(C, 'cuir', 'tole_i')
+    for s in (-1, 1): sangle(C, [(s * .085, sh + .03), (s * .095, w + .26), (s * .10, w + .04)], .038, 'cuir', ep=.012); clous(C, [(s * .092, sh - z) for z in (.04, .10, .16)]); poche(C, s * .16, w - .05, .08, .13, 'cuir')
     for i, x in enumerate((.10, .125, .15)): p = pose_sur(C, x, w + .02)[0]; tube((x, p.y - .03, w - .03), (x, p.y - .03, w + .10 + i * .012), .009, 'acier', 8, .002)
-    p = pose_sur(C, -.09, sh - .10)[0]; bloc(-.09, p.y - .018, sh - .10, .055, .03, .085, 'gomme', .006); tube((-.105, p.y - .018, sh - .06), (-.105, p.y - .018, sh + .02), .004, 'acier', 5); bloc(-.075, p.y - .036, sh - .08, .010, .006, .010, 'temoin', .002)
-    def tt(H): cheveux(H, 'chev_noir', .010, .007); E, u = H['E'], H['u']; masse([((0, H['arr'] + .01, E[2] + u * .7), (0, H['arr'] + .035, E[2] + u * .55), .040, .034)], 'chev_noir', .006, 260, tendons=.004); lunettes(H, 'cuir')
-    return C, tt
-
-
-def basile():                                                 # garde et cuisinier : gilet de tôle, tablier
-    C = personne('basile', 'croises'); torse(C, 'toile_g', -.02, .018, plis=.010, gilet='cuir_n'); finitions(C, 'cuir_n', False); jambes(C, 'toile_f', genoux='tole_i'); gants(C, nu=False); w = Z(C, 'spine05'); ceinture(C, w + .02, .06, 'cuir'); epaule(C, 1, 'tole_i', .19); epaule(C, -1, 'tole_o', .19); pan(C, 'toile_k', w + .03, .50, -34, 34, .03, 12, 5, 3.); [poche(C, s * .20, w - .04, .09, .11, 'cuir') for s in (-1, 1)]; return C, lambda H: (oreillette(H, 1), oreillette(H, -1), arceau(H))
-
-
-def ade():                                                    # capitaine d'un cargo de familles : caban, étoffe claire
-    C = personne('ade', 'dos'); torse(C, 'toile_b', -.02, .026); finitions(C, 'toile_b', False); jambes(C, 'toile_f'); gants(C, nu=False, mat='cuir'); w = Z(C, 'spine05'); pan(C, 'toile_b', w + .06, .62, 14, 346, .05, graine=5.); ceinture(C, w + .055, .045, 'cuir'); sh = Z(C, 'upperarm01.L'); [bloc(s * .055, pose_sur(C, s * .055, z)[0].y - .004, z, .018, .010, .018, 'acier', .005) for s in (-1, 1) for z in (sh - .08, sh - .17, sh - .26)]; epaule(C, 1, 'toile_o', .13)
-    def tt(H):                                                # foulard noué
-        E, u = H['E'], H['u']; g = lambda b: b[:, 2] > E[2] + u * (.72 - .75 * np.clip((b[:, 1] - E[1]) / (u * 2), 0, 1)); calotte(H, g, .013, 'toile_o', 1400, .006, 0, .009, 3., 6); masse([((-.03, H['arr'] - .01, E[2] + u * .3), (.02, H['arr'] + .022, E[2] + u * .1), .036, .028)], 'toile_o', .006, 260, plis=.004)
-    return C, tt
-
-
-def tomas():                                                  # malade : chemise de bord trop grande, couverture
-    C = personne('tomas', 'repos'); torse(C, 'toile_c', -.16, .036, plis=.016, col=False, lisse=26); finitions(C, 'toile_c', False); jambes(C, 'toile_g', large=.018); gants(C, 'toile_c', nu=False); sh = Z(C, 'upperarm01.L'); w = Z(C, 'spine05')
-    ctr = Vector((0, C['at']['neck01'][1] + .01, 0)); bm = bmesh.new(); G = []                                       # couverture sur les épaules
-    for i in range(29):
-        a = math.radians(50 + 260 * i / 28); d = Vector((math.sin(a), -math.cos(a), 0)); L = []
-        for j in range(9): u = j / 8; r = .085 + .165 * min(1, u * 2.6) ** .7 + .03 * u; r *= 1.10; zz = sh + .100 - .055 * min(1, u * 2.6) - .56 * max(0, u - .26) / .74; L.append(ctr + Vector((d.x * r * 1.12, d.y * r * .92, zz)) + d * (.016 * u * math.sin(a * 13) + .01 * NZ.noise(Vector((a * 3, u * 4, 1)))))
-        G.append([(bm.verts.new(p), bm.verts.new(p - d * .010)) for p in L])
-    for A, B in zip(G, G[1:]):
-        for j in range(8): bm.faces.new((A[j][0], B[j][0], B[j + 1][0], A[j + 1][0])); bm.faces.new((A[j][1], A[j + 1][1], B[j + 1][1], B[j][1]))
-        bm.faces.new((A[8][0], B[8][0], B[8][1], A[8][1])); bm.faces.new((A[0][0], A[0][1], B[0][1], B[0][0]))
-    for L in (G[0], G[-1]):
-        for j in range(8): bm.faces.new((L[j][0], L[j + 1][0], L[j + 1][1], L[j][1]))
-    F._obj(bm, 'laine', 0, lisse=60); return C, lambda H: cheveux(H, 'chev_brun', .009, .010)
-
-
-def lise():                                                   # médecin : blouse courte, sacoche, gants
-    C = personne('lise', 'repos'); torse(C, 'toile_c', -.05, .022); finitions(C, 'toile_c'); jambes(C, 'toile_b'); gants(C, 'gomme'); w = Z(C, 'spine05'); pan(C, 'toile_c', w + .04, .70, 12, 348, .05, graine=8.); ceinture(C, w + .045, .035, 'cuir_n'); sh = Z(C, 'upperarm01.L'); sangle(C, [(-.12, sh + .045), (.04, w + .25), (.17, w + .06)], .04, 'cuir'); poche(C, .20, w - .06, .15, .16, 'cuir', ep=.07); p = pose_sur(C, -.08, sh - .13)[0]; [bloc(-.08, p.y - .006, sh - .13, *d, 'toile_r', .002) for d in ((.050, .008, .016), (.016, .008, .050))]
-    def tt(H): cheveux(H, 'chev_brun', .011, .008); E, u = H['E'], H['u']; masse([((0, H['arr'], E[2] + u * .25), (0, H['arr'] + .030, E[2] + u * .05), .034, .028)], 'chev_brun', .006, 260, tendons=.004)
-    return C, tt
-
-
-def corvin():                                                 # lieutenant : tenue de patrouille, plaques bleues
-    C = personne('corvin', 'dos'); torse(C, 'toile_f', -.02, .020); plastron(C, 'tole_b'); jambes(C, 'toile_f', genoux='tole_b'); gants(C); w = Z(C, 'spine05'); ceinture(C, w + .02, .055, 'cuir_n'); [epaule(C, s, 'tole_b', .16) for s in (-1, 1)]; sh = Z(C, 'upperarm01.L'); [bloc(x, pose_sur(C, x, sh - .10)[0].y - .006, sh - .10, .016, .012, .045, 'tole_i', .003) for x in (.06, .085, .11)]; [poche(C, s * .16, w - .03, .075, .10, 'toile_f') for s in (-1, 1)]; sangle(C, [(-.11, sh + .04), (-.10, w + .05)], .035, 'cuir_n'); return C, lambda H: (cheveux(H, 'chev_blond', .006, .004), oreillette(H, 1), micro(H, 1))
-
-
-def mirek():                                                  # sergente : casque ouvert, gilet, bandoulière
-    C = personne('mirek', 'ceinture'); torse(C, 'toile_f', -.02, .020); plastron(C, 'tole_b', .125, .118); jambes(C, 'toile_f', genoux='tole_b'); gants(C); w = Z(C, 'spine05'); ceinture(C, w + .02, .055, 'cuir_n'); [epaule(C, s, 'tole_b', .18) for s in (-1, 1)]; sh = Z(C, 'upperarm01.L'); [poche(C, x, w + .16, .062, .10, 'toile_f') for x in (-.07, .0, .07)]; [poche(C, s * .16, w - .03, .075, .10, 'toile_f') for s in (-1, 1)]
+    collet(C, 'fourrure', long=.05, combien=460)
     def tt(H):
-        E, u = H['E'], H['u']; g = lambda b: b[:, 2] > E[2] + u * (.62 - 1.0 * np.clip((b[:, 1] - E[1] - u * .5) / (u * 1.2), 0, 1)); calotte(H, g, .024, 'tole_b', 1200, 0, 0, .014, 0., 14); plaque_([(-.03, .0), (.02, .012), (.055, .010)], [.12, .15, .14], 'tole_b', T4(0, E[1] - u * .28, E[2] + u * .78, -12), .012, .35); [oreillette(H, s) for s in (-1, 1)]; micro(H, -1); cable([(s * H['larg'] * (1.02 - abs(k) * .0), E[1] + u * (1.2 - .5 * t), E[2] - u * (.4 + 1.15 * t)) for s, t, k in ((-1, 0, 0), (-.62, 1, 0), (0, 1.12, 0), (.62, 1, 0), (1, 0, 0))], .006, 'cuir_n', 5, 3)
+        E, u = H['E'], H['u']; haut = lambda b: (np.abs(b[:, 0]) < .052 + .02 * np.clip((b[:, 1] - E[1] - u) / u, 0, 1)).astype(float); calotte(H, chev(H, .35), .003, 'chev_noir', 1500, .002, 1, .003, lisser=1); chevelure(H, 'noir', .20, 'arriere', 260, .019, garde=haut, haut=.017); sourcils(H, 'noir')
+        for s in (-1, 1): natte([(s * .040, E[1] + u * .35, H['haut'] - .022), (s * .058, E[1] + u * 1.2, H['haut'] - .010), (s * .052, H['arr'] - .004, E[2] + u * .7), (s * .062, H['arr'] + .010, E[2] - u * .8), (s * .085, H['arr'] - .030, E[2] - u * 2.0)], .0085, 'chev_noir', 'acier')
     return C, tt
 
 
-def yse():                                                    # tirée du sommeil froid : sous-combinaison, manteau thermique
-    C = personne('yse', 'mains'); torse(C, 'toile_g', -.03, .014, plis=.006); jambes(C, 'toile_g', large=.006); gants(C, 'toile_g'); w = Z(C, 'spine05'); ceinture(C, w + .01, .03, 'gomme'); sh = Z(C, 'upperarm01.L'); [sangle(C, [(s * .10, sh + .04), (s * .05, w + .24), (s * .11, w + .02)], .022, 'gomme') for s in (-1, 1)]; p = pose_sur(C, 0, w + .25)[0]; bloc(0, p.y - .010, w + .25, .075, .022, .055, 'acier', .006); bloc(.018, p.y - .023, w + .26, .010, .006, .010, 'temoin', .002); finitions(C, 'toile_g', False); return C, lambda H: cheveux(H, 'chev_noir', .006, .005)
+def basile():                                                 # garde et cuisinier : lames de cuir, épaule de fourrure, crâne rasé, barbe tressée
+    C = personne('basile', 'ceinture'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'toile_g', -.02, .018, plis=.010, gilet='cuir_n', col=False); jambes(C, 'toile_f', genoux='tole_i'); gants(C, 'cuir_n'); ecailles(C, 'cuir', w + .10, sh - .06, .155, 6); ceinturon(C, w + .03, .08); epaule(C, -1, 'tole_i', .20); pan(C, 'cuir_n', w + .03, .50, -34, 34, .03, 12, 5, 3.); [poche(C, s * .20, w - .04, .09, .11, 'cuir') for s in (-1, 1)]; bracelets(C, 'cuir', 'tole_i'); mantelet(C, 'fourrure_n', .11, 1, long=.075, combien=620)
+    def tt(H): barbe(H, 'noir', .10, 300, .014, menton=1.6); sourcils(H, 'noir', combien=60); E, u = H['E'], H['u']; y = E[1] - u * .30; zb = E[2] - u * 1.8; [natte([(x, y + .014, zb + .02), (x * 1.3, y - .010, zb - .04), (x * 1.2, y - .014, zb - .10)], .011, 'chev_noir', 'acier') for x in (-.020, .020)]
+    return C, tt
 
 
-def oriane():                                                 # pèlerine : robe et capuche, cordons
-    C = personne('oriane', 'mains'); torse(C, 'toile_k', -.04, .032, plis=.016); jambes(C, 'toile_f'); gants(C, 'laine'); w = Z(C, 'spine05'); pan(C, 'toile_k', w + .05, .09, 0, 360, .13, 34, 9, 4.); pan(C, 'toile_r', w + .06, .30, -13, 13, .07, 6, 6, 6.); cable([(math.sin(a) * .19, C['at']['spine05'][1] - math.cos(a) * .165, w + .05 + .01 * math.sin(a * 2)) for a in [math.tau * k / 14 for k in range(15)]], .013, 'cuir', 6, 2); sh = Z(C, 'upperarm01.L'); cable([(-.08, pose_sur(C, -.08, sh + .02)[0].y - .01, sh + .02), (0, pose_sur(C, 0, sh - .15)[0].y - .012, sh - .15), (.08, pose_sur(C, .08, sh + .02)[0].y - .01, sh + .02)], .004, 'cuir_n', 5); p = pose_sur(C, 0, sh - .17)[0]; griffe([(0, p.y - .015, sh - .15), (.006, p.y - .02, sh - .19), (.0, p.y - .018, sh - .225)], .014, 'os', .6)
-    return C, lambda H: (cheveux(H, 'chev_gris', .008, .006), capuche(H, C, 'toile_k'))
+def ade():                                                    # capitaine d'un cargo de familles : caban, peau claire, tresses et anneaux
+    C = personne('ade', 'dos'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'toile_b', -.02, .022, col=False); finitions(C, 'toile_b', False); jambes(C, 'toile_f'); gants(C, 'cuir'); pan(C, 'toile_b', w + .06, .55, 14, 346, .05, graine=5.); ceinturon(C, w + .055); bracelets(C, 'cuir'); [bloc(s * .055, pose_sur(C, s * .055, z)[0].y - .004, z, .018, .010, .018, 'acier', .005) for s in (-1, 1) for z in (sh - .12, sh - .20, sh - .28)]; mantelet(C, 'fourrure_g', .06, long=.055, combien=760)
+    def tt(H):                                                # tresses serrées, ramenées dans la nuque
+        E, u = H['E'], H['u']; cheveux(H, 'chev_gris', .004, .003); sourcils(H, 'gris')
+        for i, x in enumerate(np.linspace(-1, 1, 9)): a = x * 1.25; X = math.sin(a) * H['larg']; zt = lambda k: E[2] + u * .6 + (H['haut'] - E[2] - u * .6) * math.cos(a) * k; natte([(X * .82, E[1] + u * (.32 + .5 * abs(x)), zt(.86)), (X, E[1] + u * 1.35, zt(1.06)), (X * .78, H['arr'] - .010, E[2] + u * (.55 + .4 * math.cos(a))), (X * .72, H['arr'] + .012, E[2] - u * .7), (X * .80, H['arr'] - .010, E[2] - u * (1.9 + .3 * (i % 3)))], .0095, 'chev_gris', 'acier' if i % 2 else 'cuir')
+    return C, tt
+
+
+def tomas():                                                  # malade : chemise de bord, peau de bête sur le dos, cheveux défaits
+    C = personne('tomas', 'repos'); torse(C, 'toile_c', -.16, .032, plis=.016, col=False, lisse=26); finitions(C, 'toile_c', False); jambes(C, 'toile_g', large=.018); gants(C, 'toile_c', nu=True); mantelet(C, 'fourrure', .26, long=.075, combien=1100)
+    def tt(H): cheveux(H, 'chev_brun', .005, .004); chevelure(H, 'brun', .20, 'raie', 340, .018, onde=.22); barbe(H, 'brun', .030, 240, .010, menton=1.3); sourcils(H, 'brun')
+    return C, tt
+
+
+def lise():                                                   # médecin : blouse sur laine, sacoche, cheveux noués
+    C = personne('lise', 'repos'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'toile_c', -.05, .020); finitions(C, 'toile_c'); jambes(C, 'toile_b'); gants(C, 'cuir'); pan(C, 'toile_c', w + .04, .70, 12, 348, .05, graine=8.); ceinturon(C, w + .045, .055); sangle(C, [(-.12, sh + .045), (.04, w + .25), (.17, w + .06)], .04, 'cuir', ep=.012); poche(C, .20, w - .06, .15, .16, 'cuir', ep=.07); bracelets(C, 'cuir'); p = pose_sur(C, -.08, sh - .13)[0]; [bloc(-.08, p.y - .006, sh - .13, *d, 'toile_r', .002) for d in ((.050, .008, .016), (.016, .008, .050))]; collet(C, 'fourrure_g', long=.038)
+    def tt(H): cheveux(H, 'chev_brun', .006, .005); chevelure(H, 'chatain', .11, 'arriere', 330, .018, haut=.010); sourcils(H, 'chatain'); E, u = H['E'], H['u']; natte([(0, H['arr'] - .004, E[2] + u * .3), (.012, H['arr'] + .022, E[2] - u * .5), (.035, H['arr'] + .012, E[2] - u * 1.5), (.060, H['arr'] - .02, E[2] - u * 2.3)], .017, 'chev_brun', 'cuir')
+    return C, tt
+
+
+def corvin():                                                 # lieutenant : acier bleui bordé de fourrure, cheveux longs, balafre
+    C = personne('corvin', 'dos'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'toile_f', -.02, .018, col=False); jambes(C, 'toile_f', genoux='tole_b'); gants(C); collet(C, 'fourrure_n', long=.05, combien=520); plastron(C, 'tole_b'); ceinturon(C, w + .03); [epaule(C, s, 'tole_b', .18) for s in (-1, 1)]; [bloc(x, pose_sur(C, x, sh - .10)[0].y - .006, sh - .10, .016, .012, .045, 'tole_i', .003) for x in (.06, .085, .11)]; [poche(C, s * .16, w - .03, .075, .10, 'cuir') for s in (-1, 1)]; bracelets(C, 'cuir_n', 'tole_b'); pan(C, 'toile_r', w + .02, .55, 150, 210, .05, 12, 6, 2.)
+    def tt(H): cheveux(H, 'chev_blond', .005, .004); chevelure(H, 'blond', .22, 'arriere', 380, .018); barbe(H, 'blond', .035, 270, .011, menton=1.5); sourcils(H, 'blond'); E, u = H['E'], H['u']; [natte([(s * H['larg'] * .93, E[1] + u * .75, E[2] + u * .55), (s * H['larg'] * 1.05, E[1] + u * 1.25, E[2] - u * .5), (s * H['larg'] * .98, E[1] + u * .95, E[2] - u * 1.9)], .0075, 'chev_blond', 'acier') for s in (1,)]
+    return C, tt
+
+
+def mirek():                                                  # sergente : acier, peau noire sur une épaule, tempes rasées, joues peintes
+    C = personne('mirek', 'ceinture'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'toile_f', -.02, .018, col=False); plastron(C, 'tole_b', .125, .118); jambes(C, 'toile_f', genoux='tole_b'); gants(C); ceinturon(C, w + .03); epaule(C, 1, 'tole_b', .20); [poche(C, s * .16, w - .03, .075, .10, 'cuir') for s in (-1, 1)]; sangle(C, [(.12, sh - .02), (-.13, w + .08)], .045, 'cuir', ep=.014, n=22); bracelets(C, 'cuir_n', 'tole_b'); mantelet(C, 'fourrure_n', .10, -1, long=.07, combien=560); collet(C, 'fourrure_n', combien=300)
+    def tt(H):
+        E, u = H['E'], H['u']; g = lambda b: (b[:, 0] > -.030).astype(float); calotte(H, chev(H, .35), .003, 'chev_brun', 1500, .002, 1, .003, lisser=1); chevelure(H, 'chatain', .19, 'arriere', 300, .018, garde=g, haut=.016); sourcils(H, 'chatain'); [natte([(-H['larg'] * (.62 + .2 * i), E[1] + u * (.55 + .2 * i), H['haut'] - .018 - .020 * i), (-H['larg'] * (.80 + .16 * i), E[1] + u * 1.4, H['haut'] - .022 - .024 * i), (-.055 - .008 * i, H['arr'], E[2] + u * .2), (-.075 - .01 * i, H['arr'] - .01, E[2] - u * 1.6)], .0075, 'chev_brun', 'acier') for i in range(3)]
+    return C, tt
+
+
+def yse():                                                    # tirée du sommeil froid : sous-combinaison, peau prêtée par la machine
+    C = personne('yse', 'mains'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'toile_g', -.03, .014, plis=.006, col=False); jambes(C, 'toile_g', large=.006); gants(C, 'toile_g', nu=True); ceinturon(C, w + .01, .045); [sangle(C, [(s * .10, sh + .03), (s * .05, w + .24), (s * .11, w + .02)], .022, 'gomme') for s in (-1, 1)]; p = pose_sur(C, 0, w + .25)[0]; bloc(0, p.y - .010, w + .25, .075, .022, .055, 'acier', .006); bloc(.018, p.y - .023, w + .26, .010, .006, .010, 'temoin', .002); mantelet(C, 'fourrure_g', .13, long=.06, combien=900)
+    def tt(H): cheveux(H, 'chev_noir', .004, .003); chevelure(H, 'noir', .27, 'raie', 380, .017, haut=.009, onde=.05); sourcils(H, 'noir', combien=36)
+    return C, tt
+
+
+def oriane():                                                 # pèlerine : robe, os et cordons, longs cheveux gris sous la capuche
+    C = personne('oriane', 'mains'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'toile_k', -.04, .030, plis=.016, col=False); jambes(C, 'toile_f'); gants(C, 'laine', nu=True); pan(C, 'toile_k', w + .05, .09, 0, 360, .13, 34, 9, 4.); pan(C, 'cuir', w + .06, .30, -13, 13, .07, 6, 6, 6.); ceinturon(C, w + .05, .055, 'os'); bracelets(C, 'cuir'); cable([(-.08, pose_sur(C, -.08, sh + .02)[0].y - .01, sh + .02), (0, pose_sur(C, 0, sh - .15)[0].y - .012, sh - .15), (.08, pose_sur(C, .08, sh + .02)[0].y - .01, sh + .02)], .004, 'cuir_n', 5)
+    for x in (-.05, -.025, 0, .025, .05): z = sh - .135 + abs(x) * .9; p = pose_sur(C, x, z)[0]; griffe([(x, p.y - .015, z), (x * 1.1, p.y - .022, z - .035), (x, p.y - .018, z - .065 + abs(x) * .4)], .011, 'os', .6)
+    def tt(H): E, u = H['E'], H['u']; cheveux(H, 'chev_gris', .005, .004); chevelure(H, 'gris', .26, 'raie', 260, .016, haut=.004, onde=.05, garde=lambda b: (b[:, 1] < E[1] + u * .85).astype(float)); sourcils(H, 'gris', combien=30); capuche(H, C, 'toile_k')
+    return C, tt
 
 
 def anselme():                                                # celui qui écoute : la moitié du corps a changé
@@ -404,6 +458,14 @@ def anselme():                                                # celui qui écout
 GENS = dict(seraphin=seraphin, nour=nour, basile=basile, ade=ade, tomas=tomas, lise=lise, corvin=corvin, mirek=mirek, yse=yse, oriane=oriane, anselme=anselme)
 
 NEFS = dict(tardive=['seraphin', 'basile', 'nour'], quatrieme=['ade', 'tomas', 'lise'], constance=['corvin', 'mirek'], sommeil=['yse'], cadence=['oriane', 'anselme'])
+
+
+def garder_meches(o):
+    """les mèches gardent leur propre image : leurs UV passent dans la couche exportée"""
+    me = o.data; a, b = me.uv_layers.get('visage'), me.uv_layers.get('planche'); P = {i for i, m in enumerate(me.materials) if m.name.startswith('poil_')}
+    if not a or not P: return
+    u = np.empty(len(me.loops) * 2, np.float32); w = u.copy(); a.data.foreach_get('uv', u); b.data.foreach_get('uv', w); mi = np.empty(len(me.polygons), int); me.polygons.foreach_get('material_index', mi); lt = np.empty(len(me.polygons), int); me.polygons.foreach_get('loop_total', lt); k = np.repeat(np.isin(mi, list(P)), lt)
+    w = w.reshape(-1, 2); w[k] = u.reshape(-1, 2)[k]; b.data.foreach_set('uv', w.ravel())
 
 
 def fabriquer(nom):
@@ -433,6 +495,6 @@ if __name__ == '__main__':
             vider(); MATS.clear(); F.m_sorties.clear(); PIECES.clear(); matieres(); L = []
             for n in NEFS[nef]: c, t, p = fabriquer(n); L += [c, t]; cou[n] = [round(float(p[0]), 4), round(float(p[2]), 4), round(float(-p[1]), 4)]; print(n, len(c.data.polygons), len(t.data.polygons), flush=True)
             def sans_uv():
-                for o in L: [o.data.uv_layers.remove(u) for u in [u for u in o.data.uv_layers if u.name == 'visage']]
+                for o in L: garder_meches(o); [o.data.uv_layers.remove(u) for u in [u for u in o.data.uv_layers if u.name == 'visage']]
             cuire('equipage-' + nef, L, RES, SPP, SORTIE, avant_export=sans_uv)
         print('COU', json.dumps(cou)) # à recopier dans COUS (data/equipages.js)

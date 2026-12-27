@@ -54,6 +54,7 @@ setTimeout(() => { console.log('KO  temps dépassé'); process.exit(1); }, 17000
 if (partie1 !== 'coupe') {
   const rang = Number(process.env.RANG || 0), p = await arriver('visiere');
   await monter(p, rang); await attendre(p); await p.setViewportSize(process.env.PHOTOS ? { width: 1600, height: 900 } : { width: 800, height: 450 }); await V(p, (v) => { v.rendu = 0.4; }); await p.waitForTimeout(2500);
+  ok(await V(p, (v) => v.prise), 'la souris est prise dès l\'entrée, sans autre clic');
   const E = EQUIPAGES[rang], gens = E.salles.flatMap((s) => s.gens);
   const l = await V(p, (v) => v.objets.filter((h) => h.pose.genre === 'personne').map((h) => ({ qui: h.pose.qui, x: h.o.position.x, z: h.o.position.z, c: h.cell })));
   ok(l.length === gens.length && gens.every((g) => l.some((q) => q.qui === g)), `${E.nom} : tout l'équipage est là (${l.map((q) => q.qui).join(', ')})`);
@@ -72,6 +73,7 @@ if (partie1 !== 'coupe') {
     await p.keyboard.press('Digit1'); await p.keyboard.press('Digit1'); await p.waitForTimeout(200); const sans = await cale(p), mot = await p.evaluate(() => document.querySelector('.ab-visiere').shadowRoot.querySelector('.dlg-mot').textContent);
     ok(sans.f === 4 && sans.s === 1 && /manque/.test(mot), `sans de quoi payer, rien ne change (« ${mot} »)`);
     await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok(!(await V(p, (v) => v.dialogue.ouvert)), 'Échap finit la conversation');
+    await p.waitForFunction(() => window.EPAVE.abordage.visiere.essai.prise, null, { timeout: 8000 }).catch(() => {}); ok(await V(p, (v) => v.prise), 'et la souris revient au regard');
     // Un choix unique : le bol de soupe, qui ne revient pas après un rechargement.
     await V(p, (v) => v.parler('basile')); await p.waitForTimeout(200); await p.keyboard.press('Digit1'); await p.waitForTimeout(200); await V(p, (v) => v.dialogue.fermer());
     await p.evaluate(() => window.EPAVE.partie.sauverMaintenant()); await p.setViewportSize({ width: 640, height: 400 }); await p.reload(); await p.waitForFunction(() => window.EPAVE?.pret); await p.getByRole('button', { name: 'Continuer' }).click(); await attendre(p);

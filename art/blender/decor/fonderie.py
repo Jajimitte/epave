@@ -192,6 +192,11 @@ class Pochoir:
 
     def poly(s, pts, coul): s.d.polygon([s.p(*q) for q in pts], fill=s.COUL[coul])
 
+    def signe(s, x, z, h, coul='blanc'):
+        """le signe de la Régie (data/regie.js, SIGNE_REGIE) : un anneau ouvert vers le haut, et sa quille"""
+        k = h / 24; pt = lambda u, v: (x + (u - 12) * k, z + (12 - v) * k); arc = lambda r, a0, a1: [(12 + r * math.cos(math.radians(a)), 12.2 + r * math.sin(math.radians(a))) for a in np.linspace(a0, a1, 40)]
+        s.poly([pt(*q) for q in arc(9, -64, 244) + arc(6, 242, -62)], coul); s.poly([pt(*q) for q in ((12, 1.5), (13.9, 4.7), (13.9, 17), (12, 20.2), (10.1, 17), (10.1, 4.7))], coul)
+
     def danger(s, x0, z0, x1, z1, pas=.16):
         """rayures ocre et noir"""
         s.rect(x0, z0, x1, z1, 'noir'); h = z1 - z0
@@ -350,7 +355,12 @@ def cuire(nom, objets, res=2048, spp=12, sortie='.', travail='/tmp/epave_decor',
     if deplier:
         for o in objets:                                   # la planche commune a sa propre couche d'UV
             u = o.data.uv_layers.get('planche') or o.data.uv_layers.new(name='planche'); o.data.uv_layers.active = u; u.active_render = True
-        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+        bpy.context.tool_settings.mesh_select_mode = (False, False, True)
+        for o in objets:                                   # les mèches découpées (poil_*) ont leur propre image
+            libre = [i for i, m in enumerate(o.data.materials) if m.name.startswith('poil_')]; mi = np.empty(len(o.data.polygons), np.int32); o.data.polygons.foreach_get('material_index', mi)
+            for q in ('vertices', 'edges'): getattr(o.data, q).foreach_set('select', np.zeros(len(getattr(o.data, q)), bool))
+            o.data.polygons.foreach_set('select', ~np.isin(mi, libre))
+        bpy.ops.object.mode_set(mode='EDIT')
         bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.0015, scale_to_bounds=False)
         bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.0015, rotate=True)
         bpy.ops.object.mode_set(mode='OBJECT')

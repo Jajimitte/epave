@@ -127,3 +127,20 @@
 .phare-base :is(.phare-haut, .phare-bas-secondaire, .bouton-partir, .station) { transition: opacity .6s; }
 .base-envol :is(.phare-haut, .phare-bas-secondaire, .bouton-partir, .station) { opacity: 0; pointer-events: none; }
 .fenetre-coeur p { margin: 0 0 .85rem; line-height: 1.5; }
+
+/* La Régie : une plaque sous les réserves (son ordre en cours), et sa fiche dans le panneau de droite. */
+.regie-plaque { position: absolute; z-index: 500; top: 72px; left: 18px; display: flex; align-items: center; gap: .7rem; min-height: 46px; padding: 0 1rem 0 .8rem; border: 0; border-left: 4px solid #59645f; color: #cfd3c6; background: rgba(12, 14, 13, .78); font: 600 1.1rem/1.1 var(--police-ui); cursor: pointer; }
+.regie-plaque[hidden] { display: none; }
+.regie-plaque:is(:hover, :focus-visible) { color: #fff2dc; background: #20282a; outline: none; }
+.regie-plaque:focus-visible { box-shadow: 0 0 0 2px #ffc07a; }
+.regie-signe { width: 1.6rem; height: 1.6rem; flex: none; fill: #d9d2bd; }
+.regie-fait { color: #9fae9a; font-variant-numeric: tabular-nums; }
+.regie-plaque.prete { border-left-color: #e0702a; }
+.regie-plaque.prete :is(.regie-fait) { color: #ffb469; }
+.regie-plaque.prete .regie-signe { fill: #ff9b45; }
+.regie-ordre h3 { display: grid; gap: .1rem; }
+.regie-ordre h3 small { color: #9fae9a; font: 600 1rem/1.2 var(--police-ui); }
+.regie-ordre .bouton[disabled] { opacity: 1; cursor: default; color: #7f887f; }
+.regie-lettre { margin: .2rem 0 .6rem; padding: 1.1rem 1.2rem .8rem; color: #2a241b; background: linear-gradient(178deg, #cfc6b0, #b5ab93); box-shadow: 0 6px 16px rgba(0, 0, 0, .45); font: 500 1.08rem/1.5 Georgia, 'Times New Roman', serif; }
+.regie-lettre footer { display: flex; align-items: center; gap: .5rem; margin-top: .8rem; padding-top: .5rem; border-top: 1px solid rgba(42, 36, 27, .35); font: 600 1rem/1.2 var(--police-ui); }
+.regie-lettre .regie-signe { width: 1.3rem; height: 1.3rem; fill: #7c2413; }

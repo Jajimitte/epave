@@ -41,6 +41,7 @@ import { validerTracteur } from './tracteur.js'; // RT
 import { baseDepart, validerBase } from './base.js'; // la base
 import { coeurDepart, validerCoeur } from './coeur.js'; // le coeur et sa boucle
 import { comptoirDepart, validerComptoir } from './comptoir.js'; // les visiteurs
+import { regieDepart, validerRegie } from './regie.js'; // la Régie et ses ordres
 
 export const VERSION_SAUVEGARDE = 19;
 const CLE = 'epave.partie';
@@ -219,7 +220,7 @@ function nouvelEtat() {
     secteurs: secteursDepart(), // EC
     phare: phareDepart(), // Phare vivant
     base: baseDepart(),
-    coeur: coeurDepart(), comptoir: comptoirDepart(),
+    coeur: coeurDepart(), comptoir: comptoirDepart(), regie: regieDepart(),
   };
 }
 
@@ -261,7 +262,7 @@ function valider(d) {
     secteurs: validerSecteurs(d.secteurs), // EC : secteurs et chapitres
     phare: validerPhare(d.phare), // Phare vivant : survivants, plans, faisceaux, journal
     base: validerBase(d.base), // niveaux et terrains des bâtiments
-    coeur: validerCoeur(d.coeur), comptoir: validerComptoir(d.comptoir), // la boucle, les visiteurs
+    coeur: validerCoeur(d.coeur), comptoir: validerComptoir(d.comptoir), regie: validerRegie(d.regie), // la boucle, les visiteurs, les ordres
   };
   vaisseauxHistoire(etat, tousObjectifs()); // 0.22 : l'épave relevée, si son objectif était déjà fait
   return etat;

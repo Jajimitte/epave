@@ -306,3 +306,20 @@ Demande : moins « IA polie », plus sérieux, au niveau de lisibilité des extr
 - Sont sculptés : cinq vaisseaux et leurs armes, huit ennemis, cinq boss, les lieux de l'espace, l'astéroïde commun, la ferraille à remorquer, le quai et le hall du Chantier.
 - Images fixes : `icones.py` (les neuf commandes), `tableaux.py` (la Baie, le plan de secours).
 - Barre de boss : elle se range entre les onglets et les réserves, et les flèches du radar se taisent pendant le combat. Avant, elles cachaient le boss.
+
+## À bord, avec des gens (27 déc., 0.30.0)
+
+Demandes d'Andreas : moins « pâte à modeler », moins pixelisé, des personnages qui ne soient plus laids, et des vaisseaux où l'on rencontre de vraies personnes.
+
+- Vaisseaux habités : cinq vaisseaux, douze voix (`data/equipages.js`). Le premier est près du départ, jamais deux fois le même dans une galaxie, aucun dans une galaxie morte. On y marche comme dans une épave, lumière allumée, sans arme ni danger. On parle (E), on troque, on choisit ; certains choix en ferment d'autres. On peut toujours revenir. En vue en coupe, la conversation tient dans une fenêtre (`src/vaisseauHabite.js`).
+- Portraits : quand on parle, le regard s'avance jusqu'au visage ; la lampe passe de côté avec ses ombres, un filet froid détache l'épaule.
+- Équipages (`art/blender/decor/equipage.py`) : corps et visages inventés à partir de MakeHuman (CC0), habillés et sculptés en code. Un fichier par vaisseau, chargé à la première visite, puis allégé par `art/blender/alleger.py`.
+- Des gueules à la Skyrim (demande d'Andreas) : cheveux en mèches, barbes tressées, fourrures, cuir en couches, peintures de guerre, cicatrices, visages durs (`poils.py`, `outils/visages/equipages.py`).
+- L'armure du pilote (`outils/visages/armure.py`) : casque fermé, fente de verre, trait de visée, tôle os et rouille, cape. Esprit Helldivers 2 : militaire et avancé, rien d'un scaphandre d'aujourd'hui. On ne voit jamais le visage de Kael.
+- L'intérieur des épaves, même esprit : air épais, faisceaux sous les plafonniers, halos, ombres d'en haut, couleurs retenues (vert-de-gris et ivoire), l'orange gardé pour les voyants (`src/visiereBrume.js`, teintes de `src/visiereMonde.js`). Sans le courant, un plafonnier sur trois est mort.
+- **La Régie** (src/regie.js, data/regie.js) : elle possède tout, l'air, les coques, le rocher. Le Phare est sa « concession 40 » ; elle y avait mis les quarante gardes, l'a rayée de ses cartes, puis y renvoie Kael « remettre en service ». Un seul ordre à la fois, sans délai ni punition, sur une plaque sous les réserves ; cinq cotes, de Provisoire à Titulaire. Ses lettres montent avec les gardiens et les boucles : elle sait ce qu'il y a derrière la porte, et c'est ce qu'elle veut. Son signe : un anneau ouvert et une quille, au pochoir dans toutes les épaves. Arkhal reste le nom de l'étoile.
+- Créatures des épaves resculptées : muscles, plis, plaques ajustées (`creatures.py`, `sculpture.py`).
+- Plus de greffes. Ce qu'on arrache aux boss et aux nids sont des « prises », vendues ou données au Labo. Les anciennes parties gardent tout, converti.
+- Sortie directe d'une épave ou d'un vaisseau : X, ou « Retour au vaisseau ».
+- Souris capturée dès l'entrée ; Échap la rend. Plus aucun texte ne se sélectionne pendant le jeu.
+- Sons refaits : propulseurs (souffle et grondement, plus de rauque), départ en hyperespace, voix des créatures (`outils/bruitages/synthese.py`).

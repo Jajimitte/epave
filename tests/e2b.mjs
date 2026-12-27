@@ -299,7 +299,7 @@ async function mesurerFluidite(page, ms = 3000) {
   await page.getByRole('button', { name: /Continuer/ }).click();
   e = await etat(page);
   ok(Math.hypot(e.x - avant.x, e.y - avant.y) < 1 && e.zoneMorte, `recharger loin dans la zone morte : même endroit (écart ${Math.hypot(e.x - avant.x, e.y - avant.y).toFixed(2)})`);
-  await page.waitForTimeout(300);
+  await page.waitForSelector('.exp-bandeau.visible', { timeout: 8000 }).catch(() => {}); // machine lente : la première image peut tarder
   ok(await page.locator('.exp-bandeau.visible').isVisible(), 'à la reprise dans la zone morte, l\'annonce est refaite');
 
   // Suivre le repère pour revenir (depuis un peu plus près, pour un essai de durée raisonnable).

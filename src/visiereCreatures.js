@@ -19,7 +19,7 @@ export function creerCreatures(X) {
   { const d = KM.essaim.clone(); d.color.set(0x6a6460); DEAD.set(KM.essaim, d); const e = KM.oeil.clone(); e.emissiveIntensity = 0.03; DEAD.set(KM.oeil, e); }
   // Sentinelle : l'œil et le phare rouges, éteints à sa mort.
   const oeilS = KM.oeil.clone(); oeilS.emissive.set(0xff3a18); oeilS.emissiveIntensity = 5; { const d = oeilS.clone(); d.emissiveIntensity = 0; DEAD.set(oeilS, d); }
-  const gBox = new THREE.BoxGeometry(1, 1, 1), gCyl = new THREE.CylinderGeometry(1, 1, 1, 10).rotateX(Math.PI / 2);
+  const gBox = new THREE.BoxGeometry(1, 1, 1);
 
 function makeRejeton(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const E=(n,p)=>{const o=kit(n,.4);p.add(o);return o},Gr=(p,x,y,z,sx=1)=>{const o=new THREE.Group();o.position.set(x,y,z);o.scale.x=sx;p.add(o);return o};
   // V4 : il se blinde avec la tôle du vaisseau (art/blender/decor/creatures.py)

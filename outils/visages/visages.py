@@ -193,6 +193,12 @@ def fabriquer(nom, commun=False):
             u = np.clip(((bx - a[0]) * (e[0] - a[0]) + (by_ - a[1]) * (e[1] - a[1])) / ((e - a) @ (e - a)), 0, 1); dd = np.hypot(bx - a[0] - u * (e[0] - a[0]), by_ - a[1] - u * (e[1] - a[1])); d = np.minimum(d, dd)
         d = np.where(z > R['oreille'][2] + .2 * E, d, 9); L_ = t['largeur']; coeur = np.exp(-(d / L_) ** 2); bordure = np.exp(-((d - 1.6 * L_) / (.8 * L_)) ** 2)
         C = C * (1 - coeur[..., None] * .75) + np.array([.74, .55, .48]) * coeur[..., None] * .75 * (base.mean() / .62); C *= 1 - bordure[..., None] * np.array([.1, .26, .24]); H += bordure * .22 - coeur * .8 * t.get('creux', 1)
+    # Peintures : pigment étalé au doigt, usé par la sueur.
+    use = bosse(fbm(q * 9, 57, 3) * .6 + fbm(q * 34, 58, 2) * .4, .36, .56); Xb, Yb = X + wob * .10, Y + (taches - .5) * .10
+    for t in P.get('peinture', []):
+        k, coul = t[0], np.array(t[1], float) / 255; tr = lambda a, b, l: np.exp(-(np.abs((Xb - a[0]) * (b[1] - a[1]) - (Yb - a[1]) * (b[0] - a[0])) / np.hypot(b[0] - a[0], b[1] - a[1]) / l) ** 6) * (Yb < max(a[1], b[1])) * (Yb > min(a[1], b[1]))
+        w = dict(bande=lambda: np.exp(-(np.abs(Yb - 1.02) / .24) ** 6) * (np.abs(Xb) < 1.25), ligne=lambda: np.exp(-(np.abs(Xb) / .085) ** 6) * (Yb < 2.1) * (Yb > -.9) + np.exp(-(np.abs(np.abs(Xb) - ox / E) / .06) ** 6) * (Yb < .72) * (Yb > .1), griffes=lambda: sum(tr((.18 + i * .24, 1.75 - i * .12), (.42 + i * .24, .15 + i * .05), .052) for i in range(3)), joue=lambda: sum(np.exp(-(np.abs(Yb - .62 + i * .22 - .18 * (np.abs(Xb) - .6)) / .055) ** 6) * (np.abs(Xb) > .38) * (np.abs(Xb) < 1.15) for i in range(2)))[k]()
+        w = np.clip(w, 0, 1) * use * (z > R['oreille'][2] + .1 * E) * t[2]; C = C * (1 - w[..., None]) + coul * (.75 + .5 * fin[..., None]) * w[..., None]
     sale = bosse(fbm(q * 2.2, 91), .5, .72) * (.4 + .6 * bosse(fin, .4, .7)); C *= 1 - sale[..., None] * np.array([.3, .33, .36]) * P.get('crasse', .6)
     # L'occlusion assombrit et réchauffe les creux.
     o = np.clip(aov, 0, 1)[..., None]; C *= np.stack([np.clip(o[..., 0], 0, 1) ** e for e in (.8, 1.1, 1.15)], -1)
