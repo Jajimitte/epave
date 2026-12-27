@@ -222,13 +222,13 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
     const t0 = Date.now();
     // Un appui compte après passerApres (0,25 s de jeu, plus long en temps réel si les images traînent).
     await page.waitForFunction(() => window.EPAVE.expedition.etat.saut?.t > 0.3, null, { polling: 30 });
+    // L'appui fait sauter l'animation à l'éclat : un bond d'un coup, quand une image avance d'au plus 0,1 s de jeu.
+    // (En secondes réelles, un rendu logiciel lent faussait tout.)
+    await page.evaluate(() => { let avant = window.EPAVE.expedition.etat.saut.t; window.bond = 0; const f = () => { const t = window.EPAVE.expedition.etat.saut?.t; if (t !== undefined) { window.bond = Math.max(window.bond, t - avant); avant = t; requestAnimationFrame(f); } }; f(); });
     await page.keyboard.press('Space');
     await finSaut(page);
-    const duree = Date.now() - t0;
-    // Sans appui, l'animation dure 3 s de jeu (ANIMATION_SAUT), et le temps de jeu n'avance
-    // jamais plus vite que l'horloge (pas d'au plus 0,1 s par image) : moins de 2,8 s réelles
-    // prouve que l'appui l'a passée, même quand le rendu logiciel ralentit les images.
-    ok(duree < 2800, `un appui passe l'animation (${duree} ms au lieu d'environ 3 s)`);
+    const bond = await page.evaluate(() => window.bond);
+    ok(bond > 0.5, `un appui passe l'animation (bond de ${bond.toFixed(1)} s, ${Date.now() - t0} ms en tout)`);
     verifierArrivee(await etat(page), sx.destination, 'saut passé');
   }
   ok(!page.erreurs.length, `six sauts : console sans erreur ${page.erreurs.join(' | ')}`);

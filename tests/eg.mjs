@@ -122,8 +122,8 @@ async function etape(nom, fn) {
     await page.evaluate(() => window.EPAVE.ecrans.afficher('phare'));
   });
   await etape('baie', async () => {
-    await page.locator('#ecran-phare .module[data-id="baie"]').click();
-    await page.waitForSelector('dialog[open]');
+    await page.locator('.base-terrain:visible').first().click(); // pas encore bâtie : on choisit un terrain
+    await page.waitForSelector('.base-panneau');
     await photo(page, '07a-baie-construire', 500);
     await fermerTout(page);
     await page.evaluate(() => { window.EPAVE.partie.modifier((e) => { e.modules.baie.construit = true; }); window.EPAVE.ecrans.afficher('baie'); });
