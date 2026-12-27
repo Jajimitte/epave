@@ -7,10 +7,12 @@ import sys, os, json, struct
 ICI = os.path.dirname(os.path.abspath(__file__)); VIS = os.path.join(ICI, '..', '..', '..', 'outils', 'visages')
 sys.path[:0] = [ICI, VIS]
 from sculpture import *
+import poils as P_
 from poils import *
 import maillage as MH, essaim as E0
 from equipages import EQUIPAGES
 from mathutils.bvhtree import BVHTree
+from scipy.spatial import cKDTree
 RES = int(os.environ.get('RES', 4096)); SPP = int(os.environ.get('SPP', 4)); SORTIE = os.environ.get('SORTIE', E0.SORTIE); TETES = os.path.join(VIS, 'tetes'); AGR = 2.4
 OS = (.30, .235, .150)
 v0, _, f0, _, g0, noms = MH.lire_obj(); FC = f0[g0 == noms['body']]
@@ -319,7 +321,19 @@ def calotte(H, garde, ep, mat, tris=1300, relief=.0, etir=0, ourlet=.006, graine
     k = len(fk) * 2
     tris *= DENS
     if k > tris: d = o.modifiers.new('d', 'DECIMATE'); d.ratio = tris / k
-    q = o.modifiers.new('o', 'SOLIDIFY'); q.thickness = ourlet; q.offset = -1; q.use_rim_only = True; m2 = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); bm = bmesh.new(); bm.from_mesh(m2); return F._obj(bm, mat, 0, lisse=100)
+    q = o.modifiers.new('o', 'SOLIDIFY'); q.thickness = ourlet; q.offset = -1; q.use_rim_only = True; m2 = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); bm = bmesh.new(); bm.from_mesh(m2); f = F._obj(bm, mat, 0, lisse=100)
+    if mat.startswith('chev_'):                               # cheveux ras : posés à l'export contre la peau, et dessous à la lisière (les textures cuites ne bougent pas)
+        S_, kd = P_._surf(H), H.setdefault('kd', cKDTree(b)); D = []
+        for v in f.data.vertices:                             # rien au-dessus du front : la peau y est déjà peinte
+            q = S_.find_nearest(v.co); w = float(H['masq'][kd.query(v.co)[1], 0]); s_ = min(1, max(0, (w - .55) / .35)) * L_(H['E'][1] + H['u'] * .75, H['E'][1] + H['u'] * 1.35, v.co.y); D += list(q[0] + q[1] * (-.005 + .0065 * s_ * s_ * (3 - 2 * s_)) - v.co)
+        f.data.attributes.new('rentre', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', D)
+    return f
+
+
+def rentrer(o):
+    a = o.data.attributes.get('rentre')
+    if not a: return
+    d = np.empty(len(o.data.vertices) * 3, np.float32); v = d.copy(); a.data.foreach_get('vector', d); o.data.vertices.foreach_get('co', v); o.data.vertices.foreach_set('co', v + d * AGR); o.data.attributes.remove(o.data.attributes['rentre']); o.data.update()
 
 
 def chev(H, s=.35, sous=9.):                                  # sans la barbe (peinte sur la peau) ; sous : rien au-dessus du bord d'un bonnet
@@ -350,7 +364,7 @@ def capuche(H, C, mat, ouvert=.55):
     for i in range(n + 1):
         a = math.radians(-ouvert * 0 + 38 + (360 - 76) * i / n); L = []                       # tour vertical : 0 = devant
         for j in range(m + 1):
-            t = j / m; zc = (H['haut'] + .036) * (1 - t) + (piv[2] - .055) * t; k = min(1., t * 3.4) ** .55; r = (H['larg'] + .040) * k * (1 - .10 * math.sin(math.pi * min(1, t * 1.05))) + .055 * L_(.72, 1, t); d = Vector((math.sin(a), -math.cos(a) * 1.22, 0)); av = max(0, math.cos(a)); L.append(Vector((ctr.x, ctr.y - .02 * av, zc)) + d * r + Vector((0, -.018 * av * (1 - t), .006 * NZ.noise(Vector((a * 3, t * 5, 2))))) + d * .010 * NZ.noise(Vector((a * 4, t * 6, 9))))
+            t = j / m; zc = (H['haut'] + .036) * (1 - t) + (piv[2] - .055) * t; k = min(1., t * 3.4) ** .55; r = (H['larg'] + .040) * k * (1 - .10 * math.sin(math.pi * min(1, t * 1.05))) + .095 * L_(.62, 1, t) ** 1.3; d = Vector((math.sin(a), -math.cos(a) * 1.22, 0)); av = max(0, math.cos(a)); L.append(Vector((ctr.x, ctr.y - .02 * av, zc)) + d * r + Vector((0, -.018 * av * (1 - t), .006 * NZ.noise(Vector((a * 3, t * 5, 2))))) + d * .010 * NZ.noise(Vector((a * 4, t * 6, 9))))
         G.append(L)
     V = [[(bm.verts.new(p), bm.verts.new(p + (ctr - p).normalized() * .009)) for p in L] for L in G]
     for A, B in zip(V, V[1:]):
@@ -485,7 +499,7 @@ if __name__ == '__main__':
     vider(); matieres()
     if sys.argv[1:2] == ['apercu']:
         q = sys.argv[3:] or list(GENS); G = []
-        for n in q: c, t, p = fabriquer(n); G.append([(c, Matrix.Identity(4)), (t, Matrix.Translation(p) @ Matrix.Scale(1 / AGR, 4))]); print(n, len(c.data.polygons), len(t.data.polygons), [round(x, 3) for x in p])
+        for n in q: c, t, p = fabriquer(n); rentrer(t); G.append([(c, Matrix.Identity(4)), (t, Matrix.Translation(p) @ Matrix.Scale(1 / AGR, 4))]); print(n, len(c.data.polygons), len(t.data.polygons), [round(x, 3) for x in p])
         if not os.environ.get('FIN'):                        # couleurs simples : les formes en quelques secondes
             for m in MATS.values():
                 if not m.get('cuire'): continue
@@ -504,6 +518,6 @@ if __name__ == '__main__':
             vider(); MATS.clear(); F.m_sorties.clear(); PIECES.clear(); matieres(); L = []
             for n in NEFS[nef]: c, t, p = fabriquer(n); L += [c, t]; cou[n] = [round(float(p[0]), 4), round(float(p[2]), 4), round(float(-p[1]), 4)]; print(n, len(c.data.polygons), len(t.data.polygons), flush=True)
             def sans_uv():
-                for o in L: garder_meches(o); [o.data.uv_layers.remove(u) for u in [u for u in o.data.uv_layers if u.name == 'visage']]
+                for o in L: rentrer(o); garder_meches(o); [o.data.uv_layers.remove(u) for u in [u for u in o.data.uv_layers if u.name == 'visage']]
             cuire('equipage-' + nef, L, RES, SPP, SORTIE, avant_export=sans_uv)
         print('COU', json.dumps(cou)) # à recopier dans COUS (data/equipages.js)

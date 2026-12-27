@@ -5,6 +5,7 @@ quatre dessins de brins ; elle n'est pas cuite dans la planche commune (matière
 poil_<couleur>) : le jeu la découpe selon sa transparence (src/visiere.js)."""
 from sculpture import *
 from mathutils.bvhtree import BVHTree
+from scipy.spatial import cKDTree
 COULEURS = dict(noir=(.030, .025, .022), brun=(.115, .066, .038), chatain=(.20, .115, .062), roux=(.30, .115, .040), blond=(.42, .29, .155), gris=(.36, .34, .31), fourrure=(.17, .115, .070), fourrure_n=(.055, .045, .038), fourrure_g=(.25, .22, .185))
 
 
@@ -51,8 +52,8 @@ def semer(v, n, F_, poids, combien, R):
     m = n[Fk[i]] * w[..., None]; m = m.sum(1); return (v[Fk[i]] * w[..., None]).sum(1), m / np.maximum(np.linalg.norm(m, axis=1), 1e-9)[:, None]
 
 
-def peigner(p, n, champ, long, surf, haut, R, pas=8, souple=.55, onde=.10, corps=None):
-    """une mèche : part de la racine, suit champ(p) le long de la surface, puis pend"""
+def peigner(p, n, champ, long, surf, haut, R, pas=8, souple=.55, onde=.10, corps=None, colle=None):
+    """une mèche : part de la racine, suit champ(p) le long de la surface, puis pend ; colle : hauteur au-dessus de laquelle elle reste plaquée au crâne"""
     p = Vector(p); n = Vector(n); P, Q = [p - n * .002], [n]; d = Vector(champ(p)).normalized(); h = long / pas; ph = R.uniform(0, 6.28)
     for i in range(pas):
         c = Vector(champ(p)); c = c - n * c.dot(n) * (.9 if (p - P[0]).length < long * .6 else .2); d = (d * (1 - souple) + c.normalized() * souple).normalized(); s = d.cross(n); p = p + (d + s * onde * math.sin(ph + i * .9)) * h
@@ -62,6 +63,7 @@ def peigner(p, n, champ, long, surf, haut, R, pas=8, souple=.55, onde=.10, corps
             if q[0] is None: continue
             k = (p - q[0]).dot(q[1])
             if k < e and (p - q[0]).length < .06: p = q[0] + q[1] * e; n = (n * .4 + q[1] * .6).normalized()
+            elif colle is not None and S_ is surf: f = L_(colle - .03, colle + .01, p.z); p = p.lerp(q[0] + q[1] * e, f * .9); n = n.lerp(q[1], f * .8).normalized()
         P.append(p.copy()); Q.append(n.copy())
     return P, Q
 
@@ -75,23 +77,27 @@ def chevelure(H, mat, long=.16, sens='arriere', combien=330, larg=.020, s=.45, g
     """cheveux ; sens : arriere (coiffés en arrière), raie (raie au milieu), court"""
     R = np.random.default_rng(graine); E, u, piv = H['E'], H['u'], H['piv']; b = H['b']; m = H['masq'][:, 0].copy(); m[(b[:, 1] < E[1] + u * 1.0) & (b[:, 2] < E[2] - u * .3)] = 0; m[m < s] = 0
     if garde is not None: m = m * garde(b)
-    X, N_ = semer(b, H['n'], H['F'], m, combien, R); yo = E[1] + u * 1.35; L = []
+    X, N_ = semer(b, H['n'], H['F'], m, int(combien * 1.5), R); larg *= .66; nb = len(X)
+    q = H['masq'][:, 0]; de = (b[:, 1] < E[1] + u * 1.7) & (b[:, 2] > E[2] - u * .1); bord = cKDTree(b[de & (q < .3)]); li = np.zeros(len(b)); k = np.flatnonzero(de & (q > .12)); li[k] = np.clip(1.3 - bord.query(b[k])[0] / .016, 0, 1)      # la lisière du front : mèches fines, semées serré sur 2 cm
+    if garde is not None: li = li * garde(b)
+    if li.sum() > 9: X2, N2 = semer(b, H['n'], H['F'], li, int(combien * .9), R); X = np.concatenate([X, X2]); N_ = np.concatenate([N_, N2])
+    yo = E[1] + u * 1.35; L = []
 
     dehors = H['larg'] * 1.04
     def champ(p):
         ar = L_(yo - u * .2, yo + u * .9, p.y); cote = L_(.02, .06, abs(p.x)); sx = 1 if p.x > 0 else -1
         if sens == 'raie': return (-sx * .55 if abs(p.x) > dehors else sx * (1.15 - cote * 1.05), .35 - .15 * cote, -.35 - 1.7 * max(cote, ar))
         return (-sx * .5 if abs(p.x) > dehors else sx * (.06 + .10 * cote), 1.05 - .85 * ar, .10 - .55 * cote * (1 - ar) - 1.9 * ar)
-    for p, n in zip(X, N_):
-        z = (p[2] - E[2]) / (H['haut'] - E[2]); l = long * R.uniform(.72, 1.12) * (1 if p[2] > E[2] - u * .2 else .55); av = L_(E[1] + u * .1, E[1] + u * .8, p[1]); h = haut * (.35 + .75 * np.clip(z, 0, 1)) * (.35 + .65 * av) * R.uniform(.75, 1.2); P, Q = peigner(p, n, champ, l, _surf(H), h, R, 9, onde=onde, corps=H['C'].get('bvh'))
+    for i, (p, n) in enumerate(zip(X, N_)):
+        z = (p[2] - E[2]) / (H['haut'] - E[2]); l = long * R.uniform(.72, 1.12) * (1 if p[2] > E[2] - u * .2 else .55); av = L_(E[1] + u * .1, E[1] + u * .8, p[1]); h = haut * (.35 + .75 * np.clip(z, 0, 1)) * (.35 + .65 * av) * R.uniform(.75, 1.2); P, Q = peigner(p, n, champ, l, _surf(H), h, R, 9, onde=onde, corps=H['C'].get('bvh'), colle=E[2] - u * .1)
         if dedans is not None:                             # sous une capuche : rien ne dépasse sur les côtés
             for q in P: dedans(q)
-        L.append((P, Q, larg * R.uniform(.7, 1.25) * (.55 + .45 * av)))
+        L.append((P, Q, larg * R.uniform(.7, 1.25) * (.55 + .45 * av) * (.8 if i >= nb else 1)))
     return rubans(L, mat)
 
 
 def barbe(H, mat, long=.07, combien=190, larg=.013, s=.30, menton=1.9, moustache=True, graine=2):
-    R = np.random.default_rng(graine); E, u, piv = H['E'], H['u'], H['piv']; b = H['b']; m = H['masq'][:, 1].copy(); m[m < s] = 0; m[b[:, 2] < E[2] - u * 1.95] = 0; m[b[:, 1] > E[1] + u * 1.45] = 0; zb = E[2] - u; X, N_ = semer(b, H['n'], H['F'], m, combien, R); L = []
+    R = np.random.default_rng(graine); E, u, piv = H['E'], H['u'], H['piv']; b = H['b']; m = H['masq'][:, 1].copy(); m[m < s] = 0; m[b[:, 2] < E[2] - u * 1.95] = 0; m[b[:, 1] > E[1] + u * 1.45] = 0; zb = E[2] - u; X, N_ = semer(b, H['n'], H['F'], m, int(combien * 1.6), R); larg *= .62; L = []
     for p, n in zip(X, N_):
         mou = p[2] > zb + u * .02 and abs(p[0]) < u * .5
         if mou and not moustache: continue
@@ -102,8 +108,8 @@ def barbe(H, mat, long=.07, combien=190, larg=.013, s=.30, menton=1.9, moustache
 
 
 def sourcils(H, mat, graine=3, combien=46):
-    R = np.random.default_rng(graine); u = H['u']; m = H['masq'][:, 2].copy(); m[m < .2] = 0; X, N_ = semer(H['b'], H['n'], H['F'], m, combien, R)
-    return rubans([(*peigner(p, n, lambda q, x=p[0]: ((1 if x > 0 else -1), .1, .16 - 6 * max(0, abs(x) - u * .55)), .013 * R.uniform(.8, 1.2), _surf(H), .0028, R, 3, onde=0), .0052) for p, n in zip(X, N_)], mat)
+    R = np.random.default_rng(graine); u = H['u']; m = H['masq'][:, 2].copy(); m[m < .2] = 0; X, N_ = semer(H['b'], H['n'], H['F'], m, int(combien * 1.7), R)
+    return rubans([(*peigner(p, n, lambda q, x=p[0]: ((1 if x > 0 else -1), .1, .16 - 6 * max(0, abs(x) - u * .55)), .011 * R.uniform(.8, 1.2), _surf(H), .0014, R, 3, onde=0), .0034) for p, n in zip(X, N_)], mat)
 
 
 def natte(pts, r, mat, anneau=None, tours=None):

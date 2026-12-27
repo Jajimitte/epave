@@ -346,6 +346,23 @@ def lueur(nom, coul):
 
 
 # ---------------------------------------------------------------- cuisson
+def _reprendre_uv(chemin, objets):
+    """replace les UV d'un .glb déjà cuit (triangles des matières cuites, dans l'ordre) : rien à recuire"""
+    import json, struct
+    from scipy.spatial import cKDTree
+    b = open(chemin, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + n]); B = b[28 + n:]; ty = {5120: 'i1', 5122: '<i2', 5123: '<u2', 5125: '<u4', 5126: '<f4'}; no = {q['name']: q for q in J['nodes']}
+    def lire(i, k): a = J['accessors'][i]; v = J['bufferViews'][a['bufferView']]; d = np.dtype(ty[a['componentType']]); o = v.get('byteOffset', 0); pas = v.get('byteStride', d.itemsize * k); return np.ndarray((a['count'], k), d, B, o, (pas, d.itemsize)).astype(np.float64)
+    for o in objets:
+        q = no[o.name]; pr = next(x for x in J['meshes'][q['mesh']]['primitives'] if J['materials'][x['material']]['name'] == os.path.basename(chemin)[:-4]); i = lire(pr['indices'], 1).astype(int).ravel(); P = lire(pr['attributes']['POSITION'], 3) / 32767 * q['scale'] + q['translation']; U = lire(pr['attributes']['TEXCOORD_0'], 2) / 65535
+        me = o.data; me.calc_loop_triangles(); L = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('loops', L); m = np.empty(len(me.loop_triangles), np.int32); me.loop_triangles.foreach_get('material_index', m); L = L.reshape(-1, 3)[np.isin(m, [k for k, x in enumerate(me.materials) if x.get('cuire')])].ravel()
+        v = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', v); c = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', c); c = c.reshape(-1, 3)[v[L]]; assert len(L) == len(i), (o.name, len(L), len(i)); Q = c[:, [0, 2, 1]] * [1, 1, -1]; G = P[i]; W = U[i]; f = np.flatnonzero(np.abs(Q - G).reshape(-1, 9).max(1) > .002)
+        if len(f):                                         # la coque des cheveux sort dans un ordre changeant : triangles associés par position
+            A, B_, T_ = Q.reshape(-1, 3, 3)[f], G.reshape(-1, 3, 3)[f], W.reshape(-1, 3, 2)[f]; nr = lambda x: (lambda n: n / np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None] * .01)(np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]))
+            j = cKDTree(np.c_[B_.mean(1), nr(B_)]).query(np.c_[A.mean(1), nr(A)])[1]; co = np.stack([np.linalg.norm(np.roll(B_[j], -s, 1) - A, axis=2).sum(1) for s in range(3)]); s = co.argmin(0); W = W.copy(); W.reshape(-1, 3, 2)[f] = T_[j][np.arange(len(f))[:, None], (np.arange(3) + s[:, None]) % 3]
+        print('reprise', o.name, f'{len(f) * 3 / len(L):.1%} associés' + (f', écart moyen {co.min(0).mean() / 3:.4f}' if len(f) else ''), flush=True); assert len(f) * 3 < len(L) * .3
+        w = np.zeros((len(me.loops), 2), np.float32); w[L] = W * [1, -1] + [0, 1]; me.uv_layers['planche'].data.foreach_set('uv', w.ravel())
+
+
 def cuire(nom, objets, res=2048, spp=12, sortie='.', travail='/tmp/epave_decor', deplier=True, avant_export=None):
     """déplie les modules dans une planche commune, cuit, exporte sortie/nom.glb"""
     import time; t0 = time.time(); os.makedirs(travail, exist_ok=True); os.makedirs(sortie, exist_ok=True)
@@ -361,9 +378,11 @@ def cuire(nom, objets, res=2048, spp=12, sortie='.', travail='/tmp/epave_decor',
             libre = [i for i, m in enumerate(o.data.materials) if m.name.startswith('poil_')]; mi = np.empty(len(o.data.polygons), np.int32); o.data.polygons.foreach_get('material_index', mi)
             for q in ('vertices', 'edges'): getattr(o.data, q).foreach_set('select', np.zeros(len(getattr(o.data, q)), bool))
             o.data.polygons.foreach_set('select', ~np.isin(mi, libre))
+        reprise = os.environ.get('REPRISE')                # dossier d'un .glb déjà cuit
+        if reprise: _reprendre_uv(os.path.join(reprise, nom + '.glb'), objets)
         bpy.ops.object.mode_set(mode='EDIT')
-        bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.0015, scale_to_bounds=False)
-        bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.0015, rotate=True)
+        if not reprise: bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.0015, scale_to_bounds=False)
+        if not reprise: bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.0015, rotate=True)
         bpy.ops.object.mode_set(mode='OBJECT')
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = spp; sc.cycles.use_denoising = False
     sc.render.bake.margin = 8; sc.render.bake.use_clear = False
@@ -381,6 +400,8 @@ def cuire(nom, objets, res=2048, spp=12, sortie='.', travail='/tmp/epave_decor',
     poub = bpy.data.images.new('poubelle', 8, 8)
     for k, im in ims.items():
         t = time.time()
+        if os.environ.get('REPRISE'):                       # planches déjà cuites : seules les formes sans planche (mèches) ont changé
+            im.source = 'FILE'; im.filepath = os.path.join(travail, f'{nom}_{k}.png'); im.reload(); im.pack(); continue
         for m in mats:
             nd = cible[m.name]; nd.image = im if m.get('cuire') else poub; m.node_tree.nodes.active = nd
             if m.get('cuire'):
