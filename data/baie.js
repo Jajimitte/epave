@@ -83,7 +83,7 @@ export const TEXTES_BAIE = {
   recruterTitre: 'Recruter un récupérateur',
   recruterTexte: 'Ils ne pilotent pas le vaisseau : ils partent seuls, en navette, et rentrent toujours. Choisissez celui ou celle qui occupera la couchette.',
   recruterGratuit: 'Gratuit',
-  quaiVide: "Le quai est vide. Recrutez jusqu'à trois récupérateurs : ils partent seuls en navette, rapportent ce qu'ils trouvent et rentrent toujours, parfois blessés.",
+  quaiVide: "Personne au quai. Recrutez jusqu'à trois récupérateurs : ils partent seuls en navette, rapportent ce qu'ils trouvent et rentrent toujours, parfois blessés.",
   engager: 'Engager',
   plein: 'Le quai est plein : trois récupérateurs au plus.',
   recrue: '{nom} rejoint la Baie.',

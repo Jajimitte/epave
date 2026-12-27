@@ -59,9 +59,9 @@ export const OBJETS = {
     planete: 11,          // champ de débris (trois à quatre vaisseaux)
     anomalie: 5,
     signal: 6.5,          // balise : la taille du vaisseau
-    troudenoir: 6,
-    faille: 6,
-    porte: 6,
+    troudenoir: 9,
+    faille: 9,
+    porte: 10,            // un passage entre galaxies : trois vaisseaux
     gardien: 9,           // E3 : environ 46 de large (415 du monde), bien visible
     source: 13,           // E3 : la Source, plus grande que le nid-mère
   },

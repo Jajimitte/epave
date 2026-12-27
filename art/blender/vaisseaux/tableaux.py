@@ -40,7 +40,7 @@ def photo(f, l, h, spp, pos, vers, focale=None, ortho=None):
     co.rotation_euler = (Vector([q * K for q in vers]) - co.location).to_track_quat('-Z', 'Y').to_euler()
     if ortho: c.type = 'ORTHO'; c.ortho_scale = ortho * K; co.rotation_euler = (0, 0, 0)
     else: c.lens = focale
-    sc.render.engine = 'CYCLES'; sc.cycles.samples = spp; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = .4
+    sc.render.engine = 'CYCLES'; sc.cycles.samples = spp; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 2; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = .4
     r = sc.render; r.resolution_x, r.resolution_y = l, h; r.film_transparent = bool(ortho); t = os.path.join(os.environ.get('TMPDIR', '/tmp'), f + '.png'); r.filepath = t; bpy.ops.render.render(write_still=True)
     os.makedirs(SORTIE, exist_ok=True); im = Image.open(t); (im if ortho else im.convert('RGB')).save(os.path.join(SORTIE, f + '.webp'), quality=86, method=6); print('ok', f, flush=True)
 
@@ -51,7 +51,7 @@ def quai():
     monde((.02, .035, .05), .5); a = 141
     lampe('SUN', (0, 0, 0), 3.2, (.55, .78, 1), .03, (64, 0, a + 90))                     # le jour froid, par la grande porte
     for q in range(3): lampe('POINT', (math.cos(q * 2.1 + .5) * 12, math.sin(q * 2.1 + .5) * 12, 12), 230, (1, .78, .52))
-    b = math.radians(a + 180 + 24); photo('quai', 1600, 1000, 40, (math.cos(b) * 26, math.sin(b) * 26, 9.5), (-3, 2, 3.2), 26)
+    b = math.radians(a + 180 + 24); photo('quai', 1280, 800, 10, (math.cos(b) * 26, math.sin(b) * 26, 9.5), (-3, 2, 3.2), 26)
 
 
 def plan():
