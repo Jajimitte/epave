@@ -425,7 +425,7 @@ def basile():                                                 # garde et cuisini
 def ade():                                                    # capitaine d'un cargo de familles : caban, peau claire, tresses et anneaux
     C = personne('ade', 'dos'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'toile_b', -.02, .022, col=False); finitions(C, 'toile_b', False); jambes(C, 'toile_f'); gants(C, 'cuir'); pan(C, 'toile_b', w + .06, .55, 14, 346, .05, graine=5.); ceinturon(C, w + .055); bracelets(C, 'cuir'); [bloc(s * .055, pose_sur(C, s * .055, z)[0].y - .004, z, .018, .010, .018, 'acier', .005) for s in (-1, 1) for z in (sh - .12, sh - .20, sh - .28)]; mantelet(C, 'fourrure_g', .06, long=.055, combien=760)
     def tt(H):                                                # tresses serrées, ramenées dans la nuque
-        E, u = H['E'], H['u']; cheveux(H, 'chev_gris', .004, .003); sourcils(H, 'gris')
+        E, u = H['E'], H['u']; cheveux(H, 'chev_gris', .004, .003); sourcils(H, 'gris'); chevelure(H, 'gris', .15, 'arriere', 420, .018, haut=.019, onde=.02)
         for i, x in enumerate(np.linspace(-1, 1, 9)): a = x * 1.25; X = math.sin(a) * H['larg']; zt = lambda k: E[2] + u * .6 + (H['haut'] - E[2] - u * .6) * math.cos(a) * k; natte([(X * .82, E[1] + u * (.32 + .5 * abs(x)), zt(.86)), (X, E[1] + u * 1.35, zt(1.06)), (X * .78, H['arr'] - .010, E[2] + u * (.55 + .4 * math.cos(a))), (X * .72, H['arr'] + .012, E[2] - u * .7), (X * .80, H['arr'] - .010, E[2] - u * (1.9 + .3 * (i % 3)))], .0095, 'chev_gris', 'acier' if i % 2 else 'cuir')
     return C, tt
 
