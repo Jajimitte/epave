@@ -499,7 +499,7 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
   });
   // Le menu, un document ou l'écran de combat ont besoin du curseur ; ensuite la souris est reprise.
   function suivreSouris() {
-    if (prise && occupe()) rendre();
+    if (document.pointerLockElement && occupe()) rendre();   // y compris celle prise au clic sur « Aborder »
     else if (!prise && voulue && !occupe()) prendre();
     const inv = !refusee && !prise && !voulue && !occupe(); if ($('prise').classList.contains('on') !== inv) $('prise').classList.toggle('on', inv);
   }

@@ -172,7 +172,9 @@ if (PARTIE.includes('2')) try {
       await page.locator('dialog[open] .bouton-principal').click();
     } else {
       await page.evaluate(() => { const a = window.EPAVE.abordage; a.visiere.essai.CB.on = false; a.ab.main.arriver(a.epave.sas); a.ab.sortir(); });
-      await page.waitForSelector('dialog.fenetre-abordage[open]'); await page.locator('dialog[open] .bouton-principal').click();
+      await page.waitForSelector('dialog.fenetre-abordage[open]'); await page.waitForTimeout(300);
+      if (await page.evaluate(() => Boolean(document.pointerLockElement))) ok(false, 'souris rendue quand la fenêtre de retour s\'ouvre');
+      await page.locator('dialog[open] .bouton-principal').click();
     }
     await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 60000 });
   }

@@ -37,6 +37,7 @@ export const ecrans = {
   },
 
   fenetre({ titre, contenu, actions = [], classe = '' }) {
+    if (document.pointerLockElement) document.exitPointerLock(); // une fenêtre se lit et se clique : le curseur revient
     const retourFocus = document.activeElement;
     const idTitre = `fen-${Math.random().toString(36).slice(2, 8)}`;
     const dlg = el('dialog', { class: `fenetre ${classe}`, 'aria-labelledby': idTitre });
