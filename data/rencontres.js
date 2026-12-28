@@ -64,7 +64,7 @@ export const RENCONTRES = [
     'Elle a appris à piloter en douze jours, avec une machine pour professeur. Derrière elle, un caisson qui fume encore. « C\'est la deuxième. Elle s\'appelle Ombeline. L\'Intendant dit qu\'elle a le droit de choisir où se réveiller. J\'ai pensé à un endroit où il y a du bruit. »',
     [{ texte: 'Réveiller Ombeline ici', cout: { minerai: 8 }, gain: { noyaux: 1, donnees: 2 }, resultat: 'Elle a ouvert les yeux, écouté, et demandé qui frappait. Personne ne frappait. Pas encore.' },
       { texte: 'La laisser choisir plus tard', gain: { donnees: 4 }, resultat: 'Ysé repart avec elle. Elle lui raconte la journée. Il s\'est passé quelque chose, pour une fois.' }], { apres: 2 }),
-  V('r-intendant', 'L\'Intendant transmet', null, null, ['sommeil:dormir'],
+  V('r-intendant', 'L\'Intendant transmet', null, 'intendant', ['sommeil:dormir'],
     '« Bonjour. Je conserve votre avis, avec la date. Je dois signaler un écart : quatre cent onze passagers endormis. Hier, quatre cent douze. Je n\'en ai réveillé aucun. Le caisson est vide, propre, et fermé de l\'intérieur. Avez-vous reçu quelqu\'un ? »',
     [{ texte: '« Non. »', gain: { ferraille: 22 }, resultat: '« Merci. Je le note. » Il envoie de quoi vous dédommager du dérangement. Derrière vous, quelqu\'un éternue.' },
       { texte: 'Faire l\'appel, ici', gain: { donnees: 7 }, resultat: 'Tout le monde répond. Un peu plus de monde que prévu.' }], { apres: 3 }),

@@ -9,7 +9,7 @@ from scipy.spatial import cKDTree
 COULEURS = dict(noir=(.030, .025, .022), brun=(.115, .066, .038), chatain=(.20, .115, .062), roux=(.30, .115, .040), blond=(.42, .29, .155), gris=(.36, .34, .31), fourrure=(.17, .115, .070), fourrure_n=(.055, .045, .038), fourrure_g=(.25, .22, .185))
 
 
-RAIE = 0                                                    # 1 : la raie se fond vers l'arrière (portraits)
+RAIE = 1                                                    # 1 : la raie se fond vers l'arrière, sans couture
 
 
 def image(nom, c):

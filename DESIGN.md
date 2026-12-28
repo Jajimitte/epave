@@ -323,3 +323,13 @@ Demandes d'Andreas : moins « pâte à modeler », moins pixelisé, des personna
 - Sortie directe d'une épave ou d'un vaisseau : X, ou « Retour au vaisseau ».
 - Souris capturée dès l'entrée ; Échap la rend. Plus aucun texte ne se sélectionne pendant le jeu.
 - Sons refaits : propulseurs (souffle et grondement, plus de rauque), départ en hyperespace, voix des créatures (`outils/bruitages/synthese.py`).
+
+## Des visages, et des suites (28 déc., 0.31.0)
+
+Andreas : « toujours la même tête ». Et il aime le hub où des vaisseaux arrivent avec leurs histoires.
+
+- Portraits refaits (`art/blender/decor/portraits.py`) : les 7 résidents, les 24 récupérateurs et les 11 équipages, en photo. Un vêtement, une pose, une lumière et un lieu à chacun ; presque personne ne regarde l'objectif bien en face. Les têtes de la base sont durcies et maquillées par `outils/visages/gens.py`. En tout petit, on recadre sur le visage.
+- Rencontres (`data/rencontres.js`) : à bord, certaines réponses engagent (`lien` dans `data/equipages.js`). La base s'en souvient (`etat.comptoir.liens`, une réponse par sujet) et quinze visites peuvent en venir, une par retour, avant les visites ordinaires. Certaines en appellent une autre, quelques sorties plus tard. Ceux qui restent font vivre l'endroit (fréquentation).
+- En recroisant l'équipage, on n'a plus la même conversation : ils savent ce qu'on a dit.
+- Ton : rien n'est jamais dit clairement. Tous ceux qu'on fait venir nourrissent ce qu'il y a derrière la porte ; Adé compte, c'est tout. Aucune réponse n'est punie, toutes ont une version gratuite.
+- La fiche d'une visite garde la conclusion à l'écran, face à la personne, jusqu'à ce qu'on la ferme. Avant, elle passait en six secondes en bas de l'écran.

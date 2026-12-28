@@ -167,7 +167,7 @@ export function conversationsSansVue(p, ex) {
     echange: (c) => { let r = null; partie.modifier((e) => { r = echanger(e, c); }); return r; },
     soigner: () => partie.modifier(() => { ex.pvHeros = null; }),
   });
-  cartes.append(...gens.map((id) => el('button', { type: 'button', class: 'bouton', 'data-qui': id, onclick: () => d.ouvrir(id) }, GENS[id].machine ? null : el('img', { src: new URL(`../assets/visages/${id}.webp`, import.meta.url).href, alt: '', width: 56, height: 70, style: 'object-fit:cover;margin:-2px 10px -2px -8px' }), `${GENS[id].nom} · ${GENS[id].role}`)));
+  cartes.append(...gens.map((id) => el('button', { type: 'button', class: 'bouton', 'data-qui': id, onclick: () => d.ouvrir(id) }, el('img', { src: new URL(`../assets/visages/${id}.webp`, import.meta.url).href, alt: '', width: 56, height: 70, style: 'object-fit:cover;margin:-2px 10px -2px -8px' }), `${GENS[id].nom} · ${GENS[id].role}`)));
   d.element.classList.add('dlg-fixe');
   const minuteur = setInterval(() => { if (!hote.isConnected) { clearInterval(minuteur); return; } d.avancer(0.05); }, 50);
   ecrans.fenetre({ titre: `${T.sansVue} : ${E.nom}`, classe: 'fenetre-abordage fenetre-habite', contenu: hote, actions: [{ texte: T.sas, principal: true, action: (fermer) => fermer() }] });
