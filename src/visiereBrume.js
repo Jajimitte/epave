@@ -25,7 +25,8 @@ export function creerBrume(THREE, ShaderPass) {
   for(int i=0;i<${N_L};i++){vec3 w=uLp[i]-uCam;float b=dot(w,d);float h=sqrt(max(dot(w,w)-b*b,.12));float a=(atan((L-b)/h)-atan(-b/h))/h;br+=uLc[i]*a*exp(-s*max(b,0.))*s*.012;}
   float hz=max(length(d.xz),.02);vec2 u=d.xz/hz;vec3 f=vec3(0.);
   for(int k=0;k<${N_F};k++){vec2 w=uFp[k].xz-uCam.xz;float b=dot(w,u);float t=clamp(b/hz,0.,L);vec3 p=uCam+d*t;float y=clamp(2.8-p.y,0.,2.8),r=.24+y*.30;
-   float e=length(w-u*b)/r;float n=.45+1.1*bruit(p*vec3(1.6,.9,1.6)+vec3(uT*.09,uT*.05,uT*.06))*(.6+.8*bruit(p*4.3-vec3(0.,uT*.12,0.)));
+   float e=length(w-u*b)/r;if(e>2.6||uFc[k].x+uFc[k].y+uFc[k].z<=0.)continue; // loin du faisceau : rien à voir, rien à calculer
+   float n=.45+1.1*bruit(p*vec3(1.6,.9,1.6)+vec3(uT*.09,uT*.05,uT*.06))*(.6+.8*bruit(p*4.3-vec3(0.,uT*.12,0.)));
    float k0=clamp((L*hz-b)/r,-6.,6.),k1=clamp(-b/r,-6.,6.);f+=uFc[k]*exp(-e*e)*(tanh(1.2*k0)-tanh(1.2*k1))*.886*r/hz*exp(-y*.36)*n*exp(-s*t);}
   float cl=dot(d,uDir);f+=vec3(1.,.93,.80)*uLampe*smoothstep(.86,.99,cl)*(1.-exp(-L*.45));
   col=col*tr+br+f*s;if(any(isnan(col))||any(isinf(col)))col=vec3(0.);gl_FragColor=vec4(col,1.);}`,
