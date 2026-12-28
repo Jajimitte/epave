@@ -10,6 +10,9 @@
 //     effet: { contamination: ±n, soin: part de la santé },
 //     id: numéro (ne se fait qu'une fois), si: numéro déjà fait, sauf: numéro pas encore fait }
 //   Les numéros sont uniques dans un vaisseau ; ils sont sauvegardés (k<numéro>) avec l'épave.
+//     lien: 'sujet:réponse' : une réponse que la base n'oubliera pas (data/rencontres.js). On ne répond
+//     qu'une fois par sujet, même en recroisant l'équipage dans une autre galaxie.
+//   liens : { 'sujet:réponse' ou 'sujet': nœud } : par où commence la conversation si on a déjà répondu.
 
 export const TEXTES_EQUIPAGES = {
   bouton: 'Monter à bord',
@@ -72,9 +75,9 @@ export const EQUIPAGES = [
 export const GENS = {
   // ------------------------------------------------------------------ La Tardive
   seraphin: {
-    nom: 'Séraphin', role: 'Tient le comptoir', debut: 'debut', retour: 'encore',
+    nom: 'Séraphin', role: 'Tient le comptoir', debut: 'debut', retour: 'encore', liens: { 'tardive:quai': 'voisin' },
     n: {
-      debut: { texte: "Regarde-moi ça, un vivant. Le dernier client sentait la résine. J'ai refusé son argent, il n'a pas insisté. Qu'est-ce qu'il te faut ?", choix: [{ t: 'Voir la marchandise', vers: 'etal' }, { t: 'Il sentait la résine ?', vers: 'resine' }, { t: 'Tu travailles pour la Régie ?', vers: 'regie' }] },
+      debut: { texte: "Regarde-moi ça, un vivant. Le dernier client sentait la résine. J'ai refusé son argent, il n'a pas insisté. Qu'est-ce qu'il te faut ?", choix: [{ t: 'Voir la marchandise', vers: 'etal' }, { t: 'Il sentait la résine ?', vers: 'resine' }, { t: 'Tu travailles pour la Régie ?', vers: 'regie' }, { t: 'Du nouveau sur les routes ?', vers: 'routes' }] },
       regie: { texte: "Tout le monde travaille pour la Régie. Ma coque est à elle, mon air est à elle, et je lui verse un loyer sur le vide entre les deux. Toi, tu portes son armure. Demande-toi ce qu'elle t'a loué d'autre.", choix: [{ t: 'Voir la marchandise', vers: 'etal' }] },
       encore: { texte: "Tiens, te revoilà entier. Le comptoir est ouvert.", choix: [{ t: 'Voir la marchandise', vers: 'etal' }, { t: 'Du nouveau sur les routes ?', vers: 'routes' }] },
       etal: { texte: "Stimpaks d'avant, batteries chargées de ce matin. Je paie les échantillons un bon prix : il y a des gens qui étudient ça. Ne me demande pas lesquels.", choix: [
@@ -84,7 +87,9 @@ export const GENS = {
         { t: 'Vendre 2 données', cout: { donnees: 2 }, gain: { ferraille: 11 }, vers: 'merci' }] },
       merci: { texte: "Affaire faite. Vérifie, je ne reprends rien.", choix: [{ t: 'Autre chose', vers: 'etal' }] },
       resine: { texte: "Il voulait acheter une lampe. Une seule, toujours la même question : est-ce qu'elle clignote ? Je lui ai dit non. Il a eu l'air triste. Il est reparti à pied. Par le sas.", choix: [{ t: 'Voir la marchandise', vers: 'etal' }] },
-      routes: { texte: "De plus en plus de monde passe par votre caillou. Avant, personne ne savait qu'il y avait quelqu'un dessus. Maintenant tout le secteur voit la lumière. C'est bon pour moi. Je me demande juste pour qui d'autre c'est bon.", choix: [{ t: 'Voir la marchandise', vers: 'etal' }] },
+      routes: { texte: "De plus en plus de monde passe par votre caillou. Avant, personne ne savait qu'il y avait quelqu'un dessus. Maintenant tout le secteur voit la lumière. C'est bon pour moi. Je me demande juste pour qui d'autre c'est bon.", choix: [{ t: 'Viens ouvrir un étal chez nous.', lien: 'seraphin:venir', vers: 'venir' }, { t: 'Voir la marchandise', vers: 'etal' }] },
+      venir: { texte: "Un comptoir qui ne bouge pas. Ma mère disait que c'était le début de la mort. … Garde-moi un quai. Le plus loin de ta faille.", choix: [{ t: 'Voir la marchandise', vers: 'etal' }] },
+      voisin: { texte: "Tiens, le propriétaire. Je fais encore quelques tournées, le quai m'attend. Tarif voisin : le même.", choix: [{ t: 'Voir la marchandise', vers: 'etal' }] },
     },
   },
   basile: {
@@ -114,13 +119,15 @@ export const GENS = {
   },
   // ------------------------------------------------------------------ Le Quatrième Enfant
   ade: {
-    nom: 'Adé', role: 'Capitaine', debut: 'debut', retour: 'encore',
+    nom: 'Adé', role: 'Capitaine', debut: 'debut', retour: 'encore', liens: { 'ade:oui': 'route', 'ade:non': 'large' },
     n: {
       debut: { texte: "Trente et une personnes, dont onze enfants. On a quitté Orvane quand les lampes ont commencé à clignoter toutes ensemble. Trois coups, une pause. Les petits trouvaient ça joli.", choix: [
         { t: 'Vous allez où ?', vers: 'ou' }, { t: 'De quoi avez-vous besoin ?', vers: 'besoin' }] },
       encore: { texte: "Tout le monde est encore là. Je compte matin et soir.", choix: [{ t: 'De quoi avez-vous besoin ?', vers: 'besoin' }] },
       ou: { texte: "Là où il y a de la lumière. On nous a dit qu'une station tournait encore, cachée dans un astéroïde. On nous a dit que c'était sûr. Est-ce que c'est sûr ?", choix: [
-        { t: 'Oui. Venez.', id: 740, vers: 'oui' }, { t: 'Non. N\'y allez pas.', id: 740, vers: 'non' }] },
+        { t: 'Oui. Venez.', id: 740, lien: 'ade:oui', vers: 'oui' }, { t: 'Non. N\'y allez pas.', id: 740, lien: 'ade:non', vers: 'non' }] },
+      route: { texte: "On connaît la route de chez vous, maintenant. Les petits la récitent. J'aimerais qu'ils récitent autre chose, de temps en temps.", choix: [{ t: 'De quoi avez-vous besoin ?', vers: 'besoin' }] },
+      large: { texte: "On passe toujours au large. On voit votre lumière d'ici, la nuit. Elle est belle. C'est bien ce qui m'ennuie.", choix: [{ t: 'De quoi avez-vous besoin ?', vers: 'besoin' }] },
       oui: { texte: "Alors on viendra. Les enfants dessineront votre étoile sur la coque, à côté des autres. Je vous confie ce qu'on a trouvé en route, ça allégera la soute.", choix: [{ t: 'Prendre le colis', id: 741, gain: { ferraille: 14, donnees: 1 } }] },
       non: { texte: "… C'est la première fois qu'on me répond ça. Tout le monde veut nous vendre un endroit sûr. Merci. On passera au large. Prenez ceci, pour votre franchise.", choix: [{ t: 'Prendre le paquet', id: 741, gain: { stimpak: 1, donnees: 1 } }] },
       besoin: { texte: "De tôle, pour doubler la cloison du dortoir. Elle gratte, la nuit. Il n'y a rien derrière. J'ai vérifié.", choix: [
@@ -129,12 +136,14 @@ export const GENS = {
     },
   },
   tomas: {
-    nom: 'Tomas', role: 'Passager', debut: 'debut', retour: 'encore',
+    nom: 'Tomas', role: 'Passager', debut: 'debut', retour: 'encore', liens: { 'tomas:repond': 'mieux' },
     n: {
       debut: { texte: "Restez de ce côté, s'il vous plaît. Lise dit que ce n'est pas contagieux. Lise est gentille. Ça a commencé par le sommeil. Je dors, et j'entends quelqu'un compter.", choix: [
         { t: 'Compter jusqu\'à combien ?', vers: 'trois' }, { t: 'Donner un stimpak', id: 750, cout: { stimpak: 1 }, vers: 'stim' }] },
       encore: { texte: "Toujours là. Moi aussi, je crois.", choix: [{ t: 'Donner un stimpak', id: 750, cout: { stimpak: 1 }, vers: 'stim' }] },
-      trois: { texte: "Trois. Et puis il attend. Je sais que c'est idiot, mais quand il attend… j'ai l'impression que c'est à moi de répondre.", choix: [{ t: 'Ne répondez pas.', vers: 'repond' }] },
+      trois: { texte: "Trois. Et puis il attend. Je sais que c'est idiot, mais quand il attend… j'ai l'impression que c'est à moi de répondre.", choix: [{ t: 'Ne répondez pas.', lien: 'tomas:tait', vers: 'repond' }, { t: 'Répondez-lui.', lien: 'tomas:repond', vers: 'compte' }] },
+      compte: { texte: "… Un. Deux. Trois. Oh. Oh, ça va mieux. Ça va tellement mieux. Il dit qu'il ne savait pas si quelqu'un écoutait.", choix: [] },
+      mieux: { texte: "Je dors. Je mange. Lise n'y comprend rien. On parle, le soir, lui et moi. Il demande beaucoup de vos nouvelles.", choix: [] },
       repond: { texte: "Non. Non, bien sûr. … Vous l'entendez aussi, alors.", choix: [] },
       stim: { texte: "Ça brûle. C'est bon signe, non ? Tenez. C'était dans ma main, un matin. Je ne me souviens pas de l'avoir ramassé. Prenez-le, je vous en prie, prenez-le.", choix: [{ t: 'Le prendre avec un gant', id: 751, gain: { echantillons: 4 } }] },
     },
@@ -160,17 +169,18 @@ export const GENS = {
   },
   // ------------------------------------------------------------------ La Constance
   corvin: {
-    nom: 'Lieutenant Corvin', role: 'Commande la patrouille', debut: 'debut', retour: 'encore',
+    nom: 'Lieutenant Corvin', role: 'Commande la patrouille', debut: 'debut', retour: 'encore', liens: { 'corvin:sait': 'sait', 'corvin:vrai': 'encore', 'corvin:faux': 'encore' },
     n: {
       debut: { texte: "Nous cartographions les émissions du secteur. Il y en a une nouvelle : un feu, très régulier, dans la ceinture d'astéroïdes. Vous venez de cette direction.", choix: [
-        { t: 'C\'est chez nous. Une station.', id: 770, vers: 'vrai' }, { t: 'Je n\'ai rien vu.', id: 770, vers: 'faux' }, { t: 'Pourquoi ça vous intéresse ?', vers: 'pourquoi' }] },
+        { t: 'C\'est chez nous. Une station.', id: 770, lien: 'corvin:vrai', vers: 'vrai' }, { t: 'Je n\'ai rien vu.', id: 770, lien: 'corvin:faux', vers: 'faux' }, { t: 'Pourquoi ça vous intéresse ?', vers: 'pourquoi' }] },
       encore: { texte: "Rien à signaler. C'est ce qui m'inquiète.", choix: [
         { t: 'Vendre 3 données', cout: { donnees: 3 }, gain: { stimpak: 1, ferraille: 6 }, vers: 'solde' }, { t: 'Pourquoi ce feu vous intéresse ?', vers: 'pourquoi' }] },
+      sait: { texte: "Nous n'avons pas eu cette conversation devant votre porte. Je n'ai donc pas pu la répéter à mes supérieurs. Ils me l'ont pourtant résumée.", choix: [{ t: 'Vendre 3 données', cout: { donnees: 3 }, gain: { stimpak: 1, ferraille: 6 }, vers: 'solde' }] },
       vrai: { texte: "Bien. Vous êtes le premier à ne pas mentir. Je note : station civile, amicale. Je ne note pas que votre lumière accélère. Je pense que vous le savez déjà. Prenez nos relevés.", choix: [{ t: 'Prendre les relevés', id: 771, gain: { donnees: 3 } }] },
       faux: { texte: "Naturellement. Personne ne voit jamais rien, dans cette ceinture. Vos filtres laissent des traces de résine sur mon plancher. Mirek va vous les prendre. Tous.", choix: [{ t: 'Laisser les filtres', id: 771, cout: { echantillons: 2 }, effet: { contamination: -8 }, vers: 'net' }, { t: 'Refuser', id: 771, vers: 'refus' }] },
       net: { texte: "Merci de votre coopération. Ils seront brûlés.", choix: [] },
       refus: { texte: "Comme vous voudrez. Je me souviendrai de votre coque.", choix: [] },
-      pourquoi: { texte: "Parce que nous avons répondu à un feu semblable, il y a neuf ans. Un appel de détresse impeccable. Nous étions six vaisseaux. Il reste celui-ci.", choix: [{ t: 'C\'est chez nous. Une station.', id: 770, vers: 'vrai' }] },
+      pourquoi: { texte: "Parce que nous avons répondu à un feu semblable, il y a neuf ans. Un appel de détresse impeccable. Nous étions six vaisseaux. Il reste celui-ci.", choix: [{ t: 'C\'est chez nous. Une station.', id: 770, lien: 'corvin:vrai', vers: 'vrai' }] },
       solde: { texte: "Reçu. Le secteur vous remercie, à sa façon.", choix: [] },
     },
   },
@@ -196,7 +206,7 @@ export const GENS = {
         { t: 'Où allez-vous ?', vers: 'ou' }, { t: 'Qui est réveillé ?', vers: 'yse' }, { t: 'Tu peux m\'aider ?', vers: 'aide' }] },
       encore: { texte: "Bonjour. J'ai gardé votre température en mémoire. Elle me servait de compagnie.", choix: [{ t: 'Tu peux m\'aider ?', vers: 'aide' }, { t: 'Où allez-vous ?', vers: 'ou' }] },
       ou: { texte: "La destination n'existe plus. Je n'ai pas trouvé la bonne manière de l'annoncer à quatre cent douze personnes endormies. Je cherche encore la formulation.", choix: [
-        { t: 'Laisse-les dormir.', id: 780, vers: 'dormir' }, { t: 'Réveille-les.', id: 780, vers: 'reveil' }] },
+        { t: 'Laisse-les dormir.', id: 780, lien: 'sommeil:dormir', vers: 'dormir' }, { t: 'Réveille-les.', id: 780, lien: 'sommeil:reveil', vers: 'reveil' }] },
       dormir: { texte: "Entendu. Le sommeil est une bonne réponse provisoire. Je conserve votre avis, avec la date.", choix: [{ t: 'Prendre ce qu\'il offre', id: 781, gain: { ferraille: 16 } }] },
       reveil: { texte: "Un par an, alors. Pour qu'ils aient quelqu'un à qui parler. J'ai commencé par Ysé. J'aimerais savoir si j'ai bien fait. Prenez mes journaux, vous comprendrez.", choix: [{ t: 'Prendre les journaux', id: 781, gain: { donnees: 3 } }] },
       yse: { texte: "Ysé. Caisson 118. Elle s'est réveillée sans mon ordre, il y a onze jours. Le caisson s'est ouvert de l'intérieur. Il n'a pas de poignée à l'intérieur.", choix: [{ t: 'Tu peux m\'aider ?', vers: 'aide' }] },
@@ -221,14 +231,16 @@ export const GENS = {
   },
   // ------------------------------------------------------------------ La Cadence
   oriane: {
-    nom: 'Oriane', role: 'Doyenne des pèlerins', debut: 'debut', retour: 'encore',
+    nom: 'Oriane', role: 'Doyenne des pèlerins', debut: 'debut', retour: 'encore', liens: { 'oriane:venir': 'promis', 'oriane:loin': 'loin' },
     n: {
       debut: { texte: "Trois éclats, une pause. Vous l'entendez tous les jours, vous. Quelle chance. Nous avons traversé quatre secteurs pour l'entendre de plus près.", choix: [
         { t: 'Qu\'est-ce que c\'est, pour vous ?', vers: 'quoi' }, { t: 'Vous devriez faire demi-tour.', vers: 'demi' }] },
       encore: { texte: "Il bat un peu plus vite que la dernière fois. Vous le nourrissez bien.", choix: [{ t: 'Nourrir ?', vers: 'nourrir' }, { t: 'Vous avez de quoi troquer ?', vers: 'troc' }] },
       quoi: { texte: "Un cœur, bien sûr. Tout ce qui bat attend quelque chose. Vous croyez réparer une lampe. C'est touchant. Personne n'ose vous le dire ?", choix: [{ t: 'Me dire quoi ?', vers: 'nourrir' }] },
+      promis: { texte: "Vous nous invitez. Personne ne nous avait invités, avant lui. Nous marcherons doucement, et nous n'apporterons rien. Il a déjà tout.", choix: [{ t: 'Vous avez de quoi troquer ?', vers: 'troc' }] },
+      loin: { texte: "Nous n'approcherons pas d'un pas de plus que ce qu'il demande. Vous avez ma parole. Sur la sienne, je ne peux rien.", choix: [{ t: 'Vous avez de quoi troquer ?', vers: 'troc' }] },
       demi: { texte: "On nous l'a souvent conseillé. Ceux qui le conseillaient ont fini par suivre. Prenez une couverture, vous avez froid.", choix: [{ t: 'Vous avez de quoi troquer ?', vers: 'troc' }] },
-      nourrir: { texte: "Chaque machine que vous rallumez, chaque âme que vous ramenez. Il grandit. Un jour il n'aura plus besoin de la pierre autour. J'aimerais être là. J'espère que vous, vous n'y serez pas.", choix: [{ t: 'Vous avez de quoi troquer ?', vers: 'troc' }] },
+      nourrir: { texte: "Chaque machine que vous rallumez, chaque âme que vous ramenez. Il grandit. Un jour il n'aura plus besoin de la pierre autour. J'aimerais être là. J'espère que vous, vous n'y serez pas.", choix: [{ t: 'Venez voir, alors.', lien: 'oriane:venir', vers: 'promis' }, { t: 'Restez loin de chez nous.', lien: 'oriane:loin', vers: 'loin' }, { t: 'Vous avez de quoi troquer ?', vers: 'troc' }] },
       troc: { texte: "Nous n'avons besoin de presque rien. Des échantillons, peut-être. Pour la chambre du fond.", choix: [
         { t: 'Donner 5 échantillons', cout: { echantillons: 5 }, gain: { stimpak: 1, donnees: 1 }, vers: 'don' }, { t: 'Qui est dans la chambre du fond ?', vers: 'fond' }] },
       don: { texte: "Il va dormir mieux. Vous êtes bon. C'est dommage.", choix: [] },

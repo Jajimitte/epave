@@ -19,6 +19,7 @@ import { CASE } from '../data/abordage.js';
 import { TEXTES } from '../data/textes.js';
 import { CONTAMINATION } from '../data/galaxies.js';
 import { EQUIPAGES, GENS, TEXTES_EQUIPAGES as T } from '../data/equipages.js';
+import { lie, lier } from './comptoir.js'; // la base se souvient de certaines réponses
 
 const SORTES = { Q: 'quartiers', A: 'soute', M: 'machines', I: 'infirmerie', P: 'passerelle', L: 'laboratoire', R: 'reserve', S2: 'quartiers' };
 const RESSOURCES = ['ferraille', 'echantillons', 'donnees'], CONSOMMABLES = ['stimpak', 'batterie'];
@@ -48,6 +49,7 @@ export function empeche(etat, ch) {
 export function echanger(etat, ch) {
   const raison = empeche(etat, ch);
   if (raison) return raison;
+  if (ch.lien) lier(etat, ch.lien);
   const x = etat.expedition;
   for (const [signe, lot] of [[-1, ch.cout], [1, ch.gain]]) for (const [id, n] of Object.entries(lot || {})) {
     if (RESSOURCES.includes(id)) x.cargaison[id] = Math.max(0, (x.cargaison[id] || 0) + signe * n); else ajouterConsommable(etat, id, signe * n);
@@ -112,7 +114,7 @@ export function creerDialogue({ hote, fait, noter, etat, echange, soigner, fini,
   function dessiner() {
     const e = etat(), N = GENS[qui].n[noeud];
     cale.replaceChildren(`${T.cale} : `, ...RESSOURCES.flatMap((id, i) => [i ? ' · ' : '', el('b', {}, String(enCale(e, id))), ` ${T.noms[id]}`]));
-    const choix = N.choix.filter((c) => !(c.id && fait(c.id)) && !(c.si && !fait(c.si)) && !(c.sauf && fait(c.sauf)));
+    const choix = N.choix.filter((c) => !(c.id && fait(c.id)) && !(c.si && !fait(c.si)) && !(c.sauf && fait(c.sauf)) && !(c.lien && lie(e, c.lien.split(':')[0])));
     // Un cadeau qu'on vous tend : pas moyen de l'oublier en partant.
     force = choix.length === 1 && Boolean(choix[0].id && choix[0].gain && !choix[0].cout && !choix[0].vers);
     const bouton = (n, t, l, non, f, classe) => el('button', { type: 'button', class: classe || '', 'data-n': String(n), 'aria-disabled': non ? 'true' : 'false', onclick: (ev) => { ev.stopPropagation(); if (non) { mot.textContent = non; return; } f(); } },
@@ -121,7 +123,7 @@ export function creerDialogue({ hote, fait, noter, etat, echange, soigner, fini,
   }
   function aller(n) { noeud = n; ecrit = 0; texte.textContent = ''; mot.textContent = ''; dessiner(); }
   function choisir(c) {
-    const raison = c.cout || c.gain || c.effet ? echange(c) : null;
+    const raison = c.cout || c.gain || c.effet || c.lien ? echange(c) : null;
     if (raison) { mot.textContent = raison; dessiner(); return; }
     if (c.id) noter(c.id);
     if (c.effet?.soin) soigner(c.effet.soin);
@@ -130,7 +132,7 @@ export function creerDialogue({ hote, fait, noter, etat, echange, soigner, fini,
   }
   function ouvrir(id) {
     qui = id; const G = GENS[id], deja = fait(`9${Object.keys(GENS).indexOf(id) + 10}`);
-    nom.textContent = G.nom; role.textContent = G.role; element.classList.add('on'); aller(deja ? G.retour : G.debut);
+    nom.textContent = G.nom; role.textContent = G.role; element.classList.add('on'); { const l = Object.keys(G.liens || {}).find((q) => lie(etat(), q)); aller(l ? G.liens[l] : deja ? G.retour : G.debut); }
     noter(`9${Object.keys(GENS).indexOf(id) + 10}`);
   }
   function fermer() { if (!qui) return; qui = null; element.classList.remove('on'); fini?.(); }
@@ -165,7 +167,7 @@ export function conversationsSansVue(p, ex) {
     echange: (c) => { let r = null; partie.modifier((e) => { r = echanger(e, c); }); return r; },
     soigner: () => partie.modifier(() => { ex.pvHeros = null; }),
   });
-  cartes.append(...gens.map((id) => el('button', { type: 'button', class: 'bouton', 'data-qui': id, onclick: () => d.ouvrir(id) }, `${GENS[id].nom} · ${GENS[id].role}`)));
+  cartes.append(...gens.map((id) => el('button', { type: 'button', class: 'bouton', 'data-qui': id, onclick: () => d.ouvrir(id) }, GENS[id].machine ? null : el('img', { src: new URL(`../assets/visages/${id}.webp`, import.meta.url).href, alt: '', width: 56, height: 70, style: 'object-fit:cover;margin:-2px 10px -2px -8px' }), `${GENS[id].nom} · ${GENS[id].role}`)));
   d.element.classList.add('dlg-fixe');
   const minuteur = setInterval(() => { if (!hote.isConnected) { clearInterval(minuteur); return; } d.avancer(0.05); }, 50);
   ecrans.fenetre({ titre: `${T.sansVue} : ${E.nom}`, classe: 'fenetre-abordage fenetre-habite', contenu: hote, actions: [{ texte: T.sas, principal: true, action: (fermer) => fermer() }] });

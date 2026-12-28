@@ -9,7 +9,7 @@ const { EQUIPAGES, GENS, COUS } = await import('../data/equipages.js');
 if (!partie1 || partie1 === 'regles') {
   const { genererGalaxie } = await import('../src/galaxie.js');
   for (const [id, G] of Object.entries(GENS)) {
-    const vus = new Set(), file = [G.debut, G.retour]; let mauvais = 0;
+    const vus = new Set(), file = [G.debut, G.retour, ...Object.values(G.liens || {})]; let mauvais = 0;
     while (file.length) { const n = file.pop(); if (vus.has(n)) continue; vus.add(n); if (!G.n[n]) { mauvais++; continue; } for (const c of G.n[n].choix) { if (c.vers) file.push(c.vers); if (!c.t) mauvais++; } }
     ok(!mauvais && Object.keys(G.n).every((n) => vus.has(n)), `${G.nom} : chaque réplique existe et s'atteint`);
     ok(G.machine || COUS[id], `${G.nom} : a son modèle`);

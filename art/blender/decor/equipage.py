@@ -13,7 +13,8 @@ import maillage as MH, essaim as E0
 from equipages import EQUIPAGES
 from mathutils.bvhtree import BVHTree
 from scipy.spatial import cKDTree
-RES = int(os.environ.get('RES', 4096)); SPP = int(os.environ.get('SPP', 4)); SORTIE = os.environ.get('SORTIE', E0.SORTIE); TETES = os.path.join(VIS, 'tetes'); AGR = 2.4
+RES = int(os.environ.get('RES', 4096)); SPP = int(os.environ.get('SPP', 4)); SORTIE = os.environ.get('SORTIE', E0.SORTIE); TETES = os.environ.get('EPAVE_TETES') or os.path.join(VIS, 'tetes'); AGR = 2.4; IRIS = 1.3; REGARD = [0., 0.]   # REGARD : yeux tournés (degrés), pour les portraits
+clef = lambda nom: 'e-' + nom if 'e-' + nom in EQUIPAGES else nom
 OS = (.30, .235, .150)
 v0, _, f0, _, g0, noms = MH.lire_obj(); FC = f0[g0 == noms['body']]
 SK = json.load(open(f'{MH.MH}/rigs/default.mhskel')); WG = json.load(open(f'{MH.MH}/rigs/default_weights.mhw'))['weights']; NV = 19158
@@ -290,26 +291,26 @@ def lire(nom):
 def peau(nom):
     m = bpy.data.materials.new('peau_' + nom); m.use_nodes = True; nt = m.node_tree; g = F.N(nt); nt.nodes.clear(); uv = g.n('ShaderNodeUVMap'); uv.uv_map = 'visage'; co = g.n('ShaderNodeTexCoord').outputs['Object']
 
-    def im(f, cs): i = g.n('ShaderNodeTexImage'); i.image = bpy.data.images.load(f'{TETES}/e-{nom}-{f}.jpg'); i.image.colorspace_settings.name = cs; i.interpolation = 'Cubic'; g.lier(uv.outputs[0], i.inputs[0]); return i.outputs[0]
+    def im(f, cs): i = g.n('ShaderNodeTexImage'); i.image = bpy.data.images.load(f'{TETES}/{clef(nom)}-{f}.jpg'); i.image.colorspace_settings.name = cs; i.interpolation = 'Cubic'; g.lier(uv.outputs[0], i.inputs[0]); return i.outputs[0]
     c = im('peau', 'sRGB'); rel = im('relief', 'Non-Color'); ao = g.n('ShaderNodeAmbientOcclusion', samples=16); ao.inputs['Distance'].default_value = .10; n = g.bruit(co, 5, 6, .7); c = g.mix(g.m('MULTIPLY', g.rampe(n, .55, .78), .38), c, (.055, .032, .022)); c = g.mix(1., c, g.rampe(ao.outputs['AO'], .1, .85, .38, 1.), 'MULTIPLY')
     bu = g.n('ShaderNodeBump'); bu.inputs['Strength'].default_value = .8; bu.inputs['Distance'].default_value = .007; g.lier(rel, bu.inputs['Height']); r = g.m('ADD', .46, g.m('MULTIPLY', n, .2)); orm = g.n('ShaderNodeCombineColor'); [g.lier(v, orm.inputs[i]) for i, v in enumerate((g.rampe(ao.outputs['AO'], .1, .9, .4, 1.), r))]
     bs = g.n('ShaderNodeBsdfPrincipled'); g.lier(c, bs.inputs['Base Color']); g.lier(r, bs.inputs['Roughness']); g.lier(bu.outputs[0], bs.inputs['Normal']); em = g.n('ShaderNodeEmission'); out = g.n('ShaderNodeOutputMaterial'); nt.links.new(bs.outputs[0], out.inputs[0]); m['cuire'] = True; MATS['peau_' + nom] = m; F.m_sorties['peau_' + nom] = dict(couleur=c, orm=orm.outputs[0], bs=bs.outputs[0], em=em, out=out)
 
 
 def oeil(nom, iris):
-    m = bpy.data.materials.new('oeil_' + nom); m.use_nodes = True; nt = m.node_tree; g = F.N(nt); nt.nodes.clear(); at = g.n('ShaderNodeAttribute'); at.attribute_name = 'angle'; a = at.outputs['Fac']; I = [(x / 255) ** 2.2 * 1.3 for x in iris]
+    m = bpy.data.materials.new('oeil_' + nom); m.use_nodes = True; nt = m.node_tree; g = F.N(nt); nt.nodes.clear(); at = g.n('ShaderNodeAttribute'); at.attribute_name = 'angle'; a = at.outputs['Fac']; I = [(x / 255) ** 2.2 * IRIS for x in iris]
     c = g.mix(g.rampe(a, .50, .56), g.mix(g.rampe(a, .40, .50), tuple(I), tuple(x * .25 for x in I)), (.40, .33, .28)); c = g.mix(g.rampe(a, .22, .18), c, (.002, .002, .002)); c = g.mix(g.rampe(a, .8, 1.3), c, (.20, .09, .07)); orm = g.n('ShaderNodeCombineColor'); orm.inputs[0].default_value = .8; orm.inputs[1].default_value = .12
     bs = g.n('ShaderNodeBsdfPrincipled'); g.lier(c, bs.inputs['Base Color']); bs.inputs['Roughness'].default_value = .12; em = g.n('ShaderNodeEmission'); out = g.n('ShaderNodeOutputMaterial'); nt.links.new(bs.outputs[0], out.inputs[0]); m['cuire'] = True; MATS['oeil_' + nom] = m; F.m_sorties['oeil_' + nom] = dict(couleur=c, orm=orm.outputs[0], bs=bs.outputs[0], em=em, out=out)
 
 
 def tete(nom, C, sol, coiffe):
-    mt, T = lire('tete'); mp, P = lire('e-' + nom); peau(nom); oeil(nom, mp['iris']); A = P['sommets'].reshape(-1, 3) * mp['echelle'] + np.array(mp['centre']); piv = C['at']['neck01']; dep = piv - C['cou0']   # le cou suit le tronc
+    mt, T = lire('tete'); mp, P = lire(clef(nom)); peau(nom); oeil(nom, mp['iris']); A = P['sommets'].reshape(-1, 3) * mp['echelle'] + np.array(mp['centre']); piv = C['at']['neck01']; dep = piv - C['cou0']   # le cou suit le tronc
     b = bl(A) - [0, 0, sol] + dep; Fq = T['faces'].reshape(-1, 4); Fu = T['facesUv'].reshape(-1, 4); ge = T['genre'] == 0; uv = T['uv'].reshape(-1, 2) / 65535; Fk, Uk = Fq[ge], Fu[ge]; ids = np.unique(Fk); ix = np.full(len(b), -1); ix[ids] = np.arange(len(ids))
     me = bpy.data.meshes.new('t'); me.from_pydata(b[ids].tolist(), [], ix[Fk].tolist()); la = me.uv_layers.new(name='visage'); la.data.foreach_set('uv', uv[Uk.reshape(-1)].reshape(-1).astype(np.float32)); o = bpy.data.objects.new('t', me); bpy.context.collection.objects.link(o); nn = np.empty(len(ids) * 3, np.float32); me.vertex_normals.foreach_get('vector', nn); nn = nn.reshape(-1, 3); nf = np.zeros((len(b), 3)); nf[ids] = nn
     z = b[Fk].mean(1); fin = np.isin(np.arange(len(Fk)), np.where((z[:, 1] < piv[1] - .03) & (z[:, 2] > piv[2] + .05))[0])       # le visage garde plus de triangles que la nuque
     vg = o.vertex_groups.new(name='g'); vis = np.zeros(len(ids)); vis[np.unique(ix[Fk[fin]])] = 1; [vg.add([i], float(1 - .75 * w), 'REPLACE') for i, w in enumerate(vis)]; d = o.modifiers.new('d', 'DECIMATE'); d.ratio = min(1, 5200 * DENS / (len(Fk) * 2)); d.vertex_group = 'g'; m2 = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.vertex_groups.clear(); o.data = m2; m2.materials.clear(); m2.materials.append(MATS['peau_' + nom]); m2.polygons.foreach_set('use_smooth', np.ones(len(m2.polygons), bool)); PIECES.append(o)
     for c in 'GD':                                            # yeux
-        x, y, zz, r = mp['yeux'][c]; bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=18, v_segments=12, radius=r * .0985); q = F._obj(bm, 'oeil_' + nom, 0, lisse=90); q.data.transform(Matrix.Rotation(math.radians(90), 4, 'X')); at = q.data.attributes.new('angle', 'FLOAT', 'POINT'); at.data.foreach_set('value', [math.acos(max(-1, min(1, -v.co.normalized().y))) for v in q.data.vertices]); p = bl(np.array([[x, y, zz]]))[0] - [0, 0, sol] + dep; q.data.transform(Matrix.Translation(p))
+        x, y, zz, r = mp['yeux'][c]; bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=18, v_segments=12, radius=r * .0985); q = F._obj(bm, 'oeil_' + nom, 0, lisse=90); q.data.transform(Matrix.Rotation(math.radians(90), 4, 'X')); at = q.data.attributes.new('angle', 'FLOAT', 'POINT'); at.data.foreach_set('value', [math.acos(max(-1, min(1, -v.co.normalized().y))) for v in q.data.vertices]); p = bl(np.array([[x, y, zz]]))[0] - [0, 0, sol] + dep; q.data.transform(Matrix.Translation(p) @ Matrix.Rotation(math.radians(REGARD[0]), 4, 'Z') @ Matrix.Rotation(math.radians(REGARD[1]), 4, 'X'))
     E = (bl(np.array([mp['yeux']['G'][:3]]))[0] - [0, 0, sol] + dep); u = mp['unite'] * .1; H = dict(C=C, b=b, n=nf, F=Fk, E=E, u=u, masq=P['masques'].reshape(-1, 4) / 255., piv=piv, haut=b[ids][:, 2].max(), arr=b[ids][b[ids][:, 2] > E[2]][:, 1].max(), larg=np.abs(b[ids][b[ids][:, 2] > E[2]][:, 0]).max()); coiffe(H)
     o = module('et_' + nom, True); o.data.transform(Matrix.Scale(AGR, 4) @ Matrix.Translation(-Vector(piv))); return o
 
@@ -389,7 +390,7 @@ def matieres():
 
 # ---------------------------------------------------------------- les gens
 def personne(nom, pose):
-    P = EQUIPAGES['e-' + nom]; b, at, sol = poser_corps(P, pose); _, a0, _ = corps(P, {}); return dict(v=b, at=at, cou0=a0['neck01'], nu=[], sol=sol)
+    P = EQUIPAGES[clef(nom)]; b, at, sol = poser_corps(P, pose); _, a0, _ = corps(P, {}); return dict(v=b, at=at, cou0=a0['neck01'], nu=[], sol=sol)
 Z = lambda C, k: C['at'][k][2]
 
 

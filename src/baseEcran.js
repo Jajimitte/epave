@@ -25,6 +25,8 @@ import { BATIMENTS, TERRAINS, COEUR_POSITION, NIVEAU_BASE_MAX, QUAIS, PLACES_VIS
 import { TEXTES_COEUR as TC, COEUR, BOUCLE_MAX } from '../data/coeur.js';
 import { jouerSon } from './sons.js';
 import { TEXTES_COMPTOIR as TV } from '../data/comptoir.js';
+import { TEXTES_RENCONTRES as TX } from '../data/rencontres.js';
+import { GENS } from '../data/equipages.js';
 import { puissance, verrous, pretACeder, porteOuverte, essaimage, eclos, boucle, dire as direCoeur, nourrir } from './coeur.js';
 import { frequentation, palierFrequentation, accueillir, repondre, visite, PLACES_VISITEURS } from './comptoir.js';
 import { TEXTES_REGIE as TR, SIGNE_REGIE } from '../data/regie.js';
@@ -33,12 +35,14 @@ import { TEXTES_PHARE_VIVANT as TP } from '../data/phareVivant.js';
 import { batiment, nomBatiment, descriptionBatiment, estConstruit, niveau, places, coutConstruction, batir, ameliorer, prochain, actuel, deplacer, manque } from './base.js';
 
 const dire = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+// Le visage de quelqu'un qu'on a croisé dehors (assets/visages/<qui>.webp).
+const portrait = (V) => (V.qui ? el('figure', { class: 'visite-qui' }, el('img', { src: new URL(`../assets/visages/${V.qui}.webp`, import.meta.url).href, alt: '', width: 720, height: 900, decoding: 'async', draggable: 'false' }), el('figcaption', {}, el('strong', {}, GENS[V.qui].nom), el('span', {}, GENS[V.qui].role))) : null);
 const gains = (g) => pastilles(g, g); // un gain ne manque jamais
 const LARGEUR = 460; // place du panneau, en pixels
 const PORTE_H = 22;
 
 export function creerBaseEcran({ ecran, station, boutons, service, garder, journal, entrer }) {
-  let vue = null, actif = false, dernier = 'chantier', ouvert = null, enDeplacement = null, promesse = null;
+  let vue = null, actif = false, dernier = 'chantier', ouvert = null, enDeplacement = null, promesse = null, venu = null;
   const icones = Object.fromEntries(BATIMENTS.map((b) => [b.id, b.icone || b.id]));
 
   // --- Points cliquables : modules (déjà là), autres bâtiments, terrains, phare ----------------------
@@ -182,7 +186,7 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
   }
   function ficheVisite(V) {
     const etat = partie.etat;
-    return [el('p', { class: 'base-texte' }, V.texte),
+    return [portrait(V), el('p', { class: 'base-texte' }, V.texte),
       ...V.choix.map((C, k) => el('section', { class: 'base-choix visite-choix' }, el('h3', {}, C.texte),
         el('div', { class: 'base-payer' }, C.cout ? pastilles(C.cout, etat.ressources) : null, C.gain ? el('span', { class: 'visite-gain' }, C.cout ? '→ ' : '', gains(C.gain)) : null,
           bouton(TV.choisir, () => agir((e) => repondre(e, V.id, k), () => { ecrans.message(C.resultat, 6500); }), { classe: payable(etat, C.cout || {}) ? (C.gain ? 'base-orange' : '') : 'base-terne', id: `repondre-${k}` })))),
@@ -274,9 +278,10 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
       if (!possible()) return false;
       try { promesse ??= import('./base3d.js').then((m) => m.creerBase3d(ecran, { surCadre: placerTout })); vue = await promesse; } catch (e) { console.warn('Base 3D indisponible', e); return false; }
       if (ecrans.actuel !== 'phare') return true;
-      if (!partie.etat.expedition && (partie.etat.comptoir?.tour || 0) < (partie.etat.expeditions || 0)) { partie.modifier((e) => { accueillir(e); }); partie.sauverMaintenant(); }
+      if (!partie.etat.expedition && (partie.etat.comptoir?.tour || 0) < (partie.etat.expeditions || 0)) { let V = null; partie.modifier((e) => { V = accueillir(e); }); partie.sauverMaintenant(); if (V?.si) venu = V; }
       if (!partie.etat.expedition) partie.modifier((e) => { suivre(e); });
       if (!actif) { actif = true; ecran.classList.add('phare-base'); ecran.classList.remove('phare-forge'); maj(partie.etat); await pose; if (!actif) return true; ecran.classList.remove('base-attend'); vue.lancer(); vue.canvas.classList.add('prete');
+        if (venu) { const V = venu; venu = null; setTimeout(() => { if (actif) ecrans.message(dire(TX.arrive, { nom: V.qui && V.vaisseau ? GENS[V.qui].nom : V.titre }), 5000); }, 1600); }
         if (!document.querySelector('dialog[open]') && (document.activeElement === document.body || !ecran.contains(document.activeElement))) (boutons.get(dernier) || autres.get(dernier))?.focus({ preventScroll: true }); }
       return true;
     },

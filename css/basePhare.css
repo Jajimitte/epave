@@ -105,6 +105,12 @@
 .phare-base .base-visite .module-texte { bottom: calc(100% + 2.4rem); }
 .phare-base:is(.base-proche, .base-deplace) .base-appel-visite, #ecran-phare:not(.phare-base) .base-appel-visite { display: none; }
 .base-panneau[data-id^="visite"] h2::before { content: '!'; display: inline-block; margin-right: .6rem; color: #ffb469; }
+.visite-qui { position: relative; margin: 0 0 .9rem; }
+.visite-qui img { display: block; width: 100%; height: 17rem; object-fit: cover; object-position: 50% 28%; background: #15110e; }
+.visite-qui::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 52%, rgba(12, 9, 7, .88)); box-shadow: inset 0 0 0 1px rgba(244, 184, 111, .22); pointer-events: none; }
+.visite-qui figcaption { position: absolute; z-index: 1; left: 1rem; right: 1rem; bottom: .7rem; display: flex; align-items: baseline; gap: .7rem; }
+.visite-qui figcaption strong { font: 700 1.3rem/1.1 var(--police-ui); color: #ffd9a4; }
+.visite-qui figcaption span { color: #cbb99e; font-size: .92rem; }
 .visite-choix .base-payer { justify-content: flex-start; }
 .visite-choix .bouton { margin-left: auto; }
 .visite-gain { display: inline-flex; align-items: center; gap: .4rem; color: #c4efbb; font-weight: 700; }

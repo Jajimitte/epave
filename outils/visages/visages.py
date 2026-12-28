@@ -10,7 +10,8 @@ from personnages import PERSONNAGES
 from recrues import RECRUES
 from equipages import EQUIPAGES
 PERSONNAGES = {**PERSONNAGES, **RECRUES, **EQUIPAGES}
-ICI = os.path.dirname(os.path.abspath(__file__)); SORTIE = os.path.join(ICI, 'tetes'); os.makedirs(SORTIE, exist_ok=True)
+if os.environ.get('EPAVE_ATLAS'): from gens import tanner; tanner(PERSONNAGES)
+ICI = os.path.dirname(os.path.abspath(__file__)); SORTIE = os.environ.get('EPAVE_TETES') or os.path.join(ICI, 'tetes'); os.makedirs(SORTIE, exist_ok=True)
 v0, vt, f, ft, g, noms = M.lire_obj()
 
 # --- Morceaux gardés : peau (tête, cou, intérieur), dents, langue, cils --------------------
@@ -83,7 +84,7 @@ def occlusion(v, n, F):
         s[idx] += np.clip(1.4 - np.linalg.norm(loc - v[idx], axis=1), 0, 1)
     return 1 - np.clip(s / N, 0, 1)
 
-TW, TH = 1024, 2048
+ATLAS = int(os.environ.get('EPAVE_ATLAS', 0)); TW, TH = ATLAS or 1024, (ATLAS or 1024) * 2   # EPAVE_ATLAS : peau pleine taille, pour les portraits
 def rasteriser(att):
     """Pose chaque triangle dans l'atlas : rend les attributs interpolés par texel et le masque."""
     import numba
@@ -209,7 +210,7 @@ def fabriquer(nom, commun=False):
     idx = cv2.distanceTransformWithLabels(trou, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)[1]; lab = np.zeros(idx.max() + 1, int); ys, xs = np.where(trou == 0); lab[idx[ys, xs]] = ys * TW + xs; plein = lab[idx]
     img = img.reshape(-1, 3)[plein]; hi = hi.ravel()[plein]
     img[int(.93 * TH):, :int(.08 * TW)] = (40, 12, 10); img[:int(.04 * TH), int(.86 * TW):] = (base * 200).astype(np.uint8)
-    if P.get('taille', TW) != TW: t = (P['taille'], P['taille'] * 2); img = cv2.resize(img, t, interpolation=cv2.INTER_AREA); hi = cv2.resize(hi, t, interpolation=cv2.INTER_AREA)
+    if not ATLAS and P.get('taille', TW) != TW: t = (P['taille'], P['taille'] * 2); img = cv2.resize(img, t, interpolation=cv2.INTER_AREA); hi = cv2.resize(hi, t, interpolation=cv2.INTER_AREA)
     cv2.imwrite(f'{SORTIE}/{nom}-peau.jpg', img[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 86]); cv2.imwrite(f'{SORTIE}/{nom}-relief.jpg', hi, [cv2.IMWRITE_JPEG_QUALITY, 82])
 
 if __name__ == '__main__':
