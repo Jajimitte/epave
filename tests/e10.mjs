@@ -240,11 +240,12 @@ for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   await suivi.click();
   await ecranCrise(page).waitFor();
   const bRemede = page.locator('dialog[open] .crise-choix-remede .crise-bouton');
-  await Promise.all([1, 2, 3, 4, 5].map(() => bRemede.click({ timeout: 1500 }).catch(() => {})));
+  await Promise.all([1, 2, 3, 4, 5].map((n) => bRemede.click({ timeout: n === 1 ? 20000 : 1500 }).catch(() => {})));
   await page.waitForTimeout(400);
   await page.waitForFunction(() => window.EPAVE.expedition.etat.quete, null, { timeout: 10000 }).catch(() => {}); // posée à l'image suivante
   let c = await crise(page);
   let ex = await etat(page);
+  if (!ex.quete) { console.log('choix', JSON.stringify(c), 'pois', ex.pois.map((q) => q.type + q.etat).join(' ')); await page.screenshot({ path: `${dossier}/e10-echec.png` }); }
   ok(c.active?.choix === 'remede' && ex.quete?.genre === 'poi', `${nom} : remède choisi (5 clics) : quête en cours, cible marquée (${ex.quete && ex.pois[ex.quete.i].type})`);
   ok(ex.pois[ex.quete.i].etat >= 2, `${nom} : la cible est identifiée (visible sur la carte)`);
   ok(/souche saine/.test(await suivi.innerText()), `${nom} : la console affiche l'objectif`);

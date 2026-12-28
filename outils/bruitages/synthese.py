@@ -67,7 +67,7 @@ def montee(d=1.9):
     t = T(d); n = len(t); u = t / d; y = np.zeros(n)
     for k in range(7):
         oct_ = (k + u ** 1.5 * 2.2) % 7; f = 55 * 2 ** (oct_ * .86); y += np.exp(-((oct_ - 3.2) / 1.7) ** 2) * (np.sin(2 * np.pi * np.cumsum(f) / SR) + .4 * np.sin(4 * np.pi * np.cumsum(f * 1.003) / SR))
-    y = norme(y) * (.12 + .88 * u ** 1.6); ph = np.cumsum(4 + 34 * u ** 2.2) / SR; i = ph - np.floor(ph); pulse = np.exp(-i * 9) * np.sin(2 * np.pi * 74 * t) * (.4 + .6 * u) * (1 - u ** 6); air = balaye(souffle_(n, .3), 300 + 6500 * u ** 3, .35, 'bande') * u ** 2.6
+    y = norme(y) * (.12 + .88 * u ** 1.6); ph = np.cumsum(4 + 34 * u ** 2.2) / SR; i = ph - np.floor(ph); pulse = np.exp(-i * 9) * np.sin(np.pi / 2 * np.minimum(1, i / .09)) ** 2 * np.sin(2 * np.pi * 74 * t) * (.4 + .6 * u) * (1 - u ** 6); air = balaye(souffle_(n, .3), 300 + 6500 * u ** 3, .35, 'bande') * u ** 2.6
     x = norme(y * .55 + pulse * .7 + norme(air) * .62); f = int(.018 * SR); x[-f:] *= np.linspace(1, 0, f); return x
 
 

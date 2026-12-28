@@ -296,11 +296,13 @@ async function mesurerFluidite(page, ms = 3000) {
   ok(Math.abs(sv.expedition.x - avant.x) < 1 && Math.abs(sv.expedition.y - avant.y) < 1, 'sauvegarde : position lointaine écrite telle quelle');
   ok(sv.expedition.brouillard.length < 7000, `sauvegarde : brouillard compact (${sv.expedition.brouillard.length} caractères pour une grande galaxie), sauvegarde entière ${JSON.stringify(sv).length} caractères`);
   await recharger(page);
+  // L'annonce ne reste que quelques secondes : sur une machine lente, on la guette dès maintenant.
+  await page.evaluate(() => { const vue = () => { if (document.querySelector('.exp-bandeau.visible')) window.annonceVue = true; }; new MutationObserver(vue).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); });
   await page.getByRole('button', { name: /Continuer/ }).click();
   e = await etat(page);
   ok(Math.hypot(e.x - avant.x, e.y - avant.y) < 1 && e.zoneMorte, `recharger loin dans la zone morte : même endroit (écart ${Math.hypot(e.x - avant.x, e.y - avant.y).toFixed(2)})`);
-  await page.waitForSelector('.exp-bandeau.visible', { timeout: 8000 }).catch(() => {}); // machine lente : la première image peut tarder
-  ok(await page.locator('.exp-bandeau.visible').isVisible(), 'à la reprise dans la zone morte, l\'annonce est refaite');
+  await page.waitForFunction(() => window.annonceVue, null, { timeout: 15000 }).catch(() => {});
+  ok(await page.evaluate(() => Boolean(window.annonceVue)), 'à la reprise dans la zone morte, l\'annonce est refaite');
 
   // Suivre le repère pour revenir (depuis un peu plus près, pour un essai de durée raisonnable).
   await teleporter(page, R + 6000, -2500);

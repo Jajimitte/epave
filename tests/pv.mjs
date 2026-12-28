@@ -170,7 +170,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   await page.locator('.base-panneau [data-troc="ferraille-minerai"]').click();
   await page.waitForTimeout(200);
   let r = (await partie(page)).ressources;
-  ok(r.ferraille === 15 && r.minerai === 0 && /Il manque 5 ferraille/.test(await page.locator('.annonce').last().textContent()), 'troc refusé : ce qui manque est dit, rien n\'est retiré');
+  ok(r.ferraille === 15 && r.minerai === 0 && /Il manque 5 ferraille/.test(await page.locator('.base-panneau .pv-refus').textContent()), 'troc refusé : ce qui manque est dit, rien n\'est retiré');
   await modifier(page, (e) => { e.ressources.ferraille = 45; });
   await page.locator('.base-panneau [data-troc="ferraille-minerai"]').click();
   await page.waitForTimeout(200);
