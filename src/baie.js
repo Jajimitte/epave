@@ -74,7 +74,7 @@ const sansAccent = (x) => x.normalize('NFD').replace(/[^a-zA-Z]/g, '').toLowerCa
 export function portraitRecrue(recrue, classe = 'ba-portrait') {
   const L = NOMS_BAIE[recrue.genre === 'f' ? 'f' : 'm'], prenom = String(recrue.nom || '').split(' ')[0];
   const qui = L.includes(prenom) ? prenom : L[(recrue.graine >>> 0) % L.length];
-  return el('img', { class: classe, alt: '', width: 560, height: 700, decoding: 'async', draggable: 'false',
+  return el('img', { class: classe, alt: '', width: 720, height: 900, decoding: 'async', draggable: 'false',
     src: new URL(`../assets/visages/r-${sansAccent(qui)}.webp`, import.meta.url).href });
 }
 
@@ -474,7 +474,7 @@ export function creerBaie({ retour }) {
     detail.replaceChildren(
       entete(r),
       el('h4', { class: 'ch-sous-titre ba-section' }, T.preparer),
-      serviceActif(partie.etat, 'escorte') ? el('p', { class: 'ba-escorte texte-secondaire' }, TEXTES_PHARE_VIVANT.escorteBaie) : null,
+      ...(serviceActif(partie.etat, 'escorte') ? [el('p', { class: 'ba-escorte texte-secondaire' }, TEXTES_PHARE_VIVANT.escorteBaie)] : []),
       el('div', { class: 'ba-form' },
         el('div', { class: 'ba-champ ba-champ-prof' },
           el('span', { class: 'ba-libelle' }, T.profondeur),

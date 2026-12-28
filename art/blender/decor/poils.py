@@ -9,6 +9,9 @@ from scipy.spatial import cKDTree
 COULEURS = dict(noir=(.030, .025, .022), brun=(.115, .066, .038), chatain=(.20, .115, .062), roux=(.30, .115, .040), blond=(.42, .29, .155), gris=(.36, .34, .31), fourrure=(.17, .115, .070), fourrure_n=(.055, .045, .038), fourrure_g=(.25, .22, .185))
 
 
+RAIE = 0                                                    # 1 : la raie se fond vers l'arrière (portraits)
+
+
 def image(nom, c):
     """RVBA 512 x 512 : quatre mèches côte à côte, racine en haut (v = 1), pointes effilées"""
     fo = nom.startswith('fourrure'); N = 512; R = np.random.default_rng(sum(map(ord, nom))); A = np.zeros((N, N)); L = np.zeros((N, N)); v = np.linspace(0, 1, N)       # v : racine 0, pointe 1
@@ -89,7 +92,7 @@ def chevelure(H, mat, long=.16, sens='arriere', combien=330, larg=.020, s=.45, g
     dehors = H['larg'] * 1.04
     def champ(p):
         ar = L_(yo - u * .2, yo + u * .9, p.y); cote = L_(.02, .06, abs(p.x)); sx = 1 if p.x > 0 else -1
-        if sens == 'raie': d_ = L_(dehors * .97, dehors * 1.12, abs(p.x)); return (sx * ((1.15 - cote * 1.05) * (1 - d_) - .45 * d_), .35 - .15 * cote, -.35 - 1.7 * max(cote, ar))
+        if sens == 'raie': d_ = L_(dehors * .97, dehors * 1.12, abs(p.x)); r = 1 - RAIE * (1 - L_(.002, .022, abs(p.x))); return (sx * ((1.15 - cote * 1.05) * (1 - d_) - .45 * d_) * (.3 + .7 * r), .35 - .15 * cote + .7 * (1 - r), -.35 * r - 1.7 * max(cote, ar))
         d_ = L_(dehors * .97, dehors * 1.12, abs(p.x)); return (sx * ((.06 + .10 * cote) * (1 - d_) - .4 * d_), 1.05 - .85 * ar, .10 - .55 * cote * (1 - ar) - 1.9 * ar)
     for i, (p, n) in enumerate(zip(X, N_)):
         z = (p[2] - E[2]) / (H['haut'] - E[2]); l = long * R.uniform(.72, 1.12) * (1 if p[2] > E[2] - u * .2 else .55); av = L_(E[1] + u * .1, E[1] + u * .8, p[1]); h = haut * (.35 + .75 * np.clip(z, 0, 1)) * (.35 + .65 * av) * R.uniform(.75, 1.2); P, Q = peigner(p, n, champ, l, _surf(H), h, R, 9, onde=onde, corps=H['C'].get('bvh'), colle=E[2] - u * .1)

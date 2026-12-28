@@ -184,12 +184,16 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
         setTimeout(() => ecrans.fenetre({ titre: P.titre, classe: 'fenetre-coeur', contenu: el('div', {}, [].concat(P.texte).map((x) => el('p', {}, x)), el('div', { class: 'base-payer' }, gains(r.cadeau)), r.ne ? el('p', { class: 'texte-secondaire' }, P.suite) : null), actions: [{ texte: r.ne ? P.fermer : T.fermer, principal: true, action: r.ne ? (g) => { g(); envol(); } : undefined }] }), 1500);
       } }] });
   }
+  // Ce que la réponse a donné : on le lit au calme, face à la personne, puis on ferme.
+  let suite = null;
+  const ficheSuite = ({ V, C }) => [portrait(V), el('p', { class: 'visite-reponse' }, C.texte), el('p', { class: 'base-texte visite-resultat' }, C.resultat),
+    el('div', { class: 'base-payer' }, C.gain ? el('span', { class: 'visite-gain' }, TV.recu, gains(C.gain)) : null, bouton(T.fermer, () => fermer(true), { classe: 'base-orange', id: 'fin' }))];
   function ficheVisite(V) {
     const etat = partie.etat;
     return [portrait(V), el('p', { class: 'base-texte' }, V.texte),
       ...V.choix.map((C, k) => el('section', { class: 'base-choix visite-choix' }, el('h3', {}, C.texte),
         el('div', { class: 'base-payer' }, C.cout ? pastilles(C.cout, etat.ressources) : null, C.gain ? el('span', { class: 'visite-gain' }, C.cout ? '→ ' : '', gains(C.gain)) : null,
-          bouton(TV.choisir, () => agir((e) => repondre(e, V.id, k), () => { ecrans.message(C.resultat, 6500); }), { classe: payable(etat, C.cout || {}) ? (C.gain ? 'base-orange' : '') : 'base-terne', id: `repondre-${k}` })))),
+          bouton(TV.choisir, () => { const s = { V, C }; suite = s; if (!agir((e) => repondre(e, V.id, k))?.ok && suite === s) suite = null; }, { classe: payable(etat, C.cout || {}) ? (C.gain ? 'base-orange' : '') : 'base-terne', id: `repondre-${k}` })))),
       el('p', { class: 'base-attente' }, TV.attend)];
   }
   function ficheRegie() {
@@ -207,15 +211,15 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
   }
   let fichePosee = '';
   function remplir() {
-    if (ouvert.startsWith('visite-') && !auPoste(Number(ouvert.slice(7)))) { fermer(true); return; }
-    const V = ouvert.startsWith('visite-') ? visite(auPoste(Number(ouvert.slice(7))).id) : null;
+    if (!suite && ouvert.startsWith('visite-') && !auPoste(Number(ouvert.slice(7)))) { fermer(true); return; }
+    const V = suite ? suite.V : ouvert.startsWith('visite-') ? visite(auPoste(Number(ouvert.slice(7))).id) : null;
     const t = ouvert.startsWith('terrain-') ? Number(ouvert.slice(8)) : -1;
     if (!V && t < 0 && ouvert !== 'phare' && ouvert !== 'regie' && !estConstruit(partie.etat, ouvert)) { fermer(); return; }
     const focus = panneau.contains(document.activeElement) ? document.activeElement.dataset.action : null, haut = panneau.querySelector('.base-corps')?.scrollTop || 0;
     panneau.dataset.id = ouvert;
     const titre = V ? V.titre : ouvert === 'regie' ? TR.nom : t >= 0 ? T.terrain : ouvert === 'phare' ? (porteOuverte(partie.etat) ? TC.nom : TC.porte) : nomBatiment(ouvert);
     panneau.setAttribute('aria-label', titre);
-    const fiche = [el('header', {}, el('h2', {}, titre), el('button', { class: 'bouton-fermer', type: 'button', 'aria-label': T.fermer, onclick: () => fermer(true) }, '×')), el('div', { class: 'base-corps' }, (V ? ficheVisite(V) : ouvert === 'regie' ? ficheRegie() : t >= 0 ? ficheTerrain(t) : ouvert === 'phare' ? fichePhare() : ficheBatiment(ouvert)).filter(Boolean))];
+    const fiche = [el('header', {}, el('h2', {}, titre), el('button', { class: 'bouton-fermer', type: 'button', 'aria-label': T.fermer, onclick: () => fermer(true) }, '×')), el('div', { class: 'base-corps' }, (suite ? ficheSuite(suite) : V ? ficheVisite(V) : ouvert === 'regie' ? ficheRegie() : t >= 0 ? ficheTerrain(t) : ouvert === 'phare' ? fichePhare() : ficheBatiment(ouvert)).filter(Boolean))];
     // Rien n'a changé : on ne touche à rien, sinon un clic commencé sur un bouton remplacé serait perdu.
     const trace = ouvert + fiche.map((n) => n.outerHTML).join(''); if (trace === fichePosee && panneau.childElementCount) return;
     fichePosee = trace; panneau.replaceChildren(...fiche);
@@ -226,16 +230,16 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
     if (glisse) return;
     const t = id.startsWith('terrain-') ? Number(id.slice(8)) : -1, w = id.startsWith('visite-') ? Number(id.slice(7)) : -1;
     if (enDeplacement) { const k = t >= 0 ? t : ou[id]; if (k !== undefined) finirDeplacement(k); return; }
-    if (id === 'regie') { fermer(); ouvert = id; panneau.hidden = false; ecran.classList.add('base-proche'); remplir(); panneau.querySelector('.bouton-fermer')?.focus({ preventScroll: true }); return; }
+    if (id === 'regie') { fermer(); suite = null; ouvert = id; panneau.hidden = false; ecran.classList.add('base-proche'); remplir(); panneau.querySelector('.bouton-fermer')?.focus({ preventScroll: true }); return; }
     if (t < 0 && w < 0 && garder(id)) return; // une crise tient ce bâtiment
-    ouvert = id; if (t < 0 && w < 0) dernier = id; vue.apercu(null);
+    suite = null; ouvert = id; if (t < 0 && w < 0) dernier = id; vue.apercu(null);
     const [x, z, y] = w >= 0 ? [lieu(w)[0], lieu(w)[2], lieu(w)[1]] : t >= 0 ? TERRAINS[t] : id === 'phare' ? [COEUR_POSITION[0], COEUR_POSITION[1] + 8, 4] : TERRAINS[ou[id]];
     vue.viser({ x, z, y, h: w >= 0 ? 5 : t >= 0 ? 7 : id === 'phare' ? PORTE_H : vue.hauteur(id), cote: LARGEUR, d: id === 'phare' ? 124 : 0 }); vue.survoler(t);
     panneau.hidden = false; ecran.classList.add('base-proche'); remplir();
     panneau.querySelector('.base-corps button, .bouton-fermer')?.focus({ preventScroll: true });
   }
   function fermer(focus = false) {
-    if (!ouvert) return;
+    suite = null; if (!ouvert) return;
     const b = (ouvert === 'regie' && regie) || boutons.get(ouvert) || autres.get(ouvert) || station.querySelector(`[data-id="${ouvert}"]`); ouvert = null; panneau.hidden = true; ecran.classList.remove('base-proche');
     vue?.viser(null); vue?.survoler(-1); vue?.apercu(null); if (focus) b?.focus({ preventScroll: true });
   }

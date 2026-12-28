@@ -517,7 +517,8 @@ export function reagir(nom, duree = 380) {
 }
 // Un visage posé (fiche du héros, survivants) ; repli : le portrait en combinaison, ou rien pour un autre que Kael.
 export function dessinerVisage(canvas, equipement, nom = 'kael') {
-  image(nom).then((im) => { tailler(canvas); remplir(canvas.getContext('2d'), im, 0, 0, im.naturalWidth, im.naturalHeight, canvas.width, canvas.height); canvas.dataset.visage = 'pret'; })
+  image(nom).then((im) => { tailler(canvas); const w = im.naturalWidth, h = im.naturalHeight, pres = nom !== 'kael' && canvas.clientWidth < 90; // en petit : le visage, de près
+    remplir(canvas.getContext('2d'), im, pres ? w * 0.17 : 0, pres ? h * 0.03 : 0, pres ? w * 0.66 : w, pres ? h * 0.62 : h, canvas.width, canvas.height); canvas.dataset.visage = 'pret'; })
     .catch(() => { if (nom === 'kael') dessinerPortrait(canvas, equipement); else canvas.remove(); });
 }
 export function animerPortrait(canvas, equipement) {

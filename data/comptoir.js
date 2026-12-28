@@ -68,7 +68,8 @@ export const TEXTES_COMPTOIR = {
   frequentation: 'Fréquentation',
   paliers: ['Presque personne', 'Quelques habitués', 'Du passage', 'Un vrai port', 'On fait la queue'],
   grandit: 'Expéditions, bâtiments et rescapés attirent du monde.',
-  attend: 'Il attendra votre réponse.',
+  attend: 'Rien ne presse : cette visite attendra votre réponse.',
+  recu: 'Reçu',
   choisir: 'Choisir',
   journal: '{titre} : {resultat}',
 };

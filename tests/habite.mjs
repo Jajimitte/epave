@@ -1,5 +1,5 @@
 // Vaisseaux habités : règles (dialogues, échanges, galaxies), puis une vraie visite dans la visière et une
-// autre en vue en coupe. node tests/habite.mjs [regles|visite|coupe]
+// autre en vue en coupe, et ce que ça change à la base. node tests/habite.mjs [regles|visite|coupe|suite]
 import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
 const partie1 = process.argv[2];
@@ -27,7 +27,7 @@ if (!partie1 || partie1 === 'regles') {
 }
 
 
-const PORT = partie1 === 'coupe' ? 8842 : 8841 + Number(process.env.RANG || 0) * 10;
+const PORT = partie1 === 'coupe' ? 8842 : partie1 === 'suite' ? 8843 : 8841 + Number(process.env.RANG || 0) * 10;
 const serveur = await demarrerServeur(PORT), nav = await lancerNavigateur(), erreurs = [];
 async function arriver(vueEpave) {
   const c = await nav.newContext({ viewport: { width: 1280, height: 720 } }), p = await c.newPage();
@@ -51,7 +51,7 @@ const cale = (p) => p.evaluate(() => { const e = window.EPAVE.partie.etat, c = e
 const photo = async (p, n) => { if (!process.env.PHOTOS) return; await V(p, (v) => { v.rendu = 1; }); await p.waitForTimeout(900); await p.screenshot({ path: `${process.env.PHOTOS}/hb-${n}.png` }); await V(p, (v) => { v.rendu = 0.4; }); };
 setTimeout(() => { console.log('KO  temps dépassé'); process.exit(1); }, 170000).unref();
 
-if (partie1 !== 'coupe') {
+if (!partie1 || partie1 === 'visite') {
   const rang = Number(process.env.RANG || 0), p = await arriver('visiere');
   await monter(p, rang); await attendre(p); await p.setViewportSize(process.env.PHOTOS ? { width: 1600, height: 900 } : { width: 800, height: 450 }); await V(p, (v) => { v.rendu = 0.4; }); await p.waitForTimeout(2500);
   ok(await V(p, (v) => v.prise), 'la souris est prise dès l\'entrée, sans autre clic');
@@ -86,12 +86,24 @@ if (partie1 !== 'coupe') {
   ok(await p.evaluate(() => window.EPAVE.ecrans.actuel === 'expedition' && !window.EPAVE.partie.etat.expedition.abordage), 'X ramène au vaisseau');
   await p.context().close();
 }
-if (partie1 !== 'visite') {
+if (!partie1 || partie1 === 'coupe') {
   const p = await arriver('coupe'); await monter(p, 0); const f = p.locator('dialog.fenetre-habite');
   ok(await f.count() === 1, 'vue en coupe : l\'équipage dans une fenêtre'); await p.setViewportSize({ width: 1280, height: 720 });
   await p.evaluate(() => window.EPAVE.partie.modifier((e) => { e.expedition.cargaison.ferraille = 20; }));
   await f.locator('[data-qui="nour"]').click(); await f.locator('.dlg [data-n="1"]').click(); const c0 = await cale(p); await f.locator('.dlg [data-n="1"]').click(); const c1 = await cale(p);
   ok(c1.f === c0.f - 6, `vue en coupe : l'échange se fait (${c0.f} puis ${c1.f})`); if (process.env.PHOTOS) { await p.waitForTimeout(1500); await p.screenshot({ path: `${process.env.PHOTOS}/hb-coupe.png` }); }
+  await p.context().close();
+}
+if (!partie1 || partie1 === 'suite') { // dire oui à Adé, rentrer : le Quatrième Enfant est à quai
+  const p = await arriver('coupe'); await monter(p, 1); const f = p.locator('dialog.fenetre-habite'), n = (k) => f.locator(`.dlg [data-n="${k}"]`).click(); await p.setViewportSize({ width: 1280, height: 720 });
+  await f.locator('[data-qui="ade"]').click(); await n(1); await n(1); ok(await p.evaluate(() => 'ade:oui' in window.EPAVE.partie.etat.comptoir.liens), '« Oui. Venez. » est retenu');
+  await p.evaluate(() => window.EPAVE.partie.sauverMaintenant()); await p.reload(); await p.waitForFunction(() => window.EPAVE?.pret); await p.getByRole('button', { name: 'Continuer' }).click(); ok(await p.evaluate(() => 'ade:oui' in window.EPAVE.partie.etat.comptoir.liens), 'et reste dans la sauvegarde');
+  await p.evaluate(() => { window.EPAVE.partie.modifier((e) => { e.expedition = null; }); window.EPAVE.ecrans.afficher('phare'); });
+  await p.waitForFunction(() => window.EPAVE.partie.etat.comptoir.visiteurs.some((v) => v.id === 'r-familles'), null, { timeout: 60000 }); const v = p.locator('.base-visite:not(.base-absent)').first(); await v.waitFor({ timeout: 60000 }); await v.click({ force: true });
+  const s = p.locator('.base-panneau[data-id^="visite"]'); await s.waitFor({ timeout: 20000 }); await p.waitForFunction(() => document.querySelector('.visite-qui img')?.naturalWidth > 300, null, { timeout: 10000 }).catch(() => {});
+  ok(/Adé/.test(await s.textContent()) && await p.evaluate(() => document.querySelector('.visite-qui img')?.naturalWidth > 300), 'à la base : Adé, avec son visage'); if (process.env.PHOTOS) await p.screenshot({ path: `${process.env.PHOTOS}/hb-suite.png` });
+  await s.locator('.visite-choix button').nth(1).click(); await p.waitForFunction(() => 'familles:faille' in window.EPAVE.partie.etat.comptoir.liens, null, { timeout: 5000 }).catch(() => {});
+  ok(await p.evaluate(() => 'familles:faille' in window.EPAVE.partie.etat.comptoir.liens && !window.EPAVE.partie.etat.comptoir.visiteurs.length), 'ma réponse compte à son tour'); ok(await s.isVisible() && /dormi tout de suite/.test(await s.textContent()), 'et on lit ce qu\'elle donne'); if (process.env.PHOTOS) await p.screenshot({ path: `${process.env.PHOTOS}/hb-suite2.png` }); await s.locator('[data-action="fin"]').click(); ok(await s.isHidden(), 'la fiche se ferme');
   await p.context().close();
 }
 ok(!erreurs.length, `aucune erreur${erreurs.length ? ` : ${erreurs.slice(0, 3).join(' | ')}` : ''}`);

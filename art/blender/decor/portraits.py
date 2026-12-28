@@ -15,13 +15,16 @@ TOUS = {**PERSONNAGES, **RECRUES}; tanner(TOUS); EQUIPAGES.update(TOUS)
 _fo = Q.fourrure; Q.fourrure = lambda v, n, F_, poids, mat='fourrure', long=.055, combien=620, larg=.026, *a, **k: _fo(v, n, F_, poids, mat, long, int(combien * 3.6), larg * .37, *a, **k)
 _ch = Q.chevelure; Q.chevelure = chevelure = lambda H, mat, long=.16, sens='arriere', combien=330, larg=.020, **k: _ch(H, mat, long, sens, int(combien * 2.4), larg * .52, **k)
 _ba = Q.barbe; Q.barbe = barbe = lambda H, mat, long=.07, combien=190, larg=.013, **k: _ba(H, mat, long, int(combien * 2.2), larg * .58, **k)
-Q.IRIS = .5
+Q.IRIS = .5; Q.P_.RAIE = 1
 CH = dict(noir='chev_noir', brun='chev_brun', chatain='chev_brun', blond='chev_blond', gris='chev_gris', roux='chev_roux')
 
 # Lumières : (couleur, force) de la lampe principale, du contre-jour gauche, du contre-jour droit ; côté de la principale.
 LUM = dict(feu=((1, .66, .38), 1.0, (.45, .62, .80), .9, (1, .42, .16), 1.2), jour=((1, .90, .78), 1.0, (1, .50, .22), 1.1, (.55, .72, .85), .7), froid=((.80, .90, 1), .95, (1, .46, .18), 1.3, (.40, .60, .80), .8),
            braise=((1, .56, .28), 1.0, (1, .30, .10), 1.4, (.50, .62, .70), .6), clair=((.98, .94, .86), 1.15, (.60, .74, .82), .8, (1, .60, .30), .9))
 
+
+# La tête, en degrés : presque personne ne regarde l'objectif bien en face ; les yeux, eux, y reviennent.
+tourner = lambda d: d * 1.55 + (6 if d >= 0 else -6)
 
 def P_(pose='repos', t='cuir', g=None, col=False, plis=.012, four=None, ep=(), pl=None, ec=None, s=(), dents=False, cap=None, bon=None, lun=False, mic=0, cache=0, c='noir', l=.16, sens='arriere', ras=None, crete=False, n=(), b=None, corps=0, tete=0, haut=0, penche=0, oeil=(0, 0), lum='feu', cote=1, lieu=0, onde=.07):
     return dict(locals())
@@ -52,15 +55,15 @@ GENS_P = {
     # --- La Baie : eux
     'r-arvo': P_('repos', 'toile_b', four=('mantelet', 'fourrure_g', dict(bas=.09, long=.07, combien=820)), c='gris', l=.20, sens='raie', b=(.070, 280, 1.6, 1), corps=-24, tete=-16, haut=-3, oeil=(-14, 3), lum='froid', cote=-1, lieu=0),
     'r-bram': P_('ceinture', 'cuir', ec='cuir_n', ep=((1, 'tole_i'), (-1, 'tole_i')), four=('mantelet', 'fourrure', dict(bas=.07, long=.075, combien=820)), c='roux', l=.20, b=(.115, 420, 1.7, 2), corps=16, tete=2, haut=4, oeil=(0, 0), lum='feu', lieu=2),
-    'r-cassel': P_('croises', 'toile_f', pl='tole_b', four=('collet', 'fourrure_n', dict(long=.05, combien=500)), c='noir', l=.11, n='serrees', b=(.028, 260, 1.4, 0), corps=22, tete=12, haut=2, oeil=(8, 0), lum='jour', lieu=1),
+    'r-cassel': P_('croises', 'toile_f', pl='tole_b', four=('collet', 'fourrure_n', dict(long=.034, combien=500)), c='noir', l=.11, n='serrees', b=(.028, 260, 1.4, 0), corps=22, tete=12, haut=2, oeil=(8, 0), lum='jour', lieu=1),
     'r-dag': P_('ceinture', 'laine', g='cuir_n', s=((.09, .03, .10, .04), (-.09, .03, -.10, .04)), four=('mantelet', 'fourrure_n', dict(bas=.10, cote=-1, long=.075, combien=620)), lun=True, c='chatain', ras=.45, b=(.050, 320, 1.4, 0), corps=-16, tete=-2, haut=3, oeil=(0, 0), lum='braise', cote=-1, lieu=3),
     'r-evrard': P_('mains', 'toile_k', four=('mantelet', 'fourrure_g', dict(bas=.09, long=.07, combien=860)), dents=True, c='gris', l=.22, sens='raie', b=(.110, 420, 1.9, 1), corps=24, tete=10, haut=-5, oeil=(8, 0), lum='feu', lieu=1),
     'r-ivo': P_('repos', 'toile_g', g='cuir', bon='laine', c='brun', l=.14, sens='raie', four=('collet', 'fourrure_g', dict(long=.04)), corps=-26, tete=-16, haut=-4, penche=-3, oeil=(-12, 3), lum='clair', cote=-1, lieu=0),
     'r-joren': P_('croises', 'cuir_n', ep=((-1, 'tole_b'),), four=('mantelet', 'fourrure', dict(bas=.10, cote=1, long=.075, combien=640)), c='noir', l=.22, sens='arriere', n='tempes', b=(.040, 320, 1.4, 0), corps=20, tete=6, haut=3, oeil=(4, 0), lum='braise', lieu=2),
-    'r-milo': P_('ceinture', 'toile_o', g='cuir', mic=1, four=('collet', 'fourrure', dict(long=.05, combien=520)), c='blond', l=.17, sens='raie', b=(.030, 260, 1.4, 0), corps=-14, tete=2, haut=-1, oeil=(2, 0), lum='jour', cote=-1, lieu=1, onde=.20),
+    'r-milo': P_('ceinture', 'toile_o', g='cuir', mic=1, four=('collet', 'fourrure', dict(long=.034, combien=520)), c='blond', l=.17, sens='raie', b=(.030, 260, 1.4, 0), corps=-14, tete=2, haut=-1, oeil=(2, 0), lum='jour', cote=-1, lieu=1, onde=.20),
     'r-teodor': P_('dos', 'cuir', four=('mantelet', 'fourrure_n', dict(bas=.08, long=.07, combien=860)), cache=-1, c='brun', l=.21, b=(.075, 340, 1.6, 1), corps=18, tete=8, haut=2, oeil=(4, 0), lum='feu', lieu=3),
     'r-varen': P_('mains', 'toile_f', cap='cuir_n', s=((.12, .02, -.13, .10),), c='noir', ras=.5, b=(.018, 260, 1.2, 0), corps=-28, tete=-12, haut=-6, oeil=(-12, -2), lum='froid', cote=-1, lieu=3),
-    'r-yann': P_('ceinture', 'toile_b', ec='cuir', four=('collet', 'fourrure_n', dict(long=.05, combien=520)), c='noir', l=.20, crete=True, n='chignon', b=(.045, 200, 1.9, 0), corps=20, tete=4, haut=2, oeil=(2, 0), lum='jour', lieu=0),
+    'r-yann': P_('ceinture', 'toile_b', ec='cuir', four=('collet', 'fourrure_n', dict(long=.034, combien=520)), c='noir', l=.20, crete=True, n='chignon', b=(.045, 200, 1.9, 0), corps=20, tete=4, haut=2, oeil=(2, 0), lum='jour', lieu=0),
     'r-osk': P_('croises', 'toile_r', g='cuir_n', ep=((1, 'tole_i'),), four=('mantelet', 'fourrure_g', dict(bas=.10, cote=-1, long=.075, combien=640)), c='gris', b=(.085, 420, 1.6, 0), corps=-18, tete=-4, haut=4, oeil=(-2, 0), lum='braise', cote=-1, lieu=2),
 }
 # Les équipages gardent les habits d'equipage.py : seulement le port, la lumière, le lieu.
@@ -107,13 +110,27 @@ def coiffer(H, p, nom):
     if p['cap']: capuche(H, H['C'], p['cap'])
     if p['lun']: lunettes(H, 'cuir')
     if p['mic']: oreillette(H, p['mic']); arceau(H) if not p['bon'] else None; micro(H, p['mic'])
-    if p['cache']: s = p['cache']; coque(s * u * .47, E[1] - u * .20, E[2] - u * .02, .026, .010, .022, 'cuir_n', 18, 8, .003); S_ = P_._surf(H); L = []; [L.append(q[0] + q[1] * .004) for q in (S_.find_nearest(Vector(v)) for v in [(s * u * .47, E[1] - u * .3, E[2] + u * .12), (0, E[1] - u * .1, E[2] + u * .62), (-s * X * .7, E[1] + u * .5, E[2] + u * 1.0), (-s * X, E[1] + u * 1.4, E[2] + u * .9)]) if q[0]]; cable(L, .0045, 'cuir_n', 5, 2); L = [q[0] + q[1] * .004 for q in (S_.find_nearest(Vector(v)) for v in [(s * u * .7, E[1] - u * .1, E[2] - u * .05), (s * X, E[1] + u * .7, E[2] - u * .1), (s * X, E[1] + u * 1.3, E[2] - u * .2)]) if q[0]]; cable(L, .0045, 'cuir_n', 5, 2)
+    if p['cache']: s = p['cache']; coque(s * u * .47, E[1] - u * .20, E[2] - u * .02, .026, .010, .022, 'cuir_n', 18, 8, .003); S_ = Q.P_._surf(H); visee = lambda v: S_.ray_cast((ax := Vector((0, E[1] + u * 1.3, v.z))) + (v - ax) * 3, ax - v); lien = lambda pts: cable([q[0] + q[1] * .006 for q in (visee(Vector(a).lerp(Vector(b), k / 7)) for a, b in zip(pts, pts[1:]) for k in range(8)) if q[0]], .0050, 'cuir_n', 5, 2); lien([(s * u * .47, E[1] - u * .3, E[2] + u * .12), (0, E[1] - u * .1, E[2] + u * .62), (-s * X * .7, E[1] + u * .5, E[2] + u * 1.0), (-s * X, E[1] + u * 1.4, E[2] + u * .9)]); lien([(s * u * .7, E[1] - u * .1, E[2] - u * .05), (s * X, E[1] + u * .7, E[2] - u * .1), (s * X, E[1] + u * 1.3, E[2] - u * .2)])
+
+
+def brins(m, fo):
+    """de près, une mèche est faite de brins : relief et teinte le long du ruban, et chaque mèche a la sienne"""
+    nt = m.node_tree; N = nt.nodes; k = nt.links.new
+    if 'brins' in N: return
+    b = next(x for x in N if x.type == 'BSDF_PRINCIPLED'); coul = b.inputs['Base Color'].links[0].from_socket
+    u = N.new('ShaderNodeUVMap'); u.uv_map = 'visage'; e = N.new('ShaderNodeMapping'); e.inputs['Scale'].default_value = (90 if fo else 150, 1.6, 1); k(u.outputs[0], e.inputs[0])
+    g = N.new('ShaderNodeNewGeometry'); g.name = 'brins'; ad = N.new('ShaderNodeCombineXYZ'); k(g.outputs['Random Per Island'], ad.inputs[1]); va = N.new('ShaderNodeVectorMath'); va.operation = 'MULTIPLY_ADD'; k(ad.outputs[0], va.inputs[0]); va.inputs[1].default_value = (0, 40, 0); k(e.outputs[0], va.inputs[2])
+    n = N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 1; n.inputs['Detail'].default_value = 3; k(va.outputs[0], n.inputs['Vector'])
+    f = N.new('ShaderNodeMath'); f.operation = 'MULTIPLY_ADD'; k(g.outputs['Random Per Island'], f.inputs[0]); f.inputs[1].default_value = .75; f.inputs[2].default_value = -.10
+    h = N.new('ShaderNodeMath'); h.operation = 'MULTIPLY_ADD'; k(n.outputs[0], h.inputs[0]); h.inputs[1].default_value = 1.5; k(f.outputs[0], h.inputs[2])
+    x = N.new('ShaderNodeVectorMath'); x.operation = 'SCALE'; k(coul, x.inputs[0]); k(h.outputs[0], x.inputs['Scale']); k(x.outputs[0], b.inputs['Base Color'])
+    r = N.new('ShaderNodeBump'); r.inputs['Strength'].default_value = .7; r.inputs['Distance'].default_value = .0012; k(n.outputs[0], r.inputs['Height']); k(r.outputs[0], b.inputs['Normal']); b.inputs['Roughness'].default_value = .85 if fo else .40
 
 
 def studio(o_c, o_t, piv, p, sortie, l=720, h=900, spp=int(os.environ.get('SPP', 44))):
     """le buste devant un lieu flou, éclairé pour lui"""
     sc = bpy.context.scene; k1, f1, k2, f2, k3, f3 = LUM[p['lum']]; s = p['cote']; Rz = lambda a: Matrix.Rotation(math.radians(a), 4, 'Z')
-    o_c.matrix_world = Rz(p['corps'] * 1.35); q = Rz(p['corps'] * 1.35) @ Vector(piv); o_t.matrix_world = Matrix.Translation(q) @ Rz(p['tete'] * 1.25) @ Matrix.Rotation(math.radians(p['penche']), 4, 'Y') @ Matrix.Rotation(math.radians(p['haut']), 4, 'X') @ Matrix.Scale(1 / AGR, 4); C_ = q + Vector((0, -.02, .085))
+    o_c.matrix_world = Rz(p['corps'] * 1.35); q = Rz(p['corps'] * 1.35) @ Vector(piv); o_t.matrix_world = Matrix.Translation(q) @ Rz(p['tour']) @ Matrix.Rotation(math.radians(p['penche']), 4, 'Y') @ Matrix.Rotation(math.radians(p['haut']), 4, 'X') @ Matrix.Scale(1 / AGR, 4); C_ = q + Vector((0, -.02, .085))
 
     def lampe(loc, e, c, t, vers=C_): L = bpy.data.lights.new('l', 'AREA'); L.energy = e; L.color = c; L.size = t; o = bpy.data.objects.new('l', L); sc.collection.objects.link(o); o.location = C_ + Vector(loc); o.rotation_euler = (Vector(vers) - o.location).to_track_quat('-Z', 'Y').to_euler(); return o
     lampe((s * 1.05, -1.15, .75), 34 * f1, k1, .55); lampe((-s * 1.15, .75, .35), 21 * f2, k2, .5); lampe((s * .95, .95, .55), 26 * f3, k3, .4); lampe((-s * 1.6, -1.6, -.1), 7, (.75, .80, .85), 1.8); lampe((-s * .3, -1.0, -.9), 3.2, k3, .7)
@@ -126,18 +143,19 @@ def studio(o_c, o_t, piv, p, sortie, l=720, h=900, spp=int(os.environ.get('SPP',
     for i in range(7): x, z = R.uniform(-.95, .95), C_.z + R.uniform(-.35, .75); L = lampe((x, y - .25, z - C_.z), 0, (1, 1, 1), .1); bpy.data.objects.remove(L); m = bpy.data.materials.new('g'); m.use_nodes = True; e = m.node_tree.nodes['Principled BSDF']; e.inputs['Emission Color'].default_value = (*glo[i % 2], 1); e.inputs['Emission Strength'].default_value = R.uniform(1.5, 7); bpy.ops.mesh.primitive_plane_add(size=1, location=(C_.x + x, y - .1, z), rotation=(math.radians(90), 0, 0)); o = bpy.context.object; o.scale = (R.uniform(.02, .16), .022, 1) if p['lieu'] in (0, 3) else (R.uniform(.02, .05),) * 3; o.data.materials.append(m)
     lampe((-.9, 1.2, .9), 16, glo[0], .6, (C_.x - .5, y + .3, C_.z)); lampe((1.0, 1.1, -.5), 9, glo[1], .5, (C_.x + .6, y + .3, C_.z))
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.022, .020, .019, 1)
-    c = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', c); sc.collection.objects.link(co); sc.camera = co; c.lens = 108; c.sensor_fit = 'VERTICAL'; c.sensor_height = 30; co.location = C_ + Vector((s * .10, -1.62, .03)); vi = C_ + Vector((0, 0, -.028)); co.rotation_euler = (vi - co.location).to_track_quat('-Z', 'Y').to_euler(); c.dof.use_dof = True; c.dof.focus_distance = 1.50; c.dof.aperture_fstop = 2.2
+    c = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', c); sc.collection.objects.link(co); sc.camera = co; c.lens = 96 if p['n'] == 'chignon' or 'chignon' in p['n'] else 108; c.sensor_fit = 'VERTICAL'; c.sensor_height = 30; co.location = C_ + Vector((s * .10, -1.62, .03)); vi = C_ + Vector((0, 0, .002 if 'chignon' in p['n'] else -.028)); co.rotation_euler = (vi - co.location).to_track_quat('-Z', 'Y').to_euler(); c.dof.use_dof = True; c.dof.focus_distance = 1.50; c.dof.aperture_fstop = 2.2
     r = sc.render; r.engine = 'CYCLES'; r.resolution_x = l; r.resolution_y = h; r.resolution_percentage = int(os.environ.get('PCT', 100)); y_ = sc.cycles; y_.samples = spp; y_.use_denoising = True; y_.use_adaptive_sampling = True; y_.adaptive_threshold = .025; y_.transparent_max_bounces = 40; y_.max_bounces = 6; r.threads_mode = 'FIXED'; r.threads = int(os.environ.get('FILS', 4)); sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = float(os.environ.get('EXPO', .35)); r.filepath = sortie; bpy.ops.render.render(write_still=True)
 
 
 def tirer(nom, dossier):
     t0 = time.time(); vider(); MATS.clear(); F.m_sorties.clear(); PIECES.clear(); matieres(); matiere('chev_roux', (.115, .040, .014), usure=0, rug=.55, fond=(.2, .08, .03), appret=(.14, .05, .02), relief=1.8, graine=391, plis=.5, crasse=1.3, rouille=0, nu_metal=0, poussiere=0)
     if nom in PORT:
-        a, b, c, lum, cote, lieu = PORT[nom]; p = P_(corps=a, tete=b, haut=c, oeil=(b * .8, 0), lum=lum, cote=cote, lieu=lieu); Q.REGARD[:] = [-p['oeil'][0], 0]; co, te, piv = fabriquer(nom)
+        a, b, c, lum, cote, lieu = PORT[nom]; p = P_(corps=a, tete=b, haut=c, oeil=(b * .8, 0), lum=lum, cote=cote, lieu=lieu); p['tour'] = tourner(b); Q.REGARD[:] = [-p['tour'] * .72, 0]; co, te, piv = fabriquer(nom)
     else:
-        p = GENS_P[nom]; Q.REGARD[:] = [-p['oeil'][0] * 1.15, -p['oeil'][1]]; C = habiller(nom, p); co = module('eq_' + nom, True); te = tete(nom, C, C['sol'], lambda H: coiffer(H, p, nom)); piv = C['at']['neck01']
+        p = GENS_P[nom]; p['tour'] = tourner(p['tete']); Q.REGARD[:] = [-p['tour'] * .72 if abs(p['tour']) < 27 else -p['tour'] * .35, -p['oeil'][1]]; C = habiller(nom, p); co = module('eq_' + nom, True); te = tete(nom, C, C['sol'], lambda H: coiffer(H, p, nom)); piv = C['at']['neck01']
     rentrer(te)
     for k, m in MATS.items():
+        if k.startswith('poil_'): brins(m, 'fourrure' in k)
         for x in m.node_tree.nodes if m.node_tree else ():       # assez de rayons par image : inutile d'en tirer 16 par point
             if hasattr(x, 'samples'): x.samples = 3
         if k.startswith('peau_'): b = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'); b.inputs['Subsurface Weight'].default_value = .16; b.inputs['Subsurface Radius'].default_value = (1, .32, .16); b.inputs['Subsurface Scale'].default_value = .010

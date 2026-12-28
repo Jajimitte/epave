@@ -74,7 +74,7 @@ const vue = await page.evaluate(async () => { const m = await import('/src/base.
 await page.evaluate(() => window.EPAVE.partie.modifier((e) => { e.expeditions = 3; e.ressources.ferraille = 200; e.comptoir.visiteurs = [{ id: 'colporteur', place: 0 }]; e.comptoir.tour = 3; })); await page.waitForTimeout(4500);
 await page.screenshot({ path: `${dossier}/base-visiteur.png` });
 await module('visite-0').click(); ok(await page.locator('.base-panneau h2').textContent() === 'Un colporteur', 'un visiteur : son repère s\'ouvre d\'un clic');
-{ const d = (await etat()).r; await action('repondre-0').click(); await page.waitForTimeout(400); const f = (await etat()).r; ok(f.donnees === d.donnees + 3 && f.ferraille === d.ferraille - 12 && await page.locator('.base-panneau').isHidden(), 'sa réponse est payée, reçue, et il s\'en va'); }
+{ const d = (await etat()).r; await action('repondre-0').click(); await page.waitForTimeout(400); const f = (await etat()).r; ok(f.donnees === d.donnees + 3 && f.ferraille === d.ferraille - 12 && await page.locator('.visite-resultat').isVisible() && (await action('fin').click(), await page.locator('.base-panneau').isHidden()), 'sa réponse est payée, reçue, et il s\'en va'); }
 await page.waitForTimeout(2500); await module('phare').click(); ok(await action('nourrir').count() === 0, 'tant qu\'un verrou tient : pas de choix'); await page.keyboard.press('Escape');
 const garde0 = await page.evaluate(() => { const e = window.EPAVE.partie.etat; return JSON.stringify([e.base, e.modules, e.heros, e.vaisseau, Object.keys(e.phare.survivants)]); });
 for (let b = 0; b < 4; b++) {
