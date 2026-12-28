@@ -27,7 +27,7 @@
         'chantier', 'planVaisseau', 'preparation', 'hangar3d',
         'boss', 'boss3d', 'bossHud', 'panneauxBoss',
         'abordage', 'abordageGen', 'abordage3d', 'ecranAbordage', 'ecranSas',
-        'contexte3d', 'visiere', 'visiereVue', 'visiereNiveau', 'vaisseauHabite', 'visiereRegles', 'visiereMonde', 'visiereMatieres', 'visiereBrume', 'visiereCreatures',
+        'contexte3d', 'visiere', 'visiereVue', 'visiereNiveau', 'vaisseauHabite', 'visiereRegles', 'visiereMonde', 'visiereMatieres', 'visiereBrume', 'visiereCreatures', 'visiereDirect', 'cerveaux', 'essaiCombat',
         'panneauEpave', 'sauvegardeAbordage',
         'modificateurs', 'heros', 'ficheHeros', 'atelier', 'herosExpedition', 'barreActives', 'crises', 'crisesEcran', 'crisesExpedition',
         'baie', 'baieEtat',
@@ -44,7 +44,7 @@
         'chantier',
         'boss', 'textesBoss', 'crises',
         'heros',
-        'abordage', 'ennemisAbordage', 'textesAbordage', 'visiere', 'equipages',
+        'abordage', 'ennemisAbordage', 'textesAbordage', 'combatDirect', 'visiere', 'equipages',
         'baie', 'journalBaie',
         'vaisseaux',
         'musique',
@@ -76,7 +76,8 @@
       });
       Promise.all(attentes).then(function () {
         var m = document.createElement('script');
-        m.type = 'module'; m.src = './src/main.js' + q;
+        // ?essai=combat : une épave à essayer, sans partie ni sauvegarde (src/essaiCombat.js).
+        m.type = 'module'; m.src = (/[?&]essai=combat\b/.test(location.search) ? './src/essaiCombat.js' : './src/main.js') + q;
         document.head.appendChild(m);
       });
     }

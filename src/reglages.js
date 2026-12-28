@@ -73,6 +73,7 @@ function lire() {
     if (Number.isFinite(d.champ)) v.champ = Math.min(CAMERA.champMax, Math.max(CAMERA.champMin, d.champ));
     if (typeof d.ips === 'boolean') v.ips = d.ips;
     if (['auto', 'visiere', 'coupe'].includes(d.vueEpave)) v.vueEpave = d.vueEpave;
+    if (['tour', 'calme', 'direct'].includes(d.combatEpave)) v.combatEpave = d.combatEpave; // combat dans les épaves
     // Touches : migrées depuis la version enregistrée (1 si absente : E2d ou avant).
     const version = Number.isInteger(d.version) ? d.version : 1;
     let lues = d.touches && typeof d.touches === 'object' ? d.touches : {};

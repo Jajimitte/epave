@@ -1,0 +1,278 @@
+// Combat en direct dans la visière : l'arme, le souffle retenu, l'esquive, les portes, et ce qu'on lit
+// à l'écran. Les créatures pensent dans src/cerveaux.js ; leurs gestes : src/visiereCreatures.js.
+// Chiffres et textes : data/combatDirect.js. Branché par src/visiere.js, qui garde la marche, la
+// fouille et le rendu ; le combat à temps figé reste intact à côté (réglage combatEpave).
+//
+// creerDirect(K) -> { charger(mode), liberer(), actif, calme, maj(dt), rythme(dt) -> facteur du monde,
+//   pas (allure du joueur par rapport au monde), mouvement(v), sens (souris), yeux, zoom, ralenti,
+//   touche(code, bas), souris(bouton, bas), reveiller(liste), entrer(zone), basculerPorte(cle), presPorte(D), essai }
+
+import { creerCerveaux } from './cerveaux.js';
+import { ENNEMIS_ABORDAGE } from '../data/ennemisAbordage.js';
+import { ARME, SOUFFLE, CALME, CORPS, SENS, OUTILS, CREATURES, TEXTES_DIRECT as T } from '../data/combatDirect.js';
+import { CELL, HT } from './visiereMonde.js';
+
+const CSS = `#direct{position:absolute;inset:0;pointer-events:none;display:none}
+#app.direct #direct{display:block}#app.direct #ret,#app.direct #etqs .etq{display:none!important}
+#app.direct.combat :is(#acts,#pad){display:none!important}#app.direct.combat :is(#mapw,#top){display:block!important}#app.direct.combat :is(#mks,#tour,#barre){display:none!important}
+#app.direct.combat #bUse.on{display:block!important}#app.direct.combat #bag{display:none!important}
+#app.direct.combat #radio{bottom:15%}#app.direct.combat #help{display:none}
+#rt{position:absolute;left:50%;top:50%}
+#rt i{position:absolute;background:#ffe2b0;box-shadow:0 0 3px #000;transition:opacity .12s}
+#rt i:nth-child(1),#rt i:nth-child(2){width:9px;height:2px;top:-1px}#rt i:nth-child(3),#rt i:nth-child(4){width:2px;height:9px;left:-1px}
+#rt u{position:absolute;left:-1.5px;top:-1.5px;width:3px;height:3px;border-radius:50%;background:#fff3dc;box-shadow:0 0 3px #000}
+#rt.cible i{background:#ff6a4a}
+#coche{position:absolute;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%) rotate(45deg);opacity:0}
+#coche::before,#coche::after{content:'';position:absolute;background:linear-gradient(90deg,currentColor 32%,transparent 32% 68%,currentColor 68%);left:0;right:0;top:15.5px;height:3px}#coche::after{transform:rotate(90deg)}
+#coche{color:#fff3dc}#coche.fort{color:#ffb347}#coche.fin{color:#ff4a3a}#coche.on{animation:coche .28s ease-out}
+@keyframes coche{0%{opacity:1;scale:1.5}40%{opacity:1;scale:1}100%{opacity:0}}
+#qui{position:absolute;left:50%;top:calc(50% + 46px);transform:translateX(-50%);text-align:center;font-size:calc(14px*var(--tx));color:var(--ivo);opacity:0;transition:opacity .2s;text-shadow:0 1px 3px #000}
+#qui.on{opacity:1}#qui div{width:120px;height:4px;margin:3px auto 0;background:rgba(0,0,0,.6)}#qui div b{display:block;height:100%;background:#ff5a42;transition:width .15s}
+#chg{position:absolute;right:6.5%;bottom:9%;opacity:0;transition:opacity .3s;text-align:right;color:var(--amb2);text-shadow:0 0 8px #000,0 1px 3px #000}
+#app.direct.combat #chg{opacity:1}#chg b{font:700 calc(46px*var(--tx))/1 'Chakra Petch',sans-serif}#chg small{font-size:calc(17px*var(--tx));color:var(--mute);margin-left:6px}#chg.bas b{color:#ff6a4a}
+#chg div{height:4px;width:130px;margin:6px 0 0 auto;background:rgba(0,0,0,.55);opacity:0}#chg div i{display:block;height:100%;background:var(--amb)}#chg.rc div{opacity:1}
+#sfl{position:absolute;left:50%;top:calc(50% + 88px);transform:translateX(-50%);width:210px;text-align:center;font-size:calc(13px*var(--tx));color:#bfe4f5;opacity:0;transition:opacity .25s;text-shadow:0 1px 3px #000}
+#sfl.on{opacity:1}#sfl div{height:4px;margin-top:4px;background:rgba(0,0,0,.55)}#sfl div i{display:block;height:100%;margin:0 auto;background:#9fdcff;box-shadow:0 0 8px #6fc4ee}
+#poche{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);display:none;gap:8px;white-space:nowrap}#app.direct.combat #poche{display:flex}
+#poche span{padding:6px 12px;background:rgba(14,9,4,.8);border:1px solid rgba(255,179,71,.35);border-radius:3px;color:var(--ivo);font-size:calc(15px*var(--tx));text-shadow:none}#poche span.zero{opacity:.35}#poche kbd{font:600 calc(14px*var(--tx)) 'Chakra Petch',sans-serif;color:var(--amb);margin-right:7px}
+#poche span.piege{background:rgba(120,40,12,.95);border-color:#ff9a5a}
+#conseil{position:absolute;left:50%;bottom:27%;transform:translateX(-50%);max-width:min(620px,80vw);padding:8px 18px;background:rgba(14,9,4,.86);border-left:3px solid var(--amb);color:#fff6e6;font-size:calc(17px*var(--tx));text-align:center;text-shadow:none;opacity:0;transition:opacity .3s}#conseil.on{opacity:1}
+#arcs{position:absolute;left:50%;top:50%;width:0;height:0}#arcs i{position:absolute;left:-150px;top:-150px;width:300px;height:300px;border-radius:50%;opacity:0;background:conic-gradient(from -22deg,transparent,#ff4a2a 22deg,transparent 44deg);-webkit-mask:radial-gradient(closest-side,transparent 91%,#000 92%);mask:radial-gradient(closest-side,transparent 91%,#000 92%)}
+#arcs i.coup{left:-190px;top:-190px;width:380px;height:380px;-webkit-mask:radial-gradient(closest-side,transparent 82%,#000 84%);mask:radial-gradient(closest-side,transparent 82%,#000 84%)}
+#evl{position:absolute;left:50%;top:27%;transform:translateX(-50%);width:190px;text-align:center;font-size:calc(14px*var(--tx));color:#e8dcc4;opacity:0;transition:opacity .3s;text-shadow:0 1px 3px #000}#evl.on{opacity:1}#evl div{height:5px;margin-top:4px;background:rgba(0,0,0,.55)}#evl div i{display:block;height:100%;background:linear-gradient(90deg,#ffcf8a,#ff4a2a)}
+@media (max-height:520px){#chg b{font-size:28px}#conseil{font-size:13px}#poche span{padding:3px 8px;font-size:12px}}
+`;
+const HTML = `<div id="arcs"></div><div id="rt"><i></i><i></i><i></i><i></i><u></u></div><div id="coche"></div>
+<div id="qui"><span></span><div><b></b></div></div><div id="evl"><span>Ça remue</span><div><i></i></div></div>
+<div id="conseil"></div><div id="sfl"><span></span><div><i></i></div></div><div id="poche"></div>
+<div id="chg"><b></b><small></small><div><i></i></div></div>`;
+
+export function creerDirect(K) {
+  const { THREE, S, SFX, camera, gun, muzzle, flashSprite, trPool, emit, flash, scene, racine, jouerSon, ou, toast, X } = K;
+  const $ = (id) => racine.getElementById(id);
+  { const st = document.createElement('style'); st.textContent = CSS; racine.append(st); const d = document.createElement('div'); d.id = 'direct'; d.innerHTML = HTML; $('hud').append(d); }
+  $('sfl').firstElementChild.textContent = T.etats.souffle;
+  const app = $('app'), rt = $('rt').children;
+  let C = null, actif = false, calme = false, jeu = null, mob = [], bouches = [], membres = [], ralenti = 0, zoom = 0, pas = 1, tCombat = 0;
+  const P = {}; // le joueur
+  const zero = () => Object.assign(P, { balles: ARME.chargeur, tir: 0, recharge: 0, vise: false, gachette: false, souffle: SOUFFLE.reserve, retient: false, epuise: false, esquive: 0, invul: 0, reposEsq: 0, dx: 0, dz: 0, doux: false, bas: 0, recul: 0, disp: 0, arme: 0, vu: {}, quiT: 0, qui: null, calmeT: 0, conseilT: 0, renfort: 0, tir0: 0, tangRecul: 0 });
+  zero();
+
+  // --- Ce qui se voit dans la scène : impacts, trait de visée, lueur du coup qui vient, membres ---
+  const impG = new THREE.CircleGeometry(0.045, 8), impM = new THREE.MeshBasicMaterial({ color: 0x060403, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const impacts = Array.from({ length: 28 }, () => { const o = new THREE.Mesh(impG, impM); o.visible = false; scene.add(o); return o; }); let nImp = 0;
+  const traitM = () => new THREE.MeshBasicMaterial({ color: 0xff2a14, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const traits = [0, 1].map(() => { const o = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0, 0.5), traitM()); o.visible = false; o.frustumCulled = false; scene.add(o); return o; });
+  const lueurs = [0, 1, 2].map(() => { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: X.T.glow, color: 0xff5a20, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); scene.add(o); return o; });
+  const ray = new THREE.Raycaster(), nul = new THREE.Vector2(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), nor = new THREE.Matrix3();
+  const cadreM = new THREE.MeshStandardMaterial({ color: 0x2b2723, roughness: 0.7, metalness: 0.6 }), noirM = new THREE.MeshBasicMaterial({ color: 0x010101 });
+  const lameG = new THREE.BoxGeometry(0.66, 0.02, 0.05), bordG = new THREE.BoxGeometry(0.8, 0.06, 0.07), trouG = new THREE.PlaneGeometry(0.7, 0.7).rotateX(Math.PI / 2);
+  // Une bouche d'aération par salle : c'est par là qu'ils tombent. La grille saute à la première fois.
+  function poserBouches() {
+    const N = K.N(), w = K.monde().world; bouches = [];
+    for (const id in N.zones) for (const [k, [x, z]] of N.zones[id].cases.entries()) {
+      if (k % 2 || N.zones[id].t === 'S') continue;
+      const g = new THREE.Group(), grille = new THREE.Group(), s = (x * 7 + z * 13) % 4; g.position.set(x * CELL + [-0.9, 0.9, -0.9, 0.9][s], HT - 0.03, z * CELL + [-0.9, -0.9, 0.9, 0.9][s]);
+      const t = new THREE.Mesh(trouG, noirM); g.add(t); for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(bordG, cadreM); b.position.set([0, 0, 0.37, -0.37][i], -0.02, [0.37, -0.37, 0, 0][i]); b.rotation.y = i > 1 ? Math.PI / 2 : 0; g.add(b); }
+      for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(lameG, cadreM); l.position.set(0, -0.02, -0.28 + i * 0.112); l.rotation.x = 0.6; grille.add(l); } g.add(grille); w.add(g); bouches.push({ g, grille, x: g.position.x, z: g.position.z, ouverte: false });
+    }
+  }
+  const bouche = (m) => bouches.reduce((a, b) => (!a || (b.x - m.pos.x) ** 2 + (b.z - m.pos.z) ** 2 < (a.x - m.pos.x) ** 2 + (a.z - m.pos.z) ** 2 ? b : a), null);
+  // Un morceau arraché part en l'air, rebondit et reste au sol.
+  function arracher(o, dx, dz) { if (!o?.parent) return; K.monde().world.attach(o); o.traverse((q) => { delete q.userData.mob; }); membres.push({ o, vx: dx * 2.4 + (Math.random() - 0.5) * 2, vy: 2.6 + Math.random() * 1.6, vz: dz * 2.4 + (Math.random() - 0.5) * 2, r: (Math.random() - 0.5) * 14, t: 0 }); }
+
+  // --- Créatures : chaque pièce touchée sait ce qu'elle est ---
+  function adopter(m) {
+    C.adopter(m); m.tpos.copy(m.pos); const k = m.mk, mettre = (g, part, ref) => g?.traverse((o) => { if (o.isMesh) { o.userData.part = part; o.userData.ref = ref; } });
+    mettre(k.b, 'corps');
+    if (m.type === 'rejeton') { mettre(k.ab, 'dos'); mettre(k.hd, 'tete'); for (const l of k.legs) mettre(l.hip, 'patte', l); }
+    if (m.type === 'carcasse') { mettre(k.b.children[0], 'jambes'); mettre(k.tor, 'corps'); mettre(k.hd, 'tete'); for (const a of k.arms) mettre(a.sh, 'bras', a); }
+    if (m.type === 'sentinelle') for (const c of k.canons) mettre(c, 'canon', c);
+    return m;
+  }
+  const vivants = () => mob.filter((m) => m.state === 'combat');
+  const hote = {
+    eveil(m) { conseil('eveil'); for (const [t, f] of [['rejeton', SFX.screech], ['carcasse', SFX.groan], ['sentinelle', SFX.reveil]]) if (m.type === t) f(m.pos); S.shake = Math.max(S.shake, 0.18); if (!P.vu.dit) { P.vu.dit = 1; K.dire(T.eveilles[Math.floor(Math.random() * T.eveilles.length)]); } },
+    son(n, m) {
+      if (n === 'prepare') { conseil(m.type); if (m.type === 'rejeton') jouerSon('cri', { ...ou(m.pos), hauteur: 5 }); else if (m.type === 'carcasse') SFX.groan(m.pos); else jouerSon('sentinelle-reveil', { ...ou(m.pos), hauteur: 4 }); }
+      if (n === 'attaque' && m.type !== 'sentinelle') SFX.griffe(m.pos); if (n === 'chute') { SFX.hit(m.pos); emit(m.pos.x, 0.1, m.pos.z, 24, 0x9a8a70, 2, 0.6, -2, 3); S.shake = Math.max(S.shake, 0.2); }
+      if (n === 'eveil' && Math.random() < 0.5) SFX.pasMob(m.pos);
+    },
+    frappe(m) { const ab = K.ab(); ab.main.subir(ENNEMIS_ABORDAGE[m.type].degats * C.degats(m) * (calme ? CALME.degats : 1), m.e); K.blessure(m); arc(m, 'coup', 1.1); K.noter(); },
+    tir(m, touche) { const tr = trPool[K.trace() % trPool.length], a = tr.tl.geometry.attributes.position, h = m.mk.b.position.y; a.setXYZ(0, m.pos.x, h, m.pos.z); const L = touche ? 1 : 1.6; a.setXYZ(1, m.pos.x + (m.ia.visee.x - m.pos.x) * L, h + (1.45 - h) * L, m.pos.z + (m.ia.visee.z - m.pos.z) * L); a.needsUpdate = true; tr.a = 1.6; emit(m.pos.x, h, m.pos.z, 12, 0xff5030, 2, 0.25, 0, 3); jouerSon('tir-pied', { ...ou(m.pos), hauteur: -5 }); if (!touche) { flash(0.08, 0xff5030); S.shake = Math.max(S.shake, 0.1); } },
+    porte(k, casse) { const D = K.portes()[k]; SFX.hit(D.mid); S.shake = Math.max(S.shake, 0.14); emit(D.mid.x, 1.2, D.mid.z, 14, 0xffb060, 2.4, 0.5, -6, 1.5); if (casse) { toast(T.porte.cede); SFX.hit(D.mid); S.shake = 0.35; } },
+    gaine(m, quand) {
+      const b = bouche(m); if (quand === 'part') { m.mk.g.visible = false; if (!P.vu.gaine) { P.vu.gaine = 1; toast(T.gaine); } jouerSon('pas-creature', { ...ou(m.pos), hauteur: 6 }); emit(m.pos.x, HT - 0.2, m.pos.z, 20, 0x9a8a70, 1, 0.7, -3, 2); return; }
+      if (quand === 'annonce') { if (b) { m.pos.x = b.x; m.pos.z = b.z; m.x = Math.round(b.x / CELL); m.z = Math.round(b.z / CELL); } SFX.pasMob(m.pos); jouerSon('griffe', { ...ou(m.pos), hauteur: 5 }); m.poussiere = 0.95; return; }
+      m.mk.g.visible = true; m.poussiere = 0; if (b && !b.ouverte) { b.ouverte = true; arracher(b.grille, 0, 0); } SFX.screech(m.pos);
+    },
+    calme(m) { m.tpos.copy(m.pos); m.home?.copy(m.pos); },
+  };
+  function conseil(id) { if (P.vu[`c${id}`] || (P.conseilT > 0 && id === 'eveil')) return; P.vu[`c${id}`] = 1; const e = $('conseil'); e.textContent = T.lecons[id]; e.classList.add('on'); P.conseilT = 6; }
+
+  // --- L'arme ---
+  const enPrise = () => K.prise();
+  function direction(d) { ray.setFromCamera(enPrise() ? nul : K.souris, camera); const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * d; v1.set(Math.cos(a) * r, Math.sin(a) * r, 0).applyQuaternion(camera.quaternion); ray.ray.direction.add(v1).normalize(); ray.far = ARME.portee; }
+  const touchables = (m) => m.state !== 'mort' && m.ia.mode !== 'gaine' && m.mk.g.visible;
+  function viser() { const l = []; for (const m of mob) if (touchables(m)) l.push(m.mk.g); for (const b of K.murs()) l.push(b); return ray.intersectObjects(l, true)[0] || null; }
+  // Une balle qui frôle compte : la marge est plus large en mode calme.
+  function presque(max) {
+    let mieux = null, n = max; for (const m of mob) { if (!touchables(m)) continue; v2.copy(m.mk.g.position); v2.y += X.creatures.hauteur(m); v2.sub(ray.ray.origin); const d = v2.length(), a = v2.angleTo(ray.ray.direction), marge = Math.atan(0.3 / d); if (a - marge < n && C.voit(S.pos, m.pos)) { n = a - marge; mieux = m; } }
+    return mieux;
+  }
+  function tirer() {
+    if (P.recharge > 0 || P.tir > 0 || K.gele()) return;
+    if (P.balles <= 0) { P.tir = 0.3; jouerSon('lampe', { hauteur: -4 }); conseil('vide'); recharger(); return; }
+    P.balles--; P.tir = ARME.cadence; P.tir0 = 0.5; const marche = Math.min(1, S.marche || 0);
+    direction((P.vise ? ARME.dispersionVisee : ARME.dispersion + marche * ARME.dispersionMarche) * (1 + P.disp)); P.disp = Math.min(1.6, P.disp + 0.3);
+    muzzle.intensity = 16; flashSprite.material.opacity = 1; flashSprite.rotation.z = Math.random() * 3; P.recul = 1; const r = ARME.recul * (P.vise ? 0.6 : 1) * (calme ? 0.5 : 1); S.tang = Math.min(1.25, S.tang + r); P.tangRecul += r; S.yaw = S.yawT += (Math.random() - 0.5) * r * 0.7;
+    jouerSon('tir-pied', { hauteur: ralenti > 0.5 ? -5 : 0 }); S.shake = Math.max(S.shake, 0.05);
+    const hit = viser(); flashSprite.getWorldPosition(v3); let bout = hit ? hit.point : v2.copy(ray.ray.origin).addScaledVector(ray.ray.direction, 20).clone(), m = hit?.object.userData.mob, part = hit?.object.userData.part, ref = hit?.object.userData.ref;
+    if (!m) { const p = presque(calme ? 0.05 : 0.008); if (p) { m = p; part = 'corps'; ref = null; bout = v2.copy(p.mk.g.position).setY(p.mk.g.position.y + X.creatures.hauteur(p)).clone(); } }
+    const tr = trPool[K.trace() % trPool.length], a = tr.tl.geometry.attributes.position; a.setXYZ(0, v3.x, v3.y, v3.z); a.setXYZ(1, bout.x, bout.y, bout.z); a.needsUpdate = true; tr.a = 0.8; emit(v3.x, v3.y, v3.z, 5, 0xffc070, 2, 0.15, 0, 4);
+    C.bruit(S.pos.x, S.pos.z, ARME.bruit, mob);
+    if (m) toucher(m, part, ref, bout); else if (hit) {
+      emit(bout.x, bout.y, bout.z, 9, 0xffb060, 2.4, 0.35, -7, 1.5); const o = impacts[nImp++ % impacts.length]; o.visible = true; v1.copy(hit.face.normal).applyNormalMatrix(nor.getNormalMatrix(hit.object.matrixWorld)); if (v1.dot(ray.ray.direction) > 0) v1.negate(); o.position.copy(bout).addScaledVector(v1, 0.012); o.lookAt(v2.copy(o.position).add(v1)); o.scale.setScalar(0.7 + Math.random() * 0.7);
+    }
+    if (P.balles <= 0) plusTard(0.35, recharger);
+  }
+  function toucher(m, part, ref, ici) {
+    const ab = K.ab(); if (m.type === 'sentinelle' && part === 'corps') { v1.copy(ici); m.mk.b.worldToLocal(v1); if (v1.z > 0.1 && Math.abs(v1.x) < 0.2) part = 'tete'; }
+    const dormait = m.state === 'dort', r = C.blesser(m, part, K.stats().degats * ARME.force * (dormait ? 2 : 1)), dx = ray.ray.direction.x, dz = ray.ray.direction.z;
+    emit(ici.x, ici.y, ici.z, r.critique ? 26 : 14, m.type === 'sentinelle' ? 0xffb050 : 0xb05a20, r.critique ? 3.6 : 2.6, 0.6, -6, 2, dx * 1.5, 0.5, dz * 1.5); m.hitT = 0.15; jouerSon('impact-ennemi', { ...ou(m.pos), hauteur: r.critique ? 4 : -2 });
+    if (dormait) C.reveillerSalle(m, mob);
+    ab.main.tirer(m.e, r.n); const mort = m.e.mort;
+    if (r.membre) { arracherMembre(m, r.membre, ref, dx, dz); K.chiffre(m, T.membre[r.membre]); } else if (r.critique && !P.vu.crit) { P.vu.crit = 1; K.chiffre(m, T.critique); }
+    if (mort) { m.tpos.copy(m.pos).add(v1.set(dx * 0.5, 0, dz * 0.5)); C.contenir(m.tpos, m.pos, 0.4); if (m.type !== 'sentinelle') { m.mk.b.position.set(0, 0, 0); m.mk.b.rotation.set(0, 0, 0); } m.mk.g.rotation.x = 0; K.tomber(m); if (P.qui === m) P.quiT = 0.6; }
+    const c = $('coche'); c.className = mort ? 'fin' : r.critique || r.membre ? 'fort' : ''; void c.offsetWidth; c.classList.add('on'); P.qui = m; P.quiT = 2.2; K.noter();
+  }
+  function arracherMembre(m, membre, ref, dx, dz) {
+    const k = m.mk, oter = (l, f) => { const i = l.findIndex(f); return i >= 0 ? l.splice(i, 1)[0] : null; };
+    if (membre === 'patte') { const l = oter(k.legs, (v) => v === ref) || k.legs.pop(); if (l) arracher(l.hip, dx, dz); }
+    if (membre === 'bras') { const a = oter(k.arms, (v) => v === ref) || k.arms.pop(); if (a) arracher(a.sh, dx, dz); }
+    if (membre === 'canon') { const c = oter(k.canons, (v) => v === ref) || k.canons.pop(); if (c) arracher(c, dx, dz); }
+  }
+  function recharger() { if (!actif || P.recharge > 0 || P.balles >= ARME.chargeur || K.gele()) return; P.recharge = ARME.recharge; jouerSon('lampe', { hauteur: -8 }); plusTard(ARME.recharge * 0.45, () => jouerSon('heurt', { hauteur: 5 })); plusTard(ARME.recharge * 0.9, () => jouerSon('lampe', { hauteur: -3 })); }
+  // Petites attentes au rythme du jeu (elles ralentissent avec lui).
+  let attentes = []; const plusTard = (t, f) => attentes.push({ t, f });
+
+  function esquiver() {
+    if (P.reposEsq > 0 || K.gele() || S.mt < 1) return; const E = CORPS.esquive, v = K.vit; let dx = v.x, dz = v.y; if (Math.hypot(dx, dz) < 0.6) { dx = Math.sin(S.yaw); dz = Math.cos(S.yaw); } // sans direction : en arrière
+    const n = Math.hypot(dx, dz); P.dx = dx / n; P.dz = dz / n; P.esquive = E.duree; P.invul = E.invulnerable; P.reposEsq = E.repos; jouerSon('pas', { hauteur: -4 }); S.shake = Math.max(S.shake, 0.06);
+  }
+  function fusee() { if (S.fusees <= 0 || K.gele()) return; S.fusees--; K.lancerFusee(); const x = S.pos.x - Math.sin(S.yaw) * 1.4, z = S.pos.z - Math.cos(S.yaw) * 1.4; plusTard(0.4, () => { C.aveugler(x, z, mob); }); K.noter(); }
+  function leurre() {
+    if (S.leurres <= 0 || K.gele()) return; S.leurres--; let x = S.pos.x, z = S.pos.z; for (let d = 0; d < OUTILS.leurre.portee; d += 0.4) { const p = { x: S.pos.x - Math.sin(S.yaw) * d, z: S.pos.z - Math.cos(S.yaw) * d }; if (!C.voit(S.pos, p)) break; x = p.x; z = p.z; }
+    C.leurrer(x, z); SFX.alarm(); emit(x, 0.3, z, 30, 0x6fd6e0, 2.6, 0.9, 0, 2); K.noter();
+  }
+  function pieges() {
+    const N = K.N(), ici = K.lab(S.x, S.z), l = [], dans = (z) => vivants().filter((m) => m.ia.mode !== 'gaine' && K.lab(m.x, m.z) === z);
+    if (S.purge && ici !== N.purge) { const d = dans(N.purge); if (d.length) l.push({ id: 'purge', zone: N.purge, d }); }
+    for (const z of S.grilles) if (ici !== z) { const d = dans(z); if (d.length) l.push({ id: 'grille', zone: z, d }); }
+    return l;
+  }
+  function piege() {
+    const p = pieges()[0]; if (!p || K.gele()) return;
+    if (p.id === 'purge') { SFX.alarm(); SFX.purge(); K.souffle(); for (const m of p.d) { m.tpos.copy(m.pos); m.tpos.z -= 8; K.ab().main.tirer(m.e, m.e.pv); K.tomber(m); } K.purgerRenforts(); flash(0.25, 0xff3020); } else {
+      S.grilles.delete(p.zone); for (let i = 0; i < 6; i++) plusTard(i * 0.14, () => { K.eclairs(p.d, p.zone); jouerSon('arc'); }); plusTard(0.7, () => { for (const m of p.d) if (m.state === 'combat') { K.ab().main.tirer(m.e, K.stats().degats * OUTILS.grille.tirs); if (m.e.mort) { m.tpos.copy(m.pos); K.tomber(m); } } K.noter(); });
+    }
+    K.noter();
+  }
+  function basculerPorte(k) { const D = K.portes()[k]; if (!D || D.verrou || D.casse) return; D.shut = !D.shut; D.tient ??= 4; SFX.door(); C.bruit(S.pos.x, S.pos.z, 3.5, mob); }
+
+  // --- Touches et souris. Renvoie vrai si la touche a servi. ---
+  function touche(code, bas) {
+    if (!actif) return false;
+    if (code === 'ShiftLeft' || code === 'ShiftRight') { P.retient = bas; return true; }
+    if (!bas) return false;
+    if (code === 'Space') { if (!jeu?.on && K.radio()) return false; esquiver(); return true; }
+    if (code === 'KeyC') { P.doux = !P.doux; return true; }
+    if (code === 'KeyR') { if (jeu.on || P.balles < ARME.chargeur) { recharger(); return true; } return false; }
+    if (code === 'KeyF') { piege(); return true; } if (code === 'Digit3') { fusee(); return true; } if (code === 'Digit4') { leurre(); return true; }
+    return false;
+  }
+  function souris(b, bas) { if (!actif) return; if (b === 0) { P.gachette = bas; if (bas) tirer(); } if (b === 2) P.vise = bas; }
+
+  // --- À l'écran ---
+  const nArc = []; function arc(m, classe = '', t = 0.3) { let o = nArc.find((a) => a.m === m && a.classe === classe); if (!o) { o = nArc.find((a) => a.t <= 0) || nArc[nArc.push({ e: $('arcs').appendChild(document.createElement('i')) }) - 1]; } Object.assign(o, { m, classe, t, t0: t }); o.e.className = classe; }
+  const cache = {}; const mettre = (k, v, f) => { if (cache[k] !== v) { cache[k] = v; f(v); } };
+  function ecran(dt) {
+    const e = 5 + (P.vise ? 0 : 5) + P.disp * 9 + Math.min(1, S.marche || 0) * 6 + P.bas * -3, w = [-e - 9, e, -e - 9, e]; rt[0].style.left = `${w[0]}px`; rt[1].style.left = `${w[1]}px`; rt[2].style.top = `${w[2]}px`; rt[3].style.top = `${w[3]}px`;
+    const s = K.souris; $('rt').style.left = enPrise() ? '50%' : `${(s.x + 1) * 50}%`; $('rt').style.top = enPrise() ? '50%' : `${(1 - s.y) * 50}%`;
+    const c = $('chg'); mettre('b', P.balles, (v) => { c.children[0].textContent = v; c.children[1].textContent = `/ ${ARME.chargeur}`; c.classList.toggle('bas', v <= 4); }); mettre('rc', P.recharge > 0, (v) => c.classList.toggle('rc', v)); if (P.recharge > 0) c.children[2].firstChild.style.width = `${(1 - P.recharge / ARME.recharge) * 100}%`;
+    mettre('sf', ralenti > 0.1 || (!calme && P.souffle < SOUFFLE.reserve - 0.05), (v) => $('sfl').classList.toggle('on', v)); $('sfl').lastElementChild.firstChild.style.width = `${(calme ? 1 : P.souffle / SOUFFLE.reserve) * 100}%`;
+    P.quiT -= dt; const q = P.quiT > 0 ? P.qui : null; mettre('qon', Boolean(q), (v) => $('qui').classList.toggle('on', v)); if (q) { mettre('qn', q.nom, (v) => { $('qui').firstElementChild.textContent = v; }); $('qui').lastElementChild.firstChild.style.width = `${Math.max(0, q.pv / q.e.pvMax) * 100}%`; }
+    const l = pieges()[0], po = [['1', 'Stimpak', K.cmd().stimpaks()], ['3', 'Fusée', S.fusees], ['4', 'Leurre', S.leurres]];
+    mettre('po', `${po.map((v) => v[2])}|${l ? l.id + l.d.length : ''}`, () => { $('poche').replaceChildren(...[...(l ? [['F', `${T.piege[l.id]} · ${T.piege.dedans.replace('{n}', l.d.length)}`]] : []), ...po].map(([k, n, x]) => { const d = document.createElement('span'), b = document.createElement('kbd'); b.textContent = k; d.append(b, x === undefined ? n : `${n} ×${x}`); d.className = x === undefined ? 'piege' : x ? '' : 'zero'; return d; })); });
+    const ev = Math.max(0, ...mob.filter((m) => m.state === 'dort' && m.ia.d0 < 9).map((m) => m.ia.eveil)); mettre('ev', ev > 0.12, (v) => $('evl').classList.toggle('on', v)); if (ev > 0.12) $('evl').lastElementChild.firstChild.style.width = `${Math.min(1, ev) * 100}%`;
+    for (const a of nArc) { a.t -= dt; if (a.t > 0) { const an = Math.atan2(a.m.pos.x - S.pos.x, -(a.m.pos.z - S.pos.z)) + S.yaw; a.e.style.transform = `rotate(${an}rad)`; a.e.style.opacity = Math.min(1, a.t / a.t0 * 1.6) * 0.9; } else if (a.e.style.opacity !== '0') a.e.style.opacity = 0; }
+    if (P.conseilT > 0) { P.conseilT -= dt; if (P.conseilT <= 0) $('conseil').classList.remove('on'); }
+  }
+
+  // --- Rythme : le monde d'un côté, vous de l'autre ---
+  const menace = () => mob.some((m) => m.state === 'combat' && ((m.ia.mode === 'prepare' && m.ia.d < (m.type === 'sentinelle' ? 14 : 6)) || (m.ia.mode === 'attaque' && m.ia.d < 5)));
+  function rythme(dt) {
+    if (!actif || K.gele()) { pas = 1; return 1; }
+    let but = 0;
+    if (calme) { P.calmeT = menace() ? CALME.reste : P.calmeT - dt; but = P.calmeT > 0 || P.retient ? 1 : 0; } else {
+      if (P.retient && !P.epuise && P.souffle > 0) { but = 1; P.souffle -= dt; if (P.souffle <= 0) P.epuise = true; } else P.souffle = Math.min(SOUFFLE.reserve, P.souffle + dt * SOUFFLE.retour); if (P.epuise && P.souffle > SOUFFLE.seuil * 2) P.epuise = false;
+    }
+    ralenti += (but - ralenti) * Math.min(1, dt * 9); if (ralenti < 0.004) ralenti = 0;
+    const R = calme ? CALME : SOUFFLE, km = 1 + (R.monde - 1) * ralenti, kj = 1 + (R.joueur - 1) * ralenti; pas = kj / km; return km;
+  }
+
+  function maj(dt) {
+    if (!actif) return; const dj = dt * pas, enCours = jeu.on;
+    mob = K.mobs(); for (const m of mob) if (!m.ia) adopter(m);
+    P.tir -= dj; P.reposEsq -= dj; P.invul -= dj; P.tir0 -= dj; P.disp = Math.max(0, P.disp - dj * 3.4); P.recul = Math.max(0, P.recul - dj * 7); if (P.esquive > 0) P.esquive -= dj;
+    if (P.tangRecul > 0 && !P.gachette) { const r = Math.min(P.tangRecul, dj * 0.16); P.tangRecul -= r; S.tang -= r; } if (!P.gachette && P.tir0 <= -1) P.tangRecul = 0;
+    if (P.recharge > 0) { P.recharge -= dj; if (P.recharge <= 0) P.balles = ARME.chargeur; }
+    for (const a of attentes) a.t -= dj; const pretes = attentes.filter((a) => a.t <= 0); if (pretes.length) { attentes = attentes.filter((a) => a.t > 0); for (const a of pretes) a.f(); }
+    if (P.gachette) tirer(); if (!enCours && P.balles < ARME.chargeur && P.tir0 < -2) recharger();
+    P.bas += ((P.doux ? 1 : 0) - P.bas) * Math.min(1, dj * 8); zoom += ((P.vise && P.recharge <= 0 ? 1 : 0) - zoom) * Math.min(1, dj * 13);
+    // Les créatures.
+    const H = { x: S.pos.x, z: S.pos.z, allure: Math.min(1.2, S.marche || 0), doux: P.doux, lampe: S.lamp, dx: -Math.sin(S.yaw), dz: -Math.cos(S.yaw), intouchable: P.invul > 0 };
+    C.maj(dt, H, mob);
+    let nl = 0, nt = 0;
+    for (const m of mob) {
+      if (m.state === 'mort') continue; const a = m.ia; a.d0 = Math.hypot(m.pos.x - S.pos.x, m.pos.z - S.pos.z);
+      if (m.poussiere > 0) { m.poussiere -= dt; if (Math.random() < dt * 40) emit(m.pos.x + (Math.random() - 0.5) * 0.5, HT - 0.1, m.pos.z + (Math.random() - 0.5) * 0.5, 2, 0x9a8a70, 0.4, 0.8, -4, 1); arc(m); }
+      if (a.mode === 'prepare') {
+        // Hors de vue : un arc rouge dit d'où ça vient.
+        if (((m.pos.x - S.pos.x) * H.dx + (m.pos.z - S.pos.z) * H.dz) / (a.d0 || 1) < 0.72) arc(m); if (nl < lueurs.length) { const o = lueurs[nl++], k = a.k; o.position.copy(m.mk.g.position); o.position.x += Math.sin(a.cap) * 0.35; o.position.z += Math.cos(a.cap) * 0.35; o.position.y += m.type === 'carcasse' ? 1.75 : m.type === 'sentinelle' ? m.mk.b.position.y : 0.75; o.material.opacity = k * k * (m.type === 'carcasse' ? 0.35 : 0.7); o.scale.setScalar(0.25 + k * 0.55); }
+        if (m.type === 'sentinelle' && nt < traits.length) { const o = traits[nt++], fige = a.t > CREATURES.sentinelle.prepare - CREATURES.sentinelle.fige, h = m.mk.b.position.y; o.visible = true; o.position.set(m.pos.x, h, m.pos.z); v1.set(a.visee.x, 1.15 - P.bas * 0.3, a.visee.z); o.lookAt(v1); const l = Math.max(0.5, o.position.distanceTo(v1) - 0.9), w = fige ? 0.02 : 0.007; o.scale.set(w, w, l); o.material.opacity = fige ? 1 : 0.35 + a.k * 0.4; }
+      }
+    }
+    for (; nl < lueurs.length; nl++) lueurs[nl].material.opacity = 0; for (; nt < traits.length; nt++) traits[nt].visible = false;
+    for (const q of membres) { if (q.t > 3) continue; q.t += dt; q.vy -= 11 * dt; const p = q.o.position; p.x += q.vx * dt; p.y += q.vy * dt; p.z += q.vz * dt; q.o.rotation.x += q.r * dt; q.o.rotation.z += q.r * 0.7 * dt; if (p.y < 0.08) { p.y = 0.08; q.vy *= -0.32; q.vx *= 0.5; q.vz *= 0.5; q.r *= 0.4; } }
+    // En mode calme, la visée glisse vers la créature la plus proche du viseur.
+    if (calme && enPrise() && enCours) { ray.setFromCamera(nul, camera); let c = null, n = CALME.aimant; for (const m of mob) { if (m.state !== 'combat' || !touchables(m) || !C.voit(S.pos, m.pos)) continue; v2.copy(m.mk.g.position); v2.y += X.creatures.hauteur(m); v2.sub(camera.position); const a = v2.angleTo(ray.ray.direction); if (a < n) { n = a; c = v2.clone(); } } if (c) { const y = Math.atan2(-c.x, -c.z), t = Math.atan2(c.y, Math.hypot(c.x, c.z)), e = Math.atan2(Math.sin(y - S.yawT), Math.cos(y - S.yawT)), k = Math.min(1, dj * CALME.force * (P.vise ? 1.6 : 1)); S.yaw = S.yawT += e * k; S.tang += (t - S.tang) * k; } }
+    // Début et fin du combat.
+    const n = vivants().length;
+    P.renfort -= dt; if (P.renfort <= 0) { P.renfort = 0.6; const m = K.renfort((p) => !C.voit(S.pos, p)); if (m) { adopter(m); mob = K.mobs(); if (enCours) C.eveiller(m, 0.4); } }
+    if (n && !jeu.on) { Object.assign(jeu, { on: true, direct: true, phase: 'direct', zone: vivants()[0].zone }); app.classList.add('combat'); tCombat = 0; K.noter(); } else if (!n && jeu.on) { tCombat += dt; if (tCombat > 1.1) finir(); } else if (n) tCombat = 0;
+    // L'arme en main.
+    const rc = P.recharge > 0 ? Math.sin(Math.min(1, (1 - P.recharge / ARME.recharge)) * Math.PI) : 0, z = zoom;
+    P.arme += dj * (S.marche || 0) * 9; const bx = Math.sin(P.arme * 0.5) * 0.008 * (1 - z), by = Math.abs(Math.cos(P.arme * 0.5)) * 0.008 * (1 - z);
+    gun.position.set(0.235 - 0.235 * z + bx, -0.215 + 0.112 * z - by - rc * 0.13, -0.5 + 0.02 * z + P.recul * 0.065); gun.rotation.set(0.03 - 0.03 * z + P.recul * 0.07 - rc * 0.5, 0.1 * (1 - z), rc * 0.55 + (P.esquive > 0 ? 0.12 : 0));
+    ecran(dj);
+  }
+  function finir() { const semes = mob.some((m) => m.state === 'dort' && m.ia.crie === false && m.ia.eveil > 0); Object.assign(jeu, { on: false, direct: false, phase: '' }); app.classList.remove('combat'); K.finCombat(semes ? T.semes : T.calme); P.vu.dit = 0; }
+
+  return {
+    charger(mode, CB) {
+      actif = mode === 'direct' || mode === 'calme'; calme = mode === 'calme'; jeu = CB; app.classList.toggle('direct', actif); attentes = []; membres = []; ralenti = zoom = 0; pas = 1; CB.direct = false; zero(); for (const o of impacts) o.visible = false; for (const o of lueurs) o.material.opacity = 0; for (const o of traits) o.visible = false; for (const a of nArc) a.t = 0; $('conseil').classList.remove('on'); $('evl').classList.remove('on'); for (const k in cache) delete cache[k];
+      gun.position.set(0.235, -0.215, -0.5); gun.rotation.set(0.03, 0.1, 0);
+      if (!actif) { C = null; mob = []; return; }
+      C = creerCerveaux({ R: K.R(), lab: K.lab, portes: K.portes(), obstacles: K.monde().obstacles, hote }); mob = K.mobs(); for (const m of mob) adopter(m); poserBouches(); plusTard(3, () => conseil('depart'));
+    },
+    liberer() { actif = false; C = null; mob = []; membres = []; bouches = []; app.classList.remove('direct'); },
+    reveiller(l) { l.forEach((m, i) => { if (!m.ia) adopter(m); C.eveiller(m, 0.2 + i * SENS.voisin * 0.6); }); if (l[0]) hote.eveil(l[0]); },
+    entrer(zone, ecoutee) { if (!ecoutee) for (const m of mob) if (m.state === 'dort' && m.zone === zone) m.ia.eveil = Math.max(m.ia.eveil, SENS.surprise); },
+    mouvement(vx, vz) { if (P.esquive > 0) { K.vit.set(P.dx * CORPS.esquive.vitesse, P.dz * CORPS.esquive.vitesse); return null; } const k = P.doux ? CORPS.doux : P.vise ? CORPS.visee : P.recharge > 0 ? CORPS.recharge : 1; return [vx * k, vz * k]; },
+    presPorte(D) { return mob.some((m) => m.state === 'combat' && m.ia.mode !== 'gaine' && Math.hypot(m.pos.x - D.mid.x, m.pos.z - D.mid.z) < 1.9); },
+    lacher() { P.gachette = P.vise = P.retient = false; },
+    maj, rythme, touche, souris, basculerPorte, piege, get actif() { return actif; }, get calme() { return calme; }, get pas() { return pas; }, get zoom() { return zoom; }, get ralenti() { return ralenti; }, get yeux() { return P.bas * CORPS.bas; }, get sens() { return 1 - zoom * 0.45; },
+    get essai() { return { P, C, tirer, recharger, esquiver, fusee, leurre, piege, vivants, conseil }; },
+  };
+}

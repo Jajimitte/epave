@@ -78,6 +78,7 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
   function animer(m, dt, t, cible) {
     const g = m.mk.g;
     if (m.state === 'mort') { deathAnim(m, dt, t); return; }
+    if (m.ia && m.state !== 'dort') { animerDirect(m, dt, t); return; }
     const d = _md.copy(m.tpos).sub(m.pos), dl = d.length(), mv = dl > 0.05;
     if (!m.lt) { m.lt = m.tpos.clone(); m.hopD = 0; }
     if (!m.lt.equals(m.tpos)) { m.hopD = Math.max(0.01, dl); m.lt.copy(m.tpos); }
@@ -97,6 +98,35 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
     g.rotation.x = m.type === 'rejeton' ? -hop * 0.5 + kb * 0.6 : kb * 0.4;
     if (m.state === 'dort') m.mk.b.scale.set(1, 1 + Math.sin(t * 1.5 + m.n) * 0.03, 1); else m.mk.b.scale.set(1, 1, 1);
     idleAnim(m, t, mv || m.lunge > 0, lu, hop);
+  }
+  // En direct (src/cerveaux.js) : le corps suit ce que fait la créature, geste par geste.
+  function animerDirect(m, dt, t) {
+    const g = m.mk.g, b = m.mk.b, a = m.ia, k = a.k, M_ = a.mode, prep = M_ === 'prepare' ? k : 0, att = M_ === 'attaque' ? k : -1, tit = M_ === 'titube' ? Math.sin(k * Math.PI) : 0, cogne = a.frappe > 0 ? Math.sin((0.3 - a.frappe) / 0.3 * Math.PI) : 0;
+    if (M_ === 'gaine') return; if (m.hitT > 0) m.hitT -= dt; const kb = m.hitT > 0 ? m.hitT / 0.15 : 0, v = Math.min(1, a.allure / 2.2), sx = Math.sin(a.cap), sz = Math.cos(a.cap); m.tpos.copy(m.pos);
+    m.phase = (m.phase || m.n) + dt * (m.type === 'rejeton' ? 5 + a.allure * 4.2 : 1.6 + a.allure * 3.1); const p = m.phase, tr = prep * prep * Math.sin(t * 60) * 0.02;
+    g.rotation.y += Math.atan2(Math.sin(a.cap - g.rotation.y), Math.cos(a.cap - g.rotation.y)) * Math.min(1, dt * 14); g.rotation.x = g.rotation.z = 0;
+    if (m.type === 'rejeton') {
+      let y = 0; if (att >= 0) y = Math.sin(att * Math.PI) * 0.7; if (M_ === 'surgit') { y = (HT - 0.5) * (1 - k * k); g.rotation.z = (1 - k) * Math.PI; }
+      const boite = m.mk.legs.length <= 4 ? 0.14 : 0; g.position.set(m.pos.x - sx * kb * 0.12 + tr, y, m.pos.z - sz * kb * 0.12);
+      b.position.y = -prep * 0.17 - boite - tit * 0.12 + v * Math.abs(Math.sin(p)) * 0.045; b.rotation.x = -prep * 0.42 + (att >= 0 ? 0.15 + att * 0.4 : 0) + kb * 0.25; b.rotation.z = tit * 0.5 * a.sens + (boite ? Math.sin(p * 0.5) * 0.14 : 0); b.rotation.y = tit * 0.4; b.scale.set(1, 1, 1);
+      for (const l of m.mk.legs) { const s = Math.sin(p + l.ph); if (y > 0.05) { l.hip.rotation.y = l.base * 0.5; l.hip.rotation.z = -l.s * 0.6; } else { l.hip.rotation.y = l.base + s * 0.5 * v; l.hip.rotation.z = l.s * (Math.max(0, Math.cos(p + l.ph)) * 0.4 * v + prep * 0.35); } }
+      for (const r of m.mk.arms) { r.sh.rotation.x = Math.sin(t * 9 + r.s) * 0.05 - prep * 1.25 + (att >= 0 ? -1.2 + att * 1.7 : 0) - cogne; r.fa.rotation.x = 1.15 - prep * 0.9 - (att >= 0 ? 1.1 - att * 0.4 : 0) - cogne; }
+      const mo = 0.35 + (prep || att >= 0 ? 0.55 : Math.abs(Math.sin(t * (v > 0.3 ? 18 : 6))) * 0.3) + (M_ === 'sursaut' ? k * 0.5 : 0); for (const q of m.mk.mand) q.mg.rotation.y = -q.s * mo;
+      m.mk.hd.rotation.x = Math.sin(t * 3.3 + m.n) * 0.07 + prep * 0.3; m.mk.ab.scale.setScalar(1 + Math.sin(t * 5 + m.n) * 0.035 + prep * 0.12); return;
+    }
+    if (m.type === 'sentinelle') {
+      m.eveil = (m.eveil ?? 0) + (1 - (m.eveil ?? 0)) * Math.min(1, dt * 4); const casse = m.mk.canons.length < 2;
+      g.position.set(m.pos.x - sx * (kb * 0.1 + (att >= 0 ? 0.12 * (1 - att) : 0)), 0, m.pos.z - sz * (kb * 0.1)); b.position.y = 0.95 + m.eveil * 0.5 + Math.sin(t * 2.1 + m.n) * 0.04 - tit * 0.35 + (casse ? Math.sin(t * 9) * 0.02 : 0);
+      b.rotation.x = (1 - m.eveil) * 0.4 + tit * 0.5 + (M_ === 'aveugle' ? 0.35 : 0); b.rotation.z = Math.sin(t * 1.3 + m.n) * 0.05 + v * 0.18 * a.sens + tit * 0.6 + (casse ? 0.22 : 0) + tr; b.rotation.y = 0;
+      for (const c of m.mk.canons) c.position.z = att >= 0 ? -0.14 * (1 - att) : prep * 0.05; return;
+    }
+    // Carcasse : elle traîne les pieds, lève les bras, abat tout son poids.
+    if (m.liens) { m.temoin.visible = (t * 1.4 + m.n * 0.37) % 1 < 0.3; if (M_ !== 'sursaut' || a.t >= a.delai) decrocher(m, dt); }
+    const rampe = a.jambes ? 1 : 0; m.rampe = (m.rampe ?? 0) + (rampe - (m.rampe ?? 0)) * Math.min(1, dt * 6); g.position.set(m.pos.x - sx * kb * 0.08 + tr, (m.haut || 0) + Math.abs(Math.sin(p)) * 0.05 * v - m.rampe * 0.52, m.pos.z - sz * kb * 0.08); if (att >= 0) { const l = Math.sin(att * Math.PI) * 0.45; g.position.x += sx * l; g.position.z += sz * l; }
+    g.rotation.z = Math.sin(p) * 0.09 * (0.3 + v); b.position.y = 0; b.rotation.set(0, Math.sin(p) * 0.16 * v, tit * 0.25 * a.sens);
+    m.mk.tor.rotation.x = 0.45 - prep * 0.55 + (att >= 0 ? Math.sin(Math.min(1, att * 1.6) * Math.PI / 2) * 0.75 - 0.55 * (1 - att) : 0) - tit * 0.5 - kb * 0.12 + m.rampe * 0.35; m.mk.tor.rotation.z = Math.sin(p * 0.5) * 0.1;
+    for (const r of m.mk.arms) r.sh.rotation.x = -0.35 + Math.sin(p + r.s) * 0.3 * (0.4 + v) - prep * 2.2 + (att >= 0 ? -2.2 * (1 - Math.min(1, att * 2)) - 0.4 : 0) - cogne * 1.5;
+    m.mk.hd.rotation.x = -0.3 + kb * 0.3 - tit * 0.3; m.mk.hd.rotation.z = Math.sin(t * 7.3) * Math.sin(t * 1.1) * 0.22; m.mk.jaw.rotation.x = 0.25 + Math.abs(Math.sin(t * 2.2)) * 0.3 + prep * 0.5 + (att >= 0 ? 0.5 : 0);
   }
   // Les liens cèdent : elle tombe sur ses bottes, ils se rétractent au plafond.
   function decrocher(m, dt) {

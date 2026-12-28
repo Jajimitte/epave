@@ -42,6 +42,7 @@ export const OPTIONS_DEFAUT = {
   muet: false,   // son coupé (E12 : Options, touche Couper le son)
   champ: 1800,
   vueEpave: 'auto', // abordage : 'visiere' (3D, dans le casque), 'coupe' (ancienne vue), 'auto' (visière si l'appareil a une carte graphique)
+  combatEpave: 'tour', // combat dans les épaves : 'tour' (temps figé), 'direct', 'calme' (data/combatDirect.js)
   ips: false,    // compteur d'images par seconde (E2e), dans un coin de la minicarte
 };
 
