@@ -106,7 +106,7 @@
 .phare-base:is(.base-proche, .base-deplace) .base-appel-visite, #ecran-phare:not(.phare-base) .base-appel-visite { display: none; }
 .base-panneau[data-id^="visite"] h2::before { content: '!'; display: inline-block; margin-right: .6rem; color: #ffb469; }
 .visite-qui { position: relative; margin: 0 0 .9rem; }
-.visite-qui img { display: block; width: 100%; height: 15rem; object-fit: cover; object-position: 50% 9%; background: #15110e; }
+.visite-qui img { display: block; width: 100%; height: 18.5rem; object-fit: cover; object-position: 50% 10%; background: #15110e; }
 .visite-qui::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 52%, rgba(12, 9, 7, .88)); box-shadow: inset 0 0 0 1px rgba(244, 184, 111, .22); pointer-events: none; }
 .visite-qui figcaption { position: absolute; z-index: 1; left: 1rem; right: 1rem; bottom: .7rem; display: flex; align-items: baseline; gap: .7rem; }
 .visite-qui figcaption strong { font: 700 1.3rem/1.1 var(--police-ui); color: #ffd9a4; }
