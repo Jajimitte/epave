@@ -333,3 +333,11 @@ Andreas : « toujours la même tête ». Et il aime le hub où des vaisseaux arr
 - En recroisant l'équipage, on n'a plus la même conversation : ils savent ce qu'on a dit.
 - Ton : rien n'est jamais dit clairement. Tous ceux qu'on fait venir nourrissent ce qu'il y a derrière la porte ; Adé compte, c'est tout. Aucune réponse n'est punie, toutes ont une version gratuite.
 - La fiche d'une visite garde la conclusion à l'écran, face à la personne, jusqu'à ce qu'on la ferme. Avant, elle passait en six secondes en bas de l'écran.
+
+## Essai : le combat en direct (28 déc., 0.31.1)
+Demande d'Andreas : changer la façon de se battre dans les épaves. Choix : « Combat puis pilotage », un essai jouable d'abord ; rien n'est remplacé avant son accord.
+- Une page à part, `?essai=combat` : elle ne lit ni n'écrit la sauvegarde. Le jeu normal garde le tour par tour (réglage `combatEpave: 'tour'`).
+- Tir libre à la souris ; l'endroit touché compte (tête, dos, pattes, jambes, canon : `ENDROITS`). Des pattes s'arrachent, une Carcasse sans jambes rampe.
+- Chaque coup s'annonce avant de partir. Maj ralentit le temps, sur un souffle limité ; en mode calme, il ralentit tout seul et la visée est aidée : on peut jouer sans réflexes.
+- Moins de créatures à la fois (deux attaquent au plus), mais elles entendent, voient la lampe, enfoncent les portes, passent par les gaines, et on peut les semer.
+- Technique : cerveaux purs et testables (`src/cerveaux.js`), arme et affichage (`src/visiereDirect.js`), chiffres et textes (`data/combatDirect.js`).
