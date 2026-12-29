@@ -17,7 +17,7 @@ const NT = 14, NC = 24, NF = 26, NE = 160;
 export function creerTourelle(A, E, { espece = 'essaim' }) {
   const { THREE, T } = A, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), racine = new THREE.Group(), hasard = (a, b) => a + Math.random() * (b - a);
   const modeles = creerModelesEnnemis(THREE, { scene: racine, copie: true }); racine.visible = false; E.scene.add(racine);
-  let lots = null; const nuee = espece === 'essaim' ? creerNuee(A, racine, { essaim: 8, garde: 3 }) : null; // les autres familles : leurs modèles de la carte
+  let lots = null; const nuee = espece === 'essaim' || espece === 'ombres' ? creerNuee(A, racine, { essaim: 8, garde: 3 }, espece) : null; // les autres familles : leurs modèles de la carte
 
   // --- La pièce : le modèle du chantier, posé sur le dos du vaisseau. L'oeil est entre les canons.
   const socle = V(0, D.haut, 11), affut = new THREE.Group(), arme = new THREE.Group(); affut.visible = false; affut.rotation.order = 'YXZ'; E.vaisseau.add(affut); affut.add(arme);

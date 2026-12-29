@@ -63,7 +63,7 @@ export const SONS = {
   stimpak: { bus: 'effets', gain: -14, variantes: 1, duree: 1.1, voix: 1, ecart: 0.5, espace: 0.2 },
 
   // Abordage en vue visière.
-  'pas-creature': { bus: 'effets', gain: -12, variantes: 3, duree: 0.5, voix: 3, ecart: 0.12, hauteur: 1.5, espace: 0.45 },
+  'pas-creature': { bus: 'effets', gain: -12, variantes: 4, duree: 0.5, voix: 3, ecart: 0.12, hauteur: 1.5, espace: 0.45 },
   'porte-coup': { bus: 'effets', gain: -9, variantes: 3, duree: 1.2, voix: 2, ecart: 0.2, hauteur: 1, espace: 0.5 },
   ramasse: { bus: 'effets', gain: -14, variantes: 2, duree: 0.6, voix: 1, ecart: 0.2, hauteur: 0.5, espace: 0.1 },
   fissure: { bus: 'effets', gain: -8, variantes: 3, duree: 1, voix: 2, ecart: 0.1, hauteur: 1, espace: 0.12, esquive: -4 },
@@ -80,6 +80,9 @@ export const SONS = {
   'fusee-main': { bus: 'effets', gain: -11, variantes: 1, duree: 1.6, voix: 1, ecart: 0.4, espace: 0.4 },
 
   // Combat en direct (29 déc.) : l'arme, puis une voix par espèce (rj Rejeton, cc Carcasse, sn Sentinelle).
+  'tir-queue': { bus: 'effets', gain: -11, variantes: 3, duree: 2, voix: 2, ecart: 0.09, hauteur: 0.8, volumeAlea: 1.5, espace: 0.1 }, // la pièce qui répond : volume selon la salle
+  douille: { bus: 'effets', gain: -24, variantes: 6, duree: 1, voix: 3, ecart: 0.06, hauteur: 1.5, volumeAlea: 3, espace: 0.2 },
+  'heros-mal': { bus: 'effets', gain: -14, variantes: 5, duree: 0.8, voix: 1, ecart: 0.9, hauteur: 0.5, volumeAlea: 1.5, espace: 0.03 },
   'tir-vide': { bus: 'effets', gain: -14, variantes: 2, duree: 1.5, voix: 1, ecart: 0.1, hauteur: 1.0, volumeAlea: 1.5, espace: 0.12 },
   'chargeur-sort': { bus: 'effets', gain: -11, variantes: 2, duree: 1.5, voix: 1, ecart: 0.1, hauteur: 1.0, volumeAlea: 1.5, espace: 0.12 },
   'chargeur-entre': { bus: 'effets', gain: -10, variantes: 2, duree: 1.5, voix: 1, ecart: 0.1, hauteur: 1.0, volumeAlea: 1.5, espace: 0.12 },
@@ -198,6 +201,7 @@ export const SECOURS = {
   'pas-creature': 'pas', 'porte-coup': 'impact-coque', ramasse: 'achat', fissure: 'impact-coque',
   'sentinelle-reveil': 'console', sonde: 'impact-bouclier', lampe: 'clic', heurt: 'coup-heros', coeur: 'coup-heros', neon: 'arc', alarme: 'refus', courant: 'console',
   radio: 'clic', purge: 'explosion', 'fusee-main': 'roquette',
+  'tir-queue': 'impact-rocher', douille: 'clic', 'heros-mal': 'coup-heros',
   'tir-vide': 'clic', 'chargeur-sort': 'clic', 'chargeur-entre': 'coup-heros', culasse: 'clic', 'impact-chair': 'impact-ennemi', 'impact-os': 'morsure', 'impact-tole': 'impact-rocher', ricochet: 'impact-rocher', membre: 'morsure', esquive: 'pas', ralenti: 'coup-heros', leurre: 'refus', gaine: 'grincement',
   'rj-eveil': 'mort-creature', 'rj-menace': 'morsure', 'rj-coup': 'morsure', 'rj-mal': 'impact-ennemi', 'rj-mort': 'mort-creature', 'cc-eveil': 'mort-creature', 'cc-menace': 'grincement', 'cc-coup': 'morsure', 'cc-mal': 'impact-ennemi', 'cc-mort': 'mort-creature', 'cc-pas': 'pas', 'sn-menace': 'console', 'sn-mal': 'impact-rocher', 'sn-mort': 'explosion',
 };

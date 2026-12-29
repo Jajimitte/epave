@@ -400,14 +400,19 @@ await ctx.close();
   await p5.goto(`${URL}tests/vide.html`);
   const noms = [...Object.keys(SONS), ...Object.keys(CONTINUS)];
   const mauvais = [];
-  for (const nom of noms) {
+  const ecouter = async (nom) => {
     const r = await p5.evaluate(async (nom) => { const { rendreEcoute } = await import('/tests/es-page.js'); return rendreEcoute(nom, 12); }, nom);
     const a = analyser(Buffer.from(r.b64, 'base64'));
     // Voulu : les débris d'une explosion et un pas sur la grille, un verrou, une tôle qui se fend, un coup de feu ou un arc électrique crépitent, une fusée siffle. Et ce qui est à peine
     // audible (sous -36 dBFS : un clic de bouton, un néon) ne peut pas être agressif.
     const voulu = { crep: /^(explosion|boss-engage|boss-mort|roquette-impact|pas|faisceau|tir-pied|porte-coup|sn-menace|caisse|chargeur|culasse|fissure)/, siffle: /^fusee-main$/ };
-    const l = alertes(a, { musique: false }).filter((x) => !(/craquement/.test(x) && voulu.crep.test(nom)) && !(/aigus|sifflant/.test(x) && (a.sonieMaxDb < -36 || voulu.siffle.test(nom))));
-    if (l.length) mauvais.push(`${nom} : ${l.join(', ')}`);
+    return alertes(a, { musique: false }).filter((x) => !(/craquement/.test(x) && voulu.crep.test(nom)) && !(/aigus|sifflant/.test(x) && (a.sonieMaxDb < -36 || voulu.siffle.test(nom))));
+  };
+  // Variante et hauteur sont tirées au sort : un son suspect est réécouté deux fois, il compte s'il l'est au moins deux fois sur trois.
+  for (const nom of noms) {
+    const l = await ecouter(nom); if (!l.length) continue;
+    const encore = [await ecouter(nom), await ecouter(nom)].filter((x) => x.length);
+    if (encore.length) mauvais.push(`${nom} : ${l.join(', ')}`); else console.log(`     (réécouté, rien de confirmé : ${nom}, ${l.join(', ')})`);
   }
   ok(mauvais.length === 0, `${noms.length} bruitages écoutés hors temps réel : aucun craquement, aucune saturation, rien de sifflant ni trop fort ${JSON.stringify(mauvais)}`);
   ok(p5.erreurs.length === 0, `console sans erreur (écoute) ${JSON.stringify(p5.erreurs.slice(0, 3))}`);

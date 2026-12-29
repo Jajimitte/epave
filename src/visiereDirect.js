@@ -127,7 +127,7 @@ export function creerDirect(K) {
     P.balles--; P.tir = ARME.cadence; P.tir0 = 0.5; const marche = Math.min(1, S.marche || 0);
     direction((P.vise ? ARME.dispersionVisee : ARME.dispersion + marche * ARME.dispersionMarche) * (1 + P.disp)); P.disp = Math.min(1.6, P.disp + 0.3);
     muzzle.intensity = 16; flashSprite.material.opacity = 1; flashSprite.rotation.z = Math.random() * 3; P.recul = 1; const r = ARME.recul * (P.vise ? 0.6 : 1) * (calme ? 0.5 : 1); S.tang = Math.min(1.25, S.tang + r); P.tangRecul += r; S.yaw = S.yawT += (Math.random() - 0.5) * r * 0.7;
-    jouerSon('tir-pied', { hauteur: ralenti > 0.5 ? -5 : 0 }); S.shake = Math.max(S.shake, 0.05);
+    jouerSon('tir-pied', { hauteur: ralenti > 0.5 ? -5 : 0 }); SFX.queue(ralenti > 0.5 ? -5 : 0); S.shake = Math.max(S.shake, 0.05);
     const hit = viser(); flashSprite.getWorldPosition(v3); let bout = hit ? hit.point : v2.copy(ray.ray.origin).addScaledVector(ray.ray.direction, 20).clone(), m = hit?.object.userData.mob, part = hit?.object.userData.part, ref = hit?.object.userData.ref;
     if (!m) { const p = presque(calme ? 0.05 : 0.008); if (p) { m = p; part = 'corps'; ref = null; bout = v2.copy(p.mk.g.position).setY(p.mk.g.position.y + X.creatures.hauteur(p)).clone(); } }
     const tr = trPool[K.trace() % trPool.length], a = tr.tl.geometry.attributes.position; a.setXYZ(0, v3.x, v3.y, v3.z); a.setXYZ(1, bout.x, bout.y, bout.z); a.needsUpdate = true; tr.a = 0.8; emit(v3.x, v3.y, v3.z, 5, 0xffc070, 2, 0.15, 0, 4);

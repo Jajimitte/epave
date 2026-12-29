@@ -302,7 +302,9 @@ function fxTick(dt,t){
   }
   const SFX = {
     step: () => jouerSon('pas'), pasMob: (v) => jouerSon('pas-creature', ou(v)), bump: () => jouerSon('heurt'), turn: () => {}, lampe: () => jouerSon('lampe'), blip: () => jouerSon('survol'),
-    shot: () => jouerSon('tir-pied'), crack: () => jouerSon('fissure'), hit: (v) => jouerSon('porte-coup', ou(v)),
+    shot: () => { jouerSon('tir-pied'); SFX.queue(); },
+    // Le tir ne sonne pas pareil dans un placard et dans une cale : la salle répond, puis la douille retombe.
+    queue: (h = 0) => { const k = SALLES[N.zones[S.zone]?.t]?.retour ?? 1; jouerSon('tir-queue', { volume: Math.max(0.15, (k - 0.35) * 0.62), hauteur: h - (k - 1) * 2, retard: 0.015 }); jouerSon('douille', { pan: 0.25 + Math.random() * 0.4, retard: 0.34 + Math.random() * 0.2 }); }, crack: () => jouerSon('fissure'), hit: (v) => jouerSon('porte-coup', ou(v)),
     screech: (v) => jouerSon('rj-eveil', ou(v)), groan: (v) => jouerSon('cc-eveil', ou(v)), voix: (m, moment) => jouerSon(`${VOIX[m.type]}-${moment}`, ou(m.pos)), reveil: (v) => jouerSon('sentinelle-reveil', ou(v)),
     door: () => jouerSon('porte'), caisse: () => jouerSon('caisse'), scan: () => jouerSon('sonde'), pick: () => jouerSon('ramasse'), power: () => jouerSon('courant'), radio: () => jouerSon('radio'),
     heart: () => jouerSon('coeur'), buzz: () => jouerSon('neon'), alarm: () => jouerSon('alarme'), purge: () => jouerSon('purge'), fusee: () => jouerSon('fusee-main'), touche: () => jouerSon('impact-ennemi', { hauteur: -2 }),
@@ -931,7 +933,7 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
     const l = dormeurs(lab(S.x, S.z)); if (l.length) startCombat('reveil', l); // une autre salle s'est mêlée au combat
   }
   function hurt(m) {
-    SFX.crack(); S.shake = 0.35;
+    SFX.crack(); jouerSon('heros-mal', { retard: 0.05 }); S.shake = 0.35;
     const v = new THREE.Vector3().subVectors(m.pos, S.pos), right = new THREE.Vector3(Math.cos(S.yaw), 0, -Math.sin(S.yaw)); addCrack(Math.max(-1, Math.min(1, v.normalize().dot(right))));
     const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 0.9; requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = 0; });
     $('hud').classList.remove('glitch'); void $('hud').offsetWidth; $('hud').classList.add('glitch');
