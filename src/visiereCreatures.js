@@ -18,17 +18,20 @@ const PENDU = 0.52; // les bottes, au-dessus du sol (mètres)
 export function creerCreatures(X) {
   const { THREE, KM, M, kit, mesh, emit, mergeGeometries } = X;
   const articuler = creerArticule(THREE);
-  const DEAD = new Map(), grain = creerGrain(THREE); grain(KM.essaim); if (KM.nid?.map) grain(KM.nid);
+  const DEAD = new Map(), grain = creerGrain(THREE); grain(KM.essaim, { lisere: 0.22 }); if (KM.nid?.map) grain(KM.nid);
   { const d = KM.essaim.clone(); d.color.set(0x6a6460); DEAD.set(KM.essaim, grain(d)); const e = KM.oeil.clone(); e.emissiveIntensity = 0.03; DEAD.set(KM.oeil, e); }
+  // Les pattes du Rejeton : plus claires que son corps, c'est à elles qu'on lit son élan.
+  const patteS = KM.essaim.clone(); patteS.color.setRGB(2.8, 2.3, 1.9); grain(patteS, { lisere: 0.5 }); DEAD.set(patteS, DEAD.get(KM.essaim));
   // Sentinelle : l'œil et le phare rouges, éteints à sa mort.
   const oeilS = KM.oeil.clone(); oeilS.emissive.set(0xff3a18); oeilS.emissiveIntensity = 5; { const d = oeilS.clone(); d.emissiveIntensity = 0; DEAD.set(oeilS, d); }
   const gBox = new THREE.BoxGeometry(1, 1, 1);
 
+const clair=o=>{o.traverse(q=>{if(q.material===KM.essaim)q.material=patteS});return o};
 function makeRejeton(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const E=(n,p)=>{const o=kit(n,.4);p.add(o);return o},Gr=(p,x,y,z,sx=1)=>{const o=new THREE.Group();o.position.set(x,y,z);o.scale.x=sx;p.add(o);return o};
   // V4 : il se blinde avec la tôle du vaisseau (art/blender/decor/creatures.py)
   E('rj_corps',b);const ab=Gr(b,0,.5,-.36);const dos=articuler(E('rj_abdomen',ab),[[0,-.04,0],[0,.22,0],[0,.48,-.06],[0,.9,.1]],{flou:.09});const hd=Gr(b,0,.56,.3);E('rj_tete',hd);const mand=[],legs=[],arms=[];
   for(const s of[-1,1]){const mg=Gr(hd,s*.075,-.06,.17,s);E('rj_mandibule',mg);mand.push({mg,s});
-    [.16,0,-.18].forEach((z,i)=>{const hip=Gr(b,s*.17,.5,z,s),base=(1-i)*-s*.42;const[ge,ch]=articuler(E('rj_patte',hip),[[0,0,0],[.318,0,.312],[.585,0,.1],[.8,0,-.5]],{flou:.035});hip.rotation.y=base;legs.push({hip,ge,ch,ph:i*2.1+(s>0?Math.PI:0),base,s})});
+    [.16,0,-.18].forEach((z,i)=>{const hip=Gr(b,s*.17,.5,z,s),base=(1-i)*-s*.42;const[ge,ch]=articuler(clair(E('rj_patte',hip)),[[0,0,0],[.318,0,.312],[.585,0,.1],[.8,0,-.5]],{flou:.035});hip.rotation.y=base;legs.push({hip,ge,ch,ph:i*2.1+(s>0?Math.PI:0),base,s})});
     const sh=Gr(b,s*.15,.6,.2,s);E('rj_bras',sh);const fa=Gr(sh,.1,.2,.12);E('rj_faux',fa);fa.rotation.x=1.15;arms.push({sh,fa,s})}
   g.scale.setScalar(1.25);return{g,b,legs,arms,mand,hd,ab,dos}}
 function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const E=(n,p)=>{const o=kit(n,.4);p.add(o);return o},Gr=(p,x,y,z,sx=1)=>{const o=new THREE.Group();o.position.set(x,y,z);o.scale.x=sx;p.add(o);return o};

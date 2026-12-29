@@ -4,7 +4,7 @@
 // écailles, craquelures) que ses images cuites, étalées sur tout le corps, ne peuvent pas porter.
 // Il sert aussi à casser la brillance : la chair à vif reste mouillée par plaques, la chitine sèche
 // dans ses creux, la toile et la peinture s'usent. Une seule petite image, calculée ici, pour toutes.
-// maille : répétitions du motif sur l'image du modèle ; force : profondeur du relief.
+// maille : répétitions du motif sur l'image du modèle ; force : profondeur du relief ; lisere : lumière accrochée par le contour (0 : aucune).
 // Un clone de matériau n'emporte pas cette retouche : la redemander pour lui.
 
 import { creerAlea } from './alea.js';
@@ -33,11 +33,11 @@ const grille = [5, 11, 23, 47].map((n) => ({ n, v: Float32Array.from({ length: n
 
 export function creerGrain(THREE) {
   let t = null;
-  return function grain(mat, { maille = 14, force = 0.55 } = {}) {
-    t ||= image(THREE); const gT = { value: t }, gP = { value: new THREE.Vector2(maille, force) };
+  return function grain(mat, { maille = 14, force = 0.55, lisere = 0 } = {}) {
+    t ||= image(THREE); const gT = { value: t }, gP = { value: new THREE.Vector2(maille, force) }, gL = { value: lisere };
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.gT = gT; sh.uniforms.gP = gP;
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D gT; uniform vec2 gP;')
+      sh.uniforms.gT = gT; sh.uniforms.gP = gP; sh.uniforms.gL = gL;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D gT; uniform vec2 gP; uniform float gL;')
         .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
   // Vivant ou fabriqué ? À la cuisson, la chair et la chitine sont lisses ; la toile, la peinture et l'os, rugueux.
   float gM = metalnessFactor, gV = (1. - smoothstep(.42, .6, roughnessFactor)) * (1. - smoothstep(.1, .5, gM));
@@ -49,7 +49,9 @@ export function creerGrain(THREE) {
   diffuseColor.rgb *= (1. - gG.b * mix(.1, .5, gV)) * (.84 + gS * .32);
   // crasse et sang séché, par coulures irrégulières, sur le casque, la toile et la tôle
   { float gA = texture2D(gT, vMapUv * gP.x * vec2(.55, .4) + .37).a, gB = texture2D(gT, vMapUv * gP.x * vec2(2.3, 1.7)).a, gU = (1. - gV) * smoothstep(.43, .66, gA * .7 + gB * .3); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.30, .19, .13) + vec3(.006, .003, .002), gU * .8); roughnessFactor = mix(roughnessFactor, .8, gU * .7); }`)
-        .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale; mapN.xy += (gG.xy * 2. - 1.) * gF;'));
+        .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale; mapN.xy += (gG.xy * 2. - 1.) * gF;'))
+        // le contour accroche un peu de lumière : une silhouette noire sur fond noir ne prévient de rien
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += (diffuseColor.rgb + vec3(.05, .03, .02)) * gL * pow(1. - abs(dot(normalize(vViewPosition), normalize(vNormal))), 2.2);');
     };
     mat.needsUpdate = true; return mat;
   };
