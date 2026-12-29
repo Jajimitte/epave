@@ -30,7 +30,7 @@ export function creerTourelle(A, E, { coque, espece = 'essaim' }) {
   const crachats = Array.from({ length: NC }, () => { const G = new THREE.Group(), a = lueur(0xff5a20, 3.4), b = lueur(0xffe0a0, 1.2); b.material.color.multiplyScalar(4); G.add(a, b); G.visible = false; racine.add(G); return { G, v: V(), t: 0 }; });
   const feux = Array.from({ length: NF }, () => { const s = lueur(0xff9040, 1, 0); s.visible = false; racine.add(s); return { s, t: 1, d: 1, r: 1, v: V() }; });
   const ge = new THREE.BufferGeometry(), pe = new Float32Array(NE * 3).fill(1e6), ve = Array.from({ length: NE }, () => V()); ge.setAttribute('position', new THREE.BufferAttribute(pe, 3)); let ie = 0;
-  const points = new THREE.Points(ge, new THREE.PointsMaterial({ color: new THREE.Color(3, 1.4, 0.5), size: 0.55, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); points.frustumCulled = false; racine.add(points);
+  const points = new THREE.Points(ge, new THREE.PointsMaterial({ map: T.glow, color: new THREE.Color(3, 1.4, 0.5), size: 1.1, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); points.frustumCulled = false; racine.add(points);
   const flamme = (p, r, d, c = 0xff9040, v = null) => { const f = feux.find((x) => x.t >= 1) || feux[0]; f.s.position.copy(p); f.s.material.color.set(c).multiplyScalar(2.2); f.s.material.rotation = Math.random() * 6; f.s.visible = true; f.t = 0; f.d = d; f.r = r; f.v.copy(v || V()); };
   const gerbe = (p, v, n, force) => { for (let i = 0; i < n; i++) { ie = (ie + 1) % NE; pe.set([p.x, p.y, p.z], ie * 3); ve[ie].set(hasard(-1, 1), hasard(-1, 1), hasard(-1, 1)).multiplyScalar(force).add(v); } };
 
@@ -73,7 +73,7 @@ export function creerTourelle(A, E, { coque, espece = 'essaim' }) {
   }
   function dessiner(t) {
     modeles.temps(t); if (!lots) return;
-    for (const e of ennemis) { devant.copy(e.v).normalize(); if (!devant.lengthSq()) devant.set(1, 0, 0); droite.copy(devant).cross(HAUT).normalize(); haut.copy(droite).cross(devant); base.makeBasis(devant, haut, droite); q.setFromRotationMatrix(base).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), e.roulis)); m4.compose(e.p, q, ech.setScalar(e.garde ? 3 : 2.3)); lots[e.garde ? 1 : 0].poser(m4, e.phase, e.flash, 1); }
+    for (const e of ennemis) { devant.copy(e.v).normalize(); if (!devant.lengthSq()) devant.set(1, 0, 0); droite.copy(devant).cross(HAUT).normalize(); haut.copy(droite).cross(devant); base.makeBasis(devant, haut, droite); q.setFromRotationMatrix(base).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), e.roulis)); m4.compose(e.p, q, ech.setScalar(e.garde ? 3 : 2.3)); lots[e.garde ? 1 : 0].poser(m4, e.phase, e.flash * 0.16, 1); }
     for (const l of lots) l.finir(0.05);
   }
   return {

@@ -32,7 +32,7 @@ export const VIDE = { chance: 0.35, ecart: 26, pousse: 5.5, vmax: 4.2, vite: 6.5
 
 // La chasse : l'essaim suit le vaisseau, on tient la tourelle. Vitesses en m/s ; aide : redressement du tir, en radians.
 export const CHASSE = {
-  prime: 1, haut: 7.2, vagues: [{ essaim: 3, garde: 0 }, { essaim: 4, garde: 0 }, { essaim: 4, garde: 1 }], repos: 2.2,
+  prime: 1, haut: 9.4, vagues: [{ essaim: 3, garde: 0 }, { essaim: 4, garde: 0 }, { essaim: 4, garde: 1 }], repos: 2.2,
   pv: 5, pvGarde: 22, passe: 44, fuite: 58, crachat: 74, calme: 0.62, degats: 0.03, degatsCalme: 0.016,
   cadence: 9, chaleur: 0.04, froid: 0.42, aide: 0.018, portee: 210,
 };

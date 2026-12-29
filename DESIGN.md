@@ -346,6 +346,8 @@ Demande d'Andreas : changer la façon de se battre dans les épaves. Choix : « 
 Andreas a joué l'essai : « bruitage nul, les mobs c'est ok mais ça reste moche et ça lag un peu, sinon overall j'aime bien ».
 - Sons : plus aucune voix de synthèse. Une voix par espèce (`rj-`, `cc-`, `sn-` dans `data/sons.js`) et un son par moment : s'éveiller, menacer, frapper, avoir mal, mourir. L'arme claque et résonne ; le chargeur sort, entre, la culasse claque ; chair, os et tôle ne sonnent pas pareil. On entend leurs pas venir, à gauche ou à droite.
 - Créatures : sculptées pour de bon (`art/blender/decor/vivant.py`). La Carcasse est un homme maigre dans sa combinaison déchirée ; un bras est resté le sien, l'autre est à l'essaim. Elle marche sur ses jambes. Le Rejeton : une bête basse, en segments, au front en soc. Moins de triangles qu'avant.
+- Fluidité, dessin : ce qui est derrière une porte fermée n'est ni dessiné ni compté dans les ombres (`regarder`, `ranger` dans `src/visiereMonde.js`). Tout objet posé dans une épave passe par `ranger(objet, case)`, sinon il reste dessiné partout.
+- Fluidité, mémoire : les grandes images sont compressées par la carte graphique au chargement (`src/compresser.js`, BC7), quatre fois plus légères ; `?bc7` force la compression sans carte graphique, pour les essais.
 - Fluidité : la carte graphique ne calcule plus les lampes qui n'éclairent pas un point, une ombre de plafonnier sur deux par image, tout est préparé avant d'entrer (plus d'à-coup à la première rencontre), et la qualité s'ajuste seule si l'ordinateur peine.
 
 ## Le poste dans la vraie partie (29 déc., 0.33.0)

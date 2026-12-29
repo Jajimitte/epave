@@ -412,8 +412,8 @@ const R = {
 // Adoucir : un son criard fatigue et sonne maigre. On mesure la part des aigus ; si elle domine, on les
 // rabat juste assez (sans décaler la phase), puis on rend la force perdue : le corps du son passe devant.
 // GRAVE : enregistrements joués plus lentement, donc plus graves (rapport).
-const GRAVE = { 'rj-menace': 0.55, culasse: 0.72, 'sn-mal': 0.68, 'fusee-main': 0.8, membre: 0.52, 'rj-mal': 0.85, 'rj-eveil': 0.85 };
-const DOUX = { coupe: 1500, part: 0.1, plancher: 0.09 };
+const GRAVE = { 'rj-menace': 0.55, culasse: 0.72, 'sn-mal': 0.68, 'fusee-main': 0.8, membre: 0.7, 'rj-mal': 0.85, 'rj-eveil': 0.85 };
+const DOUX = { coupe: 1500, part: 0.1, plancher: 0.05 };
 function adoucir(d, sr, boucle = false) {
   const n = d.length, bas = new Float32Array(n), k = 1 - Math.exp(-2 * Math.PI * DOUX.coupe / sr), amorce = boucle ? Math.min(n, 2000) : 0;
   let y = 0, crete = 0, force = 0; for (let i = n - amorce; i < n; i++) y += (d[i] - y) * k;

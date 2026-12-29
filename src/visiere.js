@@ -19,6 +19,7 @@
 // Aucun réflexe n'est demandé : quand on est repéré, le temps s'arrête et le joueur joue ses
 // gestes un par un, dans la vue, avec ce que l'épave offre (portes, purge, plancher électrifié, fusée, leurre).
 
+import { creerCompresseur } from './compresser.js';
 import { tirer } from './pellicule.js';
 import { jouerSon } from './sons.js';
 import { entree } from './entree.js';
@@ -75,6 +76,17 @@ export async function chargerVisiere(hote, progres = () => {}) {
         });
         KP[o.name] = parts;
       }
+      await alleger();
+  }
+  // Grandes images compressées sur la carte (src/compresser.js), une à une, avant leur premier usage.
+  let compresseur = null; const passees = new Map();
+  async function alleger() {
+    if (!compresseur) return;
+    for (const k in KM) for (const c of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) {
+      const t = KM[k][c]; if (!t || t.isCompressedTexture) continue;
+      if (!passees.has(t)) { passees.set(t, compresseur.texture(t)); await new Promise((r) => { setTimeout(r); }); }
+      KM[k][c] = passees.get(t);
+    }
   }
   { let n = 0; await Promise.all(FICHIERS.map(async (f) => { await pieces(f); progres(++n / FICHIERS.length); })); }
   // Les gens des vaisseaux habités : chargés à la première visite.
@@ -94,6 +106,7 @@ THREE.ShaderChunk.lights_fragment_begin=THREE.ShaderChunk.lights_fragment_begin.
   const canvas = $('gl');
 tirer(THREE);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});surveillerContexte(canvas);
+compresseur=creerCompresseur(THREE,renderer,{force:/[?&]bc7/.test(location.search)});await alleger();
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
