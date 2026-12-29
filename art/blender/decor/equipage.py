@@ -355,6 +355,7 @@ def dans_capuche(H):
     """garde un point à l'intérieur de la capuche (même profil que capuche)"""
     E, u, piv = H['E'], H['u'], H['piv']; ht, bas = H['haut'] + .036, piv[2] - .055
     def f(p):
+        if p.z > E[2] + u * 1.0: return                        # au-dessus du front, les mèches sont plaquées au crâne : les resserrer les ferait rentrer dedans
         t = min(1., max(.02, (ht - p.z) / (ht - bas))); r = (H['larg'] + .040) * min(1., t * 3.4) ** .55 * (1 - .10 * math.sin(math.pi * min(1, t * 1.05))) - .024; y0 = E[1] + u * 1.35; x, y = p.x, (p.y - y0) / 1.22; d = math.hypot(x, y)
         if d > r: p.x = x * r / d; p.y = y0 + y * r / d * 1.22
     return f
@@ -444,7 +445,7 @@ def lise():                                                   # médecin : blous
 
 
 def corvin():                                                 # lieutenant : acier bleui bordé de fourrure, cheveux longs, balafre
-    C = personne('corvin', 'dos'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'toile_f', -.02, .018, col=False); jambes(C, 'toile_f', genoux='tole_b'); gants(C); collet(C, 'fourrure_n', long=.05, combien=520); plastron(C, 'tole_b'); ceinturon(C, w + .03); [epaule(C, s, 'tole_b', .18) for s in (-1, 1)]; [bloc(x, pose_sur(C, x, sh - .10)[0].y - .006, sh - .10, .016, .012, .045, 'tole_i', .003) for x in (.06, .085, .11)]; [poche(C, s * .16, w - .03, .075, .10, 'cuir') for s in (-1, 1)]; bracelets(C, 'cuir_n', 'tole_b'); pan(C, 'toile_r', w + .02, .55, 150, 210, .05, 12, 6, 2.)
+    C = personne('corvin', 'dos'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'toile_f', -.02, .018, col=False); jambes(C, 'toile_f', genoux='tole_b'); gants(C); collet(C, 'fourrure_n', long=.034, combien=620, sens=(0, 0, -2.6)); plastron(C, 'tole_b'); ceinturon(C, w + .03); [epaule(C, s, 'tole_b', .18) for s in (-1, 1)]; [bloc(x, pose_sur(C, x, sh - .10)[0].y - .006, sh - .10, .016, .012, .045, 'tole_i', .003) for x in (.06, .085, .11)]; [poche(C, s * .16, w - .03, .075, .10, 'cuir') for s in (-1, 1)]; bracelets(C, 'cuir_n', 'tole_b'); pan(C, 'toile_r', w + .02, .55, 150, 210, .05, 12, 6, 2.)
     def tt(H): cheveux(H, 'chev_blond', .005, .004); chevelure(H, 'blond', .22, 'arriere', 380, .018); barbe(H, 'blond', .035, 270, .011, menton=1.5); sourcils(H, 'blond'); E, u = H['E'], H['u']; [natte([(s * H['larg'] * .93, E[1] + u * .75, E[2] + u * .55), (s * H['larg'] * 1.05, E[1] + u * 1.25, E[2] - u * .5), (s * H['larg'] * .98, E[1] + u * .95, E[2] - u * 1.9)], .0075, 'chev_blond', 'acier') for s in (1,)]
     return C, tt
 
@@ -465,7 +466,7 @@ def yse():                                                    # tirée du sommei
 def oriane():                                                 # pèlerine : robe, os et cordons, longs cheveux gris sous la capuche
     C = personne('oriane', 'mains'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'toile_k', -.04, .030, plis=.016, col=False); jambes(C, 'toile_f'); gants(C, 'laine', nu=True); pan(C, 'toile_k', w + .05, .09, 0, 360, .13, 34, 9, 4.); pan(C, 'cuir', w + .06, .30, -13, 13, .07, 6, 6, 6.); ceinturon(C, w + .05, .055, 'os'); bracelets(C, 'cuir'); cable([(-.08, pose_sur(C, -.08, sh + .02)[0].y - .01, sh + .02), (0, pose_sur(C, 0, sh - .15)[0].y - .012, sh - .15), (.08, pose_sur(C, .08, sh + .02)[0].y - .01, sh + .02)], .004, 'cuir_n', 5)
     for x in (-.05, -.025, 0, .025, .05): z = sh - .135 + abs(x) * .9; p = pose_sur(C, x, z)[0]; griffe([(x, p.y - .015, z), (x * 1.1, p.y - .022, z - .035), (x, p.y - .018, z - .065 + abs(x) * .4)], .011, 'os', .6)
-    def tt(H): E, u = H['E'], H['u']; cheveux(H, 'chev_gris', .005, .004); chevelure(H, 'gris', .26, 'raie', 260, .016, haut=.004, onde=.05, garde=lambda b: (b[:, 1] < E[1] + u * .85).astype(float), dedans=dans_capuche(H)); sourcils(H, 'gris', combien=30); capuche(H, C, 'toile_k')
+    def tt(H): E, u = H['E'], H['u']; cheveux(H, 'chev_gris', .005, .004); chevelure(H, 'gris', .26, 'raie', 260, .016, haut=.004, onde=.05, garde=lambda b: (b[:, 1] < E[1] + u * 1.5).astype(float), dedans=dans_capuche(H)); sourcils(H, 'gris', combien=30); capuche(H, C, 'toile_k')
     return C, tt
 
 

@@ -91,7 +91,12 @@ export async function chargerVisiere(hote, progres = () => {}) {
   { let n = 0; await Promise.all(FICHIERS.map(async (f) => { await pieces(f); progres(++n / FICHIERS.length); })); }
   // Les gens des vaisseaux habités : chargés à la première visite.
   const gens = {};
-  KM.temoin.color.set(0x140a02); KM.temoin.emissive.set(0xff7a1c); KM.temoin.emissiveIntensity = 0.75;
+  KM.temoin.color.set(0x140a02); KM.temoin.emissive.set(0xff7a1c); KM.temoin.emissiveIntensity = 1.15;
+  // Un vrai verre de lampe : strié, sale, plus vif de face que de côté. Sinon, un rond orange tout plat.
+  KM.temoin.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    { vec3 vW = -vViewPosition * mat3(viewMatrix) + cameraPosition; float f = max(0., dot(normalize(vNormal), normalize(vViewPosition)));
+      float st = abs(fract(vW.y * 58.) - .5) * 2., gr = fract(sin(dot(floor(vW.yy * 210. + (vW.x + vW.z) * 170.), vec2(12.9898, 78.233))) * 43758.5453);
+      totalEmissiveRadiance *= (.16 + .84 * pow(f, 2.2)) * mix(.42, 1.25, smoothstep(.12, .85, st)) * (.82 + .18 * gr); }`); };
   KM.neon.color.set(0x140a02); KM.oeil.color.set(0x140a02); KM.oeil.emissive.set(0xffb060); KM.oeil.emissiveIntensity = 5;
 
   // --- Rendu -------------------------------------------------------------------------------
@@ -177,7 +182,7 @@ reflets();canvas.addEventListener('webglcontextrestored',reflets);
     for (const l of P) { l.d = Math.hypot(l.x - fx, l.z - fz); const n = monde.NEON[l.zone]; l.force = l.vif * n.emissiveIntensity / (n.userData.base || 1); }
     P.sort((a, b) => a.d - b.d); const l5 = P[5] ? P[5].d : 99, l2 = P[2] ? P[2].d : 99;
     for (let i = 0; i < P.length && i < 5; i++) P[i].force *= Math.min(1, (l5 - P[i].d) / 3) * 2.6;
-    ZENITH.forEach((v, i) => { const l = P[i]; if (!l) { v.intensity = 0; return; } v.position.set(l.x, 2.74, l.z); v.target.position.set(l.x, 0, l.z); v.target.updateMatrixWorld(); v.color.copy(l.color); v.intensity = l.force * 6.5 * Math.min(1, (l2 - l.d) / 1.6) * (1 - S.zoom * 0.7); });
+    ZENITH.forEach((v, i) => { const l = P[i]; if (!l) { v.intensity = 0; return; } v.position.set(l.x, 2.74, l.z); v.target.position.set(l.x, 0, l.z); v.target.updateMatrixWorld(); v.color.copy(l.color); v.intensity = l.force * 6.5 * Math.min(1, (l2 - l.d) / 1.6) * (1 - S.zoom * 0.93); });
   }
   function lumieres() {
     const o = camera.position; for (const l of TOUTES) l.d = Math.hypot(l.position.x - o.x, l.position.z - o.z);
@@ -327,10 +332,13 @@ $('radio').addEventListener('click',()=>{if(!RC)return;if(rTyped<RC.text.length)
   let toastT = 0; function toast(t) { const e = $('toast'); e.textContent = t; e.style.opacity = 1; toastT = 2.8; }
   const compte = { f: '', l: '', 1: '', 2: '' };
   function updInv() { for (const [i, v] of [[1, cmd.stimpaks()], [2, cmd.batteries()], ['f', S.fusees], ['l', S.leurres]]) if (compte[i] !== v) { compte[i] = v; $(`n${i}`).textContent = v; } }
+  // L'objectif se montre quand il change, puis laisse la place ; il revient si on ne fait rien un moment.
+  let objT = 0, calmeT = 0; function direObj(t) { const e = $('obj'); if (e.textContent === t && objT > 0) return; e.textContent = t; objT = 10; e.style.opacity = 1; }
+  function objTick(dt) { calmeT = S.marche > 0.1 || S.mt < 1 ? 0 : calmeT + dt; if (calmeT > 12 && objT <= 0) { objT = 6; $('obj').style.opacity = 1; calmeT = 0; } if (objT > 0) { objT -= dt; if (objT <= 0) $('obj').style.opacity = 0; } }
   function setObj() {
-    if (N.habite) { $('obj').textContent = TQ.objectif; return; }
+    if (N.habite) { direObj(TQ.objectif); return; }
     const reste = HOT.some((h) => !h.done && !h.hidden && h.pose.objet) || (N.verrou && !courant);
-    $('obj').textContent = !reste ? TV.objectifFini : S.flags.verrou && N.verrou && !courant ? TV.objectifCourant.replace('{salle}', zoneDe(N.machines).nom) : TV.objectif;
+    direObj(!reste ? TV.objectifFini : S.flags.verrou && N.verrou && !courant ? TV.objectifCourant.replace('{salle}', zoneDe(N.machines).nom) : TV.objectif);
   }
   function useItem(i) {
     if (gele() || fige()) return;
@@ -952,7 +960,7 @@ const LP=lampL.position.clone(),LT=lampT.position.clone(),vK=new THREE.Vector3()
 function portrait(){const z=S.zoom,k=z*z*(3-2*z);if(k<=0){if(lampL.userData.p){lampL.userData.p=false;lampL.position.copy(LP);lampT.position.copy(LT);lampL.angle=.54;fill.intensity=1.5;flareL.intensity=0;flareL.distance=16}return}
   lampL.userData.p=true;lampL.position.lerpVectors(LP,vK.set(-.78,.62,-.12),k);lampT.position.lerpVectors(LT,vK.set(0,.06,-.8),k);lampL.angle=.54+.12*k;lampL.intensity+=(REGLAGE.cle-lampL.intensity)*k;fill.intensity=1.5+(REGLAGE.appoint-1.5)*k;
   if(PQ.h){const o=PQ.h.o.position;flareL.position.set(o.x-Math.sin(PQ.yaw)*.75+Math.cos(PQ.yaw)*.7,PQ.h.ctr.y+.45,o.z-Math.cos(PQ.yaw)*.75-Math.sin(PQ.yaw)*.7);flareL.color.set(0xa9c8ff);flareL.distance=2.6;flareL.intensity=REGLAGE.contre*k}}
-const REGLAGE={cle:3.3,appoint:.22,contre:2.6};
+const REGLAGE={cle:2.5,appoint:.22,contre:2.6};
 function update(dt,t){
   if(S.mt<1){S.mt=Math.min(1,S.mt+dt/.5);const k=S.mt<.5?2*S.mt*S.mt:1-(-2*S.mt+2)**2/2;S.pos.lerpVectors(S.from,S.to,k);if(S.mt>=1)arrive()}
   S.yaw+=((S.look??S.yawT)-S.yaw)*Math.min(1,dt*(S.look!=null?6:9));if(S.look==null&&!CB.on&&Math.abs(S.yawT-S.yaw)>Math.PI){S.yaw=S.yawT}
@@ -984,6 +992,7 @@ function update(dt,t){
   dustMat.uniforms.uLamp.value=S.lamp?Math.max(.4,lampK):0;
   if(scanT>=0){scanT+=dt/1.4;scanSph.position.copy(camera.position);scanSph.scale.setScalar(.5+scanT*13);scanSph.material.opacity=Math.max(0,.12*(1-scanT));if(scanT>=1){scanT=-1;scanSph.material.opacity=0}}
   if(scanPanelT>0){scanPanelT-=dt;if(scanPanelT<=0)$('scanp').style.display='none'}
+  objTick(dt);
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
   // survol
   const p=pick(),hv=$('hov'),tp=$('tip');
@@ -1008,7 +1017,7 @@ function update(dt,t){
   VU.uFrost.value+=((visor()<50?(50-visor())/50*.9:0)-VU.uFrost.value)*Math.min(1,dt);
 }
   function hud() {
-    const set = (id, pc, txt, low) => { $(`v${id}`).textContent = txt; $(`b${id}`).style.width = `${pc}%`; $(`s${id}`).classList.toggle('low', low); }, h = ab.heros, c = cmd.contamination(), pb = h.batterie / h.batterieMax * 100;
+    const set = (id, pc, txt, low) => { $(`v${id}`).textContent = txt; $(`b${id}`).style.width = `${pc}%`; $(`s${id}`).classList.toggle('low', low); $(`s${id}`).classList.toggle('calme', id !== 'o' ? pc > 99 : pc < 1); }, h = ab.heros, c = cmd.contamination(), pb = h.batterie / h.batterieMax * 100;
     set('v', visor(), `${Math.round(visor())} %`, visor() < 35); set('b', pb, `${Math.round(pb)} %`, pb < 20); set('o', c, `${Math.floor(c)} %`, c >= 67); updBag(); updInv();
     const deg = ((-S.yaw * 180 / Math.PI) % 360 + 360) % 360; $('cstrip').style.transform = `translateX(${-(deg / 22.5) * 60 - 16 * 60 + $('compass').clientWidth / 2 - 30}px)`;
   }

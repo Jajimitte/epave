@@ -25,17 +25,20 @@ svg#helmet{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #cstrip span{display:inline-block;width:60px;text-align:center}
 #cstrip i{display:inline-block;width:60px;text-align:center;font-style:normal;opacity:.45}
 #compass::after{content:'';position:absolute;left:50%;bottom:0;border:5px solid transparent;border-bottom-color:var(--amb);transform:translateX(-50%)}
-#obj{margin-top:6px;font-size:calc(15px*var(--tx));color:var(--amb2);font-weight:600}
+#obj{margin-top:6px;font-size:calc(15px*var(--tx));color:var(--amb2);font-weight:600;transition:opacity .6s}
 #room{font-size:calc(13px*var(--tx));color:var(--mute);letter-spacing:.02em}
 #stats{position:absolute;top:7%;left:5%;width:200px;isolation:isolate;font-size:calc(14px*var(--tx))}
 .st{margin-bottom:9px}
 .st b{display:flex;justify-content:space-between;font-weight:600}
 .bar{height:6px;background:rgba(255,179,71,.15);border:1px solid rgba(255,179,71,.35);margin-top:3px;clip-path:polygon(0 0,100% 0,96% 100%,0 100%)}
 .bar i{display:block;height:100%;background:var(--amb);box-shadow:0 0 8px var(--amb);transition:width .25s}
+/* Ce qui va bien se fait discret ; pendant un combat, on ne lit que le combat. */
+.st{transition:opacity .5s}.st.calme{opacity:.38}
+#app.direct.combat :is(#obj,#room,#maphint,#radio .more){opacity:0!important}#app.direct.combat #mapw{opacity:.45}#mapw{transition:opacity .4s}
 .st.low b{color:var(--red)}.st.low .bar i{background:var(--red);box-shadow:0 0 8px var(--red)}
 #mapw{position:absolute;top:6%;right:5%;text-align:right}
 #map{width:190px;height:190px;border:1px solid rgba(255,179,71,.45);background:rgba(10,7,3,.55);border-radius:6px;cursor:pointer;display:block}
-#maphint{font-size:calc(12px*var(--tx));color:var(--mute);margin-top:3px}
+#maphint{font-size:calc(12px*var(--tx));color:var(--mute);margin-top:3px;animation:partir 1s 14s forwards}@keyframes partir{to{opacity:0}}
 #radio{position:absolute;left:5%;bottom:7%;width:min(440px,44vw);background:linear-gradient(180deg,rgba(20,12,5,.78),rgba(10,6,2,.85));border:1px solid rgba(255,179,71,.4);border-left:3px solid var(--amb);padding:10px 14px;border-radius:4px;display:none;text-shadow:none}
 #radio .who{font-size:calc(13px*var(--tx));font-weight:700;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
 #radio .who::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;animation:bl 1s infinite}

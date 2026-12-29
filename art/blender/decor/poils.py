@@ -18,11 +18,11 @@ def image(nom, c):
     X = np.arange(N)
     for k in range(4):
         x0, w = k * N / 4 + N / 8, N / 8 - 5
-        for b in range(64 if fo else 105):
-            a = R.uniform(-1, 1); a = a * abs(a) ** .15; fin = R.uniform(.45, 1.) * (1 - .28 * abs(a)) if not fo else R.uniform(.4, 1.); amp = R.normal(0, .10); ph = R.uniform(0, 6.28); lum = R.uniform(.45, 1.25); ep = R.uniform(1.0, 2.4) if not fo else R.uniform(.9, 1.7)
-            cx = x0 + w * (a * (1 - (.30 if not fo else -.0) * v ** 1.6) + amp * v * np.sin(v * 3.2 + ph)); e = ep * np.clip((fin - v) / .22, 0, 1) ** .6; d = np.abs(X[None, :] - cx[:, None]); on = np.clip(e[:, None] - d + .5, 0, 1) * (d < N / 8); on *= (np.abs(X - x0) < N / 8 - 1)
+        for b in range(64 if fo else 135):
+            a = R.uniform(-1, 1); a = a * abs(a) ** .15; fin = R.uniform(.45, 1.) * (1 - .28 * abs(a)) if not fo else R.uniform(.4, 1.); amp = R.normal(0, .10); ph = R.uniform(0, 6.28); lum = R.uniform(.45, 1.25) if fo else R.uniform(.34, 1.4); ep = R.uniform(.8, 1.9) if not fo else R.uniform(.9, 1.7); deb = 0 if fo else R.uniform(0, 1) ** 1.6 * .16 + .10 * abs(a) ** 2     # chaque cheveu sort à sa hauteur : la racine n'est jamais une ligne
+            cx = x0 + w * (a * (1 - (.30 if not fo else -.0) * v ** 1.6) + amp * v * np.sin(v * 3.2 + ph)); e = ep * np.clip((fin - v) / .22, 0, 1) ** .6 * (np.clip((v - deb) / .035, 0, 1) if not fo else 1); d = np.abs(X[None, :] - cx[:, None]); on = np.clip(e[:, None] - d + .5, 0, 1) * (d < N / 8); on *= (np.abs(X - x0) < N / 8 - 1)
             sh = lum * (1 - .35 * np.clip(d / np.maximum(e[:, None], .1), 0, 1)); L = np.where(on > .35, sh, L); A = np.maximum(A, on)
-    L = np.where(A > .05, L, .7); L *= ((.42 if not fo else .22) + (.58 if not fo else .60) * np.clip(v / (.30 if not fo else .65), 0, 1))[:, None] * (1 + (.55 if fo else .22) * v)[:, None]
+    L = np.where(A > .05, L, .7); L *= ((.42 if not fo else .22) + (.58 if not fo else .60) * np.clip(v / (.22 if not fo else .65), 0, 1))[:, None] * (1 + (.55 if fo else .22) * v)[:, None]
     q = np.array(c)[None, None] * L[..., None]; q = np.clip(q, 0, 1) ** (1 / 2.2); im = bpy.data.images.new('poil_' + nom, N, N, alpha=True); im.pixels.foreach_set(np.concatenate([q, A[..., None]], -1)[::-1].astype(np.float32).ravel()); im.update(); im.filepath_raw = f'/tmp/epave_decor/poil_{nom}.png'; os.makedirs('/tmp/epave_decor', exist_ok=True); im.file_format = 'PNG'; im.save(); im.pack(); return im
 
 
@@ -83,7 +83,7 @@ def chevelure(H, mat, long=.16, sens='arriere', combien=330, larg=.020, s=.45, g
     X, N_ = semer(b, H['n'], H['F'], m, int(combien * 1.5), R); larg *= .66; nb = len(X)
     q = H['masq'][:, 0]; de = (b[:, 1] < E[1] + u * 1.7) & (b[:, 2] > E[2] - u * .1); bord = cKDTree(b[de & (q < .3)]); li = np.zeros(len(b)); k = np.flatnonzero(de & (q > .12)); li[k] = np.clip(1.3 - bord.query(b[k])[0] / .016, 0, 1)      # la lisière du front : mèches fines, semées serré sur 2 cm
     if garde is not None: li = li * garde(b)
-    if li.sum() > 9: X2, N2 = semer(b, H['n'], H['F'], li, int(combien * .9), R); X = np.concatenate([X, X2]); N_ = np.concatenate([N_, N2])
+    if li.sum() > 9: X2, N2 = semer(b, H['n'], H['F'], li, int(combien * 1.4), R); X = np.concatenate([X, X2]); N_ = np.concatenate([N_, N2])
     if sens == 'raie':                                      # de part et d'autre de la raie, le crâne ne se voit pas
         r_ = np.clip(1.2 - np.abs(b[:, 0]) / .022, 0, 1) * (H['masq'][:, 0] > .3) * (b[:, 2] > E[2] + u * .4) * (garde(b) if garde is not None else 1)
         if (r_ > .02).sum() > 9: X2, N2 = semer(b, H['n'], H['F'], r_, int(combien * .7), R); X = np.concatenate([X, X2]); N_ = np.concatenate([N_, N2])
@@ -98,24 +98,31 @@ def chevelure(H, mat, long=.16, sens='arriere', combien=330, larg=.020, s=.45, g
         z = (p[2] - E[2]) / (H['haut'] - E[2]); l = long * R.uniform(.72, 1.12) * (1 if p[2] > E[2] - u * .2 else .55); av = L_(E[1] + u * .1, E[1] + u * .8, p[1]); h = haut * (.35 + .75 * np.clip(z, 0, 1)) * (.35 + .65 * av) * R.uniform(.75, 1.2); P, Q = peigner(p, n, champ, l, _surf(H), h, R, 9, onde=onde, corps=H['C'].get('bvh'), colle=E[2] - u * .1)
         if dedans is not None:                             # sous une capuche : rien ne dépasse sur les côtés
             for q in P: dedans(q)
-        L.append((P, Q, larg * R.uniform(.7, 1.25) * (.55 + .45 * av) * (.8 if i >= nb else 1)))
+        L.append((P, Q, larg * R.uniform(.7, 1.25) * (.55 + .45 * av) * (.55 if i >= nb else 1)))
     return rubans(L, mat)
 
 
 def barbe(H, mat, long=.07, combien=190, larg=.013, s=.30, menton=1.9, moustache=True, graine=2):
-    R = np.random.default_rng(graine); E, u, piv = H['E'], H['u'], H['piv']; b = H['b']; m = H['masq'][:, 1].copy(); m[m < s] = 0; m[b[:, 2] < E[2] - u * 1.95] = 0; m[b[:, 1] > E[1] + u * 1.45] = 0; zb = E[2] - u; X, N_ = semer(b, H['n'], H['F'], m, int(combien * 1.6), R); larg *= .62; L = []
+    R = np.random.default_rng(graine); E, u, piv = H['E'], H['u'], H['piv']; b = H['b']; m = H['masq'][:, 1].copy(); m[m < s] = 0; m[b[:, 2] < E[2] - u * 1.95] = 0; m[b[:, 1] > E[1] + u * 1.45] = 0; zb = E[2] - u; X, N_ = semer(b, H['n'], H['F'], m, int(combien * 3.6), R); larg *= .34; L = []
     for p, n in zip(X, N_):
         mou = p[2] > zb + u * .02 and abs(p[0]) < u * .5
         if mou and not moustache: continue
         k = math.exp(-(p[0] / (u * .38)) ** 2); l = long * ((.32 if mou else .45 + (menton - .45) * k * L_(zb - u * .1, zb - u * .6, p[2])) if True else 1) * R.uniform(.75, 1.15); sx = 1 if p[0] > 0 else -1
         ch = (lambda q, sx=sx: (sx * (1.5 if abs(q.x) < u * .42 else .25), -.12, -.75)) if mou else (lambda q, x=p[0]: (-x * 4., -.38 + .25 * L_(0, .05, abs(q.x)), -1.))
-        P, Q = peigner(p, n, ch, max(l, .016), _surf(H), .007 if not mou else .006, R, 6, onde=.14); L.append((P, Q, larg * R.uniform(.7, 1.2)))
+        P, Q = peigner(p, n, ch, max(l, .013), _surf(H), .0045 if not mou else .0035, R, 4 if l < .05 else 6, onde=.12); L.append((P, Q, larg * R.uniform(.7, 1.2)))
     return rubans(L, mat)
 
 
 def sourcils(H, mat, graine=3, combien=46):
-    R = np.random.default_rng(graine); u = H['u']; m = H['masq'][:, 2].copy(); m[m < .2] = 0; X, N_ = semer(H['b'], H['n'], H['F'], m, int(combien * 1.7), R)
-    return rubans([(*peigner(p, n, lambda q, x=p[0]: ((1 if x > 0 else -1), .1, .16 - 6 * max(0, abs(x) - u * .55)), .011 * R.uniform(.8, 1.2), _surf(H), .0014, R, 3, onde=0), .0034) for p, n in zip(X, N_)], mat)
+    """des poils fins et courts, posés à plat : droits près du nez, couchés vers la tempe, plus rares aux deux bouts"""
+    R = np.random.default_rng(graine); u = H['u']; m = H['masq'][:, 2].copy(); m[m < .2] = 0; ax = np.abs(H['b'][:, 0]); w = m > 0
+    if not w.any(): return None
+    x0, x1 = np.quantile(ax[w], .04), np.quantile(ax[w], .96); m = m * (.35 + .65 * np.clip((ax - x0) / (.15 * (x1 - x0)), 0, 1)) * (.25 + .75 * np.clip((x1 - ax) / (.35 * (x1 - x0)), 0, 1))
+    X, N_ = semer(H['b'], H['n'], H['F'], m, int(combien * 3.4), R); L = []
+    for p, n in zip(X, N_):
+        s = 1 if p[0] > 0 else -1; k = float(np.clip((abs(p[0]) - x0) / (x1 - x0), 0, 1)); d = (s * (.25 + 1.1 * k), 0, 1.0 - 1.45 * k + R.normal(0, .16))
+        L.append((*peigner(p, n, lambda q, d=d: d, .0075 * R.uniform(.7, 1.15) * (1 - .3 * k), _surf(H), .0012, R, 2, onde=0), .00125 * R.uniform(.8, 1.2)))
+    return rubans(L, mat, .1)
 
 
 def natte(pts, r, mat, anneau=None, tours=None):
