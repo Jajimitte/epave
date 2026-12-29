@@ -149,6 +149,7 @@ export const TEXTES = {
     continuer: 'Continuer',
     plusTard: 'Plus tard',
     sonder: 'Fouiller',
+    sonderPiloter: 'Y aller à la main (essai)',
     sonderAide: 'Le grappin part au bout de son câble et trie ce qui flotte. On ne fouille un champ de débris qu\'une fois.',
     bonusContamination: 'Avec la contamination, le butin est augmenté de {n} %.',
     sondee: 'Fouillé',

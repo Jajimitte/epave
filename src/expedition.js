@@ -574,7 +574,7 @@ export function creerExpedition({ terminer }) {
     etatEpave: (p) => ex.epaves?.[String(p.graine)] || null,
     aborder(p, o) {
       if (ex.abordage || chuteEnCours) return;
-      if (!o?.signal && etatsPois[p.i] !== 3) { etatsPois[p.i] = 3; crisesExp.visite(p); } // un signal n'est traité qu'une fois le choix fait
+      if (!o?.signal && !o?.debris && etatsPois[p.i] !== 3) { etatsPois[p.i] = 3; crisesExp.visite(p); } // un signal n'est traité qu'une fois le choix fait
       // Vaisseau habité sans la vue 3D : on parle à l'équipage dans une fenêtre.
       if (p.equipage !== undefined && vueEpave() === 'coupe') { conversationsSansVue(p, ex); return; }
       partie.modifier(() => { synchroniser(partie.etat); ex.abordage = nouvelAbordage(p, ex, o); });
@@ -658,6 +658,7 @@ export function creerExpedition({ terminer }) {
   function signalTraite() {
     const f = ex.signalFait; if (!f) return;
     const p = g.pois[f.i], c = SIGNAUX[f.s - 1]?.choix[f.k]; partie.modifier(() => { delete ex.signalFait; });
+    if (p?.type === 'planete' && !f.s) api.marquerVisite(p); // des débris fouillés à la main : tout est déjà versé
     if (p?.type === 'signal' && c) { const e = appliquerSignal(p, c, api); if (e?.[1]) ihm.journal(`${TEXTES.panneaux.revele} : ${e[1].nom || TYPES_POI[e[1].type].nom}.`, 'info'); }
     partie.sauverMaintenant();
   }

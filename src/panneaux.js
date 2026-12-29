@@ -28,6 +28,7 @@ import { RESSOURCES } from '../data/ressources.js';
 import { TEXTES } from '../data/textes.js';
 import { TYPES_POI, BUTIN_PLANETE, CONTAMINATION } from '../data/galaxies.js';
 import { SIGNAUX, PLANETE_EVENEMENTS, DESCRIPTIONS, A_VENIR } from '../data/evenements.js';
+import { DEBRIS } from '../data/cockpit.js';
 import { TEXTES_COMBAT as TC } from '../data/textesCombat.js';
 import { vueEpave } from './ecranAbordage.js';
 import { panneauEpave } from './panneauEpave.js';
@@ -71,7 +72,7 @@ function choisirTexte(liste, graine) {
 const nomRessource = (id) => RESSOURCES.find((r) => r.id === id)?.nom || id;
 
 // Liste des effets d'un résultat, pour le joueur. faits.perdu : carburant perdu, soute pleine.
-function listeEffets(faits, contamination, revele, capacite = 0) {
+export function listeEffets(faits, contamination, revele, capacite = 0) {
   const lignes = [];
   for (const [id, q] of Object.entries(faits)) {
     lignes.push(el('li', { class: q > 0 ? 'effet-gain' : 'effet-perte' },
@@ -148,6 +149,15 @@ function sonder(p, api) {
   return { texte: T.planeteButin, ressources: multiplier(res), contamination: 0, mult };
 }
 
+// Le même butin, réparti dans des caisses, pour la fouille à la main (ecranAbordage.js) :
+// { l : lots, t : événement + 1 (0 : aucun), c : contamination, q : capacité de la soute }.
+export function lotsDebris(p, api) {
+  const r = sonder(p, api), a = creerAlea(deriver(p.graine, 5)), l = Array.from({ length: DEBRIS.caisses }, () => ({}));
+  let k = a.entier(0, DEBRIS.caisses - 1);
+  for (const [id, q] of Object.entries(r.ressources)) for (let i = 0; i < q; i++) { const c = l[k++ % l.length]; c[id] = (c[id] || 0) + 1; }
+  return { l, t: PLANETE_EVENEMENTS.findIndex((e) => e.texte === r.texte) + 1, c: r.contamination, q: api.capaciteSoute() };
+}
+
 function panneauPlanete(p, api) {
   const { montrer, fermer } = panneau(TYPES_POI.planete.nom);
   const description = el('p', {}, DESCRIPTIONS.planete[p.graine % 3]);
@@ -175,6 +185,7 @@ function panneauPlanete(p, api) {
           'carburant' in r.ressources ? el('p', { class: 'texte-secondaire' }, T.versSoute) : null,
           boutons([{ texte: T.continuer, principal: true, action: fermer }])]);
       } },
+      ...(api.aborder && vueEpave() === 'visiere' ? [{ texte: T.sonderPiloter, id: 'piloter', action: () => { fermer(); api.aborder(p, { poste: true, debris: lotsDebris(p, api) }); } }] : []),
       { texte: T.plusTard, action: fermer },
     ])]);
 }

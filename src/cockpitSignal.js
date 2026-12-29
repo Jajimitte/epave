@@ -4,14 +4,15 @@
 // id : l'événement de data/evenements.js (sa scène est dans SCENES, à défaut une balise).
 // Sg.sites : [{ nom, pos, r, vrai, caisse }] ; Sg.vrai ; Sg.surNous : la chose est sur notre propre coque (sortie à pied) ;
 // Sg.image(dt, t, oeil) ; Sg.eteindre() : ce qui brillait s'arrête (le faux phare) ; Sg.prendre(site) : sa caisse n'est plus là.
+// Un champ de débris (id 'debris', sorte, n caisses) : Sg.lots : [{ o, pos, pris, tour, feu }] ; Sg.centre ; Sg.fil(a, b) : le grappin tendu (sans argument : rangé).
 // Ce qui est posé ici vit dans E.scene : E.liberer() l'emporte.
 
 import { piece, matiere, pret, LUEUR } from './coques3d.js';
 import { creerAlea, deriver } from './alea.js';
-import { SIGNAL } from '../data/cockpit.js';
+import { SIGNAL, DEBRIS } from '../data/cockpit.js';
 
-export async function creerSignal(A, E, { id, graine }) {
-  const { THREE } = A, { glow, detail } = E.outils, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), h = creerAlea(deriver(graine, 41)), surNous = id === 'parasite';
+export async function creerSignal(A, E, { id, graine, sorte = 0, n = 0 }) {
+  const { THREE } = A, { glow, detail } = E.outils, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), h = creerAlea(deriver(graine, 41)), surNous = id === 'parasite', debris = id === 'debris';
   const modeles = { convoi: ['cargo', 'marchand', 'minier'], ravitailleur: ['cargo'], phare: ['signal'], chant: ['rocher'] }[id] || [];
   await Promise.all([...modeles, 'debris0', 'debris1', 'debris2'].map(pret));
   const feux = [], tourne = []; let eteint = false, force = 1;
@@ -50,8 +51,25 @@ export async function creerSignal(A, E, { id, graine }) {
   };
 
   // --- Où : trois directions devant nous, bien séparées ; la bonne n'est jamais à la même place.
-  const sites = []; let vrai = null, chose = null;
-  if (surNous) {
+  const sites = [], lots = []; let vrai = null, chose = null, centre = null, fil = null, crochet = null;
+  if (debris) {
+    // La carcasse, à droite du sas, assez près pour le câble ; des caisses tout autour, chacune avec son feu.
+    const ech = DEBRIS.echelle, g = new THREE.Group(), corps = coque(`debris${sorte}`, ech, true); g.add(corps); corps.rotation.set((h() - 0.5) * 0.5, h() * 6.28, (h() - 0.5) * 0.5); g.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(corps, true), dx = DEBRIS.ecart - b.min.x; g.position.copy(E.vide.porte).add(V(dx, -(b.min.y + b.max.y) / 2, -(b.min.z + b.max.z) / 2)); centre = g.position; E.scene.add(g); g.updateMatrixWorld(true); E.vide.solides.push(corps); E.degager(V(), g.position, 30, 60);
+    const rc = new THREE.Raycaster(); let essais = 0;
+    while (lots.length < n && essais++ < 400) {
+      const d = V(h() - 0.62, (h() - 0.5) * 0.9, h() - 0.5).normalize(), c = b.getCenter(V()).add(g.position); rc.set(c.clone().addScaledVector(d, 80), d.clone().negate()); const t = rc.intersectObject(corps, false)[0]; if (!t) continue;
+      const pos = t.point.clone().addScaledVector(d, 1.6 + h() * 3.2); if (pos.distanceTo(E.vide.porte) > DEBRIS.cable - 12 || (essais < 300 && lots.some((l) => l.pos.distanceTo(pos) < 14))) continue;
+      const o = A.kit('coffre', 1.15); o.traverse((m) => { if (m.isMesh) { const f = (x) => { const y = x.clone(); y.color.multiplyScalar(0.42); return y; }; m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material); } }); o.position.copy(pos); o.rotation.set(h() * 6, h() * 6, h() * 6); E.scene.add(o); const s = glow(0xffa040, 2.6, 1); s.position.copy(pos).add(V(0, 0.9, 0)); E.scene.add(s); feux.push({ s, ph: lots.length * 1.7, bat: 1.5 });
+      lots.push({ o, pos: o.position, feu: s, pris: false, tour: V(h() - 0.5, h() - 0.5, h() - 0.5).multiplyScalar(0.25) });
+    }
+    for (const [x, y, z] of [[-10, 8, 6], [8, 5, -9]]) { const l = new THREE.PointLight(0xffa050, 0, 60, 1.5); l.position.set(x, y, z); g.add(l); feux.push({ l, ph: h() * 6, bat: 0.9, souffle: 90 }); }
+    // Le câble : une fine tresse, avec un peu de mou, et le crochet au bout.
+    fil = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 1, 5, 20).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x4a443a, roughness: 0.7, metalness: 0.5 })); fil.visible = false; fil.frustumCulled = false; E.scene.add(fil); const po = fil.geometry.attributes.position, y0 = Array.from({ length: po.count }, (_, i) => po.getY(i));
+    fil.userData.mou = (k) => { for (let i = 0; i < po.count; i++) po.setY(i, y0[i] - k * (1 - 4 * po.getZ(i) ** 2)); po.needsUpdate = true; };
+    crochet = new THREE.Group(); for (let i = 0; i < 3; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.016, 5, 8, 2.4), A.M.metal), r = new THREE.Group(); t.position.x = 0.09; r.rotation.z = i * 2.094; t.rotation.x = Math.PI / 2; r.add(t); crochet.add(r); } crochet.visible = false; E.scene.add(crochet);
+    for (const s of E.bancs) s.position.sub(E.epave.position).multiplyScalar(0.8).add(g.position); E.vide.proches = lots; vrai = { nom: 'site0', pos: centre, r: 20, vrai: true }; chose = g;
+  } else if (surNous) {
     // Sur le dos de la coque, à l'arrière, près des réservoirs.
     const H = E.vide.hors, corps = H.children[0]; H.visible = true; E.vaisseau.position.set(0, 0, 0); E.vaisseau.quaternion.identity(); E.vaisseau.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(corps, true), rc = new THREE.Raycaster(V((b.min.x + b.max.x) / 2 + 1.5, b.max.y + 10, b.max.z - (b.max.z - b.min.z) * 0.24), V(0, -1, 0)), t = rc.intersectObject(corps, false)[0];
     const p = t ? t.point : V(0, b.max.y, b.max.z * 0.7), g = chose = new THREE.Group(); g.position.copy(p); H.add(g); H.visible = false; E.vide.hautCoque = b.max.y;
@@ -71,7 +89,8 @@ export async function creerSignal(A, E, { id, graine }) {
   function image(dt, t) {
     force += ((eteint ? 0 : 1) - force) * Math.min(1, dt * 5);
     for (const f of feux) { const k = f.phare ? Math.pow(Math.max(0, Math.sin(t * 1.05)), 5) * force : f.souffle ? 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.5), 2) : 0.1 + 0.9 * Math.pow(Math.max(0, Math.sin(t * f.bat + f.ph)), 14); if (f.s) f.s.material.opacity = k; else f.l.intensity = k * (f.phare || f.souffle); }
+    for (const c of lots) if (!c.pris) { c.o.rotation.x += c.tour.x * dt; c.o.rotation.y += c.tour.y * dt; c.o.rotation.z += c.tour.z * dt; }
     for (const [o, a, b] of tourne) { o.rotation.y += a * dt; o.rotation.x += b * dt; }
   }
-  return { id, sites, vrai, chose, surNous, image, eteindre() { eteint = true; }, get eteint() { return eteint; }, prendre(s) { s.caisse = false; if (s.coffre) s.coffre.visible = false; } };
+  return { id, debris, lots, centre, fil(a, b, mou = 0) { fil.visible = crochet.visible = Boolean(a); if (a) { fil.userData.mou(mou); crochet.position.copy(b); crochet.lookAt(a); fil.position.lerpVectors(a, b, 0.5); fil.scale.z = Math.max(0.01, a.distanceTo(b)); fil.lookAt(b); } }, sites, vrai, chose, surNous, image, eteindre() { eteint = true; }, get eteint() { return eteint; }, prendre(s) { s.caisse = false; if (s.coffre) s.coffre.visible = false; } };
 }

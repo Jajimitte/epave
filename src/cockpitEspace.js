@@ -207,7 +207,8 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
   // À pied dans le vide : la normale de la coque juste devant (l'épave, ou le flanc du vaisseau), ou null.
   const rv = new THREE.Raycaster(), solides = [...(signal ? [] : [coque]), ...vaisseauHors.children.filter((x) => x.isMesh)]; if (!signal) collier.traverse((x) => { if (x.isMesh && x.geometry.type === 'CylinderGeometry') solides.push(x); });
   // vide.voir(p, d) : à quelle distance est ce qu'on regarde ; la lampe se règle dessus, comme un œil.
-  vide.voir = (p, d) => { rv.set(p, d); rv.far = 60; const h = rv.intersectObjects(solides, false)[0]; let m = h ? h.distance : 60; m = Math.min(m, p.distanceTo(vide.vise || quai.porte)); for (const c of vide.butins) if (c.o.visible) m = Math.min(m, p.distanceTo(c.pos)); vide.pres = Math.max(1.5, m); };
+  vide.voir = (p, d) => { rv.set(p, d); rv.far = 60; const h = rv.intersectObjects(solides, false)[0]; let m = h ? h.distance : 60; m = Math.min(m, p.distanceTo(vide.vise || quai.porte)); for (const l of [vide.butins, vide.proches || []]) for (const c of l) if (c.o.visible) m = Math.min(m, p.distanceTo(c.pos)); vide.pres = Math.max(1.5, m); };
+  vide.solides = solides;
   vide.mur = (p, d, l) => { rv.set(p, d); rv.far = l; const h = rv.intersectObjects(solides, false)[0]; return h ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : null; };
   // Rester hors des rochers même en glissant de côté ou en reculant.
   function repousser(p) { let n = false; for (const r of rochers) { a.copy(p).sub(r.p); const l = a.length(), m = r.r + 5; if (l < m) { p.copy(r.p).addScaledVector(a, m / Math.max(l, 0.01)); n = true; } } return n; }
@@ -227,7 +228,8 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
   function image(dt, t, { projecteur = 0, px = 1, pres = 0, vers = null, large = 0 } = {}) {
     disque.position.copy(camera.position).addScaledVector(soleil, 8600);
     const oeil = vaisseau.position; pou.uniforms.uO.value.copy(camera.position); pou.uniforms.uA.value.set(0, 0, -1).applyQuaternion(vaisseau.quaternion); pou.uniforms.uK.value = projecteur; pou.uniforms.uPx.value = px; scene.userData.etoiles.material.uniforms.uPx.value = px;
-    proj.intensity = projecteur * (pres ? Math.min(5200, 7 * Math.pow(Math.max(6, pres), 1.15)) : 5200); // de près, le projecteur se règle seul cone.material.uniforms.uK.value = projecteur; cone.visible = projecteur > 0.01;
+    proj.intensity = projecteur * (pres ? Math.min(5200, 7 * Math.pow(Math.max(6, pres), 1.15)) : 5200); // de près, le projecteur se règle seul
+    cone.material.uniforms.uK.value = projecteur; cone.visible = projecteur > 0.01;
     // Dans le vide, le projecteur est la lampe du casque : il part de l'oeil.
     if (vide.lampe) { vaisseau.updateMatrixWorld(); proj.position.copy(vaisseau.worldToLocal(a.copy(camera.position))); but.position.copy(vaisseau.worldToLocal(b.set(0.15, -0.1, -30).applyQuaternion(camera.quaternion).add(camera.position))); proj.intensity += (vide.lampe * Math.max(9, Math.min(230, 3.1 * vide.pres * vide.pres)) - proj.intensity) * Math.min(1, dt * 5 + (proj.intensity > 400 ? 1 : 0)); cone.visible = false; proj.angle = 0.42; pou.uniforms.uK.value = 0.25; pou.uniforms.uA.value.set(0, 0, -1).applyQuaternion(camera.quaternion); } else { proj.position.set(0.5, 0.3, -3.4); but.position.set(0, 0, -100); proj.angle = 0.2; cone.quaternion.identity(); viserProj(vers, pres, large); }
     for (const c of vide.butins) if (c.o.visible) { c.o.rotation.x += c.tour.x * dt; c.o.rotation.y += c.tour.y * dt; c.o.rotation.z += c.tour.z * dt; }
