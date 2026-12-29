@@ -8,6 +8,7 @@
 import { CELL, HT } from './visiereMonde.js';
 import { creerAlea } from './alea.js';
 import { creerGrain } from './visiereGrain.js';
+import { creerArticule } from './visiereArticule.js';
 
 // L'équipage perdu : la chair a tissé les scaphandres au plafond. Tant qu'elle dort, une Carcasse
 // pend comme les autres ; réveillée, elle se décroche.
@@ -16,6 +17,7 @@ const PENDU = 0.52; // les bottes, au-dessus du sol (mètres)
 
 export function creerCreatures(X) {
   const { THREE, KM, M, kit, mesh, emit, mergeGeometries } = X;
+  const articuler = creerArticule(THREE);
   const DEAD = new Map(), grain = creerGrain(THREE); grain(KM.essaim); if (KM.nid?.map) grain(KM.nid);
   { const d = KM.essaim.clone(); d.color.set(0x6a6460); DEAD.set(KM.essaim, grain(d)); const e = KM.oeil.clone(); e.emissiveIntensity = 0.03; DEAD.set(KM.oeil, e); }
   // Sentinelle : l'œil et le phare rouges, éteints à sa mort.
@@ -24,22 +26,22 @@ export function creerCreatures(X) {
 
 function makeRejeton(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const E=(n,p)=>{const o=kit(n,.4);p.add(o);return o},Gr=(p,x,y,z,sx=1)=>{const o=new THREE.Group();o.position.set(x,y,z);o.scale.x=sx;p.add(o);return o};
   // V4 : il se blinde avec la tôle du vaisseau (art/blender/decor/creatures.py)
-  E('rj_corps',b);const ab=Gr(b,0,.5,-.36);E('rj_abdomen',ab);const hd=Gr(b,0,.56,.3);E('rj_tete',hd);const mand=[],legs=[],arms=[];
+  E('rj_corps',b);const ab=Gr(b,0,.5,-.36);const dos=articuler(E('rj_abdomen',ab),[[0,-.04,0],[0,.22,0],[0,.48,-.06],[0,.9,.1]],{flou:.09});const hd=Gr(b,0,.56,.3);E('rj_tete',hd);const mand=[],legs=[],arms=[];
   for(const s of[-1,1]){const mg=Gr(hd,s*.075,-.06,.17,s);E('rj_mandibule',mg);mand.push({mg,s});
-    [.16,0,-.18].forEach((z,i)=>{const hip=Gr(b,s*.17,.5,z,s),base=(1-i)*-s*.42;E('rj_patte',hip);hip.rotation.y=base;legs.push({hip,ph:i*2.1+(s>0?Math.PI:0),base,s})});
+    [.16,0,-.18].forEach((z,i)=>{const hip=Gr(b,s*.17,.5,z,s),base=(1-i)*-s*.42;const[ge,ch]=articuler(E('rj_patte',hip),[[0,0,0],[.318,0,.312],[.585,0,.1],[.8,0,-.5]],{flou:.035});hip.rotation.y=base;legs.push({hip,ge,ch,ph:i*2.1+(s>0?Math.PI:0),base,s})});
     const sh=Gr(b,s*.15,.6,.2,s);E('rj_bras',sh);const fa=Gr(sh,.1,.2,.12);E('rj_faux',fa);fa.rotation.x=1.15;arms.push({sh,fa,s})}
-  g.scale.setScalar(1.25);return{g,b,legs,arms,mand,hd,ab}}
+  g.scale.setScalar(1.25);return{g,b,legs,arms,mand,hd,ab,dos}}
 function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const E=(n,p)=>{const o=kit(n,.4);p.add(o);return o},Gr=(p,x,y,z,sx=1)=>{const o=new THREE.Group();o.position.set(x,y,z);o.scale.x=sx;p.add(o);return o};
   // V4 : un membre d'équipage, dans ce qui reste de son scaphandre
   const bas=new THREE.Group();b.add(bas);E('cc_bassin',bas);const jambes=[[-1,'g'],[1,'d']].map(([s,c])=>{const h=Gr(bas,s*.1,.93,0);E('cc_cuisse_'+c,h);const ge=Gr(h,s*.04,-.4,.075);E('cc_tibia_'+c,ge);return{h,ge,s}});const tor=Gr(b,0,1,0);tor.rotation.x=.45;E('cc_torse',tor);const hd=Gr(tor,0,.84,.05);hd.rotation.x=-.3;E('cc_tete',hd);const jaw=Gr(hd,0,-.08,.08);E('cc_machoire',jaw);
-  const arms=[];for(const s of[-1,1]){const sh=Gr(tor,s*.3,.65,0,s);E(s>0?'cc_bras_g':'cc_bras',sh);arms.push({sh,s})}
+  const arms=[];for(const s of[-1,1]){const sh=Gr(tor,s*.3,.65,0,s);const[co,po]=articuler(E(s>0?'cc_bras_g':'cc_bras',sh),s>0?[[.03,0,0],[.085,-.09,-.4],[.04,-.41,-.86],[.04,-.5,-1.05]]:[[.02,0,-.02],[.065,-.09,-.4],[.03,-.36,-.76],[.04,-.47,-1]],{flou:s>0?.09:.06});arms.push({sh,co,po,s,plie:-.12})}
   return{g,b,tor,arms,hd,jaw,jambes,grow:[]}}
   // Drone de sécurité : un œil blindé sous une hélice carénée, deux canons jumelés, le regard rouge.
   function makeSentinelle() {
     const g = new THREE.Group(), b = new THREE.Group(); g.add(b);
     const piece = (nom, x, sx = 1) => { const o = kit(nom, 0.4), p = new THREE.Group(); o.traverse((q) => { if (q.material === KM.oeil) q.material = oeilS; }); p.position.x = x; p.scale.x = sx; p.add(o); b.add(p); return p; };
-    piece('sn_corps', 0); const queue = piece('sn_queue', 0); queue.position.set(0, -0.18, -0.07); // ce qui pend sous la coque
-    return { g, b, queue, canons: [-1, 1].map((s) => piece('sn_canon', s * 0.47, s)) };
+    piece('sn_corps', 0); const queue = piece('sn_queue', 0), anneaux = articuler(queue.children[0], [[0, 0, 0], [0, 0.045, -0.17], [0, 0.035, -0.34], [0, -0.015, -0.5], [0, -0.045, -0.62]], { flou: 0.06 }); queue.position.set(0, -0.18, -0.07); // ce qui pend sous la coque
+    return { g, b, queue, anneaux, canons: [-1, 1].map((s) => piece('sn_canon', s * 0.47, s)) };
   }
   // Les liens : des filaments de chair, de la nuque et des épaules jusqu'au plafond (origine au plafond).
   const LIENS = [0, 1, 2].map((v) => {
@@ -72,8 +74,13 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
   function pendre(k, t, n) { // membres ballants, tête tombée
     k.tor.rotation.set(0.16, 0, Math.sin(t * 0.4 + n) * 0.03); k.hd.rotation.set(0.62, 0, Math.sin(t * 0.31 + n * 2) * 0.06); k.jaw.rotation.x = 0.4;
     for (const j of k.jambes) { j.h.rotation.x = 0.06 + j.s * 0.1 + Math.sin(t * 0.45 + n + j.s) * 0.03; j.ge.rotation.x = 0.28 + j.s * 0.08; }
-    for (const a of k.arms) a.sh.rotation.x = 0.12 + Math.sin(t * 0.5 + n + a.s) * 0.05;
+    for (const a of k.arms) { a.sh.rotation.x = 0.12 + Math.sin(t * 0.5 + n + a.s) * 0.05; a.plie = a.co.rotation.x = -0.1 - Math.sin(t * 0.5 + n + a.s - 0.8) * 0.06; a.po.rotation.x = -0.12; }
   }
+  // Les articulations suivent toujours avec un peu de retard : c'est ce retard qui donne le poids.
+  function coudes(k, dt, vise, vite = 9) { for (const a of k.arms) { const v = vise(a); a.plie += (v - a.plie) * Math.min(1, dt * vite * (a.s > 0 ? 0.75 : 1)); a.co.rotation.x = a.plie; a.po.rotation.x = -0.1 + (v - a.plie) * 0.8; } }
+  // L'échine et la queue ondulent d'anneau en anneau. tend : relevées ; bat : ampleur ; vite : allure.
+  const onduler = (os, t, n, tend, bat, vite = 1.9) => os.forEach((o, i) => { o.rotation.x = tend + Math.sin(t * vite + n - (i + 1) * 0.9) * bat; o.rotation.y = 0; o.rotation.z = Math.cos(t * vite * 0.72 + n * 2 - (i + 1) * 0.8) * bat; });
+  const remuer = (os, t, n, tend, bat, vite) => os.forEach((o, i) => { o.rotation.x = tend + Math.sin(t * vite * 0.6 + n - i) * bat * 0.4; o.rotation.y = Math.sin(t * vite + n - i * 0.9) * bat; });
   const FAIRE = { rejeton: makeRejeton, carcasse: makeCarcasse, sentinelle: makeSentinelle };
   const hauteur = (m) => (m.type === 'rejeton' ? 0.6 : m.type === 'carcasse' ? 1.2 : 1.45);
 
@@ -122,23 +129,26 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
       let y = 0; if (att >= 0) y = Math.sin(att * Math.PI) * 0.7; if (M_ === 'surgit') { y = (HT - 0.5) * (1 - k * k); g.rotation.z = (1 - k) * Math.PI; }
       const boite = m.mk.legs.length <= 4 ? 0.14 : 0; g.position.set(m.pos.x - sx * kb * 0.12 + tr, y, m.pos.z - sz * kb * 0.12);
       b.position.y = -prep * 0.17 - boite - tit * 0.12 + v * Math.abs(Math.sin(p)) * 0.045; b.rotation.x = -prep * 0.42 + (att >= 0 ? 0.15 + att * 0.4 : 0) + kb * 0.25; b.rotation.z = tit * 0.5 * a.sens + (boite ? Math.sin(p * 0.5) * 0.14 : 0); b.rotation.y = tit * 0.4; b.scale.set(1, 1, 1);
-      for (const l of m.mk.legs) { const s = Math.sin(p + l.ph); if (y > 0.05) { l.hip.rotation.y = l.base * 0.5; l.hip.rotation.z = -l.s * 0.6; } else { l.hip.rotation.y = l.base + s * 0.5 * v; l.hip.rotation.z = l.s * (Math.max(0, Math.cos(p + l.ph)) * 0.4 * v + prep * 0.35); } }
+      for (const l of m.mk.legs) { const s = Math.sin(p + l.ph); if (y > 0.05) { l.hip.rotation.y = l.base * 0.5; l.hip.rotation.z = -l.s * 0.35; l.ge.rotation.z = att >= 0 ? 0.55 - att * 0.7 : 0.2; l.ch.rotation.z = 0.35; } else { // le pied se lève, se replie, se repose ; quand il se tasse, les genoux montent et les pieds restent au sol
+          const leve = Math.max(0, Math.cos(p + l.ph)) * v, tape = v < 0.1 ? Math.max(0, Math.sin(t * 2.3 + l.ph * 3) - 0.9) * 2.5 : 0; l.hip.rotation.y = l.base + s * 0.5 * v; l.hip.rotation.z = l.s * (leve * 0.55 + tape * 0.3 + prep * 0.45 + tit * 0.2); l.ge.rotation.z = -leve * 0.5 - tape * 0.4 - prep * 0.42 - tit * 0.35; l.ch.rotation.z = leve * 0.35 - prep * 0.1; } }
       for (const r of m.mk.arms) { r.sh.rotation.x = Math.sin(t * 9 + r.s) * 0.05 - prep * 1.25 + (att >= 0 ? -1.2 + att * 1.7 : 0) - cogne; r.fa.rotation.x = 1.15 - prep * 0.9 - (att >= 0 ? 1.1 - att * 0.4 : 0) - cogne; }
       const mo = 0.35 + (prep || att >= 0 ? 0.55 : Math.abs(Math.sin(t * (v > 0.3 ? 18 : 6))) * 0.3) + (M_ === 'sursaut' ? k * 0.5 : 0); for (const q of m.mk.mand) q.mg.rotation.y = -q.s * mo;
-      m.mk.hd.rotation.x = Math.sin(t * 3.3 + m.n) * 0.07 + prep * 0.3; m.mk.ab.scale.setScalar(1 + Math.sin(t * 5 + m.n) * 0.035 + prep * 0.12); return;
+      m.mk.hd.rotation.x = Math.sin(t * 3.3 + m.n) * 0.07 + prep * 0.3; m.mk.ab.scale.setScalar(1 + Math.sin(t * 5 + m.n) * 0.035 + prep * 0.12); remuer(m.mk.dos, t, m.n, prep * 0.4 - (att >= 0 ? 0.3 * (1 - att) : 0), 0.08 + v * 0.13, 3 + v * 6); return;
     }
     if (m.type === 'sentinelle') {
       m.eveil = (m.eveil ?? 0) + (1 - (m.eveil ?? 0)) * Math.min(1, dt * 4); const casse = m.mk.canons.length < 2;
       g.position.set(m.pos.x - sx * (kb * 0.1 + (att >= 0 ? 0.12 * (1 - att) : 0)), 0, m.pos.z - sz * (kb * 0.1)); b.position.y = 0.95 + m.eveil * 0.5 + Math.sin(t * 2.1 + m.n) * 0.04 - tit * 0.35 + (casse ? Math.sin(t * 9) * 0.02 : 0);
       b.rotation.x = (1 - m.eveil) * 0.4 + tit * 0.5 + (M_ === 'aveugle' ? 0.35 : 0); b.rotation.z = Math.sin(t * 1.3 + m.n) * 0.05 + v * 0.18 * a.sens + tit * 0.6 + (casse ? 0.22 : 0) + tr; b.rotation.y = 0;
-      m.mk.queue.rotation.set((1 - m.eveil) * 0.95 + v * 0.45 + Math.sin(t * 1.9 + m.n) * 0.12 - prep * 0.75 + (att >= 0 ? 0.5 * (1 - att) : 0) + tit * 0.7 + kb * 0.4, 0, Math.sin(t * 1.4 + m.n * 2) * 0.13 - v * 0.25 * a.sens); for (const c of m.mk.canons) c.position.z = att >= 0 ? -0.14 * (1 - att) : prep * 0.05; return;
+      m.mk.queue.rotation.set((1 - m.eveil) * 0.95 + v * 0.45 + Math.sin(t * 1.9 + m.n) * 0.12 - prep * 0.75 + (att >= 0 ? 0.5 * (1 - att) : 0) + tit * 0.7 + kb * 0.4, 0, Math.sin(t * 1.4 + m.n * 2) * 0.13 - v * 0.25 * a.sens); onduler(m.mk.anneaux, t, m.n, (1 - m.eveil) * 0.3 + v * 0.14 - prep * 0.34 + (att >= 0 ? 0.55 * (1 - att) : 0) + tit * 0.3, 0.14 + v * 0.06 + (casse ? 0.12 : 0), 1.9 + v * 1.5 + tit * 6); for (const c of m.mk.canons) c.position.z = att >= 0 ? -0.14 * (1 - att) : prep * 0.05; return;
     }
     // Carcasse : elle traîne les pieds, lève les bras, abat tout son poids.
     if (m.liens) { m.temoin.visible = (t * 1.4 + m.n * 0.37) % 1 < 0.3; if (M_ !== 'sursaut' || a.t >= a.delai) decrocher(m, dt); }
     const rampe = a.jambes ? 1 : 0; m.rampe = (m.rampe ?? 0) + (rampe - (m.rampe ?? 0)) * Math.min(1, dt * 6); g.position.set(m.pos.x - sx * kb * 0.08 + tr, (m.haut || 0) + Math.abs(Math.sin(p)) * 0.05 * v - m.rampe * 0.52, m.pos.z - sz * kb * 0.08); if (att >= 0) { const l = Math.sin(att * Math.PI) * 0.45; g.position.x += sx * l; g.position.z += sz * l; }
     g.rotation.z = Math.sin(p) * 0.09 * (0.3 + v); b.position.y = 0; b.rotation.set(0, Math.sin(p) * 0.16 * v, tit * 0.25 * a.sens);
     m.mk.tor.rotation.x = 0.45 - prep * 0.55 + (att >= 0 ? Math.sin(Math.min(1, att * 1.6) * Math.PI / 2) * 0.75 - 0.55 * (1 - att) : 0) - tit * 0.5 - kb * 0.12 + m.rampe * 0.35; m.mk.tor.rotation.z = Math.sin(p * 0.5) * 0.1;
-    for (const r of m.mk.arms) r.sh.rotation.x = -0.35 + Math.sin(p + r.s) * 0.3 * (0.4 + v) - prep * 2.2 + (att >= 0 ? -2.2 * (1 - Math.min(1, att * 2)) - 0.4 : 0) - cogne * 1.5;
+    // Le gros bras se lève, coude plié, et retombe de tout son poids ; l'autre se tend devant pour attraper. Au sol, elle se hisse d'un bras sur l'autre.
+    for (const r of m.mk.arms) { const gros = r.s > 0 ? 1 : 0, bal = Math.sin(p + (gros ? Math.PI : 0)); r.sh.rotation.x = ((gros ? 0.02 : -0.3) + bal * (gros ? 0.24 : 0.38) * (0.35 + v)) * (1 - m.rampe) + m.rampe * (-1.7 + bal * 0.65) - prep * (gros ? 2.5 : 1.35) + (att >= 0 ? (gros ? -2.5 * (1 - Math.min(1, att * 2.2)) - 0.5 : -1.35 * (1 - att * 0.5)) : 0) - cogne * 1.5; r.sh.rotation.z = -r.s * (0.1 + prep * (gros ? 0.35 : 0.12)); }
+    coudes(m.mk, dt, (r) => (att >= 0 ? -0.08 : -0.28 - Math.max(0, Math.sin(p + (r.s > 0 ? Math.PI : 0) - 0.7)) * 0.5 * (0.3 + v) - prep * (r.s > 0 ? 1.25 : 0.25) - m.rampe * (0.5 + 0.5 * Math.cos(p + (r.s > 0 ? Math.PI : 0))) - tit * 0.5), att >= 0 ? 22 : 9);
     marcher(m.mk, p, att >= 0 ? 0.6 : v, tit * 0.25 + (m.haut > 0 ? 0.15 : 0), m.rampe);
     m.mk.hd.rotation.x = -0.3 + kb * 0.3 - tit * 0.3; m.mk.hd.rotation.z = Math.sin(t * 7.3) * Math.sin(t * 1.1) * 0.22; m.mk.jaw.rotation.x = 0.25 + Math.abs(Math.sin(t * 2.2)) * 0.3 + prep * 0.5 + (att >= 0 ? 0.5 : 0);
   }
@@ -154,18 +164,18 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
     b.position.y = 0.95 + m.eveil * 0.5 + Math.sin(t * 2.1 + m.n) * 0.04;
     b.rotation.x = (1 - m.eveil) * 0.4 - lu * 0.15; b.rotation.z = Math.sin(t * 1.3 + m.n) * 0.05 + (mv ? 0.12 : 0);
     m.mk.queue.rotation.set((1 - m.eveil) * 0.95 + (mv ? 0.4 : 0) + Math.sin(t * 1.9 + m.n) * 0.12 - lu * 0.4 + kb, 0, Math.sin(t * 1.4 + m.n * 2) * 0.13);
-    for (const c of canons) c.position.z = -lu * 0.12;
+    onduler(m.mk.anneaux, t, m.n, (1 - m.eveil) * 0.3 + (mv ? 0.12 : 0) - lu * 0.3, 0.13); for (const c of canons) c.position.z = -lu * 0.12;
     if (!eveil) g.rotation.y += Math.sin(t * 0.5 + m.n) * dt * 0.25;
   }
 function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
   if(m.type==='rejeton'){const f=mv?16:2,a=mv?.45:.06;
-    k.legs.forEach(l=>{if(hop>.05){l.hip.rotation.y=l.base*.6;l.hip.rotation.z=-l.s*.5*hop/.6}else{l.hip.rotation.y=l.base+Math.sin(t*f+l.ph)*a;l.hip.rotation.z=l.s*Math.max(0,Math.sin(t*f+l.ph))*(mv?.35:.02)}});
+    k.legs.forEach(l=>{if(hop>.05){l.hip.rotation.y=l.base*.6;l.hip.rotation.z=-l.s*.3*hop/.6;l.ge.rotation.z=.4*hop/.6;l.ch.rotation.z=.3*hop/.6}else{l.hip.rotation.y=l.base+Math.sin(t*f+l.ph)*a;const u=Math.max(0,Math.sin(t*f+l.ph));l.hip.rotation.z=l.s*u*(mv?.5:.03);l.ge.rotation.z=-u*(mv?.45:.05);l.ch.rotation.z=mv?u*.3:0}});remuer(k.dos,t,m.n,lu*.3,aw?.1:.03,aw?4:1.2);
     k.b.position.y=mv?Math.abs(Math.sin(t*16))*.04:0;
     // bras-faux : repliés, qui tremblent quand il est réveillé, et frappent en avant
     k.arms.forEach(a=>{a.sh.rotation.x=-lu*1.1+(aw?Math.sin(t*9+a.s)*.06:0);a.fa.rotation.x=1.15-lu*1.3});
     k.mand.forEach(q=>q.mg.rotation.y=-q.s*(.35+(aw?Math.abs(Math.sin(t*(mv?22:7)))*.35:0)));
     k.hd.rotation.x=aw?Math.sin(t*3.3+m.n)*.08-lu*.3:0;k.ab.scale.setScalar(1+Math.sin(t*(aw?5:1.6)+m.n)*.035)}
-  else{const f=mv?3:1;k.tor.rotation.z=Math.sin(t*f)*.12;k.arms.forEach(a=>a.sh.rotation.x=Math.sin(t*f+a.s)*.35-.2-lu*1.6);k.b.position.y=mv?Math.abs(Math.sin(t*3))*.06:0;marcher(k,t*3,mv?.8:0);
+  else{const f=mv?3:1;k.tor.rotation.z=Math.sin(t*f)*.12;k.arms.forEach(a=>{a.sh.rotation.x=Math.sin(t*f+a.s)*.35-.2-lu*(a.s>0?1.9:1.3);a.sh.rotation.z=-a.s*.1});coudes(k,1/60,a=>-.3-Math.max(0,Math.sin(t*f+a.s-.7))*.35+lu*.3);k.b.position.y=mv?Math.abs(Math.sin(t*3))*.06:0;marcher(k,t*3,mv?.8:0);
     k.hd.rotation.z=aw?Math.sin(t*7.3)*Math.sin(t*1.1)*.25:.1;k.jaw.rotation.x=.25+(aw?Math.abs(Math.sin(t*2.2))*.35:0)+lu*.5;
     k.grow.forEach((o,i)=>{const s=1+Math.sin(t*2+i*1.7)*.08;o.scale.setScalar(o.userData.r||(o.userData.r=o.scale.x));o.scale.multiplyScalar(s)})}}
   function deathAnim(m, dt, t) {
@@ -179,16 +189,16 @@ function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
     { const s = (m.type === 'carcasse' ? 2.9 : 2.2) * (1 - (1 - Math.min(1, m.dieT / 1.4)) ** 2); m.splat.scale.set(s, 1, s * (0.8 + 0.2 * Math.sin(m.n))); m.splat.position.x = m.pos.x; m.splat.position.z = m.pos.z; }
     if (m.type === 'sentinelle') { // il décroche, tombe et finit couché sur un canon
       const k1 = Math.min(1, m.dieT / 0.55), y = 1.45 - 1.2 * k1 * k1 + (k1 >= 1 ? Math.max(0, Math.sin((m.dieT - 0.55) * 9)) * 0.12 * Math.max(0, 1 - (m.dieT - 0.55) * 1.5) : 0);
-      g.position.set(m.pos.x, 0, m.pos.z); k.b.position.y = y; k.b.rotation.set(k1 * 0.5, 0, k1 * 1.1); k.queue.rotation.set(k1 * 0.7, 0, k1 * 0.75);
+      g.position.set(m.pos.x, 0, m.pos.z); k.b.position.y = y; k.b.rotation.set(k1 * 0.5, 0, k1 * 1.1); k.queue.rotation.set(k1 * 0.7, 0, k1 * 0.75); onduler(k.anneaux, t, m.n, k1 * 0.25, 0.3 * Math.max(0, 1 - m.dieT / 1.2), 14);
       if (m.dieT < 1.6 && Math.random() < 0.3) emit(m.pos.x, y, m.pos.z, 3, 0xffb050, 1.6, 0.4, -6, 1.2);
       return;
     }
   if(m.type==='rejeton'){// sursaut, il se retourne, les pattes se recroquevillent en tressautant
-    const j=Math.sin(Math.min(1,m.dieT/.45)*Math.PI)*.55;g.position.set(m.pos.x,j,m.pos.z);g.rotation.x=0;g.rotation.z=e1*Math.PI*.95;
-    const tw=Math.max(0,1-m.dieT/1.8);k.legs.forEach(l=>{l.hip.rotation.z=l.s*(-e1*1.15)+Math.sin(t*34+l.ph)*.2*tw;l.hip.rotation.y=l.base*(1-e1*.5)});
+    const j=Math.sin(Math.min(1,m.dieT/.45)*Math.PI)*.55;g.position.set(m.pos.x,j+e1*.86,m.pos.z);g.rotation.x=0;g.rotation.z=e1*Math.PI*.95;
+    const tw=Math.max(0,1-m.dieT/1.8);k.legs.forEach(l=>{l.hip.rotation.z=l.s*e1*(.55+.2*Math.sin(l.ph*5))+Math.sin(t*34+l.ph)*.16*tw;l.hip.rotation.y=l.base*(1-e1*.5);l.ge.rotation.z=-e1*(1.25+.25*Math.sin(l.ph*7))+Math.sin(t*41+l.ph*2)*.2*tw;l.ch.rotation.z=-e1*.55});k.dos.forEach(o=>{o.rotation.x=-e1*.4;o.rotation.y*=.9});
     k.arms.forEach(a=>{a.fa.rotation.x=1.15+e1*1.2;a.sh.rotation.x=e1*.4});k.mand.forEach(q=>q.mg.rotation.y=-q.s*.9)}
   else{// les genoux lâchent, puis il bascule en avant
-    const k1=Math.min(1,m.dieT/.45),k2=Math.max(0,Math.min(1,(m.dieT-.35)/.55));decrocher(m,dt);m.temoin.visible=false;g.position.set(m.pos.x,m.haut-k1*.42*(1-k2)+k2*.1,m.pos.z);marcher(k,0,0,k1*(1-k2*.8));g.rotation.x=0;g.rotation.z=0;
-    k.b.rotation.x=k2*k2*1.4;k.tor.rotation.x=.45+k1*.35;k.arms.forEach(a=>a.sh.rotation.x=-k2*1.3);k.hd.rotation.x=k2*.6;k.jaw.rotation.x=.7}}
-  return { ajouter, animer, hauteur };
+    const k1=Math.min(1,m.dieT/.45),k2=Math.max(0,Math.min(1,(m.dieT-.35)/.55));decrocher(m,dt);m.temoin.visible=false;g.position.set(m.pos.x,m.haut-k1*.42*(1-k2)+k2*.2,m.pos.z);marcher(k,0,0,k1*(1-k2));g.rotation.x=0;g.rotation.z=0;
+    k.b.rotation.x=k2*k2*1.5;k.tor.rotation.x=.45+k1*.35-k2*.72;k.arms.forEach(a=>{a.sh.rotation.x=-k2*(a.s>0?1.5:.9);a.sh.rotation.z=-a.s*k2*.35});coudes(k,dt,a=>-.15-k1*(1-k2)*.5-k2*(a.s>0?.25:.7),7);k.hd.rotation.x=-k2*.25;k.hd.rotation.z=k2*.5;k.jaw.rotation.x=.7}}
+  return { ajouter, animer, hauteur, liberer: articuler.liberer };
 }
