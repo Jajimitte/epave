@@ -1,29 +1,34 @@
 // Poste de pilotage, la tourelle : l'essaim poursuit le vaisseau, on le repousse depuis le dos de la coque.
 //
-// const T = creerTourelle(A, E, { coque, espece }) ; A : visiere.atelier ; E : src/cockpitEspace.js.
+// const T = creerTourelle(A, E, { espece }) ; A : visiere.atelier ; E : src/cockpitEspace.js.
 // await T.pret() ; T.commencer({ calme }) ; T.avancer(dt, t, { yaw, tang, tir, occupe }) -> ce qui s'est passé :
 //   { tir, touche, tue, recu, fin } (yaw, tang : le regard dans le repère du vaisseau) ; T.placer(camera, yaw, tang) ;
 // T.vivants : [{ pos }] ; T.chaleur (0 à 1), T.bloque ; T.arreter() ; T.liberer().
 // commencer({ calme, nid }) : on attaque un nid (Sg.nid, src/cockpitSignal.js) ; r.poche : celle qui vient de crever ; fin quand il n'en reste plus.
 // Ils passent en rase-mottes, crachent en approchant, puis s'éloignent. Les chiffres : data/cockpit.js (CHASSE).
 
-import { piece, matiere, pret } from './coques3d.js';
+import { pret } from './coques3d.js';
 import { creerModelesEnnemis } from './ennemis3d.js';
 import { CHASSE as D, NID } from '../data/cockpit.js';
 
 const NT = 14, NC = 24, NF = 26, NE = 160;
 
-export function creerTourelle(A, E, { coque, espece = 'essaim' }) {
+export function creerTourelle(A, E, { espece = 'essaim' }) {
   const { THREE, T } = A, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), racine = new THREE.Group(), hasard = (a, b) => a + Math.random() * (b - a);
   const modeles = creerModelesEnnemis(THREE, { scene: racine, copie: true }); racine.visible = false; E.scene.add(racine);
   let lots = null;
 
   // --- La pièce : le modèle du chantier, posé sur le dos du vaisseau. L'oeil est entre les canons.
   const socle = V(0, D.haut, 11), affut = new THREE.Group(), arme = new THREE.Group(); affut.visible = false; affut.rotation.order = 'YXZ'; E.vaisseau.add(affut); affut.add(arme);
-  const mat = matiere(coque, 'cockpit'); const canons = [-1, 1].map((s) => { const c = new THREE.Mesh(piece(coque, 'canon').geo, mat); c.rotation.y = Math.PI / 2; c.scale.setScalar(0.62); c.position.set(s * 0.95, -0.72, -0.9); arme.add(c); return c; });
-  { const b = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.16, 0.5), mat); b.position.set(0, -0.95, -0.55); arme.add(b); }
   const lueur = (c, taille, o = 1) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: o, fog: false })); s.scale.setScalar(taille); return s; };
-  const eclats = canons.map((c) => { const s = lueur(0xffc070, 1.7, 0); s.position.set(c.position.x, -0.62, -3.3); arme.add(s); return s; });
+  // Modelée sous Blender (art/blender/decor/tourelle.py) : l'affût, puis de chaque côté un corps et un tube qui recule seul. Chargée par pret().
+  const PX = 0.92, PY = -0.68, PZ = -1.2, BOUCHE = PZ - 3.2, tubes = []; let chaud = null;
+  const eclats = [-1, 1].map((c) => { const s = lueur(0xffc070, 2.1, 0); s.position.set(c * PX, PY, BOUCHE); arme.add(s); return s; });
+  function monter() {
+    const a = A.kit('tourelle_affut'); a.position.set(0, 0.1, -0.65); arme.add(a);
+    chaud = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.15, 0.2, 0.025), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    for (const c of [-1, 1]) { const g = new THREE.Group(), t = A.kit('tourelle_tube'), b = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.077, 0.95, 20, 1, true).rotateX(-Math.PI / 2), chaud); g.position.set(c * PX, PY, PZ); g.scale.x = c; b.position.z = -2.2; t.add(b); g.add(A.kit('tourelle_corps'), t); arme.add(g); tubes.push(t); }
+  }
 
   // --- Ce qui vole : traits, crachats, feux, éclats. Tout est créé une fois.
   const barre = new THREE.CylinderGeometry(0.05, 0.05, 1, 5).rotateX(Math.PI / 2), mTrait = new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 3.4, 1.3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
@@ -35,7 +40,7 @@ export function creerTourelle(A, E, { coque, espece = 'essaim' }) {
   const flamme = (p, r, d, c = 0xff9040, v = null) => { const f = feux.find((x) => x.t >= 1) || feux[0]; f.s.position.copy(p); f.s.material.color.set(c).multiplyScalar(2.2); f.s.material.rotation = Math.random() * 6; f.s.visible = true; f.t = 0; f.d = d; f.r = r; f.v.copy(v || V()); };
   const gerbe = (p, v, n, force) => { for (let i = 0; i < n; i++) { ie = (ie + 1) % NE; pe.set([p.x, p.y, p.z], ie * 3); ve[ie].set(hasard(-1, 1), hasard(-1, 1), hasard(-1, 1)).multiplyScalar(force).add(v); } };
 
-  let nid = null, agonie = 0, ennemis = [], vague = -1, attente = 0, calme = false, delai = 0, cote = 0, actif = false; const S = { chaleur: 0, bloque: false, recul: 0 };
+  let nid = null, agonie = 0, ennemis = [], vague = -1, attente = 0, calme = false, delai = 0, cote = 0, actif = false; const S = { chaleur: 0, bloque: false, recul: 0, tubes: [0, 0] };
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), ech = V(), a = V(), b = V(), regard = V(), oeil = V(), HAUT = V(0, 1, 0), base = new THREE.Matrix4(), devant = V(), droite = V(), haut = V();
   // Un point où s'éloigner : jamais sous la coque, là où la tourelle ne voit pas.
   const loin = (d) => { const u = Math.random() * 6.283; return V(Math.cos(u) * d, hasard(12, 0.42 * d), Math.sin(u) * d); };
@@ -73,14 +78,15 @@ export function creerTourelle(A, E, { coque, espece = 'essaim' }) {
     // --- Tirer : deux canons, l'un après l'autre. Le coup se redresse un peu vers ce qu'on suit.
     oeil.copy(socle).applyQuaternion(vq).add(vp); q.setFromEuler(new THREE.Euler(tang, yaw, 0, 'YXZ')).premultiply(vq); regard.set(0, 0, -1).applyQuaternion(q); delai -= dt; S.recul = Math.max(0, S.recul - dt * 9); S.chaleur = Math.max(0, S.chaleur - dt * D.froid * (S.bloque ? 1.25 : tir ? 0.25 : 1)); if (S.bloque && S.chaleur < 0.25) S.bloque = false;
     if (tir && occupe && !S.bloque && delai <= 0) {
-      delai = 1 / D.cadence; cote ^= 1; S.recul = 1; S.chaleur += D.chaleur; if (S.chaleur >= 1) { S.chaleur = 1; S.bloque = true; r.bloque = true; } r.tir = 1; eclats[cote].material.opacity = 1; eclats[cote].material.rotation = Math.random() * 6;
+      delai = 1 / D.cadence; cote ^= 1; S.recul = S.tubes[cote] = 1; S.chaleur += D.chaleur; if (S.chaleur >= 1) { S.chaleur = 1; S.bloque = true; r.bloque = true; } r.tir = 1; eclats[cote].material.opacity = 1; eclats[cote].material.rotation = Math.random() * 6;
       let vu = null, mieux = Infinity; for (const e of ennemis) { a.copy(e.p).sub(oeil); const d = a.length(); if (d > D.portee) continue; const an = Math.acos(Math.max(-1, Math.min(1, a.dot(regard) / d))), lim = e.r / d + (calme ? D.aide * 1.7 : D.aide); if (an < lim && an / lim < mieux) { mieux = an / lim; vu = e; } }
       if (nid) for (const x of nid.poches) { if (x.pv <= 0) continue; a.copy(x.p).sub(oeil); const d = a.length(), an = a.angleTo(regard), lim = x.r / d + D.aide; if (a.dot(x.n) < 0.15 * d && an < lim && an / lim < mieux) { mieux = an / lim; vu = x; } }
-      const tr = traits[ie = (ie + 1) % NT]; tr.p.set(cote ? 0.95 : -0.95, -0.7, -3.4).applyQuaternion(q).add(oeil); if (vu) tr.d.copy(vu.p).sub(tr.p); else { let L = 420; if (nid) { b.copy(nid.pos).sub(oeil); const k = b.dot(regard), h2 = b.lengthSq() - k * k, R = nid.r * 0.85; if (k > 0 && h2 < R * R) { L = k - Math.sqrt(R * R - h2); a.copy(regard).multiplyScalar(L).add(oeil); flamme(a, 2.6, 0.18, 0xffb070); gerbe(a, V(), 3, 9); } } tr.d.copy(regard).multiplyScalar(L).add(oeil).sub(tr.p); } tr.reste = tr.d.length(); tr.d.divideScalar(tr.reste); tr.m.visible = true; tr.m.position.copy(tr.p); tr.m.lookAt(b.copy(tr.p).add(tr.d));
+      const tr = traits[ie = (ie + 1) % NT]; tr.p.set(cote ? PX : -PX, PY, BOUCHE).applyQuaternion(q).add(oeil); if (vu) tr.d.copy(vu.p).sub(tr.p); else { let L = 420; if (nid) { b.copy(nid.pos).sub(oeil); const k = b.dot(regard), h2 = b.lengthSq() - k * k, R = nid.r * 0.85; if (k > 0 && h2 < R * R) { L = k - Math.sqrt(R * R - h2); a.copy(regard).multiplyScalar(L).add(oeil); flamme(a, 2.6, 0.18, 0xffb070); gerbe(a, V(), 3, 9); } } tr.d.copy(regard).multiplyScalar(L).add(oeil).sub(tr.p); } tr.reste = tr.d.length(); tr.d.divideScalar(tr.reste); tr.m.visible = true; tr.m.position.copy(tr.p); tr.m.lookAt(b.copy(tr.p).add(tr.d));
       if (vu?.n) { vu.pv--; vu.flash = 1; r.touche = 1; a.copy(vu.p).addScaledVector(vu.n, 4); flamme(a, 4, 0.16, 0xffb070); gerbe(a, vu.n.clone().multiplyScalar(10), 5, 12); if (vu.pv <= 0) { nid.crever(vu); r.poche = vu; for (let i = 0; i < 7; i++) flamme(vu.p.clone().add(V(hasard(-6, 6), hasard(-6, 6), hasard(-6, 6))), hasard(14, 30), hasard(0.5, 1.1), i ? 0xff5a20 : 0xffe0b0, vu.n.clone().multiplyScalar(12)); gerbe(vu.p, vu.n.clone().multiplyScalar(24), 70, 30); agonie = 0; if (nid.reste) pondre({ essaim: NID.renfort, garde: 0 }); else nid.mourir(); } }
       else if (vu) { vu.pv--; vu.flash = 1; r.touche = 1; a.copy(vu.p).addScaledVector(regard, -vu.r * 0.6); flamme(a, 3.2, 0.16, 0xffd090); gerbe(a, vu.v, 5, 12); if (vu.pv <= 0) { mourir(vu); r.tue++; r.ou = vu.p.clone(); ennemis.splice(ennemis.indexOf(vu), 1); if (!ennemis.length) attente = D.repos; } }
     }
     for (const s of eclats) s.material.opacity *= Math.exp(-dt * 26);
+    tubes.forEach((m, i) => { S.tubes[i] = Math.max(0, S.tubes[i] - dt * 7.5); m.position.z = 0.24 * S.tubes[i] ** 2; }); if (chaud) chaud.opacity = Math.max(0, S.chaleur - 0.3) ** 1.6 * (S.bloque ? 1.3 : 1);
     for (const x of traits) if (x.m.visible) { const l = Math.min(x.reste, 640 * dt + 0.01); x.p.addScaledVector(x.d, l); x.reste -= l; const L = Math.min(16, Math.max(1, x.reste)); x.m.scale.set(1, 1, L); x.m.position.copy(x.p).addScaledVector(x.d, L / 2); if (x.reste <= 0.5) x.m.visible = false; }
     for (const f of feux) if (f.s.visible) { f.t += dt / f.d; if (f.t >= 1) { f.s.visible = false; f.s.material.opacity = 0; continue; } f.s.position.addScaledVector(f.v, dt); f.s.scale.setScalar(f.r * (0.4 + 0.9 * Math.sqrt(f.t))); f.s.material.opacity = (1 - f.t) ** 1.5; }
     for (let i = 0; i < NE; i++) { if (pe[i * 3] > 9e5) continue; ve[i].multiplyScalar(Math.exp(-dt * 0.8)); pe[i * 3] += ve[i].x * dt; pe[i * 3 + 1] += ve[i].y * dt; pe[i * 3 + 2] += ve[i].z * dt; if (Math.random() < dt * 0.7) pe[i * 3] = 1e6; } ge.attributes.position.needsUpdate = true;
@@ -92,13 +98,13 @@ export function creerTourelle(A, E, { coque, espece = 'essaim' }) {
     for (const l of lots) l.finir(0.05);
   }
   return {
-    async pret() { await Promise.all([pret(`${espece}_essaim`), pret(`${espece}_garde`)]); lots ||= [modeles.lot(espece, 'essaim', 8), modeles.lot(espece, 'garde', 3)]; for (const l of lots) { l.mesh.material.color.multiplyScalar(2.6); l.mesh.material.fog = false; } },
+    async pret() { await Promise.all([(A.KP.tourelle_corps ? Promise.resolve() : A.pieces('tourelle')).then(() => { if (!tubes.length) monter(); }), pret(`${espece}_essaim`), pret(`${espece}_garde`)]); lots ||= [modeles.lot(espece, 'essaim', 8), modeles.lot(espece, 'garde', 3)]; for (const l of lots) { l.mesh.material.color.multiplyScalar(2.6); l.mesh.material.fog = false; } },
     commencer(o = {}) { calme = Boolean(o.calme); nid = o.nid || null; agonie = 0; ennemis = []; vague = -1; attente = nid ? NID.debut : 0.1; actif = true; S.chaleur = 0; S.bloque = false; racine.visible = true; for (const c of crachats) c.G.visible = false; },
     avancer,
-    placer(cam, yaw, tang, dt) { affut.position.copy(socle); affut.rotation.set(tang, yaw, 0); arme.position.z = 0.09 * S.recul; cam.position.copy(socle).applyMatrix4(E.vaisseau.matrixWorld); cam.quaternion.copy(E.vaisseau.quaternion).multiply(affut.quaternion); },
+    placer(cam, yaw, tang, dt) { affut.position.copy(socle); affut.rotation.set(tang, yaw, 0); arme.position.z = 0.035 * S.recul; cam.position.copy(socle).applyMatrix4(E.vaisseau.matrixWorld); cam.quaternion.copy(E.vaisseau.quaternion).multiply(affut.quaternion); },
     montrer(oui) { affut.visible = oui; },
     get vivants() { return ennemis; }, get chaleur() { return S.chaleur; }, get bloque() { return S.bloque; }, get actif() { return actif; }, get calme() { return calme; }, get vague() { return vague; },
     arreter() { actif = false; ennemis = []; racine.visible = false; affut.visible = false; },
-    liberer() { racine.removeFromParent(); affut.removeFromParent(); barre.dispose(); mTrait.dispose(); ge.dispose(); points.material.dispose(); if (lots) for (const l of lots) { l.mesh.geometry.dispose(); l.mesh.material.dispose(); l.mesh.dispose(); } },
+    liberer() { racine.removeFromParent(); affut.removeFromParent(); barre.dispose(); chaud?.dispose(); for (const t of tubes) t.children.at(-1).geometry.dispose(); mTrait.dispose(); ge.dispose(); points.material.dispose(); if (lots) for (const l of lots) { l.mesh.geometry.dispose(); l.mesh.material.dispose(); l.mesh.dispose(); } },
   };
 }
