@@ -158,6 +158,8 @@ export const TEXTES = {
     versCargaison: 'Placé dans la cargaison.',
     traite: 'Traité',
     signalTu: "Le signal s'est tu.",
+    signalPiloter: 'Le remonter aux commandes (essai)',
+    signalCarte: 'Le relevé part vers la carte.',
     visite: 'Visité',
     contamination: 'Contamination',
     revele: 'Le scanner a localisé',

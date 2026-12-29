@@ -7,13 +7,14 @@
 //   racine : l'élément qui porte la vue et reçoit la souris ; entrer() : le sas s'ouvre, à l'hôte de charger
 //   l'épave (promesse) ; fin('route' | 'carte' | 'fin') ; sonsDehors : les sons tenus sont réglés par l'hôte (P.son).
 // await P.preparer(visiere, progres, { graine, sorte }) : bâtit l'espace (refait si l'épave change) et le poste.
-// P.commencer('essai' | 'partie', { contamination }) ; P.image(dt) ; P.dedans = true pendant la fouille ;
+// { signal: id } : l'espace d'un signal (src/cockpitSignal.js) ; o.examiner(id) à l'hôte de montrer les choix, puis P.traite().
+// P.commencer('essai' | 'partie' | 'signal', { contamination }) ; P.image(dt) ; P.dedans = true pendant la fouille ;
 // await P.revenir(caisses) : de retour au sas ; P.arreter() : tout se tait, P.actif devient faux.
 
 import { jouerSon, sonContinu } from './sons.js';
 import { entree } from './entree.js';
 import { creerAlea, deriver } from './alea.js';
-import { VOL, LIEUX, ECOUTE, PASSAGE, PANNE, PARTIE, VIDE, CHASSE, TEXTES as TX } from '../data/cockpit.js';
+import { VOL, LIEUX, ECOUTE, PASSAGE, PANNE, PARTIE, VIDE, CHASSE, SIGNAL, TEXTES as TX } from '../data/cockpit.js';
 
 const CSS = `.poste-bord{position:absolute;inset:0;pointer-events:none;color:#ffe0b0;text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.8)}.poste-bord[hidden]{display:none}
 .poste-geste{position:absolute;left:50%;bottom:23%;transform:translateX(-50%);font:600 20px 'Chakra Petch',sans-serif;display:flex;align-items:center;gap:12px;opacity:0;transition:opacity .15s;white-space:nowrap}.poste-geste.on{opacity:1}
@@ -38,7 +39,7 @@ bord.innerHTML = `<div class="poste-point"></div><div class="poste-clic" hidden>
 racine.append(bord, noir);
 const q = (s) => bord.querySelector(`.poste-${s}`), elGeste = q('geste'), elParole = q('parole'), elTache = q('tache'), clic = q('clic'), bCarte = q('carte'), bSeul = q('seul');
 bCarte.onclick = () => o.fin('carte'); bSeul.onclick = () => { seul(); prendre(); };
-let visiere = null, A = null, E = null, I = null, R = null, THREE = null, dedans = false, temps = 0, Tr = null, sansSouris = 0, partie = false, cleEspace = '';
+let visiere = null, A = null, E = null, I = null, R = null, THREE = null, dedans = false, temps = 0, Tr = null, Sg = null, sansSouris = 0, partie = false, cleEspace = '';
 let etat = null; // la sortie en cours (neuf())
 const tenues = new Set();
 
@@ -51,10 +52,10 @@ function tache(cle) { etat.tache = cle; elTache.children[0].textContent = TX.tac
 
 // --- Mise en place ----------------------------------------------------------------------------------------------
 async function preparer(v, progres = () => {}, lieu = {}) {
-  const cle = `${lieu.graine ?? ''},${lieu.sorte ?? 0},${lieu.coque || ''},${lieu.espece || ''}`; if (R && cle === cleEspace) { progres(1); return; }
+  const cle = `${lieu.graine ?? ''},${lieu.sorte ?? 0},${lieu.coque || ''},${lieu.espece || ''},${lieu.signal || ''}`; if (R && cle === cleEspace) { progres(1); return; }
   if (!visiere) { visiere = v; A = v.atelier; THREE = A.THREE; const style = document.createElement('style'); style.textContent = '#app.nu>:not(canvas#gl){display:none!important}'; A.racine.append(style); }
   const [{ creerEspace }, { creerInterieur }] = await Promise.all([import('./cockpitEspace.js'), import('./cockpitDecor.js')]), { creerTourelle } = await import('./cockpitTourelle.js'); progres(0.1);
-  const neufE = await creerEspace(A, lieu); progres(0.6); Tr?.liberer(); E?.liberer(); E = neufE; Tr = creerTourelle(A, E, { coque: lieu.coque || 'canonniere', espece: lieu.espece }); await Tr.pret(); if (I) I.espace(E); else I = await creerInterieur(A, E, 77); progres(0.8);
+  const neufE = await creerEspace(A, lieu); progres(0.6); Tr?.liberer(); E?.liberer(); E = neufE; Sg = lieu.signal ? await (await import('./cockpitSignal.js')).creerSignal(A, E, { id: lieu.signal, graine: lieu.graine }) : null; Tr = creerTourelle(A, E, { coque: lieu.coque || 'canonniere', espece: lieu.espece }); await Tr.pret(); if (I) I.espace(E); else I = await creerInterieur(A, E, 77); progres(0.8);
   if (R) R.espace(); else R = creerRendu(); cleEspace = cle; neuf(); R.taille(); poser(0); await A.renderer.compileAsync(I.scene, I.camera); await A.renderer.compileAsync(E.scene, E.camera); R.dessiner(true); etat = null; progres(1);
 }
 // Deux scènes dans la même image : l'espace d'abord, puis le poste par-dessus (profondeur remise à zéro).
@@ -66,7 +67,7 @@ function creerRendu() {
   let L = 0, H = 0, pr = 0;
   return {
     U: v.uniforms, get pr() { return pr; },
-    taille() { const w = Math.max(1, racine.clientWidth), h = Math.max(1, racine.clientHeight), d = renderer.getPixelRatio(); if (w === L && h === H && d === pr) return; L = w; H = h; pr = d; renderer.setSize(w, h, false); c.setPixelRatio(d); c.setSize(w, h); v.uniforms.uRes.value.set(w * d, h * d); for (const k of [E.camera, I.camera]) { k.aspect = w / h; k.updateProjectionMatrix(); } },
+    taille() { const w = racine.clientWidth || innerWidth, h = racine.clientHeight || innerHeight, d = renderer.getPixelRatio(); if (w === L && h === H && d === pr) return; L = w; H = h; pr = d; renderer.setSize(w, h, false); c.setPixelRatio(d); c.setSize(w, h); v.uniforms.uRes.value.set(w * d, h * d); for (const k of [E.camera, I.camera]) { k.aspect = w / h; k.updateProjectionMatrix(); } },
     oublier() { L = 0; },
     espace() { p1.camera = E.camera; L = 0; },
     // Depuis une pièce sans fenêtre, l'espace ne se dessine pas.
@@ -79,7 +80,7 @@ const SIEGE = [0, 1.47, 1.0];
 function neuf() {
   etat = { etape: 'ecouter', tache: 'ecouter', p: new THREE.Vector3(), v: new THREE.Vector3(), yaw: -0.25, tang: 0.02, roulis: 0, vy: 0, vt: 0, visee: [-0.25, 0.02], tete: [0, 0], gaz: 0, boost: 0, assis: true, siege: 1, x: 0, z: 2.9, regard: [Math.PI, 0], pied: 0, marche: 0,
     amarre: false, auto: null, projecteur: false, pk: 0, coupe: false, coque: 1, air: 1, onde: -1, delai: 0, echos: {}, secousse: 0, alerte: false, minute: 0, chocT: 0, bruit: 0, tenir: 0, geste: null, vue: {}, lampe: 0 };
-  I.butin(0); I.sasExterieur(0); I.panne.on = false; for (const f of I.panne.feux) f.force = 0; E.balise.visible = true; E.contacts.balise.la = true; E.ombre.t = -1; E.ombre.G.visible = false; tache('ecouter'); file.length = 0; tParole = 0;
+  I.butin(0); I.sasExterieur(0); I.panne.on = false; for (const f of I.panne.feux) f.force = 0; E.balise.visible = E.contacts.balise.la = !Sg; E.ombre.t = -1; E.ombre.G.visible = false; tache('ecouter'); file.length = 0; tParole = 0;
 }
 
 // --- Piloter --------------------------------------------------------------------------------------------------------
@@ -124,17 +125,39 @@ function partir() {
 // Dans la partie : plus rien ne retient, on rentre à la carte quand on veut.
 function route() { const s = etat; s.etape = 'route'; tache('route'); }
 // Accoster d'où qu'on soit : le couloir devant l'épave est dégagé.
-function seul() { const s = etat; if (partie && s.etape === 'epave' && s.assis && !s.auto && !s.coupe && s.siege > 0.98) { accoster(); s.auto.duree = 11 + s.p.distanceTo(E.quai.approche) / 34; } }
+// Un signal : le premier passage libre vers l'écho, puis on s'arrête devant.
+function viser() { const s = etat; if (!Sg || Sg.surNous || s.etape !== 'suivre') return null; if (s.sur) return Sg.vrai; let m = null, dm = Infinity; for (const c of Sg.sites) { const d = c.pos.distanceTo(s.p); if (s.entendus.has(c.nom) && !s.morts.has(c.nom) && d < dm) { m = c; dm = d; } } return m; }
+function approcher(c) {
+  const s = etat, u = s.p.clone().sub(c.pos).setY((s.p.y - c.pos.y) * 0.4).normalize(), p2 = c.pos.clone().addScaledVector(u, c.r + Math.min(SIGNAL.portee * 0.7, 8 + c.r * 0.7)), mi = s.p.clone().lerp(p2, 0.5), d = s.p.distanceTo(p2), cote = new THREE.Vector3(0, 1, 0).cross(u).normalize(), pt1 = new THREE.Vector3();
+  if (d < 12) return; let p1 = mi, mieux = -Infinity;
+  for (const [a, b] of [[0, 0], [0, 0.35], [0.35, 0], [-0.35, 0], [0, -0.35], [0.6, 0.3], [-0.6, 0.3], [0, 0.8]]) { const q = mi.clone().addScaledVector(cote, a * d).add(new THREE.Vector3(0, b * d, 0)); let libre = Infinity; for (let i = 1; i < 40; i++) { const e = i / 40, f = 1 - e; pt1.copy(s.p).multiplyScalar(f * f).addScaledVector(q, 2 * f * e).addScaledVector(p2, e * e); for (const r of E.rochers) libre = Math.min(libre, pt1.distanceTo(r.p) - r.r); } if (libre > mieux) { mieux = libre; p1 = q; } if (libre > 9) break; }
+  const q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.asin(borne((c.pos.y - p2.y) / p2.distanceTo(c.pos), -0.8, 0.8)) - 0.17, Math.atan2(u.x, u.z), 0, 'YXZ'));
+  s.auto = { t: 0, duree: 6 + d / 42, p0: s.p.clone(), p1, p2, q0: qs().clone(), q1, fin: reprendre }; s.tete = [0, 0];
+}
+function seul() { const s = etat; const c = viser(); if (c && s.assis && !s.auto && !s.coupe && s.siege > 0.98) { approcher(c); return; } if (partie && s.etape === 'epave' && s.assis && !s.auto && !s.coupe && s.siege > 0.98) { accoster(); s.auto.duree = 11 + s.p.distanceTo(E.quai.approche) / 34; } }
 
 // --- Écouter --------------------------------------------------------------------------------------------------------
 function ecouter() {
   const s = etat; if (!s.assis || s.auto) return; if (s.coupe) { jouerSon('refus'); return; } if (s.delai > 0) { bref('encore'); jouerSon('refus'); return; }
   s.delai = ECOUTE.delai; s.onde = 0; jouerSon('sonde', { hauteur: -3 });
+  if (Sg) { ecouterSignal(); return; }
   const vus = []; if (E.contacts.balise.la) vus.push(E.contacts.balise); else vus.push(E.contacts.epave); if (E.ombre.t >= 0) vus.push({ nom: 'ombre', pos: E.ombre.G.position });
   for (const c of vus) { const d = c.pos.distanceTo(s.p); if (d > ECOUTE.portee) continue; const r = relatif(c.pos); setTimeout(() => { if (etat !== s) return; s.echos[c.nom] = { ...c, vif: 1.6 }; jouerSon(c.nom === 'balise' ? 'indice' : 'grincement', { pan: borne(Math.sin(r.cap), -0.9, 0.9), volume: 1.2, hauteur: c.nom === 'balise' ? 0 : -6 }); }, 350 + d / ECOUTE.vitesse * 1000); }
   if (s.etape === 'ecouter') setTimeout(() => { if (etat === s && s.etape === 'ecouter') { s.etape = 'balise'; tache('balise'); dire('premier'); } }, 1500);
   else if (s.etape === 'retour') setTimeout(() => { if (etat === s && s.etape === 'retour') { s.etape = 'epave'; tache('epave'); dire('second'); } }, 2600);
 }
+// Un signal : de loin, trois échos ; celui qui appelle bat trois fois. De près, on est sûr.
+function ecouterSignal() {
+  const s = etat, tard = (ms, f) => setTimeout(() => { if (etat === s) f(); }, ms); if (E.ombre.t >= 0) s.echos.ombre = { nom: 'ombre', pos: E.ombre.G.position, vif: 1.6 };
+  if (Sg.surNous) { if (s.fait) return; const pos = Sg.chose.getWorldPosition(new THREE.Vector3()); tard(500, () => { s.echos.site0 = { nom: 'site0', pos, vif: 1.6, mot: TX.ecrans.bat }; for (const k of [0, 420, 840]) tard(k, () => jouerSon('indice', { volume: 1.2 })); }); if (s.etape === 'signal') tard(1900, () => { s.etape = 'dehors'; tache('dehors'); s.amarre = true; s.v.set(0, 0, 0); s.coupe = false; dire('surnous'); dire('surnous2'); jouerSon('courant', { hauteur: -6, volume: 0.6 }); }); return; }
+  for (const c of Sg.sites) { const d = c.pos.distanceTo(s.p), r = relatif(c.pos), pan = borne(Math.sin(r.cap), -0.9, 0.9), sur = d < SIGNAL.certitude; if (s.fait) continue;
+    tard(350 + d / ECOUTE.vitesse * 1000, () => { s.entendus.add(c.nom); s.echos[c.nom] = { nom: c.nom, pos: c.pos, vif: 1.6, mot: sur || s.morts.has(c.nom) || (c.vrai && s.sur) ? c.vrai ? TX.ecrans.bat : TX.ecrans.mort : '' }; if (c.vrai) for (const k of [0, 420, 840]) tard(k, () => jouerSon('indice', { pan, volume: 1.25 })); else jouerSon('grincement', { pan, volume: 0.8, hauteur: -6 });
+      if (sur && c.vrai && !s.sur) { s.sur = true; dire('bat'); } if (sur && !c.vrai && !s.morts.has(c.nom)) { s.morts.add(c.nom); dire('mort'); } }); }
+  if (s.etape === 'signal') tard(2300, () => { s.etape = 'suivre'; tache('suivre'); dire('trois'); });
+}
+// Le choix est fait (l'hôte l'a noté) : on repart. Sur la coque, le câble ramène d'abord.
+function traite() { const s = etat; if (!s || !Sg || s.fait) return; s.fait = true; s.echos = {}; if (s.vide) { Sg.chose.visible = false; cable(true, 'cable'); return; } if (s.sort === 'chasse') { s.etape = 'fuir'; tache('fuir'); s.minute = 7; dire('apres'); } else route(); }
+const cibleV = () => (Sg?.surNous ? Sg.chose.getWorldPosition(new THREE.Vector3()) : E.quai.porte.clone());
 function relatif(pos) { const v = pos.clone().sub(etat.p), d = v.length(); v.applyQuaternion((etat.tour ? E.camera.quaternion : qs()).clone().invert()); return { d, cap: Math.atan2(v.x, -v.z), haut: v.y / Math.max(1, d) }; }
 
 // --- À pied ---------------------------------------------------------------------------------------------------------
@@ -157,17 +180,18 @@ function contenir(p) {
 const porteV = () => E.vide.porte.clone().applyQuaternion(qs()).add(etat.p), devant = () => E.quai.porte.clone().addScaledVector(E.quai.normale, 1.5);
 async function sortirVide() {
   const s = etat; s.etape = 'cycle'; jouerSon('purge', { volume: 0.9 }); s.secousse = 0.2; await attendre(700); noir.classList.add('on'); await attendre(420); if (etat !== s) return;
-  const n = new THREE.Vector3(1, 0, 0).applyQuaternion(qs()), b = E.quai.porte.clone().sub(porteV());
+  const n = new THREE.Vector3(1, 0, 0).applyQuaternion(qs()), b = cibleV().sub(porteV()); E.vide.vise = Sg ? cibleV() : null;
   s.vide = { p: porteV().addScaledVector(n, 1.6), v: n.clone().multiplyScalar(0.7), yaw: Math.atan2(-b.x, -b.z), tang: Math.atan2(b.y, Math.hypot(b.x, b.z)), pen: 0, air: VIDE.air, auto: null, dit: 0, souffle: 0 };
-  E.vide.montrer(true); E.vide.lampe = 1; for (const c of E.vide.butins) c.o.visible = !c.pris; s.etape = 'vide'; tache('vide'); dire('vide'); noir.classList.remove('on');
+  E.vide.montrer(true); E.vide.lampe = 1; for (const c of E.vide.butins) c.o.visible = !c.pris; s.etape = 'vide'; tache(Sg ? 'coque' : 'vide'); dire(Sg ? 'dehors' : 'vide'); noir.classList.remove('on');
 }
 function quitterVide() { const s = etat; if (s) s.vide = null; E.vide.montrer(false); E.vide.lampe = 0; for (const c of E.vide.butins) c.o.visible = false; }
 async function rentrerVide(revenu) {
   const s = etat; s.etape = 'cycle'; noir.classList.add('on'); jouerSon('porte', { hauteur: -4 }); await attendre(420); if (etat !== s) return; quitterVide(); jouerSon('purge', { volume: 0.8 }); s.x = 5.0; s.z = 8; s.regard = [Math.PI / 2, 0]; noir.classList.remove('on');
+  if (Sg) { if (revenu) { s.amarre = false; route(); } else { s.etape = 'dehors'; tache('dehors'); } return; }
   if (revenu) { s.etape = 'partir'; tache('partir'); dire(s.mains ? 'revenu' : 'bredouille'); } else { s.etape = 'sas'; tache('sas'); }
 }
 // Le câble ramène : tout seul, sans se presser.
-function cable(revenu, mot) { const v = etat.vide, n = new THREE.Vector3(1, 0, 0).applyQuaternion(qs()), fin = porteV().addScaledVector(n, 1.2), d = v.p.distanceTo(fin); v.auto = { t: 0, duree: Math.max(3, d / 4.2), p0: v.p.clone(), p1: v.p.clone().lerp(fin, 0.5).addScaledVector(E.quai.normale, 2).add(new THREE.Vector3(0, 2.5, 0)), p2: fin, revenu }; dire(mot); jouerSon('tracteur-clic'); }
+function cable(revenu, mot) { const v = etat.vide, n = new THREE.Vector3(1, 0, 0).applyQuaternion(qs()), fin = porteV().addScaledVector(n, 1.2), d = v.p.distanceTo(fin); v.auto = { t: 0, duree: Math.max(3, d / 4.2), p0: v.p.clone(), p1: v.p.clone().lerp(fin, 0.5).addScaledVector(Sg ? n : E.quai.normale, Sg ? 7 : 2).add(new THREE.Vector3(0, Sg ? 6 : 2.5, 0)), p2: fin, revenu }; dire(mot); jouerSon('tracteur-clic'); }
 function flotter(dt) {
   const s = etat, v = s.vide; v.souffle += dt;
   if (v.auto) { const m = v.auto; if (m.fini) return; m.t += dt / m.duree; const k = Math.min(1, m.t), e = doux(k), a = 1 - e; v.p.copy(m.p0).multiplyScalar(a * a).addScaledVector(m.p1, 2 * a * e).addScaledVector(m.p2, e * e); if (k >= 1) { m.fini = true; rentrerVide(m.revenu); } }
@@ -185,7 +209,8 @@ function flotter(dt) {
 function gestesVide(v, G) {
   if (v.auto || etat.etape !== 'vide') return null;
   for (const c of E.vide.butins) if (!c.pris && c.pos.distanceTo(v.p) < VIDE.portee) return { t: G.caissevide, fn: () => { c.pris = true; c.o.visible = false; etat.mains = (etat.mains || 0) + 1; jouerSon('tracteur-clic'); jouerSon('ramasse'); o.trouve?.(c.n, E.vide.butins.indexOf(c)); tParole = 0; dire(TX.dire.caisse.replace('{n}', `+${c.n}`)); I.butin(borne(I.nButin + 1, 0, 6)); } };
-  if (devant().distanceTo(v.p) < VIDE.portee + 0.6) return { t: G.sas, fn: entrer };
+  if (Sg) { const d = cibleV().distanceTo(v.p); if (d < 13 && !etat.vue.chose) { etat.vue.chose = 1; tParole = 0; dire(TX.vues[Sg.id]); jouerSon('cc-eveil', { hauteur: -6, volume: 0.6 }); } if (d < VIDE.portee + 1.2) return { t: G.examiner, fn: () => o.examiner(Sg.id) }; }
+  else if (devant().distanceTo(v.p) < VIDE.portee + 0.6) return { t: G.sas, fn: entrer };
   if (porteV().distanceTo(v.p) < VIDE.portee) return { t: G.rentrer, muet: v.souffle < 5, fn: () => rentrerVide(false) };
   return null;
 }
@@ -226,12 +251,15 @@ function gestes() {
   if (s.assis) {
     if (s.etape === 'balise') { const d = s.p.distanceTo(E.contacts.balise.pos); if (d < LIEUX.balise.portee) { if (s.v.length() > LIEUX.balise.lent) bref('lent'); else return { t: G.caisse, fn: hisser }; } }
     if (s.etape === 'epave') { const d = s.p.distanceTo(E.quai.approche); if (d < LIEUX.epave.portee) { if (s.v.length() > LIEUX.epave.lent) bref('lent'); else return { t: G.accoster, fn: accoster }; } }
+    if (s.etape === 'suivre') for (const c of Sg.sites) { if ((!c.vrai && !c.caisse) || c.pos.distanceTo(s.p) > c.r + SIGNAL.portee) continue; if (s.v.length() > SIGNAL.lent) { bref('lent'); continue; }
+      return c.vrai ? { t: G.examiner, fn: () => o.examiner(Sg.id) } : { t: G.tole, fn: () => { Sg.prendre(c); s.morts.add(c.nom); I.butin(borne(I.nButin + 1, 0, 6)); jouerSon('tracteur-clic'); jouerSon('ramasse'); s.secousse = 0.3; o.trouve?.(c.n, Sg.sites.indexOf(c)); tParole = 0; dire(TX.dire.tole.replace('{n}', `+${c.n}`)); } }; }
     if (s.etape === 'partir') return { t: G.partir, fn: partir };
     if (s.etape === 'route') return { t: G.route, fn: () => o.fin('route') };
     return s.v.length() < 3 || s.amarre || s.alerte ? { t: G.lever, fn: lever, muet: !s.amarre && !s.alerte } : null;
   }
   if (s.alerte) for (const f of I.panne.feux) if (f.force > 0 && Math.hypot(s.x - f.pos.x, s.z - f.pos.z) < 2.3) return { t: f.sorte === 'feu' ? G.eteindre : G.vanne, tenir: (dt) => { f.force = Math.max(0, f.force - dt / PANNE.geste); s.bruitE = (s.bruitE || 0) - dt; if (s.bruitE <= 0) { s.bruitE = 0.7; jouerSon(f.sorte === 'feu' ? 'purge' : 'grincement', { volume: 0.7, hauteur: 5 }); } if (f.force <= 0.02) { f.force = 0; jouerSon('courant'); } }, k: () => 1 - f.force };
   if (pres(0, 1.9, 0.95)) return { t: G.asseoir, fn: asseoir };
+  if (s.etape === 'dehors' && pres(5.3, 8, 1.1)) return { t: G.dehors, fn: () => sortirVide() };
   if (pres(5.3, 8, 1.1)) return s.amarre && s.etape === 'sas' ? s.tordu ? { t: G.vide, fn: () => sortirVide() } : { t: G.sas, fn: entrer } : { t: G.porte, fn: () => { bref('verrou'); jouerSon('refus'); } };
   if (pres(-4, 12.6, 1.5)) return { t: G.butin, fn: () => { tParole = 0; dire(I.nButin ? TX.lignes.butin : TX.lignes.vide); } };
   if (pres(-5.3, 4, 1.1)) return { t: G.couchette, fn: () => { tParole = 0; dire(TX.lignes.couchette); } };
@@ -258,6 +286,7 @@ const attendre = (ms) => new Promise((r) => { setTimeout(r, ms); });
 function suite(dt) {
   const s = etat, reste = () => { s.minute -= dt; return s.minute <= 0; };
   if (s.etape === 'epave' && !s.vue.epave && s.p.distanceTo(E.contacts.epave.pos) < 430) { s.vue.epave = 1; dire('vue'); }
+  if (Sg && !Sg.surNous && !s.vue.chose && Sg.vrai.pos.distanceTo(s.p) < Sg.vrai.r + SIGNAL.vue) { s.vue.chose = 1; s.sur = true; tParole = 0; dire(TX.vues[Sg.id]); if (Sg.id === 'phare') { Sg.eteindre(); jouerSon('courant', { hauteur: -8 }); } if (Sg.id === 'chant' || Sg.id === 'convoi') jouerSon('cc-eveil', { hauteur: -12 }); }
   if (partie && s.sort === 'ombre' && s.etape === 'fuir') { s.etape = 'calme'; s.minute = 5; }
   if (s.sort === 'chasse' && s.etape === (partie ? 'fuir' : 'calme') && s.assis && s.siege > 0.98 && reste()) { s.sort = ''; s.etape = 'chasse'; tache('chasse'); Tr.commencer({ calme: o.calme?.() }); dire('chasse'); s.secousse = 0.4; jouerSon('alarme', { volume: 0.5 }); jouerSon('cc-eveil', { hauteur: -10 }); return; }
   if (s.etape === 'fuir' && reste()) { s.etape = 'panne'; tache('panne'); s.alerte = true; s.secousse = 1; I.panne.allumer(); jouerSon('explosion', { hauteur: -3, volume: 0.8 }); dire('panne'); s.air = 1; s.sirene = 0.5; }
@@ -287,7 +316,7 @@ function reperes(dt) {
   const s = etat, vus = new Set(); pt.v ||= new THREE.Vector3(); let liste = [];
   for (const nom in s.echos) { const c = s.echos[nom]; c.vif -= dt / ECOUTE.trait * 1.3; if (c.vif <= 0) { delete s.echos[nom]; continue; } const r = relatif(c.pos); liste.push({ nom, vif: c.vif, ...r }); if (!s.assis || s.coupe) continue;
     vus.add(nom); let el = elReps.get(nom); if (!el) { el = document.createElement('div'); el.className = 'poste-rep'; el.append(document.createElement('span')); q('reps').append(el); elReps.set(nom, el); }
-    pt.v.copy(c.pos).project(E.camera); const der = pt.v.z > 1; let x = pt.v.x, y = pt.v.y; if (der) { x = r.cap > 0 ? 1 : -1; y = 0; } const hors = der || Math.abs(x) > 0.92; const vif = nom[0] === 'x'; if (vif && !hors && r.d < 170) { el.style.opacity = 0; continue; } x = borne(x, -0.92, 0.92); y = borne(y, -0.55, 0.8); el.style.transform = `translate(${(x + 1) / 2 * racine.clientWidth}px,${(1 - y) / 2 * racine.clientHeight}px)`; el.style.opacity = Math.min(vif && !hors ? 0.55 : 1, c.vif * 1.6); el.classList.toggle('gauche', x > 0.4); const t = vif && !hors ? '' : `${hors ? (r.cap > 0 ? '› ' : '‹ ') : ''}${r.d > 999 ? `${(r.d / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(r.d)} m`}`; if (el.firstChild.textContent !== t) el.firstChild.textContent = t; }
+    pt.v.copy(c.pos).project(E.camera); const der = pt.v.z > 1; let x = pt.v.x, y = pt.v.y; if (der) { x = r.cap > 0 ? 1 : -1; y = 0; } const hors = der || Math.abs(x) > 0.92; const vif = nom[0] === 'x'; if (vif && !hors && r.d < 170) { el.style.opacity = 0; continue; } x = borne(x, -0.92, 0.92); y = borne(y, -0.55, 0.8); el.style.transform = `translate(${(x + 1) / 2 * racine.clientWidth}px,${(1 - y) / 2 * racine.clientHeight}px)`; el.style.opacity = Math.min(vif && !hors ? 0.55 : 1, c.vif * 1.6); el.classList.toggle('gauche', x > 0.4); const t = vif && !hors ? '' : `${c.mot ? `${c.mot} · ` : ''}${hors ? (r.cap > 0 ? '› ' : '‹ ') : ''}${r.d > 999 ? `${(r.d / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(r.d)} m`}`; if (el.firstChild.textContent !== t) el.firstChild.textContent = t; }
   for (const [n, el] of elReps) if (!vus.has(n)) { el.remove(); elReps.delete(n); }
   return liste;
 }
@@ -301,15 +330,16 @@ function image(dt) {
 }
 function avancer(dt) {
   const s = etat; sansSouris = document.pointerLockElement ? 0 : sansSouris + dt; if (clic.hidden !== sansSouris < 0.8) clic.hidden = sansSouris < 0.8; temps += dt; s.delai -= dt; if (s.onde >= 0) { s.onde += dt / 1.6; if (s.onde > 1) s.onde = -1; }
-  voler(dt); E.passer(dt, temps); if (!s.assis && s.siege < 0.02) { if (s.vide) flotter(dt); else marcher(dt); } if (Tr.actif || s.tour) chasser(dt); if (etat !== s) return; suite(dt); if (etat !== s) return; poser(dt); paroles(dt);
+  voler(dt); E.passer(dt, temps); Sg?.image(dt, temps); if (!s.assis && s.siege < 0.02) { if (s.vide) flotter(dt); else marcher(dt); } if (Tr.actif || s.tour) chasser(dt); if (etat !== s) return; suite(dt); if (etat !== s) return; poser(dt); paroles(dt);
   s.pk += ((s.projecteur && !s.coupe ? 1 : 0) - s.pk) * Math.min(1, dt * 9); const G = s.geste = gestes(); elGeste.classList.toggle('on', Boolean(G && !G.muet)); if (G && !G.muet) { const t = 'E'; elGeste.children[0].textContent = t; if (elGeste.children[1].textContent !== G.t) elGeste.children[1].textContent = G.t; elGeste.children[2].style.width = G.k ? `${G.k() * 100}%` : '0'; }
   s.tenir = G?.tenir && tenu('agir') ? 1 : 0; if (s.tenir) G.tenir(dt); elTache.classList.toggle('on', !s.assis || Boolean(s.tour)); if (q('chaleur').hidden === Boolean(s.tour)) q('chaleur').hidden = !s.tour;
-  const echos = reperes(dt), but = s.etape === 'balise' ? E.contacts.balise.pos : s.etape === 'epave' ? E.quai.approche : null; s.liste = echos; s.but = but && relatif(but); s.dt = dt;
+  const echos = reperes(dt), but = s.etape === 'balise' ? E.contacts.balise.pos : s.etape === 'epave' ? E.quai.approche : s.etape === 'suivre' && s.sur ? Sg.vrai.pos : null; s.liste = echos; s.but = but && relatif(but); s.dt = dt;
   son.niveau = s.coupe || s.amarre ? 0 : 0.35 + 0.65 * s.gaz; son.vitesse = s.gaz; son.boost = s.boost; son.station = s.vide ? 0 : s.coupe ? 0.06 : 0.42; son.casque = s.vide ? 0.25 + 0.6 * (1 - s.vide.air / VIDE.air) : 0; sonner();
-  const carte = partie && !s.auto && s.etape !== 'cycle' && !s.alerte && !s.vide?.auto && !s.tour; if (bCarte.hidden === carte) bCarte.hidden = !carte; const sl = partie && s.etape === 'epave' && s.assis && !s.auto; { const vd = Boolean(s.vide), t = s.tour ? TX.aideTour : vd ? TX.aideVide : TX.aide, on = vd || sl || Boolean(s.tour); if (q('aide').textContent !== t) q('aide').textContent = t; q('aide').hidden = !on; } if (bSeul.hidden === sl) { bSeul.hidden = !sl; }
+  const carte = partie && !s.auto && s.etape !== 'cycle' && !s.alerte && !s.vide?.auto && !s.tour; if (bCarte.hidden === carte) bCarte.hidden = !carte; const sl = partie && (s.etape === 'epave' || Boolean(viser())) && s.assis && !s.auto; { const m = Sg ? TX.seulSignal : TX.seul; if (bSeul.firstChild.data !== m) bSeul.firstChild.data = m; } { const vd = Boolean(s.vide), t = s.tour ? TX.aideTour : vd ? TX.aideVide : TX.aide, on = vd || sl || Boolean(s.tour); if (q('aide').textContent !== t) q('aide').textContent = t; q('aide').hidden = !on; } if (bSeul.hidden === sl) { bSeul.hidden = !sl; }
 }
+function eclairer() { if (!Sg || Sg.surNous) return {}; let m = null, dm = Infinity; for (const c of Sg.sites) { const d = c.pos.distanceTo(etat.p); if (d < dm) { dm = d; m = c; } } return { pres: Math.max(6, dm - m.r * 0.4), vers: m.pos, large: m.r }; }
 function dessiner() {
-  const s = etat, dt = o.enPause() ? 0 : s.dt || 0, dehors = s.assis || s.siege > 0 || s.z < 6.5; R.taille(); if (s.vide || s.tour) { E.image(dt, temps, { projecteur: s.pk, px: R.pr }); R.U.uT.value = temps; R.U.uFrost.value = 0; R.dessiner(true, true); return; } E.image(dt, temps, { projecteur: s.pk, px: R.pr });
+  const s = etat, dt = o.enPause() ? 0 : s.dt || 0, dehors = s.assis || s.siege > 0 || s.z < 6.5; R.taille(); if (s.vide || s.tour) { E.image(dt, temps, { projecteur: s.pk, px: R.pr }); R.U.uT.value = temps; R.U.uFrost.value = 0; R.dessiner(true, true); return; } E.image(dt, temps, { projecteur: s.pk, px: R.pr, ...eclairer() });
   I.image(dt, temps, { coupe: s.coupe, alerte: s.alerte, assis: s.assis, amarre: s.amarre, vitesse: s.v.length(), gaz: s.gaz, coque: s.coque, air: s.air, projecteur: s.projecteur, onde: s.onde, echos: s.liste || [], pretEcoute: s.delai <= 0, tache: TX.taches[s.tache], but: s.but, jouer: (n) => jouerSon(n, { volume: 0.7 }) });
   R.U.uT.value = temps; R.U.uFrost.value = 0; R.dessiner(dehors);
 }
@@ -340,16 +370,21 @@ document.addEventListener('mousemove', (e) => { if (!dedans && etat && !o.enPaus
 const suivre = () => { const s = etat; if (s && s.assis && !s.auto && !s.amarre && !s.coupe && !tenu('libre') && !s.recentre) { s.tete[0] = borne(angle(s.visee[0] - s.yaw), -VOL.tete[0], VOL.tete[0]); s.tete[1] = s.visee[1] - s.tang; } };
 
 function arreter() { if (etat?.vide) quitterVide(); if (R) { Tr.arreter(); E.vide.vaisseau(false); } etat = null; dedans = false; partie = false; tenues.clear(); bord.hidden = true; noir.classList.remove('on'); taire(); if (R) { A.racine.getElementById('app').classList.remove('nu'); I.panne.on = false; } }
+// Un signal : on est dans la poussière, et quelque chose émet.
+function commencerSignal(calme, pris) {
+  const s = etat, h = creerAlea(deriver(Number(cleEspace.split(',')[0]) || 0, 93)); s.p.set(0, 0, 0); s.yaw = (h() - 0.5) * 0.3; s.tang = 0; s.visee = [s.yaw, 0]; s.entendus = new Set(); s.morts = new Set(); s.sur = false; s.etape = 'signal'; tache('signal');
+  for (const c of E.vide.butins) c.pris = true; Sg.sites.forEach((c, i) => { if (c.caisse && pris?.(i)) Sg.prendre(c); }); s.sort = !calme && !Sg.surNous && h() < SIGNAL.chasse ? 'chasse' : ''; poser(0); dire('signal');
+}
 // Une partie : on arrive en vue de l'épave, face à elle. Après la fouille, il peut arriver quelque chose (tiré de sa graine).
 function commencer(quoi, { contamination = 0, calme = false, pris = null } = {}) {
-  A.racine.getElementById('app').classList.add('nu'); partie = quoi === 'partie'; neuf(); R.oublier(); bord.hidden = false; sansSouris = 0;
+  A.racine.getElementById('app').classList.add('nu'); partie = quoi !== 'essai'; neuf(); if (quoi === 'signal') { commencerSignal(calme, pris); return; } R.oublier(); bord.hidden = false; sansSouris = 0;
   if (!partie) { etat.tordu = true; etat.sort = 'chasse'; for (const c of E.vide.butins) c.pris = false; dire('debut'); return; }
   const s = etat, h = creerAlea(deriver(Number(cleEspace.split(',')[0]) || 0, 91)), d = E.arrivee; s.p.copy(d.pos); s.yaw = d.yaw + (h() - 0.5) * 0.5; s.tang = d.tang; s.visee = [s.yaw, s.tang]; poser(0);
   E.prendre(); s.etape = 'epave'; tache('epave'); s.vue.epave = 1; dire('arrivee'); const n = h(), pa = PARTIE.avarie, po = PARTIE.passage + PARTIE.passageContamine * contamination / 100; s.tordu = !calme && h() < VIDE.chance; for (const [i, c] of E.vide.butins.entries()) c.pris = Boolean(pris?.(i)); s.sort = calme ? '' : n < pa ? 'panne' : n < pa + po ? 'ombre' : n < pa + po + PARTIE.chasse ? 'chasse' : '';
 }
 return {
-  preparer, commencer, image, avancer, dessiner, regarder, ecouter, couper, revenir, arreter, prendre, son, seul,
+  preparer, commencer, image, avancer, dessiner, regarder, ecouter, couper, revenir, arreter, prendre, son, seul, traite,
   tenir: (a, oui = true) => (oui ? tenues.add(a) : tenues.delete(a)), agir: () => etat?.geste?.fn?.(),
-  get tourelle() { return Tr; }, get actif() { return Boolean(etat); }, get etat() { return etat; }, get dedans() { return dedans; }, get E() { return E; }, get I() { return I; }, get R() { return R; }, get pret() { return Boolean(R); },
+  get tourelle() { return Tr; }, get actif() { return Boolean(etat); }, get etat() { return etat; }, get dedans() { return dedans; }, get E() { return E; }, get signal() { return Sg; }, get I() { return I; }, get R() { return R; }, get pret() { return Boolean(R); },
 };
 }

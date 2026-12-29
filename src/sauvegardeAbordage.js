@@ -57,6 +57,7 @@ export function validerExpeditionAbordage(x) {
     };
     if (Number.isInteger(a.h) && a.h >= 1 && a.h <= 99) abordage.h = a.h; // vaisseau habité : rang de son équipage + 1
     for (const k of ['x', 'y', 'pv', 'batterie']) if (a[k] !== undefined && a[k] !== null && Number.isFinite(Number(a[k]))) abordage[k] = Math.max(0, Number(a[k]));
+    if (Number.isInteger(a.s) && a.s >= 1 && a.s <= 99) abordage.s = a.s; // un signal remonté aux commandes : rang de son événement + 1
     if (a.poste) abordage.poste = 1; // parti du poste de pilotage
     // Vue visière : « x,z,direction,fusées,leurres » (absent : reprise dans la salle du héros).
     if (typeof a.vis === 'string' && /^\d{1,3},\d{1,3},[0-3],\d{1,2},\d{1,2}$/.test(a.vis)) abordage.vis = a.vis;
@@ -64,6 +65,8 @@ export function validerExpeditionAbordage(x) {
     if (typeof a.memo === 'string' && a.memo.length < 2000 && /^([Scdr][0-9.]*)?\|([Scdr][0-9.]*,?)*\|([Scdr][0-9.]*,?)*\|[01]$/.test(a.memo)) abordage.memo = a.memo;
     if (!epaves[String(graine)]) epaves[String(graine)] = { c: Math.floor(n(x.contamination)), v: '', o: '', m: '', f: 0 };
   }
+  // Le choix fait aux commandes devant un signal, appliqué au retour sur la carte : { i : point, s : événement + 1, k : choix }.
+  const f = x.signalFait, fait = f && [f.i, f.s, f.k].every((v) => Number.isInteger(v) && v >= 0 && v < 1000) ? { signalFait: { i: f.i, s: f.s, k: f.k } } : {};
   const pv = x.pvHeros;
-  return { abordage, epaves, pvHeros: pv !== null && pv !== undefined && Number.isFinite(Number(pv)) && Number(pv) > 0 ? Number(pv) : null };
+  return { ...fait, abordage, epaves, pvHeros: pv !== null && pv !== undefined && Number.isFinite(Number(pv)) && Number(pv) > 0 ? Number(pv) : null };
 }

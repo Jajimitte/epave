@@ -5,10 +5,11 @@
 // Sans graine : l'espace de l'essai (la balise, puis l'épave). E.arrivee : { pos, yaw, tang } en vue de l'épave ; E.liberer().
 // E.scene, E.camera ; E.reflet : le ciel tel que le métal du poste le reflète ; E.soleil : direction (vers lui) ;
 // E.vaisseau : Group à placer (le poste de pilotage est à son origine, nez vers -z) ;
-// E.image(dt, t, { projecteur, oeil }) : après avoir placé vaisseau et camera ;
+// E.image(dt, t, { projecteur, px, pres : distance de ce qu'on éclaire, vers : où, large : son rayon }) : après avoir placé vaisseau et camera ;
 // E.passer(dt, t) : fait avancer le grand passage ;
 // E.contacts : { balise, epave } -> { pos, r } ; E.obstacle(p, d, portee) -> distance devant, ou Infinity ;
 // E.prendre() : la balise n'est plus là ; E.quai : { pos, quat } du vaisseau arrimé, { approche } juste avant ;
+// signal : l'espace d'un signal (src/cockpitSignal.js) : ni épave ni balise ; E.outils, E.degager(u, v, large, bout), E.bancs.
 // E.ombre : le grand passage, { lancer(p, q), t (0 à 1, -1 au repos), regard (0 à 1) }.
 
 import { piece, matiere, pret, LUEUR } from './coques3d.js';
@@ -22,7 +23,7 @@ float fbm(vec3 p){float v=0.,a=.5;for(int i=0;i<7;i++){v+=a*br(p);p=p*2.03+vec3(
 
 const VIDE_ECH = 2.3; // le vaisseau du joueur, à la taille de ses pièces
 
-export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: coqueV = 'canonniere' } = {}) {
+export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: coqueV = 'canonniere', signal = '' } = {}) {
   const { THREE, renderer, T } = A, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(74, 1, 0.4, 12000), al = creerAlea(graine), modele = `epave${sorte}`, aussi = graine !== LIEUX.graine, hv = creerAlea(deriver(graine, 17));
   // Chaque épave a son coin d'espace : le soleil tourne un peu, la nébuleuse n'est jamais la même.
@@ -139,7 +140,7 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
   }
 
   // --- Dehors, à pied : le vaisseau du joueur vu de l'extérieur, son sas éclairé, le câble, des caisses à la dérive.
-  const vaisseauHors = new THREE.Group(), porteV = V(), vide = { porte: porteV, butins: [], pres: 9, montrer(oui) { vaisseauHors.visible = cable.visible = oui; }, lampe: 0 };
+  const vaisseauHors = new THREE.Group(), porteV = V(), vide = { porte: porteV, butins: [], pres: 9, hors: vaisseauHors, montrer(oui) { vaisseauHors.visible = cable.visible = oui; }, lampe: 0 };
   {
     const c = new THREE.Mesh(piece(coqueV, 'corps').geo, detail(matiere(coqueV, 'cockpit'), VIDE_ECH)); c.add(new THREE.Mesh(piece(coqueV, 'corps').lueurs, LUEUR)); c.scale.setScalar(VIDE_ECH); c.rotation.y = Math.PI / 2; c.position.set(0, -0.6, 9.5); vaisseauHors.add(c); vaisseauHors.updateMatrixWorld(true);
     // Le sas du plan est à x = 6 : son tube va jusqu'au-delà du flanc de cette coque.
@@ -200,23 +201,35 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
   // Ce qu'il y a devant : la sphère d'un rocher, ou la coque de l'épave (un rayon, une image sur trois).
   function obstacle(p, d, portee) {
     let m = Infinity; for (const r of rochers) { a.copy(r.p).sub(p); const l = a.length() - r.r; if (l > portee) continue; const k = a.dot(d); if (l < 3) { m = Math.min(m, k > 0 ? Math.max(0, l) : m); continue; } if (k < 0) continue; const e = Math.sqrt(Math.max(0, a.lengthSq() - k * k)); if (e < r.r + 5) m = Math.min(m, Math.max(0, k - Math.sqrt(Math.max(0, (r.r + 5) ** 2 - e * e)))); }
-    if (p.distanceTo(W) < 340) { if (++tr % 3 === 0) { rc.set(p, d); rc.far = portee + 20; const h = rc.intersectObjects([coque], false)[0]; dCoque = h ? Math.max(0, h.distance - 6) : Infinity; } } else dCoque = Infinity;
+    if (epave.visible && p.distanceTo(W) < 340) { if (++tr % 3 === 0) { rc.set(p, d); rc.far = portee + 20; const h = rc.intersectObjects([coque], false)[0]; dCoque = h ? Math.max(0, h.distance - 6) : Infinity; } } else dCoque = Infinity;
     return Math.min(m, dCoque);
   }
   // À pied dans le vide : la normale de la coque juste devant (l'épave, ou le flanc du vaisseau), ou null.
-  const rv = new THREE.Raycaster(), solides = [coque, ...vaisseauHors.children.filter((x) => x.isMesh)]; collier.traverse((x) => { if (x.isMesh && x.geometry.type === 'CylinderGeometry') solides.push(x); });
+  const rv = new THREE.Raycaster(), solides = [...(signal ? [] : [coque]), ...vaisseauHors.children.filter((x) => x.isMesh)]; if (!signal) collier.traverse((x) => { if (x.isMesh && x.geometry.type === 'CylinderGeometry') solides.push(x); });
   // vide.voir(p, d) : à quelle distance est ce qu'on regarde ; la lampe se règle dessus, comme un œil.
-  vide.voir = (p, d) => { rv.set(p, d); rv.far = 60; const h = rv.intersectObjects(solides, false)[0]; let m = h ? h.distance : 60; m = Math.min(m, p.distanceTo(quai.porte)); for (const c of vide.butins) if (c.o.visible) m = Math.min(m, p.distanceTo(c.pos)); vide.pres = Math.max(1.5, m); };
+  vide.voir = (p, d) => { rv.set(p, d); rv.far = 60; const h = rv.intersectObjects(solides, false)[0]; let m = h ? h.distance : 60; m = Math.min(m, p.distanceTo(vide.vise || quai.porte)); for (const c of vide.butins) if (c.o.visible) m = Math.min(m, p.distanceTo(c.pos)); vide.pres = Math.max(1.5, m); };
   vide.mur = (p, d, l) => { rv.set(p, d); rv.far = l; const h = rv.intersectObjects(solides, false)[0]; return h ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : null; };
   // Rester hors des rochers même en glissant de côté ou en reculant.
   function repousser(p) { let n = false; for (const r of rochers) { a.copy(p).sub(r.p); const l = a.length(), m = r.r + 5; if (l < m) { p.copy(r.p).addScaledVector(a, m / Math.max(l, 0.01)); n = true; } } return n; }
 
-  function image(dt, t, { projecteur = 0, px = 1 } = {}) {
+  // Un couloir sans rocher de u à v, plus large au bout.
+  function degager(u, v, large, bout = large) {
+    const im = scene.userData.rochers, zero = new THREE.Matrix4().makeScale(0, 0, 0), w = v.clone().sub(u), l = w.lengthSq();
+    for (let i = rochers.length - 1; i >= 0; i--) { const r = rochers[i]; if (r.i < 0) continue; const k = Math.max(0, Math.min(1, r.p.clone().sub(u).dot(w) / l)); if (r.p.distanceTo(u.clone().addScaledVector(w, k)) < large + r.r || r.p.distanceTo(v) < bout + r.r) { im.setMatrixAt(r.i, zero); rochers.splice(i, 1); } } im.instanceMatrix.needsUpdate = true;
+  }
+  if (signal) { epave.visible = balise.visible = false; contacts.balise.la = contacts.epave.la = false; }
+
+  // De près, le projecteur pivote vers ce qui est devant et s'ouvre assez pour le couvrir.
+  function viserProj(vers, pres, large) {
+    if (!vers || pres > 160) return; vaisseau.updateMatrixWorld(); vaisseau.worldToLocal(a.copy(vers)); if (a.z > -5 || Math.hypot(a.x, a.y) > -a.z) return;
+    a.normalize(); b.set(0, 0, -1).lerp(a, Math.min(1, (160 - pres) / 60)).normalize(); but.position.copy(b).multiplyScalar(100); cone.quaternion.setFromUnitVectors(ax.set(0, 0, -1), b); proj.angle = Math.min(0.75, Math.max(0.2, Math.atan2(large * 1.15, Math.max(4, pres))));
+  }
+  function image(dt, t, { projecteur = 0, px = 1, pres = 0, vers = null, large = 0 } = {}) {
     disque.position.copy(camera.position).addScaledVector(soleil, 8600);
     const oeil = vaisseau.position; pou.uniforms.uO.value.copy(camera.position); pou.uniforms.uA.value.set(0, 0, -1).applyQuaternion(vaisseau.quaternion); pou.uniforms.uK.value = projecteur; pou.uniforms.uPx.value = px; scene.userData.etoiles.material.uniforms.uPx.value = px;
-    proj.intensity = projecteur * 5200; cone.material.uniforms.uK.value = projecteur; cone.visible = projecteur > 0.01;
+    proj.intensity = projecteur * (pres ? Math.min(5200, 7 * Math.pow(Math.max(6, pres), 1.15)) : 5200); // de près, le projecteur se règle seul cone.material.uniforms.uK.value = projecteur; cone.visible = projecteur > 0.01;
     // Dans le vide, le projecteur est la lampe du casque : il part de l'oeil.
-    if (vide.lampe) { vaisseau.updateMatrixWorld(); proj.position.copy(vaisseau.worldToLocal(a.copy(camera.position))); but.position.copy(vaisseau.worldToLocal(b.set(0.15, -0.1, -30).applyQuaternion(camera.quaternion).add(camera.position))); proj.intensity += (vide.lampe * Math.max(9, Math.min(230, 3.1 * vide.pres * vide.pres)) - proj.intensity) * Math.min(1, dt * 5 + (proj.intensity > 400 ? 1 : 0)); cone.visible = false; proj.angle = 0.42; pou.uniforms.uK.value = 0.25; pou.uniforms.uA.value.set(0, 0, -1).applyQuaternion(camera.quaternion); } else { proj.position.set(0.5, 0.3, -3.4); but.position.set(0, 0, -100); proj.angle = 0.2; }
+    if (vide.lampe) { vaisseau.updateMatrixWorld(); proj.position.copy(vaisseau.worldToLocal(a.copy(camera.position))); but.position.copy(vaisseau.worldToLocal(b.set(0.15, -0.1, -30).applyQuaternion(camera.quaternion).add(camera.position))); proj.intensity += (vide.lampe * Math.max(9, Math.min(230, 3.1 * vide.pres * vide.pres)) - proj.intensity) * Math.min(1, dt * 5 + (proj.intensity > 400 ? 1 : 0)); cone.visible = false; proj.angle = 0.42; pou.uniforms.uK.value = 0.25; pou.uniforms.uA.value.set(0, 0, -1).applyQuaternion(camera.quaternion); } else { proj.position.set(0.5, 0.3, -3.4); but.position.set(0, 0, -100); proj.angle = 0.2; cone.quaternion.identity(); viserProj(vers, pres, large); }
     for (const c of vide.butins) if (c.o.visible) { c.o.rotation.x += c.tour.x * dt; c.o.rotation.y += c.tour.y * dt; c.o.rotation.z += c.tour.z * dt; }
     const bat = Math.pow(Math.max(0, Math.sin(t * 2.4)), 12); feu.material.opacity = 0.12 + bat; feuL.intensity = bat * 60; if (balise.visible) balise.rotation.set(Math.sin(t * 0.11) * 0.4, t * 0.13, 0.3);
     for (const l of lieu.userData.lampes) l.sprite.material.opacity = l.base * (Math.sin(t * 9 + l.ph * 7) * Math.sin(t * 2.3 + l.ph) > -0.55 ? 1 : 0.1);
@@ -235,5 +248,5 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
   function liberer() {
     ciel.dispose(); cibleReflet.dispose(); scene.userData.rochers.dispose(); cg.dispose(); scene.userData.etoiles.geometry.dispose(); scene.userData.etoiles.material.dispose(); pg.dispose(); pou.dispose(); cone.geometry.dispose(); cone.material.dispose(); bancs[0].material.map.dispose(); for (const b of bancs) b.material.dispose(); proj.dispose(); scene.clear();
   }
-  return { scene, camera, reflet, soleil, vaisseau, contacts, quai, ombre, vide, obstacle, repousser, rochers, balise, epave, coque, arrivee, image, passer, liberer, prendre() { balise.visible = false; contacts.balise.la = false; } };
+  return { scene, camera, reflet, soleil, vaisseau, contacts, quai, ombre, vide, obstacle, repousser, rochers, balise, epave, coque, arrivee, bancs, degager, outils: { glow, detail }, image, passer, liberer, prendre() { balise.visible = false; contacts.balise.la = false; } };
 }

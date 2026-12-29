@@ -29,6 +29,7 @@ import { TEXTES } from '../data/textes.js';
 import { TYPES_POI, BUTIN_PLANETE, CONTAMINATION } from '../data/galaxies.js';
 import { SIGNAUX, PLANETE_EVENEMENTS, DESCRIPTIONS, A_VENIR } from '../data/evenements.js';
 import { TEXTES_COMBAT as TC } from '../data/textesCombat.js';
+import { vueEpave } from './ecranAbordage.js';
 import { panneauEpave } from './panneauEpave.js';
 import { panneauHabite } from './vaisseauHabite.js';
 
@@ -180,7 +181,31 @@ function panneauPlanete(p, api) {
 
 // --- Signal ----------------------------------------------------------------------------
 
-function evenementSignal(p, g) {
+// Le même récit et les mêmes choix, sur la carte ou depuis le poste de pilotage. choisir(k, c) rend [faits, révélé] (null : non localisé).
+export function recitSignal(ev, { montrer, fermer, tete, choisir, plus = [], capacite = 0, suite = fermer }) {
+  montrer([tete(false), el('p', { class: 'panneau-recit' }, ev.texte)], [
+    boutons(ev.choix.map((c, k) => ({ texte: c.texte, choix: true, action: () => {
+      const e = choisir(k, c); if (!e) return; // double appui : déjà traité
+      const [faits, revele] = e, r = c.resultat;
+      montrer([tete(true), el('p', { class: 'panneau-choix-fait' }, c.texte), el('p', { class: 'panneau-recit' }, r.texte)], [
+        listeEffets(faits, r.contamination, revele, capacite),
+        r.reveler && !revele ? el('p', { class: 'texte-secondaire' }, revele === undefined ? T.signalCarte : T.rienARevele) : null,
+        boutons([{ texte: T.continuer, principal: true, action: suite }])]);
+    } })), 'panneau-boutons-choix'),
+    boutons([...plus, { texte: T.plusTard, action: fermer }])]);
+}
+
+// Applique un choix à l'expédition.
+export function appliquerSignal(p, c, api) {
+  if (api.etatPoi(p.i) === 3) return null;
+  const r = c.resultat, faits = api.ajouterCargaison(r.ressources);
+  if (r.contamination) api.changerContamination(r.contamination);
+  const revele = r.reveler ? api.reveler(p.x, p.y) : null;
+  api.marquerVisite(p);
+  return [faits, revele];
+}
+
+export function evenementSignal(p, g) {
   const signaux = g.pois.filter((q) => q.type === 'signal');
   const k = signaux.indexOf(p);
   return SIGNAUX[(deriver(g.graine, 7) + k) % SIGNAUX.length];
@@ -196,23 +221,9 @@ function panneauSignal(p, api) {
       boutons([{ texte: T.fermer, principal: true, action: fermer }])]);
     return;
   }
-  montrer([tete(false), el('p', { class: 'panneau-recit' }, ev.texte)], [
-    boutons([
-      ...ev.choix.map((c) => ({ texte: c.texte, choix: true, action: () => {
-        if (api.etatPoi(p.i) === 3) return; // double appui : déjà traité
-        const r = c.resultat;
-        const faits = api.ajouterCargaison(r.ressources);
-        if (r.contamination) api.changerContamination(r.contamination);
-        const revele = r.reveler ? api.reveler(p.x, p.y) : null;
-        api.marquerVisite(p);
-        montrer([tete(true), el('p', { class: 'panneau-choix-fait' }, c.texte),
-          el('p', { class: 'panneau-recit' }, r.texte)], [
-          listeEffets(faits, r.contamination, revele, api.capaciteSoute()),
-          r.reveler && !revele ? el('p', { class: 'texte-secondaire' }, T.rienARevele) : null,
-          boutons([{ texte: T.continuer, principal: true, action: fermer }])]);
-      } })),
-    ], 'panneau-boutons-choix'),
-    boutons([{ texte: T.plusTard, action: fermer }])]);
+  const rang = SIGNAUX.indexOf(ev) + 1;
+  recitSignal(ev, { montrer, fermer, tete, capacite: api.capaciteSoute(), choisir: (k, c) => appliquerSignal(p, c, api),
+    plus: api.aborder && vueEpave() === 'visiere' ? [{ texte: T.signalPiloter, id: 'piloter', action: () => { fermer(); api.aborder(p, { poste: true, signal: rang }); } }] : [] });
 }
 
 // --- Autres points d'intérêt -----------------------------------------------------------

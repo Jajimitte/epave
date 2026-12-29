@@ -101,7 +101,8 @@ import { statsVaisseau } from './statsVaisseau.js';
 import { creerDistorsion } from './distorsion.js';
 import { creerFluidite } from './fluidite.js';
 import { studioDisponible } from './studio3d.js';
-import { ouvrirPanneauPoi } from './panneaux.js';
+import { ouvrirPanneauPoi, appliquerSignal } from './panneaux.js';
+import { SIGNAUX } from '../data/evenements.js';
 import { nouvelAbordage, vueEpave } from './ecranAbordage.js';
 import { conversationsSansVue } from './vaisseauHabite.js';
 import { ouvrirPanneauSortie, ouvrirPanneauProfondeur } from './panneauxProfondeur.js';
@@ -573,7 +574,7 @@ export function creerExpedition({ terminer }) {
     etatEpave: (p) => ex.epaves?.[String(p.graine)] || null,
     aborder(p, o) {
       if (ex.abordage || chuteEnCours) return;
-      if (etatsPois[p.i] !== 3) { etatsPois[p.i] = 3; crisesExp.visite(p); }
+      if (!o?.signal && etatsPois[p.i] !== 3) { etatsPois[p.i] = 3; crisesExp.visite(p); } // un signal n'est traité qu'une fois le choix fait
       // Vaisseau habité sans la vue 3D : on parle à l'équipage dans une fenêtre.
       if (p.equipage !== undefined && vueEpave() === 'coupe') { conversationsSansVue(p, ex); return; }
       partie.modifier(() => { synchroniser(partie.etat); ex.abordage = nouvelAbordage(p, ex, o); });
@@ -652,6 +653,14 @@ export function creerExpedition({ terminer }) {
       return meilleur;
     },
   };
+
+  // Un signal traité aux commandes (ecranAbordage.js) : son effet arrive ici, une seule fois.
+  function signalTraite() {
+    const f = ex.signalFait; if (!f) return;
+    const p = g.pois[f.i], c = SIGNAUX[f.s - 1]?.choix[f.k]; partie.modifier(() => { delete ex.signalFait; });
+    if (p?.type === 'signal' && c) { const e = appliquerSignal(p, c, api); if (e?.[1]) ihm.journal(`${TEXTES.panneaux.revele} : ${e[1].nom || TYPES_POI[e[1].type].nom}.`, 'info'); }
+    partie.sauverMaintenant();
+  }
 
   // --- Scanner ----------------------------------------------------------------------
   // Le scanner balaie tout le segment parcouru depuis la dernière fois (capsule) : à la
@@ -2006,6 +2015,7 @@ export function creerExpedition({ terminer }) {
         demarrer();
         calibrer();
         messageScene.hidden = true;
+        signalTraite();
       }, (erreur) => {
         if (j !== jeton || !enCours) return;
         afficherErreurRendu(erreur);
