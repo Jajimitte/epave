@@ -29,7 +29,7 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
   // Chaque épave a son coin d'espace : le soleil tourne un peu, la nébuleuse n'est jamais la même.
   const ciel0 = aussi ? V(hv() * 40, hv() * 40, hv() * 40) : V(), soleil = V(...LIEUX.soleil).applyAxisAngle(V(0, 1, 0), aussi ? (hv() - 0.5) * 1.5 : 0).normalize(), astre = V(-0.62, -0.34, -0.7).normalize();
   scene.fog = new THREE.FogExp2(0x0b0d0c, 0.00088);
-  await Promise.all(['rocher', modele, 'gardien', coqueV].map(pret));
+  await Promise.all(['rocher', ...(signal ? [] : ['debris0']), modele, 'gardien', coqueV].map(pret));
 
   // --- Le ciel : peint une fois sur six faces. Voiles de poussière éclairés par le soleil, bancs noirs
   // devant, et une grosse planète éteinte dont on ne voit que le croissant.
@@ -110,7 +110,8 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
     const c = A.kit('coffre', 2.2); balise.add(c); c.position.y = -0.8; for (const x of [-1.7, 1.7]) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.4, 0.12), A.M.metal); t.position.set(x, 0.3, 0); balise.add(t); }
     const h = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.12, 0.12), A.M.metal); h.position.y = 2; balise.add(h); const mt = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.6, 6), A.M.metal); mt.position.y = 2.8; balise.add(mt);
   }
-  const feu = glow(0xffa040, 9, 1), feuL = new THREE.PointLight(0xffa040, 0, 40, 1.6); feu.position.y = feuL.position.y = 3.7; balise.add(feu, feuL);
+  balise.scale.setScalar(1.7);
+  const feu = glow(0xffa040, 9, 1), feuL = new THREE.PointLight(0xffa040, 0, 60, 1.4); feu.position.y = feuL.position.y = 3.7; balise.add(feu, feuL);
 
   // --- L'épave, et son collier d'amarrage : le même métal que ses coursives.
   const Dw = LIEUX.epave, epave = new THREE.Group(); epave.position.copy(W); epave.rotation.set(0.10, Dw.cap, -0.12); scene.add(epave);
@@ -137,6 +138,33 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
     const cote = V(0, 1, 0).cross(quai.normale).normalize(); arrivee.pos = quai.approche.clone().addScaledVector(quai.normale, PARTIE.distance).addScaledVector(cote, (hv() - 0.5) * 260).add(V(0, (hv() - 0.3) * 90, 0));
     const vers = W.clone().sub(arrivee.pos), im = scene.userData.rochers, zero = new THREE.Matrix4().makeScale(0, 0, 0), u = arrivee.pos.clone().addScaledVector(vers, -0.12), w = quai.approche.clone().sub(u); arrivee.yaw = Math.atan2(-vers.x, -vers.z); arrivee.tang = Math.atan2(vers.y, Math.hypot(vers.x, vers.z));
     for (let i = rochers.length - 1; i >= 0; i--) { const r = rochers[i], t = Math.max(0, Math.min(1, r.p.clone().sub(u).dot(w) / w.lengthSq())); if (r.p.distanceTo(u.clone().addScaledVector(w, t)) < 42 + r.r) { im.setMatrixAt(r.i, zero); rochers.splice(i, 1); } } im.instanceMatrix.needsUpdate = true;
+  }
+
+  // --- Ce que l'épave a perdu : tôles arrachées, poutrelles, et quelques gros morceaux, tout autour. C'est ce qu'on traverse en arrivant.
+  const semis = []; if (!signal) {
+    const h = creerAlea(deriver(graine, 61)), D = LIEUX.debris, o = new THREE.Object3D(), couloirs = [[quai.approche, quai.porte], [B, quai.approche]]; if (aussi) couloirs[1] = [arrivee.pos, quai.approche];
+    const libre = (p, r) => couloirs.every(([u, v]) => { const w = v.clone().sub(u), k = Math.max(0, Math.min(1, p.clone().sub(u).dot(w) / w.lengthSq())); return p.distanceTo(u.clone().addScaledVector(w, k)) > D.couloir + r; });
+    const place = (r, pres, loin) => { const long = h() < 0.62; for (let i = 0; i < 40; i++) {
+        if (long) { // le long de l'arrivée : ils défilent de chaque côté
+          const [u0, v0] = couloirs[1], w = v0.clone().sub(u0), l = w.length(); w.divideScalar(l); const n = V(h() - 0.5, (h() - 0.5) * 0.8, h() - 0.5); n.addScaledVector(w, -n.dot(w)).normalize(); const p = v0.clone().addScaledVector(w, 40 - h() * Math.min(l + 40, 620)).addScaledVector(n, D.couloir + r + Math.pow(h(), 1.6) * 85); if (libre(p, r) && p.distanceTo(W) > pres) return p; continue; }
+        const k = h(), u = couloirs[1][0].clone().sub(W).normalize(), d = pres + Math.pow(h(), 1.5) * (loin - pres), p = V(h() - 0.5, (h() - 0.5) * 0.7, h() - 0.5).normalize().addScaledVector(u, k * 1.6).normalize().multiplyScalar(d).add(W); if (libre(p, r)) return p; } return null; };
+    const semer = (geo, mat, n, taille, pres, loin, plein) => {
+      const im = new THREE.InstancedMesh(geo, mat, n), c = new THREE.Color(); let m = 0; for (let i = 0; i < n; i++) { const e = taille[0] + Math.pow(h(), 2.2) * (taille[1] - taille[0]), p = place(e * (plein || 1), pres, loin); if (!p) continue; o.position.copy(p); o.rotation.set(h() * 6.28, h() * 6.28, h() * 6.28); o.scale.setScalar(e); o.updateMatrix(); im.setMatrixAt(m, o.matrix); const g = 0.6 + h() * 0.7; im.setColorAt(m++, c.setRGB(g, g * 0.95, g * 0.88)); if (plein) rochers.push({ p, r: e * plein, i: -1 }); }
+      im.count = m; im.frustumCulled = false; scene.add(im); semis.push(im);
+    };
+    // Une tôle : bombée, le bord déchiré, ses raidisseurs au dos.
+    const tole = (nx, ny, barres) => {
+      const P = [], N = [], tri = (...q) => { const n = q[1].clone().sub(q[0]).cross(q[2].clone().sub(q[0])).normalize(); for (const v of q) { P.push(v.x, v.y, v.z); N.push(n.x, n.y, n.z); } }, g = [], b = 0.12 + h() * 0.25;
+      for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const x = i / nx - 0.5, y = j / ny - 0.5, bord = i % nx === 0 || j % ny === 0, e = bord ? 0.75 + h() * 0.5 : 1; g.push(V(x * e * 2, y * e * 1.3, x * x * b * 4 + (bord ? (h() - 0.5) * 0.22 : 0))); }
+      const G = (i, j) => g[j * (nx + 1) + i]; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const coin = (i === 0 || i === nx - 1) && (j === 0 || j === ny - 1); if (coin && h() < 0.6) continue; tri(G(i, j), G(i + 1, j), G(i + 1, j + 1)); if (!(j === ny - 1 && h() < 0.4)) tri(G(i, j), G(i + 1, j + 1), G(i, j + 1)); }
+      for (const [x, y, z, l, k, m] of barres) { const q = new THREE.BoxGeometry(l, k, m).toNonIndexed(); q.translate(x, y, z); P.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); q.dispose(); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return geo;
+    };
+    const met = (c) => detail(new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.55, side: THREE.DoubleSide }), 3);
+    semer(tole(7, 5, [[0, 0.3, -0.05, 1.7, 0.05, 0.12], [0, -0.3, -0.05, 1.5, 0.05, 0.12]]), met(0xa89a86), D.toles, [0.7, 7], 60, D.loin);
+    semer(tole(4, 6, [[0.1, 0, -0.06, 0.06, 1.5, 0.14]]), met(0x94604a), D.toles >> 1, [0.6, 5], 60, D.loin);
+    semer(tole(1, 1, [[0, 0, 0, 3.4, 0.07, 0.07], [0.2, 0.4, 0, 3, 0.07, 0.07], ...[-1.2, -0.6, 0, 0.6, 1.2].map((x) => [x, 0.2, 0, 0.05, 0.46, 0.05])]), met(0x8a8174), D.toles >> 1, [0.8, 5], 60, D.loin);
+    semer(piece('debris0', 'corps').geo, matiere('debris0', 'cockpit'), D.gros, [0.35, 0.95], 150, D.loin, 22);
   }
 
   // --- Dehors, à pied : le vaisseau du joueur vu de l'extérieur, son sas éclairé, le câble, des caisses à la dérive.
@@ -173,7 +201,11 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
 
   // --- Le vaisseau (on est dedans) : son projecteur, et le faisceau dans la poussière.
   const vaisseau = new THREE.Group(); scene.add(vaisseau); vaisseau.add(vaisseauHors);
-  const proj = new THREE.SpotLight(0xfff0d8, 0, 480, 0.2, 0.55, 1.15), but = new THREE.Object3D(); proj.position.set(0.5, 0.3, -3.4); but.position.set(0, 0, -100); vaisseau.add(proj, but); proj.target = but;
+  // Le verre du projecteur : un cœur, des anneaux, des salissures ; sans lui, c'est une tache ronde.
+  const cookie = (() => { const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n), h = creerAlea(5), g = Array.from({ length: 256 }, () => h()), br = (u, v) => { const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, G = (p, q) => g[((q & 15) << 4) + (p & 15)]; return (G(i, j) * (1 - a) + G(i + 1, j) * a) * (1 - b) + (G(i, j + 1) * (1 - a) + G(i + 1, j + 1) * a) * b; };
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const u = (i + 0.5) / n * 2 - 1, v = (j + 0.5) / n * 2 - 1, r = Math.hypot(u, v), w = Math.atan2(v, u) * 2.55, l = (0.30 + 0.70 * Math.exp(-r * r * 5)) * (0.9 + 0.1 * Math.cos(r * 38)) * (0.72 + 0.28 * br(w + 8, r * 3)) * (0.8 + 0.4 * br(u * 5 + 9, v * 5 + 9)), o = (j * n + i) * 4; im.data[o] = 255 * Math.min(1, l); im.data[o + 1] = 246 * Math.min(1, l); im.data[o + 2] = 228 * Math.min(1, l); im.data[o + 3] = 255; }
+    x.putImageData(im, 0, 0); return new THREE.CanvasTexture(c); })();
+  const proj = new THREE.SpotLight(0xfff0d8, 0, 480, 0.2, 0.75, 1.15), but = new THREE.Object3D(); proj.position.set(0.5, 0.3, -3.4); but.position.set(0, 0, -100); vaisseau.add(proj, but); proj.target = but; proj.map = cookie;
   const cone = new THREE.Mesh(new THREE.ConeGeometry(17, 90, 32, 1, true).translate(0, -45, 0).rotateX(Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0 } },
     vertexShader: 'varying vec3 vN,vV;varying float vL;void main(){vL=-position.z/90.;vec4 m=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-m.xyz;gl_Position=projectionMatrix*m;}',
     fragmentShader: 'varying vec3 vN,vV;varying float vL;uniform float uK;void main(){float f=abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(vec3(1.,.93,.80)*uK*.085*pow(f,1.6)*pow(1.-vL,2.2)*smoothstep(0.,.03,vL),1.);}' }));
@@ -228,12 +260,13 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
   function image(dt, t, { projecteur = 0, px = 1, pres = 0, vers = null, large = 0 } = {}) {
     disque.position.copy(camera.position).addScaledVector(soleil, 8600);
     const oeil = vaisseau.position; pou.uniforms.uO.value.copy(camera.position); pou.uniforms.uA.value.set(0, 0, -1).applyQuaternion(vaisseau.quaternion); pou.uniforms.uK.value = projecteur; pou.uniforms.uPx.value = px; scene.userData.etoiles.material.uniforms.uPx.value = px;
-    proj.intensity = projecteur * (pres ? Math.min(5200, 7 * Math.pow(Math.max(6, pres), 1.15)) : 5200); // de près, le projecteur se règle seul
+    proj.intensity = projecteur * (pres ? Math.min(5200, 13 * Math.pow(Math.max(6, pres), 1.15)) : 5200); // de près, le projecteur se règle seul
     cone.material.uniforms.uK.value = projecteur; cone.visible = projecteur > 0.01;
     // Dans le vide, le projecteur est la lampe du casque : il part de l'oeil.
     if (vide.lampe) { vaisseau.updateMatrixWorld(); proj.position.copy(vaisseau.worldToLocal(a.copy(camera.position))); but.position.copy(vaisseau.worldToLocal(b.set(0.15, -0.1, -30).applyQuaternion(camera.quaternion).add(camera.position))); proj.intensity += (vide.lampe * Math.max(9, Math.min(230, 3.1 * vide.pres * vide.pres)) - proj.intensity) * Math.min(1, dt * 5 + (proj.intensity > 400 ? 1 : 0)); cone.visible = false; proj.angle = 0.42; pou.uniforms.uK.value = 0.25; pou.uniforms.uA.value.set(0, 0, -1).applyQuaternion(camera.quaternion); } else { proj.position.set(0.5, 0.3, -3.4); but.position.set(0, 0, -100); proj.angle = 0.2; cone.quaternion.identity(); viserProj(vers, pres, large); }
     for (const c of vide.butins) if (c.o.visible) { c.o.rotation.x += c.tour.x * dt; c.o.rotation.y += c.tour.y * dt; c.o.rotation.z += c.tour.z * dt; }
-    const bat = Math.pow(Math.max(0, Math.sin(t * 2.4)), 12); feu.material.opacity = 0.12 + bat; feuL.intensity = bat * 60; if (balise.visible) balise.rotation.set(Math.sin(t * 0.11) * 0.4, t * 0.13, 0.3);
+    // Deux éclats, un silence : on la repère de loin, son feu ne rapetisse pas tout à fait.
+    const u = t % 1.9, coup = (a) => (u < a ? 0 : Math.exp(-(u - a) * 9)), bat = Math.min(1, coup(0) + coup(0.28) * 0.8); feu.material.opacity = 0.16 + bat * 0.84; feu.scale.setScalar(Math.max(6, camera.position.distanceTo(balise.position) * 0.045) * (0.7 + 0.5 * bat)); feuL.intensity = 26 + bat * 150; if (balise.visible) balise.rotation.set(Math.sin(t * 0.11) * 0.4, t * 0.13, 0.3);
     for (const l of lieu.userData.lampes) l.sprite.material.opacity = l.base * (Math.sin(t * 9 + l.ph * 7) * Math.sin(t * 2.3 + l.ph) > -0.55 ? 1 : 0.1);
     for (const s of quai.feux) s.material.opacity = 0.35 + 0.65 * (Math.sin(t * 3.2) > 0 ? 1 : 0);
     for (const s of bancs) { s.position.x += dt * 0.35; s.material.opacity = 0.2 * Math.min(1, Math.max(0, (s.position.distanceTo(oeil) - 45) / 130)); }
@@ -248,7 +281,7 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
   }
   // Une autre épave prend la place : ce qui n'appartient qu'à cet espace est rendu (les modèles restent en cache).
   function liberer() {
-    ciel.dispose(); cibleReflet.dispose(); scene.userData.rochers.dispose(); cg.dispose(); scene.userData.etoiles.geometry.dispose(); scene.userData.etoiles.material.dispose(); pg.dispose(); pou.dispose(); cone.geometry.dispose(); cone.material.dispose(); bancs[0].material.map.dispose(); for (const b of bancs) b.material.dispose(); proj.dispose(); scene.clear();
+    ciel.dispose(); cibleReflet.dispose(); scene.userData.rochers.dispose(); cg.dispose(); scene.userData.etoiles.geometry.dispose(); scene.userData.etoiles.material.dispose(); pg.dispose(); pou.dispose(); cone.geometry.dispose(); cone.material.dispose(); bancs[0].material.map.dispose(); semis.forEach((m, i) => { m.dispose(); if (i < 3) { m.geometry.dispose(); m.material.dispose(); } }); cookie.dispose(); for (const b of bancs) b.material.dispose(); proj.dispose(); scene.clear();
   }
   return { scene, camera, reflet, soleil, vaisseau, contacts, quai, ombre, vide, obstacle, repousser, rochers, balise, epave, coque, arrivee, bancs, degager, outils: { glow, detail }, image, passer, liberer, prendre() { balise.visible = false; contacts.balise.la = false; } };
 }

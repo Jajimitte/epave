@@ -23,6 +23,7 @@ await p.keyboard.press('e'); ok(await E(() => ESSAI.I.nButin === 1) && await eta
 await av(6); await p.keyboard.press('r'); await p.waitForTimeout(5200); await av(0.2); ok(await etape() === 'epave', 'on réécoute : l\'épave');
 await p.keyboard.press('l'); ok(await E(() => ESSAI.etat.projecteur), 'L : le projecteur');
 const t2 = await E(() => piloter(ESSAI.E.quai.approche, (s) => s.p.distanceTo(ESSAI.E.quai.approche) < 95 && s.v.length() < 20)); ok(t2 < 90, `l'épave est atteinte (${t2.toFixed(0)} s)`); ok(await E(() => ESSAI.etat.coque > 0.9), 'sans choc'); await photo('3-epave');
+{ const r = await E(() => { let l = 0, n = 0; ESSAI.E.scene.traverse((o) => { if (o.isSpotLight) l = o.intensity; if (o.isInstancedMesh) n++; }); const q = ESSAI.E.quai, gene = ESSAI.E.rochers.filter((r) => r.i < 0 && r.p.distanceTo(q.approche) < r.r + 20).length; return { l: Math.round(l), n, gene }; }); ok(r.l > 100 && r.l < 2600 && r.n >= 5 && !r.gene, `de près le projecteur se règle, les débris laissent le passage : ${JSON.stringify(r)}`); }
 await p.keyboard.press('e'); await av(6); await photo('4-accostage'); await av(6); ok(await E(() => ESSAI.etat.amarre), 'accosté'); await av(0.3); await photo('5-amarre');
 await p.keyboard.press('e'); await av(1); ok(await E(() => !ESSAI.etat.assis && ESSAI.etat.siege === 0), 'E : debout');
 ok(await E(() => aller(0, 4) && aller(0, 8) && aller(5.1, 8)), 'à pied jusqu\'au sas'); await av(0.2); await photo('6-sas');

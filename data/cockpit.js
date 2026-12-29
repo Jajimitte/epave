@@ -17,6 +17,7 @@ export const LIEUX = {
   balise: { pos: [150, -28, -520], portee: 30, lent: 16 },
   epave: { modele: 'epave0', pos: [-980, 60, -1390], cap: 0.55, echelle: 3.4, portee: 110, lent: 22 },
   rochers: { n: 130, proche: 90, loin: 1500, taille: [4, 46] },
+  debris: { toles: 90, gros: 5, couloir: 24, loin: 520 },
   soleil: [0.62, 0.3, -0.72],
 };
 

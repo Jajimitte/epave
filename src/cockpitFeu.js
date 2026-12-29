@@ -44,7 +44,7 @@ export function creerFeu(THREE, parent, espece = 'essaim') {
      float corps=smoothstep(ouvre,ouvre*.25,r+(n-.5)*.75);           // ce qu'il occupe
      float mange=smoothstep(t*1.05-.4,t*1.05+.02,n+.12*(1.-r));                              // se déchire en vieillissant
      float d=corps*mange,vieux=t*mix(1.,3.1,vI.z);if(d<.004)discard;float veine=vieux<1.?smoothstep(.25,.75,nu(g*3.1-w*1.2+5.)):0.;
-     float chaud=clamp(1.15*(1.-r*.8)*(.35+.95*veine)*(1.-vieux)+.35*(1.-smoothstep(0.,.12,t)),0.,1.); // un éclair, puis des veines de feu dans la suie
+     float jeune=1.-smoothstep(.0,.16,t),chaud=clamp(1.15*(1.-r*.8)*(.35+.95*veine)*(1.-vieux)*(1.-.34*jeune)+.30*jeune*(veine-.35)*(1.-r),0.,1.); // un éclair, puis des veines de feu dans la suie
      vec3 feu=vec3(1.5,.17,.012)*smoothstep(.03,.4,chaud)+vec3(1.3,.95,.16)*smoothstep(.38,.72,chaud)+vec3(1.4,1.9,1.5)*smoothstep(.78,1.,chaud);
      float a=d*mix(.55,.94,vI.z)*(1.-smoothstep(.55,1.,t));
      vec3 suie=mix(vec3(.012,.010,.009),vec3(.105,.084,.066),n*n*1.6);

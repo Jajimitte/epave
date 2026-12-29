@@ -80,7 +80,7 @@ function creerRendu() {
 }
 let sceneVide = null; const vide = () => { if (!sceneVide) { sceneVide = new THREE.Scene(); sceneVide.background = new THREE.Color(0x020202); } return sceneVide; };
 
-const SIEGE = [0, 1.47, 1.0];
+const SIEGE = [0, 1.56, 1.0]; // assez haut pour voir par-dessus le pupitre ce que vise le nez
 function neuf() {
   etat = { etape: 'ecouter', tache: 'ecouter', p: new THREE.Vector3(), v: new THREE.Vector3(), yaw: -0.25, tang: 0.02, roulis: 0, vy: 0, vt: 0, visee: [-0.25, 0.02], tete: [0, 0], gaz: 0, boost: 0, assis: true, siege: 1, x: 0, z: 2.9, regard: [Math.PI, 0], pied: 0, marche: 0,
     amarre: false, auto: null, projecteur: false, pk: 0, coupe: false, coque: 1, air: 1, onde: -1, delai: 0, echos: {}, secousse: 0, alerte: false, minute: 0, chocT: 0, bruit: 0, tenir: 0, geste: null, vue: {}, lampe: 0 };
@@ -374,7 +374,7 @@ function poser(dt) {
   const lx = s.assis ? s.tete[0] : angle(s.regard[0]), ly = s.assis ? s.tete[1] : s.regard[1]; s.secousse *= Math.exp(-dt * 2.6);
   const t = temps, b = s.secousse * 0.035 + s.gaz * s.gaz * 0.0014 * (1 + s.boost), sx = (Math.sin(t * 47) + Math.sin(t * 31.7)) * b, sy = (Math.sin(t * 53) + Math.cos(t * 37.1)) * b;
   cam.position.set(SIEGE[0] * e + s.x * (1 - e) + sx * 0.4 - s.vy * 0.035 * e, SIEGE[1] * e + h * (1 - e) + sy * 0.4, SIEGE[2] * e + s.z * (1 - e) + (0.03 * s.gaz) * e);
-  cam.rotation.set(ly - 0.05 * e + sy * 0.5, lx + sx * 0.5, sx * 0.4 - s.roulis * 0.25 * e, 'YXZ'); cam.fov = 74 + 5 * s.boost * e; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  cam.rotation.set(ly - 0.08 * e + sy * 0.5, lx + sx * 0.5, sx * 0.4 - s.roulis * 0.25 * e, 'YXZ'); cam.fov = 74 + 5 * s.boost * e; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   E.vaisseau.position.copy(s.p); E.vaisseau.updateMatrixWorld(); E.camera.position.copy(cam.position).applyMatrix4(E.vaisseau.matrixWorld); E.camera.quaternion.copy(qs()).multiply(cam.quaternion); if (E.camera.fov !== cam.fov) { E.camera.fov = cam.fov; E.camera.updateProjectionMatrix(); } E.camera.updateMatrixWorld();
 }
 const elReps = new Map(), pt = { v: null };
@@ -417,7 +417,7 @@ function avancer(dt) {
   son.niveau = s.coupe || s.amarre ? 0 : 0.35 + 0.65 * s.gaz; son.vitesse = s.gaz; son.boost = s.boost; son.station = s.vide ? 0 : s.coupe ? 0.06 : 0.42; son.casque = s.vide ? 0.25 + 0.6 * (1 - s.vide.air / VIDE.air) : 0; sonner(); sentirDehors(dt);
   const carte = partie && !s.auto && s.etape !== 'cycle' && !s.alerte && !s.vide?.auto && !s.tour; if (bCarte.hidden === carte) bCarte.hidden = !carte; const sl = partie && (s.etape === 'epave' || Boolean(viser())) && s.assis && !s.auto; { const m = Sg?.nid || Sg?.passage ? TX.seulNid : Sg ? TX.seulSignal : TX.seul; if (bSeul.firstChild.data !== m) bSeul.firstChild.data = m; } { const vd = Boolean(s.vide), t = s.tour ? TX.aideTour : vd ? Sg?.debris ? TX.aideDebris : TX.aideVide : TX.aide, on = vd || sl || Boolean(s.tour) || s.etape === 'signal'; if (q('aide').textContent !== t) q('aide').textContent = t; q('aide').hidden = !on; } if (bSeul.hidden === sl) { bSeul.hidden = !sl; }
 }
-function eclairer() { if (!Sg || Sg.surNous || Sg.debris || Sg.passage) return {}; let m = null, dm = Infinity; for (const c of Sg.sites) { const d = c.pos.distanceTo(etat.p); if (d < dm) { dm = d; m = c; } } return { pres: Math.max(6, dm - m.r * 0.4), vers: m.pos, large: m.r }; }
+function eclairer() { if (!Sg) { const d = Math.min(E.quai.porte.distanceTo(etat.p), E.contacts.epave.pos.distanceTo(etat.p) * 0.8); return { pres: Math.max(12, d) }; } if (Sg.surNous || Sg.debris || Sg.passage) return {}; let m = null, dm = Infinity; for (const c of Sg.sites) { const d = c.pos.distanceTo(etat.p); if (d < dm) { dm = d; m = c; } } return { pres: Math.max(6, dm - m.r * 0.4), vers: m.pos, large: m.r }; }
 function dessiner() {
   const s = etat, dt = o.enPause() ? 0 : s.dt || 0, dehors = s.assis || s.siege > 0 || s.z < 6.5; R.taille(); if (s.vide || s.tour) { E.image(dt, temps, { projecteur: s.pk, px: R.pr }); R.U.uT.value = temps; R.U.uFrost.value = 0; R.dessiner(true, true); return; } E.image(dt, temps, { projecteur: s.pk, px: R.pr, ...eclairer() });
   I.image(dt, temps, { coupe: s.coupe, alerte: s.alerte, assis: s.assis, amarre: s.amarre, vitesse: s.v.length(), gaz: s.gaz, coque: s.coque, air: s.air, projecteur: s.projecteur, onde: s.onde, echos: s.liste || [], pretEcoute: s.delai <= 0, tache: TX.taches[s.tache], but: s.but, jouer: (n) => jouerSon(n, { volume: 0.7 }) });
