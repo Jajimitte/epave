@@ -37,6 +37,9 @@ export const CHASSE = {
   prime: 1, haut: 9.4, vagues: [{ essaim: 3, garde: 0 }, { essaim: 4, garde: 0 }, { essaim: 4, garde: 1 }], repos: 2.2,
   pv: 5, pvGarde: 22, passe: 44, fuite: 58, crachat: 74, calme: 0.62, degats: 0.03, degatsCalme: 0.016,
   cadence: 9, chaleur: 0.04, froid: 0.42, aide: 0.018, portee: 210,
+  // Les tourelles automatiques : elles défendent le vaisseau toutes seules, on les voit par les vitres.
+  // places : repère du vaisseau, et la taille ; tourne : radians par seconde ; salve, repos : tirs d'affilée, secondes entre deux.
+  auto: { places: [[-3.3, 1.0, -2.5, 0.34], [3.3, 1.0, -2.5, 0.34], [-5.4, 0.95, -1.7, 0.4]], tourne: 2.6, cadence: 7, salve: [5, 10], repos: [0.35, 0.9], precision: 0.4, portee: 190 },
 };
 
 // Remonter un signal : trois échos, un seul appelle. Distances des échos, angle entre eux, tôle récupérée sur les faux.
@@ -87,6 +90,7 @@ export const TEXTES = {
   sas: { titre: 'En approche', etapes: ['Réglage du cap', 'Freinage', 'Moteurs froids', 'Au poste'] },
   aideVide: 'Z S Q D avancer · Espace monter · C descendre · Maj plus vite · E agir · lâcher les touches freine',
   aideDebris: 'Z S Q D avancer · Espace monter · C descendre · Maj plus vite · R écouter · E grappin · lâcher les touches freine',
+  aideAuto2: 'Les tourelles tirent toutes seules · E en prendre une · Espace se lever',
   aideTour: 'Souris viser · clic tirer (maintenir) · le tir se corrige tout seul',
   canons: 'Canons', coqueC: 'Coque {c} %',
   air: 'Air {t}',
@@ -98,7 +102,7 @@ export const TEXTES = {
     passage: ['LE PASSAGE', 'Droit dedans'],
     nid: ['LE NID', 'Approchez'],
     signal: ['LE SIGNAL', 'Touche R : scanner'], suivre: ['TROIS ÉCHOS', 'Un seul appelle'], dehors: ['SUR LA COQUE', 'Le sas, à droite'], sasdebris: ['LES DÉBRIS', 'Le sas, à droite'], debris: ['LES DÉBRIS', ''], coque: ['SUR LA COQUE', ''],
-    chasse: ['ILS NOUS SUIVENT', 'Touche E : la tourelle'], tourelle: ['LA TOURELLE', ''], silence: ['SILENCE', 'Touche F'], vide: ['LE VIDE', ''], fin: ['RENTRER', ''], route: ['LA CARTE', 'Touche E'],
+    chasse: ['ILS ARRIVENT', 'Les tourelles tirent'], tourelle: ['LA TOURELLE', ''], silence: ['SILENCE', 'Touche F'], vide: ['LE VIDE', ''], fin: ['RENTRER', ''], route: ['LA CARTE', 'Touche E'],
   },
   dire: {
     manuel: 'Commandes en main.', auto: 'Je reprends les commandes. Choisissez où aller.', arrive: 'On y est. Je tiens la position.',
@@ -134,12 +138,12 @@ export const TEXTES = {
     airbas: 'L\'air baisse. Il faut choisir une porte.',
     airvide: 'Plus d\'air. Le câble vous ramène.',
     cable: 'Le câble vous ramène.',
-    chasse: 'Des échos derrière. Ils sont vivants, et ils nous rattrapent.',
+    chasse: 'Des échos droit devant, et ils sont vivants. Les tourelles s\'en chargent.',
     tourelle: 'Tourelle en main. Laissez-les venir.',
     vague: 'D\'autres arrivent.',
     chauffe: 'Les canons sont brûlants. Laissez-les respirer.',
-    chassefin: 'Plus rien derrière. Lâchez la gâchette, c\'est fini.',
-    chasseprime: 'Plus rien derrière. Leur tôle flotte autour de nous : {n} ferraille, embarquée.',
+    chassefin: 'Plus rien autour. C\'est fini.',
+    chasseprime: 'Plus rien autour. Leur tôle flotte autour de nous : {n} ferraille, embarquée.',
     lachent: 'La coque est ouverte de partout. Ils se détournent, ils en ont eu assez.',
     debut: 'Moteurs froids, coque froide. On commence par tendre l\'oreille.',
     premier: 'Une balise de la Régie. Elle bat encore, presque droit devant.',
