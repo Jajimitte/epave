@@ -15,6 +15,8 @@ import { vignette, entete, panneau, boutons } from './panneaux.js';
 import { creerSprites, dessinerSortie } from './dessins.js';
 import { ICONES } from './icones.js';
 import { coutSaut, manqueSaut, estGardien, estSource, profondeurMax } from './profondeur.js';
+import { deriver } from './alea.js';
+import { vueEpave, PASSAGES_ORDRE } from './ecranAbordage.js';
 import { lieu, secteur } from './secteurs.js'; // EC
 import { SORTIES } from '../data/galaxies.js';
 import { SORTIES_TEXTES } from '../data/evenements.js';
@@ -96,6 +98,7 @@ export function ouvrirPanneauSortie(s, api) {
         ligne(T.ligneLaisses, laisses ? String(laisses) : T.laissesAucun)),
       boutons([
         { texte: T.annuler, action: accueil },
+        ...(api.aborder && vueEpave() === 'visiere' ? [{ texte: T.piloter, id: 'piloter', action: () => { if (envoye) return; envoye = true; fermer(); api.aborder({ i: s.i, graine: deriver(api.galaxie.graine, 5100 + s.i) }, { poste: true, passage: PASSAGES_ORDRE.indexOf(s.type) + 1 }); } }] : []),
         { texte: T.confirmer, id: 'confirmer', principal: true, action: () => {
           if (envoye) return; // clics frénétiques : un seul saut
           envoye = true;

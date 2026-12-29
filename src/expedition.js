@@ -574,7 +574,7 @@ export function creerExpedition({ terminer }) {
     etatEpave: (p) => ex.epaves?.[String(p.graine)] || null,
     aborder(p, o) {
       if (ex.abordage || chuteEnCours) return;
-      if (!o?.signal && !o?.debris && !o?.nid && etatsPois[p.i] !== 3) { etatsPois[p.i] = 3; crisesExp.visite(p); } // un signal n'est traité qu'une fois le choix fait
+      if (!o?.signal && !o?.debris && !o?.nid && !o?.passage && etatsPois[p.i] !== 3) { etatsPois[p.i] = 3; crisesExp.visite(p); } // un signal n'est traité qu'une fois le choix fait
       // Vaisseau habité sans la vue 3D : on parle à l'équipage dans une fenêtre.
       if (p.equipage !== undefined && vueEpave() === 'coupe') { conversationsSansVue(p, ex); return; }
       partie.modifier(() => { synchroniser(partie.etat); ex.abordage = nouvelAbordage(p, ex, o); });
@@ -657,6 +657,7 @@ export function creerExpedition({ terminer }) {
   // Un signal traité aux commandes (ecranAbordage.js) : son effet arrive ici, une seule fois.
   function signalTraite() {
     const f = ex.signalFait; if (!f) return;
+    if (f.j) { const s = g.sorties[f.i]; partie.modifier(() => { delete ex.signalFait; }); if (s && sauter(s)) saut.anim.passer(); partie.sauverMaintenant(); return; } // passé aux commandes : la carte arrive de l'autre côté
     const p = g.pois[f.i], c = SIGNAUX[f.s - 1]?.choix[f.k]; partie.modifier(() => { delete ex.signalFait; });
     if (p?.type === 'nid' && f.n) combat.creverNid(p); // crevé à la tourelle : butin et suites comme sur la carte
     if (p?.type === 'planete' && !f.s) api.marquerVisite(p); // des débris fouillés à la main : tout est déjà versé

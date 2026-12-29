@@ -63,6 +63,7 @@ export function validerExpeditionAbordage(x) {
       const petit = (v, min, max) => Math.min(max, Math.max(min, Math.floor(n(v))));
       abordage.d = { l: a.d.l.slice(0, 6).map((c) => Object.fromEntries(Object.entries(c && typeof c === 'object' ? c : {}).filter(([k]) => /^(ferraille|minerai|echantillons|donnees|noyaux|carburant)$/.test(k)).map(([k, v]) => [k, petit(v, 0, 99)]))), t: petit(a.d.t, 0, 99), c: petit(a.d.c, -100, 100), q: petit(a.d.q, 0, 999) };
     }
+    if (Number.isInteger(a.j) && a.j >= 1 && a.j <= 3) abordage.j = a.j; // une sortie passée aux commandes : son type
     if (a.n) abordage.n = 1; // un nid attaqué à la tourelle
     if (a.poste) abordage.poste = 1; // parti du poste de pilotage
     // Vue visière : « x,z,direction,fusées,leurres » (absent : reprise dans la salle du héros).
@@ -72,7 +73,7 @@ export function validerExpeditionAbordage(x) {
     if (!epaves[String(graine)]) epaves[String(graine)] = { c: Math.floor(n(x.contamination)), v: '', o: '', m: '', f: 0 };
   }
   // Le choix fait aux commandes devant un signal, appliqué au retour sur la carte : { i : point, s : événement + 1, k : choix }.
-  const f = x.signalFait, fait = f && [f.i, f.s, f.k].every((v) => Number.isInteger(v) && v >= 0 && v < 1000) ? { signalFait: { i: f.i, s: f.s, k: f.k, ...(f.n ? { n: 1 } : {}) } } : {};
+  const f = x.signalFait, fait = f && [f.i, f.s, f.k].every((v) => Number.isInteger(v) && v >= 0 && v < 1000) ? { signalFait: { i: f.i, s: f.s, k: f.k, ...(f.n ? { n: 1 } : {}), ...(f.j ? { j: 1 } : {}) } } : {};
   const pv = x.pvHeros;
   return { ...fait, abordage, epaves, pvHeros: pv !== null && pv !== undefined && Number.isFinite(Number(pv)) && Number(pv) > 0 ? Number(pv) : null };
 }

@@ -47,6 +47,14 @@ export const NID = {
   vagues: [{ essaim: 2, garde: 0 }, { essaim: 3, garde: 0 }, { essaim: 3, garde: 1 }], renfort: 1,
 };
 
+// Changer de galaxie aux commandes. r : taille ; happe : distance (depuis son bord) où il nous prend tout seul ;
+// portee : où l'on peut décider d'y aller ; plonge : secondes du dernier bout ; tire : ce qu'il nous attire, en m/s.
+export const PASSAGES = {
+  troudenoir: { distance: 900, r: 30, influence: 11, pas: 60, happe: 105, portee: 330, plonge: 8, tire: 20, son: 'saut-trounoir' },
+  faille: { distance: 620, r: 74, haut: 2.1, happe: 45, portee: 260, plonge: 6, tire: 7, son: 'saut-faille' },
+  porte: { distance: 620, r: 62, cadre: 1.27, happe: 40, portee: 260, plonge: 6.5, tire: 0, son: 'saut-porte' },
+};
+
 // Fouiller un champ de débris à la main : on est garé à côté, le grappin ramène ce qu'on regarde.
 export const DEBRIS = { echelle: 1.7, ecart: 24, cable: 95, caisses: 4, grappin: 16, angle: 0.3, vitesse: 13, air: 200, chasse: 0.25 };
 
@@ -84,11 +92,17 @@ export const TEXTES = {
     ecouter: ['ÉCOUTER', 'Touche R'], balise: ['LA BALISE', 'Approchez doucement'], retour: ['ÉCOUTER ENCORE', 'Touche R'],
     epave: ['L\'ÉPAVE', 'Trouvez-la'], accoster: ['ACCOSTER', 'Touche E'], sas: ['LE SAS', 'À droite de la coursive'],
     partir: ['PARTIR', 'Au poste, touche E'], panne: ['AVARIE', 'Salle des machines'], fuir: ['S\'ÉLOIGNER', 'Gaz'],
+    passage: ['LE PASSAGE', 'Droit dedans'],
     nid: ['LE NID', 'Approchez'],
     signal: ['LE SIGNAL', 'Touche R : écouter'], suivre: ['TROIS ÉCHOS', 'Un seul appelle'], dehors: ['SUR LA COQUE', 'Le sas, à droite'], sasdebris: ['LES DÉBRIS', 'Le sas, à droite'], debris: ['LES DÉBRIS', ''], coque: ['SUR LA COQUE', ''],
     chasse: ['ILS NOUS SUIVENT', 'Touche E : la tourelle'], tourelle: ['LA TOURELLE', ''], silence: ['SILENCE', 'Touche F'], vide: ['LE VIDE', ''], fin: ['RENTRER', ''], route: ['LA CARTE', 'Touche E'],
   },
   dire: {
+    troudenoir: 'Le voilà. La lumière tourne autour et ne ressort pas. Nous, si.',
+    faille: 'La faille est ouverte. De l\'autre côté, ce n\'est pas le même ciel.',
+    porte: 'La porte est encore debout. Personne ne sait qui l\'a posée là.',
+    tire: 'Il nous tire. Le manche ne répond presque plus.',
+    plonge: 'On passe.',
     nid: 'Le nid est droit devant. Il dort encore. Amenez-nous à portée.',
     nidtour: 'Je tourne autour. Crevez les poches, celles qui battent.',
     poche: 'Une de moins. Encore {n}.',
@@ -146,7 +160,7 @@ export const TEXTES = {
     convoi: 'Un seul écho. Trois coques. Elles ont poussé ensemble.', phare: 'La lumière s\'est éteinte. Elle nous a vus.', nid: 'Il respire. Ne traînons pas trop près.', ravitailleur: 'Un ravitailleur. Réservoirs pleins, personne aux commandes.', parasite: 'Là. Ça bat.',
   },
   gestes: {
-    examiner: 'Examiner', grappin: 'Lancer le grappin', sortir: 'Sortir dans le vide', tole: 'Hisser la caisse', dehors: 'Sortir sur la coque',
+    passer: 'Passer', examiner: 'Examiner', grappin: 'Lancer le grappin', sortir: 'Sortir dans le vide', tole: 'Hisser la caisse', dehors: 'Sortir sur la coque',
     asseoir: 'S\'asseoir aux commandes', lever: 'Se lever', caisse: 'Hisser la caisse à bord', accoster: 'Accoster', sas: 'Entrer dans l\'épave', partir: 'Décrocher',
     eteindre: 'Tenir pour étouffer le feu', vanne: 'Tenir pour fermer la vanne', butin: 'Regarder', couchette: 'Regarder', porte: 'Ouvrir le sas', route: 'Reprendre la route', tourelle: 'Prendre la tourelle', vide: 'Sortir dans le vide', caissevide: 'Accrocher la caisse', rentrer: 'Rentrer à bord',
   },

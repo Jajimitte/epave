@@ -74,13 +74,14 @@ export function vueChoisie() {
 }
 
 // Ce lieu n'est pas une épave : un signal, des débris ou un nid, aux commandes du vaisseau.
-const enSignal = (a) => Boolean(a?.s || a?.d || a?.n);
+const enSignal = (a) => Boolean(a?.s || a?.d || a?.n || a?.j);
+export const PASSAGES_ORDRE = ['troudenoir', 'faille', 'porte']; // abordage.j : rang + 1
 
-export function nouvelAbordage(p, ex, { poste = false, signal = 0, debris = null, nid = false } = {}) {
+export function nouvelAbordage(p, ex, { poste = false, signal = 0, debris = null, nid = false, passage = 0 } = {}) {
   const cle = String(p.graine);
   ex.epaves ||= {};
   if (!ex.epaves[cle]) ex.epaves[cle] = { c: Math.floor(ex.contamination || 0), v: '', o: '', m: '', f: 0 };
-  return { graine: p.graine, poi: p.i, ...(p.equipage !== undefined ? { h: p.equipage + 1 } : {}), butin: butinVide(), blesses: '', precedente: -1, ...(poste ? { poste: 1 } : {}), ...(signal ? { s: signal } : {}), ...(debris ? { d: debris } : {}), ...(nid ? { n: 1 } : {}), ...(Number.isFinite(ex.pvHeros) ? { pv: ex.pvHeros } : {}) };
+  return { graine: p.graine, poi: p.i, ...(p.equipage !== undefined ? { h: p.equipage + 1 } : {}), butin: butinVide(), blesses: '', precedente: -1, ...(poste ? { poste: 1 } : {}), ...(signal ? { s: signal } : {}), ...(debris ? { d: debris } : {}), ...(nid ? { n: 1 } : {}), ...(passage ? { j: passage } : {}), ...(Number.isFinite(ex.pvHeros) ? { pv: ex.pvHeros } : {}) };
 }
 
 // Stats du héros à pied : statsHeros (E8, modificateurs déjà appliqués), dans les unités de
@@ -199,6 +200,8 @@ export function creerEcranAbordage({ retour }) {
       trouve: (n, i) => partie.modifier((etat) => { const x = etat.expedition, e = x.epaves[String(graineVol)]; x.cargaison.ferraille = (x.cargaison.ferraille || 0) + n; e.o = [e.o, `c99${i}`].filter(Boolean).join(';'); }),
       entrer: () => { stop?.(); stop = null; hotePoste.classList.add('dedans'); demarrer(); },
       examiner: () => examiner(), lot: (i) => lot(i),
+      passer: () => { // le saut est payé et fait au retour, par la carte
+        const a = ex?.abordage; if (!a?.j) return; partie.modifier((etat) => { const x = etat.expedition; x.signalFait = { i: a.poi, s: 0, k: 0, j: 1 }; x.abordage = null; }); partie.sauverMaintenant(); },
       nidCreve: () => { // noté tout de suite : la carte le détruit au retour, avec son butin
         const a = ex?.abordage; if (!a?.n) return; partie.modifier((etat) => { const x = etat.expedition; x.signalFait = { i: a.poi, s: 0, k: 0, n: 1 }; x.abordage = null; }); partie.sauverMaintenant(); },
       fin: () => { renoncer(); retour(); },
@@ -603,7 +606,7 @@ export function creerEcranAbordage({ retour }) {
       const lancer = async () => {
         enVisiere = vueEpave() === 'visiere';
         if (enVisiere) {
-          try { await preparerVisiere(); if (vol && j === jeton) { creerLePoste(); await poste.preparer(visiere, (k) => sas?.avancer(0.6 + k * 0.4), { graine: x.abordage.graine, sorte: x.abordage.graine % 3, coque: modeleVaisseau(), signal: x.abordage.n ? 'nid' : x.abordage.d ? 'debris' : SIGNAUX[(x.abordage.s || 0) - 1]?.id || '', lots: x.abordage.d?.l.length, espece: ESPECES_PAR_SECTEUR[Math.min(ESPECES_PAR_SECTEUR.length, lieuParGraine(x.graine)?.secteur || 1 + Math.floor((x.profondeur - 1) / 5)) - 1] }); if (j === jeton) demarrerPoste(); return; } const rang = partie.etat.expedition?.abordage?.h; if (rang) await visiere.chargerGens(EQUIPAGES[(rang - 1) % EQUIPAGES.length].id); if (j === jeton) demarrer(); return; } catch (e) {
+          try { await preparerVisiere(); if (vol && j === jeton) { creerLePoste(); await poste.preparer(visiere, (k) => sas?.avancer(0.6 + k * 0.4), { graine: x.abordage.graine, sorte: x.abordage.graine % 3, coque: modeleVaisseau(), passage: PASSAGES_ORDRE[(x.abordage.j || 0) - 1], signal: x.abordage.j ? 'passage' : x.abordage.n ? 'nid' : x.abordage.d ? 'debris' : SIGNAUX[(x.abordage.s || 0) - 1]?.id || '', lots: x.abordage.d?.l.length, espece: ESPECES_PAR_SECTEUR[Math.min(ESPECES_PAR_SECTEUR.length, lieuParGraine(x.graine)?.secteur || 1 + Math.floor((x.profondeur - 1) / 5)) - 1] }); if (j === jeton) demarrerPoste(); return; } const rang = partie.etat.expedition?.abordage?.h; if (rang) await visiere.chargerGens(EQUIPAGES[(rang - 1) % EQUIPAGES.length].id); if (j === jeton) demarrer(); return; } catch (e) {
             console.info('Visière :', e);
             visiereEnPanne = true; enVisiere = false; visiere?.liberer();
             if (j === jeton) { hoteVisiere.hidden = true; ecrans.message(TV.echec, 5000); if (enSignal(x.abordage)) { renoncer(); retour(); return; } }

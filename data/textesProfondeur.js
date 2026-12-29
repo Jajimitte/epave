@@ -28,6 +28,7 @@ export const TEXTES_PROFONDEUR = {
     laissesAucun: 'aucun',
     annuler: 'Annuler',
     confirmer: 'Sauter',
+    piloter: 'Aux commandes (essai)',
   },
   ressources: { carburant: ['carburant', 'carburant'], donnees: ['donnée', 'données'] },
   saut: {
