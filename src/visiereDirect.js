@@ -48,7 +48,7 @@ const HTML = `<div id="arcs"></div><div id="rt"><i></i><i></i><i></i><i></i><u><
 <div id="chg"><b></b><small></small><div><i></i></div></div>`;
 
 export function creerDirect(K) {
-  const { THREE, S, SFX, camera, gun, muzzle, flashSprite, trPool, emit, flash, scene, racine, jouerSon, ou, toast, X } = K;
+  const { THREE, S, SFX, camera, gun, muzzle, flashSprite, trPool, emit, ichor, flash, scene, racine, jouerSon, ou, toast, X } = K;
   const $ = (id) => racine.getElementById(id);
   { const st = document.createElement('style'); st.textContent = CSS; racine.append(st); const d = document.createElement('div'); d.id = 'direct'; d.innerHTML = HTML; $('hud').append(d); }
   $('sfl').firstElementChild.textContent = T.etats.souffle;
@@ -142,7 +142,10 @@ export function creerDirect(K) {
   function toucher(m, part, ref, ici) {
     const ab = K.ab(); if (m.type === 'sentinelle' && part === 'corps') { v1.copy(ici); m.mk.b.worldToLocal(v1); if (v1.z > 0.1 && Math.abs(v1.x) < 0.2) part = 'tete'; }
     const dormait = m.state === 'dort', r = C.blesser(m, part, K.stats().degats * ARME.force * (dormait ? 2 : 1)), dx = ray.ray.direction.x, dz = ray.ray.direction.z;
-    emit(ici.x, ici.y, ici.z, r.critique ? 26 : 14, m.type === 'sentinelle' ? 0xffb050 : 0xb05a20, r.critique ? 3.6 : 2.6, 0.6, -6, 2, dx * 1.5, 0.5, dz * 1.5); m.hitT = 0.15; jouerSon(m.type === 'sentinelle' ? 'impact-tole' : r.critique ? 'impact-os' : 'impact-chair', ou(m.pos)); if (r.membre) jouerSon('membre', ou(m.pos));
+    // La machine fait des étincelles ; la chair gicle vers nous, et goutte.
+    if (m.type === 'sentinelle') { emit(ici.x, ici.y, ici.z, r.critique ? 22 : 13, 0xffc880, 2.6, 0.3, -5, 1.1, -dx * 2.6, 0.6, -dz * 2.6); emit(ici.x, ici.y, ici.z, r.critique ? 12 : 6, 0xff9a40, 1.8, 0.9, -9, 1.1, -dx * 1.6, 0.8, -dz * 1.6); }
+    else ichor.gicler(v2.copy(ici).addScaledVector(ray.ray.direction, -0.12), r.membre ? 0.62 : r.critique ? 0.5 : 0.34, ray.ray.direction);
+    m.hitT = 0.15; jouerSon(m.type === 'sentinelle' ? 'impact-tole' : r.critique ? 'impact-os' : 'impact-chair', ou(m.pos)); if (r.membre) jouerSon('membre', ou(m.pos));
     if (dormait) C.reveillerSalle(m, mob);
     ab.main.tirer(m.e, r.n); const mort = m.e.mort; if (!mort && !dormait && (r.critique || r.membre || Math.random() < 0.4)) SFX.voix(m, 'mal');
     if (r.membre) { arracherMembre(m, r.membre, ref, dx, dz); K.chiffre(m, T.membre[r.membre]); } else if (r.critique && !P.vu.crit) { P.vu.crit = 1; K.chiffre(m, T.critique); }
@@ -255,7 +258,7 @@ export function creerDirect(K) {
     // Début et fin du combat.
     const n = vivants().length;
     P.renfort -= dt; if (P.renfort <= 0) { P.renfort = 0.6; const m = K.renfort((p) => !C.voit(S.pos, p)); if (m) { adopter(m); mob = K.mobs(); if (enCours) C.eveiller(m, 0.4); } }
-    if (n && !jeu.on) { Object.assign(jeu, { on: true, direct: true, phase: 'direct', zone: vivants()[0].zone }); app.classList.add('combat'); tCombat = 0; K.noter(); } else if (!n && jeu.on) { tCombat += dt; if (tCombat > 1.1) finir(); } else if (n) tCombat = 0;
+    if (n && !jeu.on) { toast(''); Object.assign(jeu, { on: true, direct: true, phase: 'direct', zone: vivants()[0].zone }); app.classList.add('combat'); tCombat = 0; K.noter(); } else if (!n && jeu.on) { tCombat += dt; if (tCombat > 1.1) finir(); } else if (n) tCombat = 0;
     // L'arme en main.
     const rc = P.recharge > 0 ? Math.sin(Math.min(1, (1 - P.recharge / ARME.recharge)) * Math.PI) : 0, z = zoom;
     P.arme += dj * (S.marche || 0) * 9; const bx = Math.sin(P.arme * 0.5) * 0.008 * (1 - z), by = Math.abs(Math.cos(P.arme * 0.5)) * 0.008 * (1 - z);
@@ -269,7 +272,7 @@ export function creerDirect(K) {
       actif = mode === 'direct' || mode === 'calme'; calme = mode === 'calme'; jeu = CB; app.classList.toggle('direct', actif); attentes = []; membres = []; ralenti = zoom = 0; pas = 1; CB.direct = false; zero(); for (const o of impacts) o.visible = false; for (const o of lueurs) o.material.opacity = 0; for (const o of traits) o.visible = false; for (const a of nArc) a.t = 0; $('conseil').classList.remove('on'); $('evl').classList.remove('on'); for (const k in cache) delete cache[k];
       gun.position.set(0.235, -0.215, -0.5); gun.rotation.set(0.03, 0.1, 0);
       if (!actif) { C = null; mob = []; return; }
-      C = creerCerveaux({ R: K.R(), lab: K.lab, portes: K.portes(), obstacles: K.monde().obstacles, hote }); mob = K.mobs(); for (const m of mob) adopter(m); poserBouches(); plusTard(3, () => conseil('depart'));
+      C = creerCerveaux({ R: K.R(), lab: K.lab, portes: K.portes(), obstacles: K.monde().obstacles, hote }); mob = K.mobs(); for (const m of mob) adopter(m); poserBouches(); plusTard(6.5, () => conseil('depart'));
     },
     liberer() { actif = false; C = null; mob = []; membres = []; bouches = []; app.classList.remove('direct'); },
     reveiller(l) { l.forEach((m, i) => { if (!m.ia) adopter(m); C.eveiller(m, 0.2 + i * SENS.voisin * 0.6); }); if (l[0]) hote.eveil(l[0]); },
@@ -277,7 +280,7 @@ export function creerDirect(K) {
     mouvement(vx, vz) { if (P.esquive > 0) { K.vit.set(P.dx * CORPS.esquive.vitesse, P.dz * CORPS.esquive.vitesse); return null; } const k = P.doux ? CORPS.doux : P.vise ? CORPS.visee : P.recharge > 0 ? CORPS.recharge : 1; return [vx * k, vz * k]; },
     presPorte(D) { return mob.some((m) => m.state === 'combat' && m.ia.mode !== 'gaine' && Math.hypot(m.pos.x - D.mid.x, m.pos.z - D.mid.z) < 1.9); },
     lacher() { P.gachette = P.vise = P.retient = false; },
-    maj, rythme, touche, souris, basculerPorte, piege, get actif() { return actif; }, get calme() { return calme; }, get pas() { return pas; }, get zoom() { return zoom; }, get ralenti() { return ralenti; }, get yeux() { return P.bas * CORPS.bas; }, get sens() { return 1 - zoom * 0.45; },
+    maj, rythme, touche, souris, basculerPorte, piege, get actif() { return actif; }, get calme() { return calme; }, get pas() { return pas; }, get conseille() { return P.conseilT > 0; }, get zoom() { return zoom; }, get ralenti() { return ralenti; }, get yeux() { return P.bas * CORPS.bas; }, get sens() { return 1 - zoom * 0.45; },
     get essai() { return { P, C, tirer, recharger, esquiver, fusee, leurre, piege, vivants, conseil }; },
   };
 }

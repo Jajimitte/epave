@@ -117,9 +117,38 @@ export function creerTraits(THREE, position, vitesse, couleur) {
   const lots = Object.entries({ iP: position, iD: vitesse, iC: couleur }).map(([k, t]) => { const a = new THREE.InstancedBufferAttribute(t, 3); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; });
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: `
     attribute vec3 iP,iD,iC; varying vec2 vU; varying vec3 vC; varying float vL;
-    void main(){vec4 m=viewMatrix*vec4(iP,1.);vec3 d=(viewMatrix*vec4(iD,0.)).xyz;float w=max(.009,-m.z*.0016),l=length(d.xy);vec2 u=l>1e-4?d.xy/l:vec2(0.,1.);vL=min(l*.034,.3)/w;
+    void main(){vec4 m=viewMatrix*vec4(iP,1.);vec3 d=(viewMatrix*vec4(iD,0.)).xyz;float w=max(min(.009,-m.z*.004),-m.z*.0016),l=length(d.xy);vec2 u=l>1e-4?d.xy/l:vec2(0.,1.);vL=min(l*.034,.3)/w;
      float vif=max(iC.r,max(iC.g,iC.b));vC=iC;vU=vec2(mix(-vL-1.,1.,position.x*.5+.5),position.y);m.xy+=(u*vU.x+vec2(-u.y,u.x)*vU.y)*w*(vif>0.?1.:0.);gl_Position=projectionMatrix*m;}`, fragmentShader: `
     varying vec2 vU; varying vec3 vC; varying float vL;
     void main(){float x=max(vU.x,0.),q=clamp(-vU.x/max(vL,.01),0.,1.),k=smoothstep(1.,.1,length(vec2(x+max(-vU.x-vL,0.),vU.y)))*(1.-q*.92);gl_FragColor=vec4(vC*k*(2.4+2.6*(1.-q)),1.);}` });
   const objet = new THREE.Mesh(g, m); objet.frustumCulled = false; return { objet, changer() { for (const a of lots) a.needsUpdate = true; } };
+}
+
+// L'ichor : une giclure sombre et luisante, des filets qui s'étirent puis retombent. const I = creerEclaboussures(THREE) ;
+// I.gicler(point, rayon, direction du coup) ; I.avancer(dt) ; I.vider(). Le coup de feu l'éclaire un instant.
+export function creerEclaboussures(THREE, n = 14) {
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n;
+  const iP = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3), iV = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); for (const [k, a] of [['iP', iP], ['iV', iV]]) { a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); }
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: `
+    attribute vec3 iP,iV; varying vec2 vU; varying vec2 vI; // iV : rayon, âge (0 à 1), graine
+    void main(){vU=position.xy;vI=iV.yz;vec4 m=viewMatrix*vec4(iP,1.);m.xy+=position.xy*(iV.y>=1.?0.:iV.x);gl_Position=projectionMatrix*m;}`, fragmentShader: BRUIT + `
+    varying vec2 vU; varying vec2 vI;
+    void main(){float t=vI.x,s=vI.y*53.;float o=.22+.78*(1.-pow(1.-t,3.));vec2 p=vU;p.y+=.38*t*t;            // tout retombe
+     p+=(vec2(n2(p*3.1+s),n2(p*3.1+s+31.))-.5)*.34;float r=length(p)/o;vec2 u=p/max(length(p),.001);
+     float cote=.62+.75*n2(u*1.3+s*1.7);r/=cote;                                                             // plus d'un côté que de l'autre
+     float jet=fb(u*3.4+s+r*.35),nap=jet-(.33+.42*r+.30*t);                                                  // une nappe qui se déchire en filets
+     float m=smoothstep(0.,.022,nap);
+     vec2 g=p*13./(.45+.55*o)+s,c=floor(g),f=fract(g)-.5;float h=h2(c),d=length(f-(vec2(h2(c+7.),h2(c+13.))-.5)*.55)-(.07+.20*h*h);
+     m=max(m,smoothstep(.05,-.03,d)*step(.58,h2(c+3.))*smoothstep(1.02,.8,r)*smoothstep(.25,.5,r));          // des gouttes autour
+     float brume=smoothstep(.9,.1,r+(jet-.5))*(1.-t)*(1.-t)*.30,fin=1.-smoothstep(.55,1.,t),lu=.85+1.5*exp(-t*8.);
+     float bord=smoothstep(.10,.0,nap)*m;vec3 k=mix(vec3(.075,.013,.006),vec3(.21,.045,.014),bord)*lu+vec3(.55,.30,.16)*smoothstep(.70,.80,fb(p*16.+s*2.))*m*lu*.45;
+     float A=max(m*.96,brume)*fin*smoothstep(1.,.88,length(vU));gl_FragColor=vec4(k*A,A);}` });
+  const objet = new THREE.Mesh(g, m), L = Array.from({ length: n }, () => ({ t: 1, r: 0 })); objet.frustumCulled = false; objet.renderOrder = 2; let k = 0, vif = false;
+  const ecrire = () => { L.forEach((e, i) => { iV.setX(i, e.r); iV.setY(i, e.t); }); iP.needsUpdate = iV.needsUpdate = true; vif = L.some((e) => e.t < 1); }; ecrire();
+  return {
+    objet, get vivantes() { return L.filter((e) => e.t < 1).length; },
+    gicler(p, r, d) { for (const [z, f] of [[0, 1], [0.09, 0.62]]) { const i = k = (k + 1) % n; L[i].t = 0; L[i].r = r * f * (0.85 + Math.random() * 0.3); iP.setXYZ(i, p.x - d.x * z, p.y - d.y * z, p.z - d.z * z); iV.setZ(i, Math.random()); } vif = true; },
+    avancer(dt) { if (!vif) return; for (const e of L) if (e.t < 1) e.t = Math.min(1, e.t + dt / 0.6); ecrire(); },
+    vider() { for (const e of L) e.t = 1; ecrire(); },
+  };
 }

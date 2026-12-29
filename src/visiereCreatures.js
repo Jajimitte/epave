@@ -185,7 +185,7 @@ function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
     const g = m.mk.g, k = m.mk; m.dieT += dt; m.pos.lerp(m.tpos, Math.min(1, dt * 3));
     if (!m.dim) {
       m.dim = 1; g.traverse((o) => { if (o.isMesh && DEAD.has(o.material)) o.material = DEAD.get(o.material); });
-      emit(m.pos.x, hauteur(m), m.pos.z, 40, m.type === 'sentinelle' ? 0xffb050 : 0xb05a20, 3.2, 0.9, -7, 1.8);
+      if (m.type === 'sentinelle') emit(m.pos.x, hauteur(m), m.pos.z, 40, 0xffb050, 3.2, 0.9, -7, 1.8); else X.gicle?.(m.pos.x, hauteur(m), m.pos.z);
       const sp = new THREE.Mesh(X.G.taches[m.type === 'sentinelle' ? 0 : 1], X.M.stain); sp.position.set(m.pos.x, 0.015, m.pos.z); sp.scale.setScalar(0.01); sp.rotation.y = Math.random() * 6; m.world.add(sp); m.splat = sp;
     }
     const e1 = 1 - (1 - Math.min(1, m.dieT / 0.7)) ** 3;
