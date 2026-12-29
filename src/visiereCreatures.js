@@ -30,9 +30,9 @@ function makeRejeton(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);co
   g.scale.setScalar(1.25);return{g,b,legs,arms,mand,hd,ab}}
 function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const E=(n,p)=>{const o=kit(n,.4);p.add(o);return o},Gr=(p,x,y,z,sx=1)=>{const o=new THREE.Group();o.position.set(x,y,z);o.scale.x=sx;p.add(o);return o};
   // V4 : un membre d'équipage, dans ce qui reste de son scaphandre
-  E('cc_jambes',b);const tor=Gr(b,0,1,0);tor.rotation.x=.45;E('cc_torse',tor);const hd=Gr(tor,0,.84,.05);hd.rotation.x=-.3;E('cc_tete',hd);const jaw=Gr(hd,0,-.08,.08);E('cc_machoire',jaw);
-  const arms=[];for(const s of[-1,1]){const sh=Gr(tor,s*.3,.65,0,s);E('cc_bras',sh);arms.push({sh,s})}
-  return{g,b,tor,arms,hd,jaw,grow:[]}}
+  const bas=new THREE.Group();b.add(bas);E('cc_bassin',bas);const jambes=[[-1,'g'],[1,'d']].map(([s,c])=>{const h=Gr(bas,s*.1,.93,0);E('cc_cuisse_'+c,h);const ge=Gr(h,s*.04,-.4,.075);E('cc_tibia_'+c,ge);return{h,ge,s}});const tor=Gr(b,0,1,0);tor.rotation.x=.45;E('cc_torse',tor);const hd=Gr(tor,0,.84,.05);hd.rotation.x=-.3;E('cc_tete',hd);const jaw=Gr(hd,0,-.08,.08);E('cc_machoire',jaw);
+  const arms=[];for(const s of[-1,1]){const sh=Gr(tor,s*.3,.65,0,s);E(s>0?'cc_bras_g':'cc_bras',sh);arms.push({sh,s})}
+  return{g,b,tor,arms,hd,jaw,jambes,grow:[]}}
   // Drone de sécurité : un œil blindé sous une hélice carénée, deux canons jumelés, le regard rouge.
   function makeSentinelle() {
     const g = new THREE.Group(), b = new THREE.Group(); g.add(b);
@@ -57,8 +57,13 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
   // Voyant du scaphandre, sur la poitrine : il bat encore.
   function temoin(tor) { const o = new THREE.Mesh(gBox, matTemoin); o.scale.set(0.035, 0.018, 0.02); o.position.set(0.2, 0.52, 0.2); tor.add(o); return o; }
   const liens = (n) => { const o = new THREE.Mesh(LIENS[n % 3], matLien); o.position.y = HT; o.rotation.y = n * 2.1; o.castShadow = true; return o; };
+  // Jambes : p, la phase du pas ; v, l'allure (0 à 1) ; plie, les genoux qui lâchent ; traine, elles pendent derrière.
+  function marcher(k, p, v, plie = 0, traine = 0) {
+    for (const j of k.jambes) { const q = p + (j.s > 0 ? Math.PI : 0), libre = (1 - plie) * (1 - traine); j.h.rotation.x = (-Math.sin(q) * 0.52 * v + j.s * 0.05) * libre - plie * 0.3 + traine * 1.25; j.ge.rotation.x = (0.06 + Math.max(0, Math.cos(q)) * 0.95 * v) * libre + plie * 1.8 + traine * (0.35 + 0.15 * j.s); j.h.rotation.z = j.s * 0.03 * libre; }
+  }
   function pendre(k, t, n) { // membres ballants, tête tombée
     k.tor.rotation.set(0.16, 0, Math.sin(t * 0.4 + n) * 0.03); k.hd.rotation.set(0.62, 0, Math.sin(t * 0.31 + n * 2) * 0.06); k.jaw.rotation.x = 0.4;
+    for (const j of k.jambes) { j.h.rotation.x = 0.06 + j.s * 0.1 + Math.sin(t * 0.45 + n + j.s) * 0.03; j.ge.rotation.x = 0.28 + j.s * 0.08; }
     for (const a of k.arms) a.sh.rotation.x = 0.12 + Math.sin(t * 0.5 + n + a.s) * 0.05;
   }
   const FAIRE = { rejeton: makeRejeton, carcasse: makeCarcasse, sentinelle: makeSentinelle };
@@ -126,6 +131,7 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
     g.rotation.z = Math.sin(p) * 0.09 * (0.3 + v); b.position.y = 0; b.rotation.set(0, Math.sin(p) * 0.16 * v, tit * 0.25 * a.sens);
     m.mk.tor.rotation.x = 0.45 - prep * 0.55 + (att >= 0 ? Math.sin(Math.min(1, att * 1.6) * Math.PI / 2) * 0.75 - 0.55 * (1 - att) : 0) - tit * 0.5 - kb * 0.12 + m.rampe * 0.35; m.mk.tor.rotation.z = Math.sin(p * 0.5) * 0.1;
     for (const r of m.mk.arms) r.sh.rotation.x = -0.35 + Math.sin(p + r.s) * 0.3 * (0.4 + v) - prep * 2.2 + (att >= 0 ? -2.2 * (1 - Math.min(1, att * 2)) - 0.4 : 0) - cogne * 1.5;
+    marcher(m.mk, p, att >= 0 ? 0.6 : v, tit * 0.25 + (m.haut > 0 ? 0.15 : 0), m.rampe);
     m.mk.hd.rotation.x = -0.3 + kb * 0.3 - tit * 0.3; m.mk.hd.rotation.z = Math.sin(t * 7.3) * Math.sin(t * 1.1) * 0.22; m.mk.jaw.rotation.x = 0.25 + Math.abs(Math.sin(t * 2.2)) * 0.3 + prep * 0.5 + (att >= 0 ? 0.5 : 0);
   }
   // Les liens cèdent : elle tombe sur ses bottes, ils se rétractent au plafond.
@@ -150,7 +156,7 @@ function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
     k.arms.forEach(a=>{a.sh.rotation.x=-lu*1.1+(aw?Math.sin(t*9+a.s)*.06:0);a.fa.rotation.x=1.15-lu*1.3});
     k.mand.forEach(q=>q.mg.rotation.y=-q.s*(.35+(aw?Math.abs(Math.sin(t*(mv?22:7)))*.35:0)));
     k.hd.rotation.x=aw?Math.sin(t*3.3+m.n)*.08-lu*.3:0;k.ab.scale.setScalar(1+Math.sin(t*(aw?5:1.6)+m.n)*.035)}
-  else{const f=mv?3:1;k.tor.rotation.z=Math.sin(t*f)*.12;k.arms.forEach(a=>a.sh.rotation.x=Math.sin(t*f+a.s)*.35-.2-lu*1.6);k.b.position.y=mv?Math.abs(Math.sin(t*3))*.06:0;
+  else{const f=mv?3:1;k.tor.rotation.z=Math.sin(t*f)*.12;k.arms.forEach(a=>a.sh.rotation.x=Math.sin(t*f+a.s)*.35-.2-lu*1.6);k.b.position.y=mv?Math.abs(Math.sin(t*3))*.06:0;marcher(k,t*3,mv?.8:0);
     k.hd.rotation.z=aw?Math.sin(t*7.3)*Math.sin(t*1.1)*.25:.1;k.jaw.rotation.x=.25+(aw?Math.abs(Math.sin(t*2.2))*.35:0)+lu*.5;
     k.grow.forEach((o,i)=>{const s=1+Math.sin(t*2+i*1.7)*.08;o.scale.setScalar(o.userData.r||(o.userData.r=o.scale.x));o.scale.multiplyScalar(s)})}}
   function deathAnim(m, dt, t) {
@@ -173,7 +179,7 @@ function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
     const tw=Math.max(0,1-m.dieT/1.8);k.legs.forEach(l=>{l.hip.rotation.z=l.s*(-e1*1.15)+Math.sin(t*34+l.ph)*.2*tw;l.hip.rotation.y=l.base*(1-e1*.5)});
     k.arms.forEach(a=>{a.fa.rotation.x=1.15+e1*1.2;a.sh.rotation.x=e1*.4});k.mand.forEach(q=>q.mg.rotation.y=-q.s*.9)}
   else{// les genoux lâchent, puis il bascule en avant
-    const k1=Math.min(1,m.dieT/.45),k2=Math.max(0,Math.min(1,(m.dieT-.35)/.55));decrocher(m,dt);m.temoin.visible=false;g.position.set(m.pos.x,m.haut-k1*.42,m.pos.z);g.rotation.x=0;g.rotation.z=0;
+    const k1=Math.min(1,m.dieT/.45),k2=Math.max(0,Math.min(1,(m.dieT-.35)/.55));decrocher(m,dt);m.temoin.visible=false;g.position.set(m.pos.x,m.haut-k1*.42*(1-k2)+k2*.1,m.pos.z);marcher(k,0,0,k1*(1-k2*.8));g.rotation.x=0;g.rotation.z=0;
     k.b.rotation.x=k2*k2*1.4;k.tor.rotation.x=.45+k1*.35;k.arms.forEach(a=>a.sh.rotation.x=-k2*1.3);k.hd.rotation.x=k2*.6;k.jaw.rotation.x=.7}}
   return { ajouter, animer, hauteur };
 }

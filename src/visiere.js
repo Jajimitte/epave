@@ -10,7 +10,8 @@
 // visiere.image(dt, actif) : avance et dessine une image ; visiere.enJeu : le temps passe
 //   (faux pendant le temps figé d'une embuscade ou la lecture d'un document).
 // visiere.position() -> texte à sauvegarder ; visiere.fin() : le héros est tombé ;
-// visiere.liberer() : rend la mémoire de l'épave ; visiere.essai : pour les essais.
+// visiere.liberer() : rend la mémoire de l'épave ; visiere.essai : pour les essais ;
+// visiere.atelier : le moteur et les pièces, prêtés au poste de pilotage.
 //
 // Règles : src/visiereRegles.js (combat à temps figé) ; plan : src/visiereNiveau.js ;
 // 3D : visiereMonde.js, visiereCreatures.js, visiereMatieres.js.
@@ -63,7 +64,8 @@ export async function chargerVisiere(hote, progres = () => {}) {
         const parts = []; o.updateMatrixWorld(true);
         o.traverse((m) => {
           if (!m.isMesh) return; const k = m.material.name;
-          if (!KM[k]) { const a = KM[k] = m.material; if (a.roughnessMap) { a.aoMap = a.roughnessMap; for (const t of [a.map, a.normalMap, a.roughnessMap]) if (t) t.anisotropy = 16; } }
+          if (!KM[k]) { const a = KM[k] = m.material; if (a.roughnessMap) { a.aoMap = a.roughnessMap; if (a.map) a.map.anisotropy = 8; for (const t of [a.normalMap, a.roughnessMap]) if (t) t.anisotropy = 2; // la couleur reste nette de biais, le reste n'en a pas besoin
+             } }
           // Cheveux, barbes, fourrures (art/blender/decor/poils.py) : des rubans découpés selon leur transparence.
           if (k.startsWith('poil_')) { const h = KM[k]; h.alphaTest = 0.38; h.transparent = false; h.depthWrite = true; h.alphaToCoverage = false; if (/fourrure/.test(k)) h.color.setScalar(0.42); h.roughness = 1; h.side = THREE.DoubleSide; h.shadowSide = THREE.DoubleSide; if (h.map) h.map.anisotropy = 16; }
           // Fichier allégé (art/blender/alleger.py) : positions sur 16 bits, remises en mètres une fois pour toutes.
@@ -87,6 +89,8 @@ THREE.ShaderChunk.bumpmap_pars_fragment=THREE.ShaderChunk.bumpmap_pars_fragment
  .replace('vec3 vSigmaX = normalize( dFdx( surf_pos.xyz ) );','vec3 vSigmaX = dFdx( surf_pos.xyz ); vSigmaX *= inversesqrt( max( dot( vSigmaX, vSigmaX ), 1e-20 ) );')
  .replace('vec3 vSigmaY = normalize( dFdy( surf_pos.xyz ) );','vec3 vSigmaY = dFdy( surf_pos.xyz ); vSigmaY *= inversesqrt( max( dot( vSigmaY, vSigmaY ), 1e-20 ) );')
  .replace('return normalize( abs( fDet ) * surf_norm - vGrad );','vec3 nB = abs( fDet ) * surf_norm - vGrad; return dot( nB, nB ) > 1e-12 ? normalize( nB ) : surf_norm;');
+// Une lampe éteinte, trop loin ou hors de son cône ne se calcule plus : même image, bien moins de travail.
+THREE.ShaderChunk.lights_fragment_begin=THREE.ShaderChunk.lights_fragment_begin.replace(/(\t+)RE_Direct\( directLight,/g,'$1if ( directLight.visible ) RE_Direct( directLight,');
   const canvas = $('gl');
 tirer(THREE);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});surveillerContexte(canvas);
@@ -153,7 +157,9 @@ reflets();canvas.addEventListener('webglcontextrestored',reflets);
   // Les plafonniers qui marchent encore : les cinq plus proches font un faisceau dans l'air, les deux
   // premiers éclairent vraiment, d'en haut, avec leurs ombres. Ils s'effacent avant de changer de place.
   const ZENITH = [0, 1].map(() => { const l = new THREE.SpotLight(0xffffff, 0, 5.5, 0.82, 0.75, 0.6); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.02; l.shadow.camera.near = 0.15; scene.add(l, l.target); return l; });
+  let tourOmbre = 0; for (const l of ZENITH) l.shadow.autoUpdate = false;
   function plafonniers() {
+    ZENITH[tourOmbre ^= 1].shadow.needsUpdate = true; // une ombre de plafonnier sur deux à chaque image
     const o = camera.position, P = monde.plafonniers, fx = o.x - Math.sin(S.yaw) * 1.6, fz = o.z - Math.cos(S.yaw) * 1.6;
     for (const l of P) { l.d = Math.hypot(l.x - fx, l.z - fz); const n = monde.NEON[l.zone]; l.force = l.vif * n.emissiveIntensity / (n.userData.base || 1); }
     P.sort((a, b) => a.d - b.d); const l5 = P[5] ? P[5].d : 99, l2 = P[2] ? P[2].d : 99;
@@ -263,11 +269,12 @@ function fxTick(dt,t){
   function ou(v) { if (!v) return {}; const dx = v.x - S.pos.x, dz = v.z - S.pos.z, d = Math.hypot(dx, dz) || 1; return { pan: Math.max(-0.85, Math.min(0.85, (dx * Math.cos(S.yaw) - dz * Math.sin(S.yaw)) / d)), volume: Math.max(0.35, 1.15 - d * 0.05) }; }
   const SFX = {
     step: () => jouerSon('pas'), pasMob: (v) => jouerSon('pas-creature', ou(v)), bump: () => jouerSon('heurt'), turn: () => {}, lampe: () => jouerSon('lampe'), blip: () => jouerSon('survol'),
-    shot: () => jouerSon('tir-pied'), crack: () => jouerSon('fissure'), hit: (v) => jouerSon('porte-coup', ou(v)), griffe: (v) => jouerSon('griffe', ou(v)),
-    screech: (v) => jouerSon('cri', ou(v)), groan: (v) => jouerSon('rale', ou(v)), reveil: (v) => jouerSon('sentinelle-reveil', ou(v)), die: (v) => jouerSon('mort-creature', ou(v)),
+    shot: () => jouerSon('tir-pied'), crack: () => jouerSon('fissure'), hit: (v) => jouerSon('porte-coup', ou(v)),
+    screech: (v) => jouerSon('rj-eveil', ou(v)), groan: (v) => jouerSon('cc-eveil', ou(v)), voix: (m, moment) => jouerSon(`${VOIX[m.type]}-${moment}`, ou(m.pos)), reveil: (v) => jouerSon('sentinelle-reveil', ou(v)),
     door: () => jouerSon('porte'), caisse: () => jouerSon('caisse'), scan: () => jouerSon('sonde'), pick: () => jouerSon('ramasse'), power: () => jouerSon('courant'), radio: () => jouerSon('radio'),
     heart: () => jouerSon('coeur'), buzz: () => jouerSon('neon'), alarm: () => jouerSon('alarme'), purge: () => jouerSon('purge'), fusee: () => jouerSon('fusee-main'), touche: () => jouerSon('impact-ennemi', { hauteur: -2 }),
   };
+  const VOIX = { rejeton: 'rj', carcasse: 'cc', sentinelle: 'sn' }; // une voix par espèce (data/sons.js)
   const buzz0 = SFX.buzz; SFX.buzz = () => { if (buzzT <= 0) { buzz0(); buzzT = 1.2; } };
 
   // --- État de l'abordage ----------------------------------------------------------------------
@@ -516,7 +523,7 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
   const pickList = [], pickHits = [], occHits = [];
   function pick() {
     ray.setFromCamera(mouse, camera); ray.far = 12; pickList.length = 0;
-    for (const b of blockers) pickList.push(b); for (const h of HOT) if (!h.hidden) pickList.push(h.o); for (const m of MOBS) if (m.state !== 'mort') pickList.push(m.mk.g);
+    for (const b of blockers) pickList.push(b); for (const h of HOT) if (!h.hidden) pickList.push(h.o); if (!direct.actif) for (const m of MOBS) if (m.state !== 'mort') pickList.push(m.mk.g); // en direct, on vise avec l'arme : inutile de chercher la créature sous la souris
     pickHits.length = 0; const hit = ray.intersectObjects(pickList, true, pickHits)[0]; if (!hit) return null;
     const o = hit.object; if (o.userData.mob) return { mob: o.userData.mob, dist: hit.distance }; if (o.userData.hot) return { hot: HOT.find((h) => h.id === o.userData.hot), dist: hit.distance }; return null;
   }
@@ -689,7 +696,7 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
   // Les suivants de la soute (renforts, pas encore visibles) partent dans le vide avec les autres.
   function purgerRenforts() { let n = 0; N.renforts = N.renforts.filter((r) => { if (r.zone !== N.purge) return true; ab.main.tirer(r.e, r.e.pv); n++; return false; }); return n; }
   function soufflePurge() { PURGE.t = 1.6; PURGE.b = monde.boites[N.purge]; }
-  function tomber(m) { m.state = 'mort'; m.dieT = 0; SFX.die(m.pos); }
+  function tomber(m) { m.state = 'mort'; m.dieT = 0; SFX.voix(m, 'mort'); }
 
   // --- Combat : le temps figé ----------------------------------------------------------------------
   const alive = () => MOBS.filter((m) => m.state === 'combat');
@@ -831,7 +838,7 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
   }
   function finTour() { if (CB.on && CB.phase === 'plan') return tourEnnemi(); }
   async function jouerGeste(a) {
-    if (a.t === 'tir') { const m = MOBS.find((v) => v.id === a.m); if (m.state !== 'combat') return; lookAt(m.pos); await wait(200); fx(m); SFX.touche(); const av = m.pv; toucher(m, CB.tir); chiffre(m, m.state === 'mort' ? TV.combat.abattu : `−${Math.round(av - m.pv)}`, m.state === 'mort' ? 'fin' : ''); await wait(m.state === 'mort' ? 750 : 380); }
+    if (a.t === 'tir') { const m = MOBS.find((v) => v.id === a.m); if (m.state !== 'combat') return; lookAt(m.pos); await wait(200); fx(m); jouerSon(m.type === 'sentinelle' ? 'impact-tole' : 'impact-chair', ou(m.pos)); const av = m.pv; toucher(m, CB.tir); chiffre(m, m.state === 'mort' ? TV.combat.abattu : `−${Math.round(av - m.pv)}`, m.state === 'mort' ? 'fin' : ''); await wait(m.state === 'mort' ? 750 : 380); }
     if (a.t === 'soin') { cmd.stimpak(); await wait(600); }
     if (a.t === 'porte') { const D = DOORS[a.k]; D.shut = true; CB.fermees.add(a.k); lookAt(D.mid); SFX.door(); await wait(650); }
     if (a.t === 'recul') { S.from = S.pos.clone(); S.to = W2(a.x, a.z); S.mt = 0; S.x = a.x; S.z = a.z; SFX.step(); await wait(280); SFX.step(); await wait(300); }
@@ -858,7 +865,7 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
         if (CB.resiste[I.bang] <= 0 && !D.casse) { D.casse = true; D.shut = false; CB.fermees.delete(I.bang); SFX.hit(D.mid); toast('La porte cède'); } await wait(200);
       }
       if (I.atk) {
-        lookAt(m.pos); $('tourAide').textContent = TV.combat.frappe.replace('{nom}', `${m.nom} ${m.lettre}`); await wait(380); SFX.griffe(m.pos); m.lunge = 0.35; await wait(170); const avant = visor();
+        lookAt(m.pos); $('tourAide').textContent = TV.combat.frappe.replace('{nom}', `${m.nom} ${m.lettre}`); await wait(380); if (m.type === 'sentinelle') jouerSon('tir-sentinelle', ou(m.pos)); else SFX.voix(m, 'coup'); m.lunge = 0.35; await wait(170); const avant = visor();
         if (m.type === 'sentinelle') { const tr = trPool[trN++ % trPool.length], a = tr.tl.geometry.attributes.position; a.setXYZ(0, m.pos.x, 1.35, m.pos.z); a.setXYZ(1, S.pos.x, 1.5, S.pos.z); a.needsUpdate = true; tr.a = 1; flash(0.2, 0xff5030); }
         ab.main.subir(ENNEMIS_ABORDAGE[m.type].degats * COMBAT.degatsTour, m.e); hurt(m); chiffre(null, `−${Math.round(avant - visor())} %`, 'moi'); await wait(800); $('tourAide').textContent = '';
       }
@@ -993,9 +1000,19 @@ function update(dt,t){
     const deg = ((-S.yaw * 180 / Math.PI) % 360 + 360) % 360; $('cstrip').style.transform = `translateX(${-(deg / 22.5) * 60 - 16 * 60 + $('compass').clientWidth / 2 - 30}px)`;
   }
   // Qualité automatique : sous 38 images/s pendant 2 s, la définition baisse d'un cran.
-const CRANS=[1.5,1.15,.85,.65];let cran=0,qT=0,qN=0,qP=0;
-function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n;qT=0;qN=0;return}qT+=n-qP;qP=n;qN++;if(qT<2000)return;const f=qN/qT*1000;qT=qN=0;
-  if(f<38&&cran<CRANS.length-1){cran++;const d=Math.min(devicePixelRatio,CRANS[cran]);renderer.setPixelRatio(d);composer.setPixelRatio(d);if(cran===1){composer.renderTarget2.dispose();composer.renderTarget2.samples=0}if(cran===2){ZENITH.forEach(l=>{l.castShadow=false});lampL.shadow.mapSize.set(512,512);if(lampL.shadow.map){lampL.shadow.map.dispose();lampL.shadow.map=null}}S.redim=true}}
+const CRANS=[1.5,1.3,1.1,.95,.8,.65];let cran=0,qT=0,qN=0,qP=0,qAvant=0,qFin=false;
+function definir(){const d=Math.min(devicePixelRatio,CRANS[cran]);renderer.setPixelRatio(d);composer.setPixelRatio(d);S.redim=true}
+function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n;qT=0;qN=0;return}qT+=n-qP;qP=n;qN++;if(qT<1500)return;const f=qN/qT*1000;qT=qN=0;
+  // Baisser n'a rien gagné (écran à 30 images, ordinateur bridé) : on rend la netteté et on n'y touche plus.
+  if(qAvant&&f<qAvant*1.06&&f>24){qFin=true;qAvant=0;cran=Math.max(0,cran-1);definir();return}
+  qAvant=0;if(f<52&&cran<CRANS.length-1&&(!qFin||f<24)){while(cran<CRANS.length-1&&Math.min(devicePixelRatio,CRANS[++cran])>=renderer.getPixelRatio());qAvant=f;definir();if(cran>=3&&composer.renderTarget2.samples){composer.renderTarget2.dispose();composer.renderTarget2.samples=0}if(cran>=4&&ZENITH[0].castShadow){ZENITH.forEach(l=>{l.castShadow=false});lampL.shadow.mapSize.set(512,512);if(lampL.shadow.map){lampL.shadow.map.dispose();lampL.shadow.map=null}}}}
+  // Tout préparer avant d'entrer (matières, images des créatures) : sinon, la première rencontre faisait un à-coup.
+  function prechauffer() {
+    const remis = []; monde.world.traverse((o) => { remis.push([o, o.visible, o.frustumCulled]); if (!blockers.includes(o)) o.visible = true; o.frustumCulled = false; });
+    for (const m of MOBS) m.mk.g.traverse((o) => { remis.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    composer.readBuffer = composer.renderTarget2; composer.writeBuffer = composer.renderTarget1; composer.render();
+    for (const [o, v, f] of remis.reverse()) { o.visible = v; o.frustumCulled = f; }
+  }
   function lumiereCommune() {
     const power = S.eclaire = courant || S.eclaire;
     KM.neon.emissive.set(power ? 0xffb060 : 0xff3a12); KM.neon.emissiveIntensity = power ? 1.5 : 0.8;
@@ -1003,6 +1020,8 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
   }
 
   const visiere = {
+    // Le même moteur prêté au poste de pilotage (src/essaiCockpit.js) : ni second écran, ni second chargement du décor.
+    atelier: { THREE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, ShaderPass, VISOR, renderer, canvas, racine, scene, X, KM, KP, M, T, G, kit, mesh, pieces, qualite, creerMonde, creerNiveauRegles: creerRegles, CELL, HT },
     chargerGens(nef) { gens[nef] ||= pieces(`equipage-${nef}`).catch((e) => { delete gens[nef]; throw e; }); return gens[nef]; },
     charger({ epave: ep, ab: a, stats: s, reprise, memo, commandes }) {
       visiere.liberer(true); jeton++;
@@ -1040,7 +1059,7 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
       camera.position.set(pos.x, 1.62, pos.z); resize(); hud();
       dialogue.fermer(); PQ.h = null; gun.visible = !habite; direct.charger(habite ? 'tour' : reglages.valeurs.combatEpave, CB); $('app').classList.remove('parle'); $('app').classList.toggle('habite', habite); $('help').textContent = habite ? TQ.touches : direct.actif ? TD.aide : TV.aide;
       if (habite) { if (!reprise) say(...N.habite.accueil); } else if (!reprise) { say(K, TV.salles.S[0]); plusTard(() => { if (!CB.on) toast('Avant d\'ouvrir une porte, écoute : Résonance (R)'); }, 2500); }
-      cmd.changement(); $('app').focus({ preventScroll: true });
+      prechauffer(); cmd.changement(); $('app').focus({ preventScroll: true });
       // La souris a été prise dès le clic sur « Aborder » (ecranAbordage.js) : la visière la garde, on regarde tout de suite librement.
       voulue = Boolean(document.pointerLockElement);
       // Recharger la page ne rendort personne.
@@ -1066,6 +1085,7 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
       get direct() { return direct; }, get creatures() { return creatures; }, get monde() { return monde; }, get dialogue() { return dialogue; }, REGLAGE, parler: (qui) => parler(HOT.find((h) => h.pose.qui === qui)), get prise() { return prise; }, tenir(a, oui = true) { if (oui) tenues.set(a, a); else tenues.delete(a); },
       avancer(s) { for (let t = 0; t < s && ab; t += 0.05) avancer(0.05); },
       avancer1(d) { const k = d * direct.rythme(d); temps += k; if (ab) avancer(k); }, // une image, au rythme du combat en direct
+      get moteur() { return { THREE, renderer, composer, scene, camera, brume, bloom, visorPass, KM, VU }; },
       set rendu(d) { renderer.setPixelRatio(d); composer.setPixelRatio(d); S.redim = true; },
     },
   };

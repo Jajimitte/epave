@@ -95,8 +95,8 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   function lotsMaj(x, z) {
     const k = `${x},${z}`; if (k === lotKey) return; lotKey = k;
     for (const n in LOTS) {
-      const L = LOTS[n]; let i = 0;
-      for (const q of L.l) { if (Math.hypot(q.cx - x, q.cz - z) > 5.6) continue; for (const im of L.im) { im.setMatrixAt(i, q.m); im.setColorAt(i, q.c); } i++; }
+      const L = LOTS[n]; let i = 0; for (const q of L.l) q.d = Math.hypot(q.cx - x, q.cz - z); L.l.sort((a, b) => a.d - b.d); // du plus près au plus loin : ce qui est caché derrière un mur ne se calcule pas
+      for (const q of L.l) { if (q.d > 5.6) break; for (const im of L.im) { im.setMatrixAt(i, q.m); im.setColorAt(i, q.c); } i++; }
       for (const im of L.im) { im.count = i; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
     }
   }

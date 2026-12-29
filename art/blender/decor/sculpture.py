@@ -78,7 +78,7 @@ def griffe(P, r, mat, plat=.55, n=7):
 T4 = lambda x=0, y=0, z=0, rx=0, ry=0, rz=0, s=1: Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(rz), 4, 'Z') @ Matrix.Rotation(math.radians(ry), 4, 'Y') @ Matrix.Rotation(math.radians(rx), 4, 'X') @ Matrix.Scale(s, 4)
 
 
-def regarder(groupes, chemin, H=1.9, larg=int(os.environ.get("LARG", 1500)), spp=20, vues=(-28, 35, 150), sombre=1.):
+def regarder(groupes, chemin, H=1.9, larg=int(os.environ.get("LARG", 1500)), spp=20, vues=tuple(int(v) for v in os.environ.get('VUES', '-28,35,150').split(',')), sombre=1.):
     """aperçu : chaque groupe [(objet, matrice)...] sous plusieurs angles, lumière de coursive"""
     sc = bpy.context.scene; n = len(groupes) * len(vues); k = 0
     for g in groupes:

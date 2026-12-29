@@ -97,7 +97,7 @@ export function sonsAbordage(hote, { heros }) {
       if (genre === 'heros') jouerSon('coup-heros', { pan: pan(x) });
       else if (genre === 'soin') jouerSon('stimpak');
     },
-    mort: (e) => jouerSon('mort-creature', { pan: pan(e.x), hauteur: e.type === 'carcasse' ? -3 : 0 }),
+    mort: (e) => jouerSon({ rejeton: 'rj-mort', carcasse: 'cc-mort', sentinelle: 'sn-mort' }[e.type] || 'mort-creature', { pan: pan(e.x) }),
     entree: () => jouerSon('porte', { volume: 0.8 }),
     ouvert: (objet, r, genre) => jouerSon(genre === 'caisse' ? 'caisse' : 'console', { pan: objet ? pan(objet.x ?? 0) : 0 }),
     chute: () => jouerSon('coup-heros', { hauteur: -5, volume: 1.3 }),

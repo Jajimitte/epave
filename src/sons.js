@@ -410,7 +410,7 @@ const R = {
 // Banque d'enregistrements : un seul fichier, découpé d'après banque.json. Le décodeur MP3 peut
 // décaler le tout de quelques dizaines de millisecondes : le top du début donne ce décalage.
 let fichiers = null;
-const chargerBanque = () => (fichiers ||= Promise.all(['banque.json', 'banque.mp3'].map((f) => fetch(new URL(`../assets/bruits/${f}`, import.meta.url))))
+const chargerBanque = () => (fichiers ||= Promise.all(['banque.json', 'banque.mp3'].map((f) => fetch(new URL(`../assets/bruits/${f}`, import.meta.url).href + new URL(import.meta.url).search)))
   .then(([j, m]) => { if (!j.ok || !m.ok) throw new Error('banque absente'); return Promise.all([j.json(), m.arrayBuffer()]); }));
 async function decouperBanque(ctx) {
   const [plan, mp3] = await chargerBanque();

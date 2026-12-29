@@ -4,7 +4,7 @@
 
 import { reglages } from './reglages.js';
 import './audio.js';
-import { jouerSon } from './sons.js';
+import { jouerSon, sonContinu } from './sons.js';
 import { genererEpave } from './abordageGen.js';
 import { creerAbordage } from './abordage.js';
 import { menace } from './combat.js';
@@ -33,6 +33,7 @@ document.body.append(racine);
 const porte = racine.querySelector('.porte'), titre = racine.querySelector('h1'), texte = racine.querySelector('p'), boutons = [...racine.querySelectorAll('button')];
 const annoncer = (t, p) => { titre.textContent = t; texte.textContent = p; porte.hidden = false; document.exitPointerLock?.(); };
 
+let ambiance = null; // le fond sonore de l'épave et la respiration dans le casque
 let visiere = null, ab = null, n = 0, avant = 0, tues = 0, debut = 0;
 function lancer(mode) {
   const epave = genererEpave(ESSAI.epaves[n % ESSAI.epaves.length], ESSAI.profondeur), sac = { stimpak: ESSAI.stimpak, batterie: ESSAI.batterie }; tues = 0; debut = performance.now();
@@ -50,7 +51,7 @@ function lancer(mode) {
   } });
   porte.hidden = true;
 }
-function image(t) { const dt = Math.min(0.1, (t - avant) / 1000); avant = t; if (visiere && ab) visiere.image(dt, porte.hidden && !document.hidden); requestAnimationFrame(image); }
+function image(t) { const dt = Math.min(0.1, (t - avant) / 1000); avant = t; if (visiere && ab) visiere.image(dt, porte.hidden && !document.hidden); (ambiance ||= sonContinu('epave'))?.regler({ niveau: ab && porte.hidden ? 0.9 : 0, casque: true, effort: ab ? 1 - ab.heros.pv / ab.heros.pvMax : 0 }); requestAnimationFrame(image); }
 for (const b of boutons) b.onclick = async () => {
   for (const x of boutons) x.disabled = true;
   try { const q = document.pointerLockElement ? null : racine.requestPointerLock?.(); q?.catch?.(() => {}); } catch { /* la souris se prendra au premier clic */ }

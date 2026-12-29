@@ -94,16 +94,16 @@ export function creerDirect(K) {
   const hote = {
     eveil(m) { conseil('eveil'); for (const [t, f] of [['rejeton', SFX.screech], ['carcasse', SFX.groan], ['sentinelle', SFX.reveil]]) if (m.type === t) f(m.pos); S.shake = Math.max(S.shake, 0.18); if (!P.vu.dit) { P.vu.dit = 1; K.dire(T.eveilles[Math.floor(Math.random() * T.eveilles.length)]); } },
     son(n, m) {
-      if (n === 'prepare') { conseil(m.type); if (m.type === 'rejeton') jouerSon('cri', { ...ou(m.pos), hauteur: 5 }); else if (m.type === 'carcasse') SFX.groan(m.pos); else jouerSon('sentinelle-reveil', { ...ou(m.pos), hauteur: 4 }); }
-      if (n === 'attaque' && m.type !== 'sentinelle') SFX.griffe(m.pos); if (n === 'chute') { SFX.hit(m.pos); emit(m.pos.x, 0.1, m.pos.z, 24, 0x9a8a70, 2, 0.6, -2, 3); S.shake = Math.max(S.shake, 0.2); }
+      if (n === 'prepare') { conseil(m.type); SFX.voix(m, 'menace'); }
+      if (n === 'attaque') { if (m.type === 'sentinelle') jouerSon('tir-sentinelle', ou(m.pos)); else SFX.voix(m, 'coup'); } if (n === 'chute') { SFX.hit(m.pos); emit(m.pos.x, 0.1, m.pos.z, 24, 0x9a8a70, 2, 0.6, -2, 3); S.shake = Math.max(S.shake, 0.2); }
       if (n === 'eveil' && Math.random() < 0.5) SFX.pasMob(m.pos);
     },
     frappe(m) { const ab = K.ab(); ab.main.subir(ENNEMIS_ABORDAGE[m.type].degats * C.degats(m) * (calme ? CALME.degats : 1), m.e); K.blessure(m); arc(m, 'coup', 1.1); K.noter(); },
     tir(m, touche) { const tr = trPool[K.trace() % trPool.length], a = tr.tl.geometry.attributes.position, h = m.mk.b.position.y; a.setXYZ(0, m.pos.x, h, m.pos.z); const L = touche ? 1 : 1.6; a.setXYZ(1, m.pos.x + (m.ia.visee.x - m.pos.x) * L, h + (1.45 - h) * L, m.pos.z + (m.ia.visee.z - m.pos.z) * L); a.needsUpdate = true; tr.a = 1.6; emit(m.pos.x, h, m.pos.z, 12, 0xff5030, 2, 0.25, 0, 3); jouerSon('tir-pied', { ...ou(m.pos), hauteur: -5 }); if (!touche) { flash(0.08, 0xff5030); S.shake = Math.max(S.shake, 0.1); } },
     porte(k, casse) { const D = K.portes()[k]; SFX.hit(D.mid); S.shake = Math.max(S.shake, 0.14); emit(D.mid.x, 1.2, D.mid.z, 14, 0xffb060, 2.4, 0.5, -6, 1.5); if (casse) { toast(T.porte.cede); SFX.hit(D.mid); S.shake = 0.35; } },
     gaine(m, quand) {
-      const b = bouche(m); if (quand === 'part') { m.mk.g.visible = false; if (!P.vu.gaine) { P.vu.gaine = 1; toast(T.gaine); } jouerSon('pas-creature', { ...ou(m.pos), hauteur: 6 }); emit(m.pos.x, HT - 0.2, m.pos.z, 20, 0x9a8a70, 1, 0.7, -3, 2); return; }
-      if (quand === 'annonce') { if (b) { m.pos.x = b.x; m.pos.z = b.z; m.x = Math.round(b.x / CELL); m.z = Math.round(b.z / CELL); } SFX.pasMob(m.pos); jouerSon('griffe', { ...ou(m.pos), hauteur: 5 }); m.poussiere = 0.95; return; }
+      const b = bouche(m); if (quand === 'part') { m.mk.g.visible = false; if (!P.vu.gaine) { P.vu.gaine = 1; toast(T.gaine); } jouerSon('gaine', ou(m.pos)); emit(m.pos.x, HT - 0.2, m.pos.z, 20, 0x9a8a70, 1, 0.7, -3, 2); return; }
+      if (quand === 'annonce') { if (b) { m.pos.x = b.x; m.pos.z = b.z; m.x = Math.round(b.x / CELL); m.z = Math.round(b.z / CELL); } jouerSon('gaine', { ...ou(m.pos), hauteur: 2 }); m.poussiere = 0.95; return; }
       m.mk.g.visible = true; m.poussiere = 0; if (b && !b.ouverte) { b.ouverte = true; arracher(b.grille, 0, 0); } SFX.screech(m.pos);
     },
     calme(m) { m.tpos.copy(m.pos); m.home?.copy(m.pos); },
@@ -122,7 +122,7 @@ export function creerDirect(K) {
   }
   function tirer() {
     if (P.recharge > 0 || P.tir > 0 || K.gele()) return;
-    if (P.balles <= 0) { P.tir = 0.3; jouerSon('lampe', { hauteur: -4 }); conseil('vide'); recharger(); return; }
+    if (P.balles <= 0) { P.tir = 0.3; jouerSon('tir-vide'); conseil('vide'); recharger(); return; }
     P.balles--; P.tir = ARME.cadence; P.tir0 = 0.5; const marche = Math.min(1, S.marche || 0);
     direction((P.vise ? ARME.dispersionVisee : ARME.dispersion + marche * ARME.dispersionMarche) * (1 + P.disp)); P.disp = Math.min(1.6, P.disp + 0.3);
     muzzle.intensity = 16; flashSprite.material.opacity = 1; flashSprite.rotation.z = Math.random() * 3; P.recul = 1; const r = ARME.recul * (P.vise ? 0.6 : 1) * (calme ? 0.5 : 1); S.tang = Math.min(1.25, S.tang + r); P.tangRecul += r; S.yaw = S.yawT += (Math.random() - 0.5) * r * 0.7;
@@ -132,16 +132,16 @@ export function creerDirect(K) {
     const tr = trPool[K.trace() % trPool.length], a = tr.tl.geometry.attributes.position; a.setXYZ(0, v3.x, v3.y, v3.z); a.setXYZ(1, bout.x, bout.y, bout.z); a.needsUpdate = true; tr.a = 0.8; emit(v3.x, v3.y, v3.z, 5, 0xffc070, 2, 0.15, 0, 4);
     C.bruit(S.pos.x, S.pos.z, ARME.bruit, mob);
     if (m) toucher(m, part, ref, bout); else if (hit) {
-      emit(bout.x, bout.y, bout.z, 9, 0xffb060, 2.4, 0.35, -7, 1.5); const o = impacts[nImp++ % impacts.length]; o.visible = true; v1.copy(hit.face.normal).applyNormalMatrix(nor.getNormalMatrix(hit.object.matrixWorld)); if (v1.dot(ray.ray.direction) > 0) v1.negate(); o.position.copy(bout).addScaledVector(v1, 0.012); o.lookAt(v2.copy(o.position).add(v1)); o.scale.setScalar(0.7 + Math.random() * 0.7);
+      jouerSon('ricochet', ou(bout)); emit(bout.x, bout.y, bout.z, 9, 0xffb060, 2.4, 0.35, -7, 1.5); const o = impacts[nImp++ % impacts.length]; o.visible = true; v1.copy(hit.face.normal).applyNormalMatrix(nor.getNormalMatrix(hit.object.matrixWorld)); if (v1.dot(ray.ray.direction) > 0) v1.negate(); o.position.copy(bout).addScaledVector(v1, 0.012); o.lookAt(v2.copy(o.position).add(v1)); o.scale.setScalar(0.7 + Math.random() * 0.7);
     }
     if (P.balles <= 0) plusTard(0.35, recharger);
   }
   function toucher(m, part, ref, ici) {
     const ab = K.ab(); if (m.type === 'sentinelle' && part === 'corps') { v1.copy(ici); m.mk.b.worldToLocal(v1); if (v1.z > 0.1 && Math.abs(v1.x) < 0.2) part = 'tete'; }
     const dormait = m.state === 'dort', r = C.blesser(m, part, K.stats().degats * ARME.force * (dormait ? 2 : 1)), dx = ray.ray.direction.x, dz = ray.ray.direction.z;
-    emit(ici.x, ici.y, ici.z, r.critique ? 26 : 14, m.type === 'sentinelle' ? 0xffb050 : 0xb05a20, r.critique ? 3.6 : 2.6, 0.6, -6, 2, dx * 1.5, 0.5, dz * 1.5); m.hitT = 0.15; jouerSon('impact-ennemi', { ...ou(m.pos), hauteur: r.critique ? 4 : -2 });
+    emit(ici.x, ici.y, ici.z, r.critique ? 26 : 14, m.type === 'sentinelle' ? 0xffb050 : 0xb05a20, r.critique ? 3.6 : 2.6, 0.6, -6, 2, dx * 1.5, 0.5, dz * 1.5); m.hitT = 0.15; jouerSon(m.type === 'sentinelle' ? 'impact-tole' : r.critique ? 'impact-os' : 'impact-chair', ou(m.pos)); if (r.membre) jouerSon('membre', ou(m.pos));
     if (dormait) C.reveillerSalle(m, mob);
-    ab.main.tirer(m.e, r.n); const mort = m.e.mort;
+    ab.main.tirer(m.e, r.n); const mort = m.e.mort; if (!mort && !dormait && (r.critique || r.membre || Math.random() < 0.4)) SFX.voix(m, 'mal');
     if (r.membre) { arracherMembre(m, r.membre, ref, dx, dz); K.chiffre(m, T.membre[r.membre]); } else if (r.critique && !P.vu.crit) { P.vu.crit = 1; K.chiffre(m, T.critique); }
     if (mort) { m.tpos.copy(m.pos).add(v1.set(dx * 0.5, 0, dz * 0.5)); C.contenir(m.tpos, m.pos, 0.4); if (m.type !== 'sentinelle') { m.mk.b.position.set(0, 0, 0); m.mk.b.rotation.set(0, 0, 0); } m.mk.g.rotation.x = 0; K.tomber(m); if (P.qui === m) P.quiT = 0.6; }
     const c = $('coche'); c.className = mort ? 'fin' : r.critique || r.membre ? 'fort' : ''; void c.offsetWidth; c.classList.add('on'); P.qui = m; P.quiT = 2.2; K.noter();
@@ -152,18 +152,18 @@ export function creerDirect(K) {
     if (membre === 'bras') { const a = oter(k.arms, (v) => v === ref) || k.arms.pop(); if (a) arracher(a.sh, dx, dz); }
     if (membre === 'canon') { const c = oter(k.canons, (v) => v === ref) || k.canons.pop(); if (c) arracher(c, dx, dz); }
   }
-  function recharger() { if (!actif || P.recharge > 0 || P.balles >= ARME.chargeur || K.gele()) return; P.recharge = ARME.recharge; jouerSon('lampe', { hauteur: -8 }); plusTard(ARME.recharge * 0.45, () => jouerSon('heurt', { hauteur: 5 })); plusTard(ARME.recharge * 0.9, () => jouerSon('lampe', { hauteur: -3 })); }
+  function recharger() { if (!actif || P.recharge > 0 || P.balles >= ARME.chargeur || K.gele()) return; P.recharge = ARME.recharge; jouerSon('chargeur-sort'); plusTard(ARME.recharge * 0.52, () => jouerSon('chargeur-entre')); plusTard(ARME.recharge * 0.82, () => jouerSon('culasse')); }
   // Petites attentes au rythme du jeu (elles ralentissent avec lui).
   let attentes = []; const plusTard = (t, f) => attentes.push({ t, f });
 
   function esquiver() {
     if (P.reposEsq > 0 || K.gele() || S.mt < 1) return; const E = CORPS.esquive, v = K.vit; let dx = v.x, dz = v.y; if (Math.hypot(dx, dz) < 0.6) { dx = Math.sin(S.yaw); dz = Math.cos(S.yaw); } // sans direction : en arrière
-    const n = Math.hypot(dx, dz); P.dx = dx / n; P.dz = dz / n; P.esquive = E.duree; P.invul = E.invulnerable; P.reposEsq = E.repos; jouerSon('pas', { hauteur: -4 }); S.shake = Math.max(S.shake, 0.06);
+    const n = Math.hypot(dx, dz); P.dx = dx / n; P.dz = dz / n; P.esquive = E.duree; P.invul = E.invulnerable; P.reposEsq = E.repos; jouerSon('esquive'); S.shake = Math.max(S.shake, 0.06);
   }
   function fusee() { if (S.fusees <= 0 || K.gele()) return; S.fusees--; K.lancerFusee(); const x = S.pos.x - Math.sin(S.yaw) * 1.4, z = S.pos.z - Math.cos(S.yaw) * 1.4; plusTard(0.4, () => { C.aveugler(x, z, mob); }); K.noter(); }
   function leurre() {
     if (S.leurres <= 0 || K.gele()) return; S.leurres--; let x = S.pos.x, z = S.pos.z; for (let d = 0; d < OUTILS.leurre.portee; d += 0.4) { const p = { x: S.pos.x - Math.sin(S.yaw) * d, z: S.pos.z - Math.cos(S.yaw) * d }; if (!C.voit(S.pos, p)) break; x = p.x; z = p.z; }
-    C.leurrer(x, z); SFX.alarm(); emit(x, 0.3, z, 30, 0x6fd6e0, 2.6, 0.9, 0, 2); K.noter();
+    C.leurrer(x, z); jouerSon('leurre', ou({ x, z })); emit(x, 0.3, z, 30, 0x6fd6e0, 2.6, 0.9, 0, 2); K.noter();
   }
   function pieges() {
     const N = K.N(), ici = K.lab(S.x, S.z), l = [], dans = (z) => vivants().filter((m) => m.ia.mode !== 'gaine' && K.lab(m.x, m.z) === z);
@@ -183,7 +183,7 @@ export function creerDirect(K) {
   // --- Touches et souris. Renvoie vrai si la touche a servi. ---
   function touche(code, bas) {
     if (!actif) return false;
-    if (code === 'ShiftLeft' || code === 'ShiftRight') { P.retient = bas; return true; }
+    if (code === 'ShiftLeft' || code === 'ShiftRight') { if (bas && !P.retient && !P.epuise && !calme) jouerSon('ralenti'); P.retient = bas; return true; }
     if (!bas) return false;
     if (code === 'Space') { if (!jeu?.on && K.radio()) return false; esquiver(); return true; }
     if (code === 'KeyC') { P.doux = !P.doux; return true; }
@@ -224,6 +224,8 @@ export function creerDirect(K) {
   function maj(dt) {
     if (!actif) return; const dj = dt * pas, enCours = jeu.on;
     mob = K.mobs(); for (const m of mob) if (!m.ia) adopter(m);
+    // Leurs pas : on les entend venir, de la gauche ou de la droite, avant de les voir.
+    for (const m of mob) if (m.state === 'combat' && m.type !== 'sentinelle' && m.ia.mode !== 'gaine' && m.ia.mode !== 'surgit') { const a = m.ia, q = Math.hypot(m.pos.x - (a.px ?? m.pos.x), m.pos.z - (a.pz ?? m.pos.z)); a.px = m.pos.x; a.pz = m.pos.z; a.foulee = (a.foulee || 0) + Math.min(q, 0.5); if (a.foulee > (m.type === 'carcasse' ? 0.8 : 1.3)) { a.foulee = 0; if (m.type === 'carcasse') jouerSon('cc-pas', ou(m.pos)); else SFX.pasMob(m.pos); } }
     P.tir -= dj; P.reposEsq -= dj; P.invul -= dj; P.tir0 -= dj; P.disp = Math.max(0, P.disp - dj * 3.4); P.recul = Math.max(0, P.recul - dj * 7); if (P.esquive > 0) P.esquive -= dj;
     if (P.tangRecul > 0 && !P.gachette) { const r = Math.min(P.tangRecul, dj * 0.16); P.tangRecul -= r; S.tang -= r; } if (!P.gachette && P.tir0 <= -1) P.tangRecul = 0;
     if (P.recharge > 0) { P.recharge -= dj; if (P.recharge <= 0) P.balles = ARME.chargeur; }

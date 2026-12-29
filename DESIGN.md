@@ -341,3 +341,9 @@ Demande d'Andreas : changer la façon de se battre dans les épaves. Choix : « 
 - Chaque coup s'annonce avant de partir. Maj ralentit le temps, sur un souffle limité ; en mode calme, il ralentit tout seul et la visée est aidée : on peut jouer sans réflexes.
 - Moins de créatures à la fois (deux attaquent au plus), mais elles entendent, voient la lampe, enfoncent les portes, passent par les gaines, et on peut les semer.
 - Technique : cerveaux purs et testables (`src/cerveaux.js`), arme et affichage (`src/visiereDirect.js`), chiffres et textes (`data/combatDirect.js`).
+
+## Essai : sons, créatures, fluidité (29 déc., 0.31.2)
+Andreas a joué l'essai : « bruitage nul, les mobs c'est ok mais ça reste moche et ça lag un peu, sinon overall j'aime bien ».
+- Sons : plus aucune voix de synthèse. Une voix par espèce (`rj-`, `cc-`, `sn-` dans `data/sons.js`) et un son par moment : s'éveiller, menacer, frapper, avoir mal, mourir. L'arme claque et résonne ; le chargeur sort, entre, la culasse claque ; chair, os et tôle ne sonnent pas pareil. On entend leurs pas venir, à gauche ou à droite.
+- Créatures : sculptées pour de bon (`art/blender/decor/vivant.py`). La Carcasse est un homme maigre dans sa combinaison déchirée ; un bras est resté le sien, l'autre est à l'essaim. Elle marche sur ses jambes. Le Rejeton : une bête basse, en segments, au front en soc. Moins de triangles qu'avant.
+- Fluidité : la carte graphique ne calcule plus les lampes qui n'éclairent pas un point, une ombre de plafonnier sur deux par image, tout est préparé avant d'entrer (plus d'à-coup à la première rencontre), et la qualité s'ajuste seule si l'ordinateur peine.

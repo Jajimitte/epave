@@ -19,7 +19,8 @@ Pièces du vaisseau, objets, arme et essaim de la vue visière, faits sous Blend
 | `structure.py` | `murs`, `baies`, `sols` (et plafond), `portes` : cases de 4 x 4, hauteur 3 |
 | `objets.py` | `objets` (caisse, casier, console, couchette, générateur, fauteuil, fût), `arme` |
 | `equipement.py` | caisson cryo, moniteur, brancard, paravent, drone, coffre, table, trappe, panneau |
-| `essaim.py`, `nid.py` | Rejeton et Carcasse en pièces articulées ; cocon, grappe, racines |
+| `creatures.py`, `nid.py` | Rejeton, Carcasse et Sentinelle en pièces articulées ; cocon, grappe, racines (`essaim.py` : première version, gardée pour ses réglages) |
+| `vivant.py` | sculpture du vivant : volumes fondus, fibres, peau, chitine, toile déchirée ; le détail fin est cuit sur un modèle léger. Aperçu en une minute : `GR=2 QUOI=rj,cc python3 creatures.py apercu image.png` (demande scikit-image) |
 
 `./tout.sh` refait tout (une vingtaine de minutes) ; `RES=512 SPP=2 ./tout.sh` donne un aperçu. Python 3.13, `pip install bpy pillow`.
 Repère : X largeur, Z haut, face vers -Y (+Z dans three.js). L'arme est cuite à l'échelle 6, l'essaim à 2,5.
