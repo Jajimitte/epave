@@ -44,4 +44,7 @@ for (const f of ['essaim', 'squatteurs', 'abyssaux', 'ombres']) {
   }, f);
   ok(v.nets && v.bouge > 50 && v.la === 11 && v.restent === 2 && v.apres === 0 && v.morts === 1 && v.reste === 2 && v.finis === 0 && v.foule === 12 && v.vide === 0, `${f}, vus de près : ${JSON.stringify(v)}`);
 }
+// Le feu : quatre crachats bien différents, des réserves qui se recyclent et s'éteignent.
+{ const v = await E(async () => { const { creerFeu } = await import('/src/cockpitFeu.js'), T = ESSAI.visiere.atelier.THREE, sorties = new Set(), r = []; for (const f of ['essaim', 'squatteurs', 'abyssaux', 'ombres']) { const G = new T.Group(), F = creerFeu(T, G, f), o = new T.Vector3(); ESSAI.E.scene.add(G); sorties.add(G.children[2].material.vertexShader); for (let i = 0; i < 200; i++) F.flamme(o, 5, 1, null, 0.5); F.gerbe(o, new T.Vector3(1, 0, 0), 900, 20); F.crachat(0, o, new T.Vector3(1, 0, 0)); F.avancer(0.05, 1); ESSAI.dessiner(); const plein = [F.feux, F.etincelles]; for (let i = 0; i < 60; i++) F.avancer(0.05, 1); r.push([...plein, F.feux + F.etincelles].join()); F.liberer(); G.removeFromParent(); if (G.children.length) r.push('reste'); } return { formes: sorties.size, r: [...new Set(r)] }; });
+  ok(v.formes === 4 && v.r.join() === '48,220,0', `feu, étincelles et crachats : ${JSON.stringify(v)}`); }
 ok(!erreurs.length, `aucune erreur ${[...new Set(erreurs)].join('\n').slice(0, 1200)}`); await nav.close(); process.exit(echecs ? 1 : 0);

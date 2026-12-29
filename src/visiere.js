@@ -37,6 +37,7 @@ import { creerCreatures } from './visiereCreatures.js';
 import { creerDirect } from './visiereDirect.js';
 import { reglages } from './reglages.js';
 import { finesse } from './fluidite.js';
+import { creerTraits, flammeDeBouche } from './cockpitFeu.js';
 import { TEXTES_DIRECT as TD } from '../data/combatDirect.js';
 import { CSS, HTML } from './visiereVue.js';
 import { creerAlea, deriver } from './alea.js';
@@ -203,7 +204,7 @@ const fill=new THREE.PointLight(0xffd8a8,1.5,7,1.8);fill.position.set(0,0,0);cam
 const gun=new THREE.Group();camera.add(gun);gun.position.set(.235,-.215,-.5);gun.rotation.set(.03,.10,0);
 {const a=kit('arme',.95/6);a.traverse(o=>{if(o.material===KM.arme)o.material=KA});gun.add(a)}
 const muzzle=new THREE.PointLight(0xffc070,0,6,2);muzzle.position.set(0,.02,-.66);gun.add(muzzle);
-const flashSprite=new THREE.Mesh(new THREE.PlaneGeometry(.16,.16),new THREE.MeshBasicMaterial({color:0xffd08a,map:(()=>{const[c,g]=cv(64,64);const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.3,'rgba(255,200,120,.8)');r.addColorStop(1,'rgba(255,150,50,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})(),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));flashSprite.position.set(0,.011,-.6);gun.add(flashSprite);
+const flashSprite=new THREE.Mesh(new THREE.PlaneGeometry(.36,.36),new THREE.MeshBasicMaterial({color:new THREE.Color(2.6,1.5,.55),map:flammeDeBouche(THREE),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));flashSprite.position.set(0,.011,-.6);gun.add(flashSprite);
 gun.traverse(o=>{if(o.isMesh)o.castShadow=false});
 /* -------- poussière : fine, partout, et qui s'allume dans le faisceau de la lampe --------
    Tout se calcule dans le shader (dérive, retour autour du joueur) : rien à mettre à jour côté JS. */
@@ -220,10 +221,9 @@ const dustMat=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uCam:{value:new T
  fragmentShader:`varying float vA;void main(){float a=smoothstep(.5,0.,length(gl_PointCoord-.5));gl_FragColor=vec4(vec3(1.,.92,.8)*a*vA,1.);}`});
 const dust=new THREE.Points(dustG,dustMat);dust.frustumCulled=false;scene.add(dust);
 /* -------- V3 : étincelles, ichor, débris : une seule réserve de particules, rien de créé en jeu -------- */
-const PN=700,pG=new THREE.BufferGeometry(),pPos=new Float32Array(PN*3),pCol=new Float32Array(PN*3),pBase=new Float32Array(PN*3),pVel=new Float32Array(PN*3),pLife=new Float32Array(PN),pMax=new Float32Array(PN),pGrav=new Float32Array(PN),pDrag=new Float32Array(PN);
+const PN=700,pPos=new Float32Array(PN*3),pCol=new Float32Array(PN*3),pBase=new Float32Array(PN*3),pVel=new Float32Array(PN*3),pLife=new Float32Array(PN),pMax=new Float32Array(PN),pGrav=new Float32Array(PN),pDrag=new Float32Array(PN);
 for(let i=0;i<PN;i++)pPos[i*3+1]=-50;
-pG.setAttribute('position',new THREE.BufferAttribute(pPos,3));pG.setAttribute('color',new THREE.BufferAttribute(pCol,3));
-const parts=new THREE.Points(pG,new THREE.PointsMaterial({size:.06,vertexColors:true,map:T.glow,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));parts.frustumCulled=false;scene.add(parts);
+const eclatsT=creerTraits(THREE,pPos,pVel,pCol);scene.add(eclatsT.objet);
 let pNext=0,pLive=0;const _pc=new THREE.Color();
 function emit(x,y,z,n,col,spd,life,grav=-6,drag=1.5,vx=0,vy=0,vz=0){_pc.set(col);for(let k=0;k<n;k++){const i=pNext,j=i*3;pNext=(pNext+1)%PN;
   pPos[j]=x;pPos[j+1]=y;pPos[j+2]=z;const a=Math.random()*6.283,u=Math.random()*2-1,r=Math.sqrt(1-u*u),s=spd*(.3+Math.random()*.7);
@@ -232,7 +232,7 @@ function emit(x,y,z,n,col,spd,life,grav=-6,drag=1.5,vx=0,vy=0,vz=0){_pc.set(col)
 function partTick(dt){if(!pLive)return;let any=0;for(let i=0;i<PN;i++){if(pLife[i]<=0)continue;pLife[i]-=dt;const j=i*3;if(pLife[i]<=0){pPos[j+1]=-50;pCol[j]=pCol[j+1]=pCol[j+2]=0;continue}any=1;
   const dg=Math.max(0,1-pDrag[i]*dt);pVel[j]*=dg;pVel[j+1]=pVel[j+1]*dg+pGrav[i]*dt;pVel[j+2]*=dg;pPos[j]+=pVel[j]*dt;pPos[j+1]+=pVel[j+1]*dt;pPos[j+2]+=pVel[j+2]*dt;
   if(pPos[j+1]<.01){pPos[j+1]=.01;pVel[j+1]*=-.3;pVel[j]*=.6;pVel[j+2]*=.6}const k=pLife[i]/pMax[i];pCol[j]=pBase[j]*k;pCol[j+1]=pBase[j+1]*k;pCol[j+2]=pBase[j+2]*k}
-  pG.attributes.position.needsUpdate=true;pG.attributes.color.needsUpdate=true;if(!any)pLive=0}
+  eclatsT.changer();if(!any)pLive=0}
 /* -------- V3 : traçantes réutilisées, fusée lancée, arcs de la grille, souffle de la purge -------- */
 const trPool=[];let trN=0;for(let i=0;i<4;i++){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
   const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xffd08a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));l.frustumCulled=false;scene.add(l);trPool.push({tl:l,a:0})}
@@ -854,7 +854,7 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
     $('etqs').append(d); setTimeout(() => d.remove(), 1100);
   }
   function fx(m) {
-    muzzle.intensity = 14; flashSprite.material.opacity = 1; flashSprite.rotation.z = Math.random() * 3; gun.position.z = -0.43;
+    muzzle.intensity = 14; flashSprite.material.opacity = 1; flashSprite.rotation.z = Math.random() * 6; flashSprite.scale.setScalar(0.7 + Math.random() * 0.6); gun.position.z = -0.43;
     const tr = trPool[trN++ % trPool.length], a = tr.tl.geometry.attributes.position, y = creatures.hauteur(m); flashSprite.getWorldPosition(tmpF); a.setXYZ(0, tmpF.x, tmpF.y, tmpF.z); a.setXYZ(1, m.pos.x, y, m.pos.z); a.needsUpdate = true; tr.a = 1;
     emit(tmpF.x, tmpF.y, tmpF.z, 6, 0xffc070, 2.2, 0.18, 0, 4); emit(m.pos.x, y, m.pos.z, 18, m.type === 'sentinelle' ? 0xffb050 : 0xb05a20, 2.8, 0.7, -5, 2); m.hitT = 0.15;
   }
@@ -1100,7 +1100,7 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
       Object.assign(CB, { on: false, phase: '', plan: [], fermees: new Set(), mobs: [], hover: null, hk: null, hc: null });
       for (const c of ['docov', 'loot', 'cbtbar']) $(c).classList.remove('on'); $('app').classList.remove('combat', 'eux'); $('etqs').replaceChildren(); etiq.clear(); $('hud').classList.remove('dead'); $('scanp').style.display = 'none'; $('toast').style.opacity = 0; $('bLamp').classList.toggle('on', S.lamp);
       RQ.length = 0; RC = null; $('radio').style.display = 'none'; cracks = []; for (let k = 0; k < Math.floor((100 - visor()) / 22); k++) addCrack(Math.random() * 2 - 1);
-      scanT = -1; FL.t = -1; PURGE.t = 0; flareL.intensity = 0; fzV = 0; bagH = ''; mapT = hudT = 0; pLife.fill(0); for (let i = 0; i < PN; i++) pPos[i * 3 + 1] = -50; pG.attributes.position.needsUpdate = true;
+      scanT = -1; FL.t = -1; PURGE.t = 0; flareL.intensity = 0; fzV = 0; bagH = ''; mapT = hudT = 0; pLife.fill(0); for (let i = 0; i < PN; i++) pPos[i * 3 + 1] = -50; pCol.fill(0); eclatsT.changer();
       scene.fog.color.copy(monde.FOGC[N.zones[S.zone].t]); lumiereCommune(); cadrerCarte(); monde.lotsMaj(x, z, true); setObj(); $('room').textContent = zoneDe(S.zone).nom; sons.salle(SALLES[zoneDe(S.zone).t]?.retour); updInv();
       camera.position.set(pos.x, 1.62, pos.z); resize(); hud();
       dialogue.fermer(); PQ.h = null; gun.visible = !habite; direct.charger(habite ? 'tour' : reglages.valeurs.combatEpave, CB); $('app').classList.remove('parle'); $('app').classList.toggle('habite', habite); $('help').textContent = habite ? TQ.touches : direct.actif ? TD.aide : TV.aide;

@@ -126,14 +126,16 @@ export function creerDirect(K) {
     if (P.balles <= 0) { P.tir = 0.3; jouerSon('tir-vide'); conseil('vide'); recharger(); return; }
     P.balles--; P.tir = ARME.cadence; P.tir0 = 0.5; const marche = Math.min(1, S.marche || 0);
     direction((P.vise ? ARME.dispersionVisee : ARME.dispersion + marche * ARME.dispersionMarche) * (1 + P.disp)); P.disp = Math.min(1.6, P.disp + 0.3);
-    muzzle.intensity = 16; flashSprite.material.opacity = 1; flashSprite.rotation.z = Math.random() * 3; P.recul = 1; const r = ARME.recul * (P.vise ? 0.6 : 1) * (calme ? 0.5 : 1); S.tang = Math.min(1.25, S.tang + r); P.tangRecul += r; S.yaw = S.yawT += (Math.random() - 0.5) * r * 0.7;
+    muzzle.intensity = 16; flashSprite.material.opacity = 1; flashSprite.rotation.z = Math.random() * 6; flashSprite.scale.setScalar(0.7 + Math.random() * 0.6); P.recul = 1; const r = ARME.recul * (P.vise ? 0.6 : 1) * (calme ? 0.5 : 1); S.tang = Math.min(1.25, S.tang + r); P.tangRecul += r; S.yaw = S.yawT += (Math.random() - 0.5) * r * 0.7;
     jouerSon('tir-pied', { hauteur: ralenti > 0.5 ? -5 : 0 }); SFX.queue(ralenti > 0.5 ? -5 : 0); S.shake = Math.max(S.shake, 0.05);
     const hit = viser(); flashSprite.getWorldPosition(v3); let bout = hit ? hit.point : v2.copy(ray.ray.origin).addScaledVector(ray.ray.direction, 20).clone(), m = hit?.object.userData.mob, part = hit?.object.userData.part, ref = hit?.object.userData.ref;
     if (!m) { const p = presque(calme ? 0.05 : 0.008); if (p) { m = p; part = 'corps'; ref = null; bout = v2.copy(p.mk.g.position).setY(p.mk.g.position.y + X.creatures.hauteur(p)).clone(); } }
     const tr = trPool[K.trace() % trPool.length], a = tr.tl.geometry.attributes.position; a.setXYZ(0, v3.x, v3.y, v3.z); a.setXYZ(1, bout.x, bout.y, bout.z); a.needsUpdate = true; tr.a = 0.8; emit(v3.x, v3.y, v3.z, 5, 0xffc070, 2, 0.15, 0, 4);
     C.bruit(S.pos.x, S.pos.z, ARME.bruit, mob);
     if (m) toucher(m, part, ref, bout); else if (hit) {
-      jouerSon('ricochet', ou(bout)); emit(bout.x, bout.y, bout.z, 9, 0xffb060, 2.4, 0.35, -7, 1.5); const o = impacts[nImp++ % impacts.length]; o.visible = true; v1.copy(hit.face.normal).applyNormalMatrix(nor.getNormalMatrix(hit.object.matrixWorld)); if (v1.dot(ray.ray.direction) > 0) v1.negate(); o.position.copy(bout).addScaledVector(v1, 0.012); o.lookAt(v2.copy(o.position).add(v1)); o.scale.setScalar(0.7 + Math.random() * 0.7);
+      jouerSon('ricochet', ou(bout)); const o = impacts[nImp++ % impacts.length]; o.visible = true; v1.copy(hit.face.normal).applyNormalMatrix(nor.getNormalMatrix(hit.object.matrixWorld)); if (v1.dot(ray.ray.direction) > 0) v1.negate(); o.position.copy(bout).addScaledVector(v1, 0.012); { // Les étincelles jaillissent de la surface, vers nous : une gerbe vive et courte, puis quelques-unes qui retombent.
+        const p = o.position, jet = (n, c, e, vie, g, f) => emit(p.x + v1.x * 0.03, p.y + v1.y * 0.03, p.z + v1.z * 0.03, n, c, e, vie, g, 1.1, v1.x * f, v1.y * f + 0.5, v1.z * f); jet(14, 0xffc880, 2.6, 0.3, -5, 2.9); jet(7, 0xff9a40, 1.7, 0.95, -9, 1.8); }
+      o.lookAt(v2.copy(o.position).add(v1)); o.scale.setScalar(0.7 + Math.random() * 0.7);
     }
     if (P.balles <= 0) plusTard(0.35, recharger);
   }
