@@ -18,7 +18,7 @@ Pièces du vaisseau, objets, arme et essaim de la vue visière, faits sous Blend
 | `fonderie.py` | outils : formes, matière usée, pochoirs, cuisson (couleur, ORM, relief) |
 | `structure.py` | `murs`, `baies`, `sols` (et plafond), `portes` : cases de 4 x 4, hauteur 3 |
 | `objets.py` | `objets` (caisse, casier, console, couchette, générateur, fauteuil, fût), `arme` |
-| `equipement.py` | caisson cryo, moniteur, brancard, paravent, drone, coffre, table, trappe, panneau |
+| `equipement.py` | caisson cryo, moniteur, brancard, paravent, drone, Intendant, coffre, table, trappe, panneau |
 | `creatures.py`, `nid.py` | Rejeton, Carcasse et Sentinelle en pièces articulées ; cocon, grappe, racines (`essaim.py` : première version, gardée pour ses réglages) |
 | `poste.py` | poste de pilotage vu de l'intérieur : verrière et pupitre |
 | `vivant.py` | sculpture du vivant : volumes fondus, fibres, peau, chitine, toile déchirée ; le détail fin est cuit sur un modèle léger. Aperçu en une minute : `GR=2 QUOI=rj,cc python3 creatures.py apercu image.png` (demande scikit-image) |

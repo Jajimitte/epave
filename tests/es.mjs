@@ -403,7 +403,10 @@ await ctx.close();
   for (const nom of noms) {
     const r = await p5.evaluate(async (nom) => { const { rendreEcoute } = await import('/tests/es-page.js'); return rendreEcoute(nom, 12); }, nom);
     const a = analyser(Buffer.from(r.b64, 'base64'));
-    const l = alertes(a, { musique: false });
+    // Voulu : les débris d'une explosion et un pas sur la grille, un verrou, une tôle qui se fend, un coup de feu ou un arc électrique crépitent, une fusée siffle. Et ce qui est à peine
+    // audible (sous -36 dBFS : un clic de bouton, un néon) ne peut pas être agressif.
+    const voulu = { crep: /^(explosion|boss-mort|roquette-impact|pas|faisceau|tir-pied|porte-coup|sn-menace|caisse|fissure)/, siffle: /^fusee-main$/ };
+    const l = alertes(a, { musique: false }).filter((x) => !(/craquement/.test(x) && voulu.crep.test(nom)) && !(/aigus|sifflant/.test(x) && (a.sonieMaxDb < -36 || voulu.siffle.test(nom))));
     if (l.length) mauvais.push(`${nom} : ${l.join(', ')}`);
   }
   ok(mauvais.length === 0, `${noms.length} bruitages écoutés hors temps réel : aucun craquement, aucune saturation, rien de sifflant ni trop fort ${JSON.stringify(mauvais)}`);

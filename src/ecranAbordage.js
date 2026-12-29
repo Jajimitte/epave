@@ -187,6 +187,7 @@ export function creerEcranAbordage({ retour }) {
     return poste ||= creerPoste({
       racine: hotePoste, sonsDehors: true, calme: () => reglages.valeurs.combatEpave !== 'direct', enPause: () => fenetreOuverte() || document.hidden || !message.hidden,
       // Une caisse accrochée dehors : dans la cargaison tout de suite, et notée pour cette épave (elle ne revient pas).
+      prime: (n) => partie.modifier((etat) => { const c = etat.expedition.cargaison; c.ferraille = (c.ferraille || 0) + n; }), // la tôle arrachée à ceux qui nous suivaient
       trouve: (n, i) => partie.modifier((etat) => { const x = etat.expedition, e = x.epaves[String(x.abordage.graine)]; x.cargaison.ferraille = (x.cargaison.ferraille || 0) + n; e.o = [e.o, `c99${i}`].filter(Boolean).join(';'); }),
       entrer: () => { stop?.(); stop = null; hotePoste.classList.add('dedans'); demarrer(); },
       fin: (raison) => { if (raison === 'carte') renoncer(); retour(); },

@@ -200,8 +200,8 @@ async function tourelle() {
   const s = etat; s.etape = 'cycle'; jouerSon('porte', { hauteur: -3 }); noir.classList.add('on'); await attendre(380); if (etat !== s) return;
   s.tour = { yaw: Math.PI, tang: 0.06, tir: 0, pose: 0 }; s.projecteur = false; E.vide.vaisseau(true); Tr.montrer(true); s.etape = 'chasse'; tache('tourelle'); dire('tourelle'); noir.classList.remove('on');
 }
-async function quitterTourelle(mot) {
-  const s = etat; s.etape = 'cycle'; dire(mot); await attendre(1500); if (etat !== s) return; noir.classList.add('on'); await attendre(380); if (etat !== s) return;
+async function quitterTourelle(mot, n = 0) {
+  const s = etat; s.etape = 'cycle'; dire(n ? TX.dire[mot].replace('{n}', n) : mot); await attendre(1500); if (etat !== s) return; noir.classList.add('on'); await attendre(380); if (etat !== s) return;
   s.tour = null; Tr.arreter(); E.vide.vaisseau(false); for (const n in s.echos) if (n[0] === 'x') delete s.echos[n]; noir.classList.remove('on'); reprendre(); if (partie) route(); else { s.etape = 'calme'; s.minute = 4; tache('fuir'); }
 }
 function chasser(dt) {
@@ -210,7 +210,8 @@ function chasser(dt) {
   if (r.tir) { jouerSon('canon', { volume: 0.75, hauteur: -4 }); s.secousse = Math.max(s.secousse, 0.11); } if (r.touche) { jouerSon('impact-ennemi', { volume: 0.55 }); T.pose = 1; } if (r.crache) jouerSon('tir-sentinelle', { volume: 0.5, hauteur: -5, pan: pan(r.crache) });
   if (r.tue) { jouerSon('explosion', { pan: pan(r.ou), volume: 0.9 }); jouerSon('mort-creature', { pan: pan(r.ou), hauteur: -7 }); } if (r.bloque) { bref('chauffe'); jouerSon('purge', { volume: 0.8 }); }
   if (r.recu) { s.coque = Math.max(0.12, s.coque - r.recu * (calme ? CHASSE.degatsCalme : CHASSE.degats)); s.secousse = 0.7; jouerSon('impact-coque', { hauteur: -5 }); if (s.coque < 0.16 && s.etape === 'chasse') { quitterTourelle('lachent'); return; } }
-  if (r.fin && s.etape === 'chasse') { quitterTourelle('chassefin'); return; }
+  if (r.tue) s.abattus = (s.abattus || 0) + r.tue;
+  if (r.fin && s.etape === 'chasse') { const n = CHASSE.prime * (s.abattus || 0); if (partie && n) o.prime?.(n); quitterTourelle(partie && n ? 'chasseprime' : 'chassefin', n); return; }
   if (Tr.vague > (s.vagueVue ?? 0)) { s.vagueVue = Tr.vague; bref('vague'); jouerSon('cc-eveil', { hauteur: -10, volume: 0.8 }); }
   for (const n in s.echos) if (n[0] === 'x') delete s.echos[n]; Tr.vivants.forEach((e, i) => { s.echos[`x${i}`] = { nom: `x${i}`, pos: e.p, vif: 1.2 }; });
   if (T) { T.pose = Math.max(0, T.pose - dt * 7); const c = q('point'); c.style.transform = `scale(${1 + 1.6 * T.pose})`; const t = `${TX.coqueC.replace('{c}', Math.round(s.coque * 100))}`; if (elTache.children[1].textContent !== t) elTache.children[1].textContent = t; const g = q('chaleur'); g.firstElementChild.style.width = `${Tr.chaleur * 100}%`; g.classList.toggle('trop', Tr.bloque); }

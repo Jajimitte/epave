@@ -13,7 +13,7 @@ def matieres():
     matiere('chitine', (.050, .030, .024), usure=.42, rug=.46, rouille=.2, crasse=1.2, fond=(.16, .11, .07), nu_metal=0, appret=(.085, .045, .028), graine=201, relief=1., poussiere=.1)
     matiere('os', OS, usure=.3, rug=.5, rouille=.35, crasse=1.6, fond=(.40, .33, .23), nu_metal=0, appret=(.12, .07, .04), graine=203, relief=.8, poussiere=0)
     matiere('chair', (.105, .026, .020), usure=.12, rug=.36, rouille=.5, crasse=1.6, fond=(.26, .11, .08), nu_metal=0, appret=(.07, .015, .012), graine=205, relief=1.6, poussiere=0)
-    matiere('tole_i', (.33, .285, .20), usure=.6, rug=.6, rouille=.9, graine=207, relief=.7); matiere('tole_r', (.24, .040, .020), usure=.62, rug=.6, rouille=.9, graine=209, relief=.7); matiere('tole_o', (.50, .200, .030), usure=.62, rug=.6, rouille=.9, graine=211, relief=.7)
+    matiere('tole_i', (.33, .285, .20), usure=.6, rug=.6, rouille=.9, graine=207, relief=.7); matiere('tole_r', (.24, .040, .020), usure=.62, rug=.6, rouille=.9, graine=209, relief=.7); matiere('tole_o', (.50, .200, .030), usure=.62, rug=.6, rouille=.9, graine=211, relief=.7); matiere('tole_a', (.062, .068, .066), usure=.55, rug=.55, rouille=1., graine=223, relief=.7)
     matiere('acier', ACIER, metal=1, rug=.42, rouille=.7, graine=213, relief=.7); matiere('toile', (.115, .088, .058), usure=.05, rug=.9, rouille=.6, crasse=1.5, fond=(.09, .07, .05), nu_metal=0, graine=215, relief=1.6, poussiere=.2)
     matiere('gomme', (.022, .021, .020), usure=.1, rug=.7, rouille=0, relief=.8, graine=219); matiere('toile_', (.115, .088, .058), usure=.05, rug=.9, rouille=.6, crasse=1.5, fond=(.09, .07, .05), nu_metal=0, graine=215, relief=1.6, poussiere=.2); lueur('oeil', (1., .50, .20)); matiere('noir', (.006, .005, .005), usure=0, rug=.9, rouille=0, graine=221)
 
@@ -214,30 +214,61 @@ def cc_bras_g():
 
 
 # ---------------------------------------------------------------- Sentinelle : le drone de sécurité du bord
+def carene(A='tole_a', B='tole_i'):
+    """la machine elle-même, sans rien dessus : une proue basse, un oeil au fond d'une fente (A, B : tôles). Sert aussi à l'Intendant (equipement.py)"""
+    coque([(.0, -.47, .070), (.075, -.44, .085), (.175, -.30, .135), (.215, -.05, .175), (.185, .20, .185), (.12, .30, .150), (.0, -.40, .140), (.0, -.10, .245), (.0, .22, .235), (.10, -.12, .225), (.10, .18, .220), (.215, -.05, .105), (.175, -.28, .075), (.18, .22, .09)], A, .010, sym=True)      # le front, en visière
+    coque([(.0, -.36, -.065), (.070, -.35, -.070), (.150, -.24, -.060), (.185, -.02, -.050), (.150, .20, -.03), (.0, -.27, -.175), (.065, -.24, -.180), (.105, -.03, -.215), (.080, .18, -.170), (.0, .22, -.14)], A, .010, sym=True)                             # la mâchoire
+    coque([(.150, -.27, .09), (.150, -.27, -.07), (.175, .20, .13), (.160, .20, -.07), (.0, -.28, .09), (.0, -.28, -.07)], 'noir', .004, sym=True)      # le creux de la fente
+    for s in (-1, 1):
+        coque([(s * x, y, z) for x, y, z in ((.165, -.33, .110), (.235, -.20, .130), (.255, .04, .160), (.215, .17, .165), (.225, -.18, .010), (.250, .04, -.030), (.215, .17, -.01), (.190, -.26, .030), (.200, .02, .180), (.205, .0, -.06))], B if s > 0 else A, .008)   # joues
+        bloc(s * .268, -.01, .07, .030, .15, .085, 'acier', .008, rx=6); [bloc(s * .286, -.055 + q * .045, .072, .010, .020, .060, 'gomme', .003, rx=6) for q in range(3)]
+        bloc(s * .315, .02, .0, .13, .13, .11, 'acier', .022); tube((s * .36, .02, 0), (s * .425, .02, 0), .070, 'gomme', 12, .010); tube((s * .345, .02, 0), (s * .365, .02, 0), .082, 'acier', 12, .006)
+        # les tuyères : deux caissons basculés, au-dessus et derrière
+        n = [bloc(0, 0, 0, .150, .290, .150, A, .030, haut=(.72, .80)), bloc(0, .02, .078, .085, .16, .020, 'tole_r' if s < 0 else B, .006), bloc(0, -.010, -.085, .125, .235, .040, 'acier', .010), *[bloc(0, -.090 + q * .042, -.106, .105, .016, .020, 'noir', .002) for q in range(5)], *[bloc(0, .150, -.045 + q * .034, .110, .016, .014, 'gomme', .003) for q in range(4)], bloc(s * .078, -.02, .0, .014, .10, .060, 'gomme', .004)]
+        for o in n: o.data.transform(T4(s * .285, .175, .225, -14, s * 16, s * -7))
+        tube((s * .16, .14, .16), (s * .245, .165, .205), .040, 'acier', 10, .006); cable([(s * .17, .06, .20), (s * .24, .02, .27), (s * .285, .10, .30)], .013, 'gomme', 6)
+    bloc(.060, .03, .238, .090, .26, .016, 'tole_o', .005, rx=1); [bloc(-.075, -.02 + q * .055, .236, .070, .022, .014, 'gomme', .003, rx=2) for q in range(4)]
+    # l'oeil : un canon optique qui sort de la fente, deux petits à côté
+    tube((.0, -.26, .012), (.0, -.375, .008), .058, 'acier', 16, .010); tube((.0, -.365, .008), (.0, -.398, .007), .047, 'gomme', 16, .008, r2=.052); tube((.0, -.386, .007), (.0, -.402, .007), .033, 'oeil', 16, .004); [tube((x, -.27, z), (x, -.335, z), .020, 'acier', 10, .004) for x, z in ((.100, .020), (.092, -.030))]; [tube((x, -.330, z), (x, -.342, z), .012, 'oeil', 10, .002) for x, z in ((.100, .020), (.092, -.030))]
+    tube((-.120, .20, .20), (-.165, .30, .60), .007, 'acier', 5, 0); tube((-.090, .22, .20), (-.105, .30, .47), .005, 'acier', 5, 0); bloc(.0, .285, .05, .20, .11, .17, 'tole_r', .024); [bloc(0, .345, -.005 + q * .038, .150, .022, .016, 'gomme', .004) for q in range(4)]
+    cable([(.08, .30, .10), (.17, .34, .02), (.12, .22, -.12)], .015, 'gomme', 6); cable([(-.06, .32, .0), (-.10, .33, -.12), (-.03, .16, -.19)], .018, 'gomme', 6)
+
+
 def sn_corps():
-    """un oeil blindé suspendu sous une hélice carénée"""
-    M = T4(0, 0, 0); coquille(.27, -8, 62, -150, -30, 'tole_i', .03, 14, 7, (1.05, 1.15, .95)); coquille(.27, -8, 70, 30, 150, 'tole_i', .03, 14, 7, (1.05, 1.1, .95)); coquille(.255, -80, -12, -180, 180, 'acier', .03, 24, 6, (1, 1.1, .9)); coquille(.25, -10, 80, -180, 180, 'gomme', .02, 20, 6, (1, 1.05, .9))
-    for s in (-1, 1): plaque([(-.24, .05), (-.08, .10), (.12, .10), (.26, .04)], [.10, .17, .17, .08], 'tole_i', .03, .4, T4(s * .235, 0, .02, 0, s * 62, 0)); bloc(s * .30, .02, .0, .10, .16, .13, 'acier', .025); tube((s * .33, .02, 0), (s * .42, .02, 0), .062, 'gomme', 10, .010)
-    tube((0, -.255, .02), (0, -.345, .02), .115, 'acier', 14, .014); tube((0, -.33, .02), (0, -.362, .02), .092, 'gomme', 14, .010); tube((0, -.352, .02), (0, -.372, .02), .052, 'oeil', 14, .006); [bloc(0, -.376, .02 + s * .046, .15, .022, .050, 'acier', .008) for s in (-1, 1)]; [bloc(s * .092, -.352, .075, .03, .012, .012, 'oeil', .002) for s in (-1, 1)]
-    plaque([(-.41, .110), (-.30, .175), (-.10, .245)], [.17, .26, .28], 'tole_o', .026, .32); [plaque([(-.33, -.06), (-.30, -.14), (-.18, -.21)], [.12, .16, .12], 'tole_i', .026, .3, T4(s * .10, 0, 0, 0, 0, s * 22)) for s in (-1, 1)]; bloc(0, .30, .02, .26, .10, .20, 'tole_r', .03); [bloc(0, .36, -.03 + i * .05, .18, .03, .022, 'gomme', .004) for i in range(3)]
-    for i in range(20):                                      # carénage de l'hélice
-        a = math.radians(i * 18); 
-        if i == 4: continue
-        bloc(.33 * math.cos(a), .33 * math.sin(a) + .02, .34, .045, .112, .10, 'acier' if i % 7 else 'tole_o', .012, rz=math.degrees(a))
-    for i in range(4): a = math.radians(45 + i * 90); tube((.05 * math.cos(a), .05 * math.sin(a) + .02, .34), (.32 * math.cos(a), .32 * math.sin(a) + .02, .34), .016, 'acier', 6, .003); bloc(.17 * math.cos(a + .5), .17 * math.sin(a + .5) + .02, .335, .23, .05, .010, 'gomme', .002, rz=math.degrees(a + .5), rx=14)
-    tube((0, .02, .22), (0, .02, .39), .055, 'acier', 10, .010); tube((.13, .20, .18), (.15, .24, .62), .008, 'acier', 5, 0); cable([(-.10, .24, .10), (-.18, .32, -.06), (-.06, .30, -.20)], .016, 'gomme', 6); cable([(.10, .24, .06), (.18, .31, -.10), (.05, .27, -.21)], .013, 'gomme', 6)
-    for s in (-1, 1): griffe([(s * .11, -.02, -.20), (s * .16, -.10, -.32), (s * .10, -.20, -.36)], .026, 'acier', .7)
-    return module('sn_corps', True)
+    """le drone de garde du bord, éventré : l'essaim s'est logé dedans et le pilote"""
+    carene()
+    L = [ferraille()]
+    # la chair : elle sort par le flanc gauche, tient le front, se tend sous la mâchoire
+    P = os_([(-.05, -.20, -.06), (-.155, -.27, .0), (-.215, -.20, .10), (-.195, -.05, .215), (-.10, .10, .245)], [.030, .040, .046, .042, .026], 'muscle', .03) + os_([(-.13, -.30, -.02), (-.20, -.27, .06), (-.15, -.22, .165), (-.06, -.16, .225)], [.018, .025, .022, .012], 'muscle', .02) + os_([(-.215, -.12, .09), (-.27, .0, .13), (-.27, .13, .13)], [.040, .040, .026], 'muscle', .03)
+    P += os_([(.06, -.05, -.19), (.12, .06, -.17), (.15, .19, -.08)], [.030, .034, .024], 'muscle', .02) + os_([(-.08, -.10, -.19), (.0, -.05, -.225), (.0, .10, -.20)], [.034, .050, .055], 'muscle', .03) + boule((-.205, -.165, .165), (.070, .115, .060), 'chitine', .010, axe=(1, 0, 0), rot=(18, -34, 0)) + boule((-.185, -.03, .235), (.075, .110, .048), 'chitine', .010, axe=(1, 0, 0), rot=(4, -22, 0)) + boule((-.120, .100, .262), (.070, .100, .040), 'chitine', .010, axe=(1, 0, 0), rot=(-10, -10, 0))
+    P += [w for x, y, z, r in ((-.150, -.300, .045, .021), (-.118, -.312, .012, .015), (-.176, -.272, .012, .016)) for w in boule((x, y, z), (r,) * 3, 'gueule', .006)]
+    L.append(forme(P, 2300, .0044)); L += [oeil_((-.150, -.317, .046), .009), oeil_((-.118, -.324, .012), .0065)]
+    for Q, r in (([(-.20, -.10, .25), (-.27, -.02, .37), (-.25, .13, .44)], .034), ([(-.17, .04, .27), (-.21, .14, .36), (-.17, .27, .38)], .026), ([(-.25, -.16, .14), (-.35, -.13, .20), (-.40, -.03, .22)], .026)): L.append(griffe_(Q, r, 'chitine_r', .6, 7))
+    for x, l in ((-.095, .13), (-.045, .17), (.035, .15), (.085, .11)): L.append(griffe_([(x, -.285, -.125), (x * 1.15, -.365, -.150 - l * .35), (x * 1.1, -.345, -.140 - l)], .021, 'os', .6, 6))      # des crocs sous la proue
+    return assembler('sn_corps', L)
+
+
+def sn_queue():
+    """ce qui pend dessous : une échine, des câbles, un crochet ; origine : sous la coque"""
+    q = [(0, .0, .0), (.0, .045, -.17), (.0, .035, -.34), (.0, -.015, -.50), (.0, -.045, -.62)]; P = os_(q, [.066, .050, .038, .028, .020], 'muscle', .03) + os_([(.045, .0, .0), (.055, .06, -.16), (.020, .045, -.34)], [.024, .020, .010], 'gueule', .012, sym=True); L = []
+    for i in range(9):
+        t = i / 8 * 3.6; n = min(3, int(t)); u = t - n; c = [a + (b - a) * u for a, b in zip(q[n], q[n + 1])]; g = 1 - .07 * i; P += boule((0, c[1] + .042 * g, c[2]), (.040 * g, .030 * g, .026 * g), 'os', .012)
+        if i % 2 == 0 and i < 8: L += [griffe_([(s * .035 * g, c[1] + .01, c[2]), (s * .115 * g, c[1] - .02, c[2] - .03), (s * .100 * g, c[1] - .105 * g, c[2] - .055)], .015 * g, 'os', .6, 5) for s in (-1, 1)]
+        if i % 2: L.append(griffe_([(0, c[1] + .055 * g, c[2] + .01), (0, c[1] + .12 * g, c[2] - .02), (0, c[1] + .145 * g, c[2] - .085)], .017 * g, 'chitine_r', .6, 5))
+    L.append(griffe_([(0, -.035, -.60), (0, -.095, -.72), (0, -.045, -.86), (0, .075, -.88)], .036, 'os', .42, 10)); L.append(forme(P, 1100, .0042))
+    cable([(.06, .02, .02), (.13, .08, -.16), (.07, .10, -.33), (.09, .06, -.52)], .012, 'gomme', 6); cable([(-.06, .03, .02), (-.11, .10, -.20), (-.10, .02, -.42)], .015, 'gomme', 6); tube((-.10, .02, -.42), (-.10, .005, -.47), .020, 'acier', 8, .004); tube((.09, .06, -.52), (.092, .055, -.555), .016, 'acier', 8, .003); tube((0, .0, .05), (0, .0, -.03), .085, 'acier', 12, .012)
+    return assembler('sn_queue', L + [ferraille()])
 
 
 def sn_canon():
-    """canon jumelé ; origine : l'axe de l'épaule"""
-    bloc(0, .02, 0, .13, .26, .15, 'tole_i', .028); bloc(0, .05, .085, .09, .16, .04, 'tole_o', .012); [tube((s * .030, -.08, -.005), (s * .030, -.44, -.005), .022, 'acier', 10, .004) for s in (-1, 1)]; [tube((s * .030, -.40, -.005), (s * .030, -.47, -.005), .030, 'gomme', 10, .006) for s in (-1, 1)]
-    for i in range(3): bloc(0, -.15 - i * .07, -.005, .13, .022, .066, 'gomme', .008)
-    bloc(0, .17, -.02, .10, .09, .10, 'acier', .018); cable([(.03, .16, .05), (.09, .10, .12), (.03, -.02, .09)], .012, 'gomme', 6); return module('sn_canon', True)
+    """canon rotatif sous carter ; origine : l'axe de l'épaule"""
+    coque([(-.06, .16, .07), (.07, .16, .06), (-.075, .10, -.09), (.08, .10, -.08), (-.07, -.14, .085), (.075, -.14, .070), (-.06, -.20, -.06), (.065, -.20, -.055), (0, -.02, .105)], 'tole_a', .010); bloc(.055, .0, .02, .055, .15, .085, 'tole_o', .010); bloc(0, .02, .100, .065, .13, .026, 'acier', .008)
+    tube((0, -.16, -.005), (0, -.235, -.005), .062, 'acier', 12, .010); [tube((.034 * math.cos(a), -.22, -.005 + .034 * math.sin(a)), (.034 * math.cos(a), -.56, -.005 + .034 * math.sin(a)), .0145, 'acier', 7, .002) for a in [math.tau * i / 5 for i in range(5)]]
+    [tube((0, y, -.005), (0, y - .028, -.005), .056, 'gomme' if n else 'acier', 12, .005) for n, y in enumerate((-.36, -.50))]; bloc(0, .185, -.02, .095, .11, .11, 'tole_r', .018); bloc(.012, .06, -.135, .095, .15, .085, 'acier', .012); cable([(.02, .20, .04), (.10, .10, .12), (.03, -.08, .10)], .013, 'gomme', 6)
+    L = [ferraille()]; P = os_([(-.10, .06, .02), (-.02, .03, .095), (.02, -.08, .09)], [.030, .026, .014], 'muscle', .015) + os_([(-.10, .03, -.04), (-.03, -.04, -.10), (.02, -.14, -.07)], [.026, .022, .012], 'muscle', .015); L.append(forme(P, 520, .0042)); return assembler('sn_canon', L)
 
 
-PIECES = (rj_corps, rj_abdomen, rj_tete, rj_mandibule, rj_patte, rj_bras, rj_faux, cc_bassin, cc_cuisse_g, cc_cuisse_d, cc_tibia_g, cc_tibia_d, cc_torse, cc_tete, cc_machoire, cc_bras, cc_bras_g, sn_corps, sn_canon)
+PIECES = (rj_corps, rj_abdomen, rj_tete, rj_mandibule, rj_patte, rj_bras, rj_faux, cc_bassin, cc_cuisse_g, cc_cuisse_d, cc_tibia_g, cc_tibia_d, cc_torse, cc_tete, cc_machoire, cc_bras, cc_bras_g, sn_corps, sn_queue, sn_canon)
 
 
 def montage(P):
@@ -248,7 +279,7 @@ def montage(P):
         for i, z in enumerate((.16, 0, -.18)): rj.append((P['rj_patte'], T4(s * .17, -z, .5, 0, 0, (1 - i) * -s * 24) @ cote(s)))
         rj += [(P['rj_bras'], T4(s * .15, -.2, .6) @ cote(s)), (P['rj_faux'], T4(s * .25, -.32, .80, 66) @ cote(s))]
     t = T4(0, 0, 1., 26); h = t @ T4(0, -.05, .84, -17); cc = [(P['cc_bassin'], I), *[(P[f'cc_{n}_{c}'], T4(*o(s))) for c, s in (('g', -1), ('d', 1)) for n, o in (('cuisse', HANCHE), ('tibia', GENOU))], (P['cc_torse'], t), (P['cc_tete'], h), (P['cc_machoire'], h @ T4(0, -.08, -.08, 14))] + [(P['cc_bras_g' if s > 0 else 'cc_bras'], t @ T4(s * .3, 0, .65, -12) @ cote(s)) for s in (-1, 1)]
-    sn = [(P['sn_corps'], T4(0, 0, 1.3))] + [(P['sn_canon'], T4(s * .47, -.0, 1.3) @ cote(s)) for s in (-1, 1)]
+    sn = [(P['sn_corps'], T4(0, 0, 1.3)), (P['sn_queue'], T4(0, .07, 1.12))] + [(P['sn_canon'], T4(s * .47, -.0, 1.3) @ cote(s)) for s in (-1, 1)]
     return rj, cc, sn
 
 

@@ -37,8 +37,8 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
   function makeSentinelle() {
     const g = new THREE.Group(), b = new THREE.Group(); g.add(b);
     const piece = (nom, x, sx = 1) => { const o = kit(nom, 0.4), p = new THREE.Group(); o.traverse((q) => { if (q.material === KM.oeil) q.material = oeilS; }); p.position.x = x; p.scale.x = sx; p.add(o); b.add(p); return p; };
-    piece('sn_corps', 0);
-    return { g, b, canons: [-1, 1].map((s) => piece('sn_canon', s * 0.47, s)) };
+    piece('sn_corps', 0); const queue = piece('sn_queue', 0); queue.position.set(0, -0.18, -0.07); // ce qui pend sous la coque
+    return { g, b, queue, canons: [-1, 1].map((s) => piece('sn_canon', s * 0.47, s)) };
   }
   // Les liens : des filaments de chair, de la nuque et des épaules jusqu'au plafond (origine au plafond).
   const LIENS = [0, 1, 2].map((v) => {
@@ -123,7 +123,7 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
       m.eveil = (m.eveil ?? 0) + (1 - (m.eveil ?? 0)) * Math.min(1, dt * 4); const casse = m.mk.canons.length < 2;
       g.position.set(m.pos.x - sx * (kb * 0.1 + (att >= 0 ? 0.12 * (1 - att) : 0)), 0, m.pos.z - sz * (kb * 0.1)); b.position.y = 0.95 + m.eveil * 0.5 + Math.sin(t * 2.1 + m.n) * 0.04 - tit * 0.35 + (casse ? Math.sin(t * 9) * 0.02 : 0);
       b.rotation.x = (1 - m.eveil) * 0.4 + tit * 0.5 + (M_ === 'aveugle' ? 0.35 : 0); b.rotation.z = Math.sin(t * 1.3 + m.n) * 0.05 + v * 0.18 * a.sens + tit * 0.6 + (casse ? 0.22 : 0) + tr; b.rotation.y = 0;
-      for (const c of m.mk.canons) c.position.z = att >= 0 ? -0.14 * (1 - att) : prep * 0.05; return;
+      m.mk.queue.rotation.set((1 - m.eveil) * 0.95 + v * 0.45 + Math.sin(t * 1.9 + m.n) * 0.12 - prep * 0.75 + (att >= 0 ? 0.5 * (1 - att) : 0) + tit * 0.7 + kb * 0.4, 0, Math.sin(t * 1.4 + m.n * 2) * 0.13 - v * 0.25 * a.sens); for (const c of m.mk.canons) c.position.z = att >= 0 ? -0.14 * (1 - att) : prep * 0.05; return;
     }
     // Carcasse : elle traîne les pieds, lève les bras, abat tout son poids.
     if (m.liens) { m.temoin.visible = (t * 1.4 + m.n * 0.37) % 1 < 0.3; if (M_ !== 'sursaut' || a.t >= a.delai) decrocher(m, dt); }
@@ -145,6 +145,7 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
     g.position.set(m.pos.x - look.x * (lu * 0.18 + kb), 0, m.pos.z - look.z * (lu * 0.18 + kb));
     b.position.y = 0.95 + m.eveil * 0.5 + Math.sin(t * 2.1 + m.n) * 0.04;
     b.rotation.x = (1 - m.eveil) * 0.4 - lu * 0.15; b.rotation.z = Math.sin(t * 1.3 + m.n) * 0.05 + (mv ? 0.12 : 0);
+    m.mk.queue.rotation.set((1 - m.eveil) * 0.95 + (mv ? 0.4 : 0) + Math.sin(t * 1.9 + m.n) * 0.12 - lu * 0.4 + kb, 0, Math.sin(t * 1.4 + m.n * 2) * 0.13);
     for (const c of canons) c.position.z = -lu * 0.12;
     if (!eveil) g.rotation.y += Math.sin(t * 0.5 + m.n) * dt * 0.25;
   }
@@ -170,7 +171,7 @@ function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
     { const s = (m.type === 'carcasse' ? 2.9 : 2.2) * (1 - (1 - Math.min(1, m.dieT / 1.4)) ** 2); m.splat.scale.set(s, 1, s * (0.8 + 0.2 * Math.sin(m.n))); m.splat.position.x = m.pos.x; m.splat.position.z = m.pos.z; }
     if (m.type === 'sentinelle') { // il décroche, tombe et finit couché sur un canon
       const k1 = Math.min(1, m.dieT / 0.55), y = 1.45 - 1.2 * k1 * k1 + (k1 >= 1 ? Math.max(0, Math.sin((m.dieT - 0.55) * 9)) * 0.12 * Math.max(0, 1 - (m.dieT - 0.55) * 1.5) : 0);
-      g.position.set(m.pos.x, 0, m.pos.z); k.b.position.y = y; k.b.rotation.set(k1 * 0.5, 0, k1 * 1.1);
+      g.position.set(m.pos.x, 0, m.pos.z); k.b.position.y = y; k.b.rotation.set(k1 * 0.5, 0, k1 * 1.1); k.queue.rotation.set(k1 * 0.7, 0, k1 * 0.75);
       if (m.dieT < 1.6 && Math.random() < 0.3) emit(m.pos.x, y, m.pos.z, 3, 0xffb050, 1.6, 0.4, -6, 1.2);
       return;
     }

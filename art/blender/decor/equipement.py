@@ -1,4 +1,4 @@
-"""Équipement : caisson cryo, moniteur, brancard, paravent, drone, coffre, table, trappe, panneau.
+"""Équipement : caisson cryo, moniteur, brancard, paravent, drone, intendant, coffre, table, trappe, panneau.
    python3 equipement.py  ->  assets/modeles/decor/equipement.glb"""
 from objets import *
 from mathutils import Matrix
@@ -83,6 +83,20 @@ def drone():
     return module('drone', True)
 
 
+def intendant():
+    """la machine de bord des vaisseaux habités : le même modèle que la Sentinelle, intact et bien tenu. Cuit deux fois plus grand (texture fine)"""
+    from creatures import carene                              # demande scikit-image
+    P = Pochoir(-.4, -.4, .4, .4); matiere('tole_a', IVOIRE, usure=.32, rug=.5, rouille=.25, graine=391); matiere('tole_i', ARDOISE, usure=.3, graine=392); matiere('tole_o', OCRE, usure=.35, graine=393); matiere('tole_r', ARDOISE, usure=.35, graine=395); matiere('noir', (.006, .005, .005), usure=0, rug=.9, rouille=0, graine=221)
+    n = len(PIECES); carene()
+    for s in (-1, 1):                                         # à la place des canons : deux bras fins, repliés, des pinces
+        tube((s * .42, .02, 0), (s * .47, .02, 0), .055, 'acier', 14, .008); osselet((s * .46, .02, -.01), (s * .50, -.05, -.27), .034, .024, 'tole_a'); tube((s * .47, -.05, -.28), (s * .53, -.05, -.28), .034, 'acier', 12, .006); osselet((s * .50, -.05, -.28), (s * .34, -.30, -.30), .024, .016, 'acier')
+        for a in (-1, 1): osselet((s * .34, -.30, -.30), (s * (.30 + .035 * a), -.37, -.30 + .03 * a), .012, .008, 'gomme'); osselet((s * (.30 + .035 * a), -.37, -.30 + .03 * a), (s * .285, -.425, -.30 + .012 * a), .009, .005, 'acier')
+        cable([(s * .40, .06, .06), (s * .50, .08, -.06), (s * .53, .0, -.18), (s * .50, -.04, -.27)], .010, 'gomme', 7)
+    tube((0, .02, -.20), (0, .02, -.28), .075, 'acier', 16, .010); tube((0, .02, -.27), (0, .02, -.30), .055, 'tole_o', 16, .006); [cable([(x, .05, -.20), (x * 1.7, .10, -.36), (x * 1.2, .06, -.50)], .010, 'gomme', 7) for x in (-.05, .06)]
+    for o in PIECES[n:]: o.data.transform(Matrix.Scale(2, 4))
+    return module('intendant', True)
+
+
 def coffre():
     P = Pochoir(-.4, 0, .4, 1.4); P.texte('I. VAHL', -.04, 1.18, .07, 'noir')
     matiere('coffre', ARDOISE, usure=.65, graine=351); matiere('porte_c', IVOIRE, usure=.62, pochoir=P, graine=353)
@@ -120,4 +134,4 @@ def panneau():
 
 
 if __name__ == '__main__':
-    vider(); communs(12); lueur('oeil', (1, .6, .3)); cuire('equipement', [cryo(), moniteur(), brancard(), paravent(), drone(), coffre(), table(), trappe(), panneau()], RES, SPP, SORTIE)
+    vider(); communs(12); lueur('oeil', (1, .6, .3)); cuire('equipement', [cryo(), moniteur(), brancard(), paravent(), drone(), intendant(), coffre(), table(), trappe(), panneau()], RES, SPP, SORTIE)

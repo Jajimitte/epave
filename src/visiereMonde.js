@@ -244,7 +244,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   // Quelqu'un de l'équipage : le corps respire, la tête suit celui qui approche. La machine de bord flotte.
   function personne(p) {
     const o = new THREE.Group(), G = GENS[p.qui], ph = p.x * 3.1 + p.z; let tete, haut;
-    if (G.machine) { tete = new THREE.Group(); tete.position.y = haut = 1.62; tete.add(kit('sn_corps', 0.3)); o.add(tete); } else {
+    if (G.machine) { tete = new THREE.Group(); tete.position.y = haut = 1.5; tete.add(kit('intendant', 0.37)); o.add(tete); } else {
       const c = COUS[p.qui], corps = kit(`eq_${p.qui}`); o.add(corps); tete = new THREE.Group(); tete.position.set(...c); tete.rotation.order = 'YXZ'; tete.add(kit(`et_${p.qui}`, 1 / AGRANDISSEMENT_TETE)); o.add(tete); haut = c[1] + 0.17;
       anim.push((t) => { const r = Math.sin(t * 1.35 + ph); corps.scale.set(1 + r * 0.004, 1 + r * 0.0022, 1 + r * 0.007); tete.position.y = c[1] * (1 + r * 0.0022); });
     }

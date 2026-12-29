@@ -32,7 +32,7 @@ export const VIDE = { chance: 0.35, ecart: 26, pousse: 5.5, vmax: 4.2, vite: 6.5
 
 // La chasse : l'essaim suit le vaisseau, on tient la tourelle. Vitesses en m/s ; aide : redressement du tir, en radians.
 export const CHASSE = {
-  haut: 7.2, vagues: [{ essaim: 3, garde: 0 }, { essaim: 4, garde: 0 }, { essaim: 4, garde: 1 }], repos: 2.2,
+  prime: 1, haut: 7.2, vagues: [{ essaim: 3, garde: 0 }, { essaim: 4, garde: 0 }, { essaim: 4, garde: 1 }], repos: 2.2,
   pv: 5, pvGarde: 22, passe: 44, fuite: 58, crachat: 74, calme: 0.62, degats: 0.03, degatsCalme: 0.016,
   cadence: 9, chaleur: 0.04, froid: 0.42, aide: 0.018, portee: 210,
 };
@@ -86,6 +86,7 @@ export const TEXTES = {
     vague: 'D\'autres arrivent.',
     chauffe: 'Les canons sont brûlants. Laissez-les respirer.',
     chassefin: 'Plus rien derrière. Lâchez la gâchette, c\'est fini.',
+    chasseprime: 'Plus rien derrière. Leur tôle flotte autour de nous : {n} ferraille, embarquée.',
     lachent: 'La coque est ouverte de partout. Ils se détournent, ils en ont eu assez.',
     debut: 'Moteurs froids, coque froide. On commence par tendre l\'oreille.',
     premier: 'Une balise de la Régie. Elle bat encore, presque droit devant.',
