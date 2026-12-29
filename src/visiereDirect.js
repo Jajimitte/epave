@@ -66,15 +66,16 @@ export function creerDirect(K) {
   const lueurs = [0, 1, 2].map(() => { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: X.T.glow, color: 0xff5a20, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); scene.add(o); return o; });
   const ray = new THREE.Raycaster(), nul = new THREE.Vector2(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), nor = new THREE.Matrix3();
   const cadreM = new THREE.MeshStandardMaterial({ color: 0x2b2723, roughness: 0.7, metalness: 0.6 }), noirM = new THREE.MeshBasicMaterial({ color: 0x010101 });
-  const lameG = new THREE.BoxGeometry(0.66, 0.02, 0.05), bordG = new THREE.BoxGeometry(0.8, 0.06, 0.07), trouG = new THREE.PlaneGeometry(0.7, 0.7).rotateX(Math.PI / 2);
+  const trouG = new THREE.PlaneGeometry(0.7, 0.7).rotateX(Math.PI / 2), fondre = (l) => { const g = X.mergeGeometries(l); l.forEach((x) => x.dispose()); return g; };
+  const lamesG = fondre([0, 1, 2, 3, 4, 5].map((i) => new THREE.BoxGeometry(0.66, 0.02, 0.05).rotateX(0.6).translate(0, -0.02, -0.28 + i * 0.112)));
+  const cadreG = fondre([0, 1, 2, 3].map((i) => new THREE.BoxGeometry(0.8, 0.06, 0.07).rotateY(i > 1 ? Math.PI / 2 : 0).translate([0, 0, 0.37, -0.37][i], -0.02, [0.37, -0.37, 0, 0][i])));
   // Une bouche d'aération par salle : c'est par là qu'ils tombent. La grille saute à la première fois.
   function poserBouches() {
-    const N = K.N(), w = K.monde().world; bouches = [];
+    const N = K.N(); bouches = [];
     for (const id in N.zones) for (const [k, [x, z]] of N.zones[id].cases.entries()) {
       if (k % 2 || N.zones[id].t === 'S') continue;
       const g = new THREE.Group(), grille = new THREE.Group(), s = (x * 7 + z * 13) % 4; g.position.set(x * CELL + [-0.9, 0.9, -0.9, 0.9][s], HT - 0.03, z * CELL + [-0.9, -0.9, 0.9, 0.9][s]);
-      const t = new THREE.Mesh(trouG, noirM); g.add(t); for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(bordG, cadreM); b.position.set([0, 0, 0.37, -0.37][i], -0.02, [0.37, -0.37, 0, 0][i]); b.rotation.y = i > 1 ? Math.PI / 2 : 0; g.add(b); }
-      for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(lameG, cadreM); l.position.set(0, -0.02, -0.28 + i * 0.112); l.rotation.x = 0.6; grille.add(l); } g.add(grille); w.add(g); bouches.push({ g, grille, x: g.position.x, z: g.position.z, ouverte: false });
+      g.add(new THREE.Mesh(trouG, noirM), new THREE.Mesh(cadreG, cadreM), grille); grille.add(new THREE.Mesh(lamesG, cadreM)); K.monde().ranger(g, [x, z]); bouches.push({ g, grille, x: g.position.x, z: g.position.z, ouverte: false });
     }
   }
   const bouche = (m) => bouches.reduce((a, b) => (!a || (b.x - m.pos.x) ** 2 + (b.z - m.pos.z) ** 2 < (a.x - m.pos.x) ** 2 + (a.z - m.pos.z) ** 2 ? b : a), null);

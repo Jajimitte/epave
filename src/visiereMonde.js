@@ -80,24 +80,43 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   for (const id in zones) NEON[id] = jeter(new THREE.MeshStandardMaterial({ color: 0x101010, emissive: TH[zones[id].t].neon, emissiveIntensity: 1.6 }));
 
   // --- Pièces répétées : dessinées en lots, limitées aux cases proches du joueur ---
-  function kitIn(n, x, y, z, ry, cx, cz, tint = 0xffffff, skip) { const m = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); (LOTS[n] = LOTS[n] || { skip, l: [] }).l.push({ m, cx, cz, c: new THREE.Color(tint) }); }
+  function kitIn(n, x, y, z, ry, cx, cz, tint = 0xffffff, skip, c2) { const m = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); (LOTS[n] = LOTS[n] || { skip, l: [] }).l.push({ m, cx, cz, c2, c: new THREE.Color(tint) }); }
   function lotsInit() {
     for (const n in LOTS) {
       const L = LOTS[n];
       L.im = KP[n].filter((q) => q.m.name !== L.skip).map((q) => {
         const im = jeter(new THREE.InstancedMesh(q.g, q.m, L.l.length));
         im.frustumCulled = false; im.castShadow = !/sol|plafond/.test(n); im.receiveShadow = true; im.matrixAutoUpdate = false;
+        // Un plafonnier n'éclaire qu'à quelques mètres : son ombre ne compte que les pièces proches.
+        im.onBeforeShadow = (r, o, c, sc) => { im.count = sc.far < 10 ? im.userData.pres : im.userData.tous; }; im.onBeforeRender = im.onAfterShadow = () => { im.count = im.userData.tous; };
         im.setColorAt(0, L.l[0].c); world.add(im); return im;
       });
     }
   }
+  // Les cases qu'on peut atteindre du regard : de proche en proche, sans traverser ni mur ni porte close.
+  // cloisons (partie seulement) : ce qui est derrière une porte fermée n'est ni dessiné, ni compté dans les ombres.
+  const atteint = new Set(), rangs = []; // rangs : un groupe par case, pour ce qui n'est pas en lot
+  function regarder(x, z) {
+    atteint.clear(); atteint.add(`${x},${z}`);
+    for (const file = [[x, z]]; file.length;) {
+      const [a, b] = file.pop();
+      for (const [dx, dz] of DIRS) {
+        const c = a + dx, d = b + dz, n = `${c},${d}`; if (atteint.has(n) || Math.hypot(c - x, d - z) > 6.5) continue;
+        const e = edge(a, b, c, d); if (e === 'mur' || (e === 'porte' && !(DOORS[cleArete(a, b, c, d)].open > 0.004))) continue;
+        atteint.add(n); file.push([c, d]);
+      }
+    }
+  }
   let lotKey = '';
-  function lotsMaj(x, z) {
-    const k = `${x},${z}`; if (k === lotKey) return; lotKey = k;
+  function ranger(o, ...cases) { const g = new THREE.Group(); g.matrixAutoUpdate = false; world.add(g); g.add(o); lotKey = ''; rangs.push({ g, cases: cases.map((c) => c.join(',')) }); return g; }
+  const vus = (q) => atteint.has(`${q.cx},${q.cz}`) || (q.c2 && atteint.has(q.c2));
+  function lotsMaj(x, z, cloisons = false) {
+    let k = `${x},${z}`; if (cloisons) for (const n in DOORS) k += DOORS[n].open > 0.004 ? '1' : '0'; if (k === lotKey) return; lotKey = k;
+    if (cloisons) { regarder(x, z); for (const r of rangs) r.g.visible = r.cases.some((c) => atteint.has(c)); }
     for (const n in LOTS) {
       const L = LOTS[n]; let i = 0; for (const q of L.l) q.d = Math.hypot(q.cx - x, q.cz - z); L.l.sort((a, b) => a.d - b.d); // du plus près au plus loin : ce qui est caché derrière un mur ne se calcule pas
-      for (const q of L.l) { if (q.d > 5.6) break; for (const im of L.im) { im.setMatrixAt(i, q.m); im.setColorAt(i, q.c); } i++; }
-      for (const im of L.im) { im.count = i; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
+      L.pres = 0; for (const q of L.l) { if (q.d > 5.6) break; if (cloisons && !vus(q)) continue; if (q.d < 3.7) L.pres = i + 1; for (const im of L.im) { im.setMatrixAt(i, q.m); im.setColorAt(i, q.c); } i++; }
+      for (const im of L.im) { im.count = im.userData.tous = i; im.userData.pres = L.pres; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
     }
   }
 
@@ -111,12 +130,12 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
       if (!o.isMesh) return;
       const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
       for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
-      g.applyMatrix4(o.matrixWorld); _p.setFromMatrixPosition(o.matrixWorld);
+      g.applyMatrix4(o.matrixWorld); g.computeBoundingBox(); const b = g.boundingBox; b.getCenter(_p); // l'encombrement réel : un câble n'a pas de position à lui
       const key = `${o.material.uuid}${o.userData.ns ? 'n' : 's'}${Math.floor(_p.x / 16)},${Math.floor(_p.z / 16)}`;
-      if (!by.has(key)) by.set(key, { m: o.material, s: !o.userData.ns, gs: [] });
-      by.get(key).gs.push(g);
+      if (!by.has(key)) by.set(key, { m: o.material, s: !o.userData.ns, gs: [], cases: new Set() });
+      const B = by.get(key); B.gs.push(g); for (let i = Math.round(b.min.x / CELL - 0.05); i <= Math.round(b.max.x / CELL + 0.05); i++) for (let j = Math.round(b.min.z / CELL - 0.05); j <= Math.round(b.max.z / CELL + 0.05); j++) B.cases.add(`${i},${j}`);
     });
-    for (const { m, s, gs } of by.values()) { const g = jeter(mergeGeometries(gs, false)); gs.forEach((x) => x.dispose()); const me = new THREE.Mesh(g, m); me.castShadow = s; me.receiveShadow = true; me.matrixAutoUpdate = false; me.updateMatrix(); world.add(me); }
+    for (const { m, s, gs, cases } of by.values()) { const g = jeter(mergeGeometries(gs, false)); gs.forEach((x) => x.dispose()); const me = new THREE.Mesh(g, m); me.castShadow = s; me.receiveShadow = true; me.matrixAutoUpdate = false; me.updateMatrix(); world.add(me); rangs.push({ g: me, cases: [...cases] }); }
   }
   const gBox = X.G.box, gCylU = X.G.cylU, gPlaneV = X.G.planeV, gTube = X.G.tube;
 
@@ -137,7 +156,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     for (let d = 0; d < 4; d++) {
       const [dx, dz] = DIRS[d], e = edge(x, z, x + dx, z + dz);
       if (e === 'ouvert') continue;
-      const grp = new THREE.Group(); grp.position.set(cx + dx * CELL / 2, 0, cz + dz * CELL / 2); grp.rotation.y = WROT[d]; world.add(grp);
+      const grp = new THREE.Group(); grp.position.set(cx + dx * CELL / 2, 0, cz + dz * CELL / 2); grp.rotation.y = WROT[d]; if (e === 'porte') ranger(grp, [x, z], [x + dx, z + dz]); else ranger(grp, [x, z]);
       const dg = new THREE.Group(); dg.position.copy(grp.position); dg.rotation.y = WROT[d]; deco.add(dg);
       if (e === 'mur') {
         const w = mesh(X.G.wall, WM[L], 0, HT / 2, 0, grp); w.visible = false; blockers.push(w);
@@ -161,7 +180,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
         const cache = (o) => { o.visible = false; blockers.push(o); };
         for (const px of [-1.4, 1.4]) cache(mesh(cadreGeo.cote, M.wall, px, HT / 2, 0, grp));
         cache(mesh(cadreGeo.lint, M.wall, 0, 2.3 + (HT - 2.3) / 2, 0, grp));
-        for (const q of [0, Math.PI]) kitIn('cadre', grp.position.x, 0, grp.position.z, WROT[d] + q, x, z);
+        for (const q of [0, Math.PI]) kitIn('cadre', grp.position.x, 0, grp.position.z, WROT[d] + q, x, z, undefined, undefined, `${x + dx},${z + dz}`);
         D.verrou = D.verrou && !courant;
         const bar = mesh(cadreGeo.barre, D.verrou ? M.redLed : M.amberLed, 0, 2.43, 0, grp); bar.castShadow = false;
         const feuille = (n, px) => { const h = new THREE.Group(); h.position.x = px; h.add(kit(n)); grp.add(h); const o = mesh(cadreGeo.feuille, M.metal, 0, 1.15, 0, h); o.visible = false; blockers.push(o); return h; };
@@ -194,7 +213,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   const poser = (o, x, z, dir, off, dl, y = 0) => {
     if (dir === undefined) o.position.set(x * CELL + off[0], y, z * CELL + off[1]);
     else { const a = WROT[dir]; o.position.set(x * CELL + DIRS[dir][0] * off + dl * Math.cos(a), y, z * CELL + DIRS[dir][1] * off - dl * Math.sin(a)); o.rotation.y = a; }
-    world.add(o); return o;
+    ranger(o, [x, z]); return o;
   };
   const hot = (pose, o, label, verb) => { o.traverse((m) => { if (m.isMesh) { m.userData.hot = pose.id; m.castShadow = m.receiveShadow = true; } }); const h = { id: pose.id, o, cell: [pose.x, pose.z], zone: lab(pose.x, pose.z), label, verb, done: false, pose }; HOT.push(h); return h; };
   // Le sas : sa commande, sur un mur libre.
@@ -229,7 +248,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
       const c = COUS[p.qui], corps = kit(`eq_${p.qui}`); o.add(corps); tete = new THREE.Group(); tete.position.set(...c); tete.rotation.order = 'YXZ'; tete.add(kit(`et_${p.qui}`, 1 / AGRANDISSEMENT_TETE)); o.add(tete); haut = c[1] + 0.17;
       anim.push((t) => { const r = Math.sin(t * 1.35 + ph); corps.scale.set(1 + r * 0.004, 1 + r * 0.0022, 1 + r * 0.007); tete.position.y = c[1] * (1 + r * 0.0022); });
     }
-    o.position.set(p.x * CELL + p.libre[0], 0, p.z * CELL + p.libre[1]); o.rotation.y = p.face; world.add(o);
+    o.position.set(p.x * CELL + p.libre[0], 0, p.z * CELL + p.libre[1]); o.rotation.y = p.face; ranger(o, [p.x, p.z]);
     const h = hot(p, o, G.nom, TEXTES_EQUIPAGES.verbe); h.ctr = new THREE.Vector3(o.position.x, haut, o.position.z); h.tete = tete; h.ecoute = false;
     let ly = 0, lx = 0;
     anim.push((t, dt, pos) => {
@@ -336,7 +355,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
         const pts = [V(0, 0, 0), V((R() - 0.5) * 0.15, -len * 0.4, (R() - 0.5) * 0.15), V((R() - 0.5) * 0.3, -len * 0.8, (R() - 0.5) * 0.3), V((R() - 0.5) * 0.35, -len, (R() - 0.5) * 0.35)];
         const g = jeter(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, L === 'A' ? 0.03 : 0.02, 5, false));
         if (L !== 'A' && swing.length < 6) {
-          const sg = new THREE.Group(); sg.position.set(cx + ox, HT - 0.05, cz + oz); world.add(sg);
+          const sg = new THREE.Group(); sg.position.set(cx + ox, HT - 0.05, cz + oz); ranger(sg, [x, z]);
           const m1 = new THREE.Mesh(g, M.cable); m1.castShadow = true; sg.add(m1);
           const tip = new THREE.Mesh(gCylU, M.copper); tip.scale.set(0.014, 0.09, 0.014); tip.position.copy(pts[3]); sg.add(tip);
           swing.push({ sg, ph: R() * 6, tip, cd: R() * 4 });
@@ -355,7 +374,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   bakeDeco(); lotsInit(); eclairage(courant || Boolean(N.habite));
 
   return {
-    world, blockers, HOT, MOBS, anim, roomCells, roomLights, boites, centres, NEON, FOGC, plafonniers, lotsMaj, eclairage, ouvrirVisuel, obstacles,
+    world, blockers, HOT, MOBS, anim, roomCells, roomLights, boites, centres, NEON, FOGC, plafonniers, lotsMaj, ranger, atteint, eclairage, ouvrirVisuel, obstacles,
     retablir() { for (const k in DOORS) if (DOORS[k].verrou) { DOORS[k].verrou = false; DOORS[k].frame.material = M.amberLed; } eclairage(true); },
     liberer() { world.removeFromParent(); for (const o of corbeille) o.dispose?.(); world.clear(); },
   };

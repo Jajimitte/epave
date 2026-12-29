@@ -72,8 +72,8 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
   function ajouter(world, { e, zone, x, z, ox, oz }, n, nom) {
     const pos = new THREE.Vector3(x * CELL + ox, 0, z * CELL + oz);
     const m = { e, id: e.id, n, nom, type: e.type, zone, x, z, home: pos.clone(), pos, tpos: pos.clone(), state: 'dort', hitT: 0, dieT: 0, lunge: 0, lettre: '', get pv() { return e.pv; }, mk: FAIRE[e.type](), world };
-    m.mk.g.position.copy(pos); m.mk.g.rotation.y = Math.random() * 6; world.add(m.mk.g);
-    if (e.type === 'carcasse') { m.liens = liens(n); m.liens.position.x = pos.x; m.liens.position.z = pos.z; world.add(m.liens); m.temoin = temoin(m.mk.tor); m.haut = PENDU; m.vy = 0; m.yaw = m.mk.g.rotation.y; }
+    m.mk.g.position.copy(pos); m.mk.g.rotation.y = Math.random() * 6; m.rang = new THREE.Group(); m.rang.matrixAutoUpdate = false; m.rang.add(m.mk.g); world.add(m.rang); // rang : caché derrière une porte close (visiere.js)
+    if (e.type === 'carcasse') { m.liens = liens(n); m.liens.position.x = pos.x; m.liens.position.z = pos.z; m.rang.add(m.liens); m.temoin = temoin(m.mk.tor); m.haut = PENDU; m.vy = 0; m.yaw = m.mk.g.rotation.y; }
     m.mk.g.traverse((o) => { if (o.isMesh) { o.userData.mob = m; o.castShadow = true; } });
     return m;
   }

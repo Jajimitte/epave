@@ -951,7 +951,7 @@ function update(dt,t){
   if(S.zoom>.001){const z=S.zoom*S.zoom*(3-2*S.zoom);camera.position.lerp(PQ.pos,z);camera.rotation.set((prise?S.tang:(.5-my)*.5+penche)*(1-z)+PQ.tang*z,PQ.yaw0+PQ.dyaw*z,0,'YXZ')}
   else if(prise)camera.rotation.set(S.tang*(fige()?.3:1),S.yaw,0,'YXZ');else camera.rotation.set((.5-my)*.5+(S.mt<1?-.02:0)+penche,S.yaw+(.5-mx)*.45,0,'YXZ');
   for(const k in DOORS){const D=DOORS[k];if(!D.pl)continue;const near=!D.verrou&&(Math.hypot(D.mid.x-S.pos.x,D.mid.z-S.pos.z)<3.3||(direct.actif&&direct.presPorte(D)));const tg=D.casse?1:D.shut?0:near?1:(fige()?D.open>.5?1:0:0);if(Math.abs(D.open-tg)>.01){if(D.open<.02&&tg===1)SFX.door();D.open+=(tg-D.open)*Math.min(1,dt*6);D.pl.position.x=-.4-D.open*.78;D.pr.position.x=.4+D.open*.78}}
-  monde.lotsMaj(S.x,S.z);const curL=lab(S.x,S.z);buzzT-=dt;
+  monde.lotsMaj(S.x,S.z,true);for(const m of MOBS)m.rang.visible=monde.atteint.has(`${Math.round(m.pos.x/CELL)},${Math.round(m.pos.z/CELL)}`)||Math.hypot(m.pos.x-S.pos.x,m.pos.z-S.pos.z)<2.5;const curL=lab(S.x,S.z);buzzT-=dt;
   for(const id in monde.roomLights){let r=1;const ty=zoneDe(id).t;monde.roomLights[id].forEach((l,i)=>{let b=l.base;if(!S.eclaire&&(ty==='c'||ty==='d'||ty==='S')){const n=Math.sin(t*13+i*7+l.position.x)*Math.sin(t*3.1+i);if(n>.85)b*=.1}if(PURGE.t>0&&id===N.purge)b*=1.4+Math.sin(t*22)*.6;l.intensity=b;if(i===0)r=b/l.base});
     // le néon suit sa lumière, et grésille de temps en temps
     const nm=monde.NEON[id],q=nm.userData;if(q.st>0){q.st-=dt;r*=Math.random()<.5?.15:1}else if(Math.random()<dt*.12){q.st=.1+Math.random()*.25;if(id===curL)SFX.buzz()}
@@ -1055,7 +1055,7 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
       for (const c of ['docov', 'loot', 'cbtbar']) $(c).classList.remove('on'); $('app').classList.remove('combat', 'eux'); $('etqs').replaceChildren(); etiq.clear(); $('hud').classList.remove('dead'); $('scanp').style.display = 'none'; $('toast').style.opacity = 0; $('bLamp').classList.toggle('on', S.lamp);
       RQ.length = 0; RC = null; $('radio').style.display = 'none'; cracks = []; for (let k = 0; k < Math.floor((100 - visor()) / 22); k++) addCrack(Math.random() * 2 - 1);
       scanT = -1; FL.t = -1; PURGE.t = 0; flareL.intensity = 0; fzV = 0; bagH = ''; mapT = hudT = 0; pLife.fill(0); for (let i = 0; i < PN; i++) pPos[i * 3 + 1] = -50; pG.attributes.position.needsUpdate = true;
-      scene.fog.color.copy(monde.FOGC[N.zones[S.zone].t]); lumiereCommune(); cadrerCarte(); monde.lotsMaj(x, z); setObj(); $('room').textContent = zoneDe(S.zone).nom; updInv();
+      scene.fog.color.copy(monde.FOGC[N.zones[S.zone].t]); lumiereCommune(); cadrerCarte(); monde.lotsMaj(x, z, true); setObj(); $('room').textContent = zoneDe(S.zone).nom; updInv();
       camera.position.set(pos.x, 1.62, pos.z); resize(); hud();
       dialogue.fermer(); PQ.h = null; gun.visible = !habite; direct.charger(habite ? 'tour' : reglages.valeurs.combatEpave, CB); $('app').classList.remove('parle'); $('app').classList.toggle('habite', habite); $('help').textContent = habite ? TQ.touches : direct.actif ? TD.aide : TV.aide;
       if (habite) { if (!reprise) say(...N.habite.accueil); } else if (!reprise) { say(K, TV.salles.S[0]); plusTard(() => { if (!CB.on) toast('Avant d\'ouvrir une porte, écoute : Résonance (R)'); }, 2500); }
