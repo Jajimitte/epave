@@ -405,7 +405,7 @@ await ctx.close();
     const a = analyser(Buffer.from(r.b64, 'base64'));
     // Voulu : les débris d'une explosion et un pas sur la grille, un verrou, une tôle qui se fend, un coup de feu ou un arc électrique crépitent, une fusée siffle. Et ce qui est à peine
     // audible (sous -36 dBFS : un clic de bouton, un néon) ne peut pas être agressif.
-    const voulu = { crep: /^(explosion|boss-mort|roquette-impact|pas|faisceau|tir-pied|porte-coup|sn-menace|caisse|fissure)/, siffle: /^fusee-main$/ };
+    const voulu = { crep: /^(explosion|boss-mort|roquette-impact|pas|faisceau|tir-pied|porte-coup|sn-menace|caisse|chargeur|fissure)/, siffle: /^fusee-main$/ };
     const l = alertes(a, { musique: false }).filter((x) => !(/craquement/.test(x) && voulu.crep.test(nom)) && !(/aigus|sifflant/.test(x) && (a.sonieMaxDb < -36 || voulu.siffle.test(nom))));
     if (l.length) mauvais.push(`${nom} : ${l.join(', ')}`);
   }

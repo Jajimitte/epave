@@ -21,7 +21,8 @@
 
 import { creerCompresseur } from './compresser.js';
 import { tirer } from './pellicule.js';
-import { jouerSon } from './sons.js';
+import { jouerSon, sons } from './sons.js';
+import { AMBIANCE, SALLES, VIE_A_BORD, DERRIERE } from '../data/sons.js';
 import { entree } from './entree.js';
 import { surveillerContexte } from './contexte3d.js';
 import { segmentEn } from './abordageGen.js';
@@ -76,6 +77,7 @@ export async function chargerVisiere(hote, progres = () => {}) {
         });
         KP[o.name] = parts;
       }
+      for (const n in KP) if (n.endsWith('~') && KP[n.slice(0, -1)]) { KP[n].forEach((q, i) => { const pres = KP[n.slice(0, -1)][i], l = new THREE.BufferGeometry(); for (const a in pres.g.attributes) l.setAttribute(a, pres.g.attributes[a]); l.setIndex(q.g.index); l.boundingSphere = pres.g.boundingSphere; l.boundingBox = pres.g.boundingBox; pres.loin = l; }); delete KP[n]; }
       await alleger();
   }
   // Grandes images compressées sur la carte (src/compresser.js), une à une, avant leur premier usage.
@@ -165,7 +167,7 @@ function reflets(){const e=new THREE.Scene(),b=(x,y,z,sx,sy,sz,col,i)=>{const m=
 reflets();canvas.addEventListener('webglcontextrestored',reflets);
   const W2 = (x, z) => new THREE.Vector3(x * CELL, 0, z * CELL);
   function mesh(g, m, x = 0, y = 0, z = 0, p = scene) { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; p.add(o); return o; }
-  function kit(n, sc = 1) { const g = new THREE.Group(); for (const q of KP[n]) { const o = new THREE.Mesh(q.g, q.m); o.castShadow = o.receiveShadow = true; o.scale.setScalar(sc); g.add(o); } return g; }
+  function kit(n, sc = 1) { const g = new THREE.Group(); for (const q of KP[n]) { const o = new THREE.Mesh(q.g, q.m); if (q.loin) o.userData.loin = q.loin; o.castShadow = o.receiveShadow = true; o.scale.setScalar(sc); g.add(o); } return g; }
   const KA = KM.arme.clone(); KA.color.set(0xb4b4b4);
 
   // Quatre vraies lumières seulement (chacune coûte sur tout l'écran) : les plus proches ;
@@ -284,7 +286,17 @@ function fxTick(dt,t){
   // --- Sons : sur les bus du jeu (volumes et coupure des Options) ------------------------------
   let heartT = 0;
 // Bruitages : ceux du jeu (data/sons.js). ou(v) les place à gauche ou à droite du regard.
-  function ou(v) { if (!v) return {}; const dx = v.x - S.pos.x, dz = v.z - S.pos.z, d = Math.hypot(dx, dz) || 1; return { pan: Math.max(-0.85, Math.min(0.85, (dx * Math.cos(S.yaw) - dz * Math.sin(S.yaw)) / d)), volume: Math.max(0.35, 1.15 - d * 0.05) }; }
+  function ou(v) { if (!v) return {}; const dx = v.x - S.pos.x, dz = v.z - S.pos.z, d = Math.hypot(dx, dz) || 1; return { pan: Math.max(-0.85, Math.min(0.85, (dx * Math.cos(S.yaw) - dz * Math.sin(S.yaw)) / d)), volume: Math.max(0.3, 1.15 - d * 0.06), etouffe: cloison(v, d) }; }
+  // Entre ce point et nous : rien, un coin de couloir, ou une porte fermée.
+  function cloison(v, d) { if (!monde || d < 1.4) return 0; const x = Math.round(v.x / CELL), z = Math.round(v.z / CELL); return !monde.atteint.has(`${x},${z}`) ? 0.82 : lab(x, z) !== lab(S.x, S.z) ? 0.38 : Math.min(0.2, d * 0.015); }
+  // Les petits bruits de la salle, et ce qui bouge derrière les portes.
+  let salleT = 5; const unDe = (l) => l[Math.floor(Math.random() * l.length)]; // pas alea() : le son ne change pas la partie
+  function bruitsDeSalle(dt) {
+    if (CB.on || S.parle || (salleT -= dt) > 0) return; salleT = AMBIANCE.salle[0] + Math.random() * (AMBIANCE.salle[1] - AMBIANCE.salle[0]);
+    const cache = N.habite ? [] : MOBS.filter((m) => m.state === 'dort' && !monde.atteint.has(`${m.x},${m.z}`) && Math.hypot(m.pos.x - S.pos.x, m.pos.z - S.pos.z) < 11);
+    if (cache.length && Math.random() < 0.55) { const m = unDe(cache), w = ou(m.pos); for (const [n, h, v, t] of DERRIERE[m.type]) jouerSon(n, { ...w, hauteur: h, volume: w.volume * v, retard: t }); return; }
+    const a = Math.random() * 6.28, [n, h, v] = unDe(N.habite ? VIE_A_BORD : (SALLES[N.zones[S.zone].t] || SALLES.c).bruits); jouerSon(n, { pan: Math.cos(a) * 0.8, volume: v, hauteur: h, etouffe: 0.45 + Math.random() * 0.35 });
+  }
   const SFX = {
     step: () => jouerSon('pas'), pasMob: (v) => jouerSon('pas-creature', ou(v)), bump: () => jouerSon('heurt'), turn: () => {}, lampe: () => jouerSon('lampe'), blip: () => jouerSon('survol'),
     shot: () => jouerSon('tir-pied'), crack: () => jouerSon('fissure'), hit: (v) => jouerSon('porte-coup', ou(v)),
@@ -464,7 +476,7 @@ function drawMap(){mg.clearRect(0,0,380,380);
     const id = lab(S.x, S.z), neuve = !S.seenRooms.has(id);
     S.visited.add(`${S.x},${S.z}`); S.seenRooms.add(id);
     ab.main.arriver(N.segDe(S.x, S.z));
-    if (id !== S.zone) { S.zone = id; $('room').textContent = zoneDe(id).nom; }
+    if (id !== S.zone) { S.zone = id; sons.salle(SALLES[zoneDe(id).t]?.retour); $('room').textContent = zoneDe(id).nom; }
     if (neuve && !N.habite && zoneDe(id).t !== 'S' && !S.flags[`t${zoneDe(id).t}`]) { S.flags[`t${zoneDe(id).t}`] = 1; if (!CB.on) say(K, auHasard(TV.salles[zoneDe(id).t])); }
     cmd.changement();
     if (S.sortie && id === 'S') { S.sortie = false; quitter(); return; }
@@ -992,7 +1004,7 @@ function update(dt,t){
   dustMat.uniforms.uLamp.value=S.lamp?Math.max(.4,lampK):0;
   if(scanT>=0){scanT+=dt/1.4;scanSph.position.copy(camera.position);scanSph.scale.setScalar(.5+scanT*13);scanSph.material.opacity=Math.max(0,.12*(1-scanT));if(scanT>=1){scanT=-1;scanSph.material.opacity=0}}
   if(scanPanelT>0){scanPanelT-=dt;if(scanPanelT<=0)$('scanp').style.display='none'}
-  objTick(dt);
+  objTick(dt);bruitsDeSalle(dt);
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
   // survol
   const p=pick(),hv=$('hov'),tp=$('tip');
@@ -1077,7 +1089,7 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
       for (const c of ['docov', 'loot', 'cbtbar']) $(c).classList.remove('on'); $('app').classList.remove('combat', 'eux'); $('etqs').replaceChildren(); etiq.clear(); $('hud').classList.remove('dead'); $('scanp').style.display = 'none'; $('toast').style.opacity = 0; $('bLamp').classList.toggle('on', S.lamp);
       RQ.length = 0; RC = null; $('radio').style.display = 'none'; cracks = []; for (let k = 0; k < Math.floor((100 - visor()) / 22); k++) addCrack(Math.random() * 2 - 1);
       scanT = -1; FL.t = -1; PURGE.t = 0; flareL.intensity = 0; fzV = 0; bagH = ''; mapT = hudT = 0; pLife.fill(0); for (let i = 0; i < PN; i++) pPos[i * 3 + 1] = -50; pG.attributes.position.needsUpdate = true;
-      scene.fog.color.copy(monde.FOGC[N.zones[S.zone].t]); lumiereCommune(); cadrerCarte(); monde.lotsMaj(x, z, true); setObj(); $('room').textContent = zoneDe(S.zone).nom; updInv();
+      scene.fog.color.copy(monde.FOGC[N.zones[S.zone].t]); lumiereCommune(); cadrerCarte(); monde.lotsMaj(x, z, true); setObj(); $('room').textContent = zoneDe(S.zone).nom; sons.salle(SALLES[zoneDe(S.zone).t]?.retour); updInv();
       camera.position.set(pos.x, 1.62, pos.z); resize(); hud();
       dialogue.fermer(); PQ.h = null; gun.visible = !habite; direct.charger(habite ? 'tour' : reglages.valeurs.combatEpave, CB); $('app').classList.remove('parle'); $('app').classList.toggle('habite', habite); $('help').textContent = habite ? TQ.touches : direct.actif ? TD.aide : TV.aide;
       if (habite) { if (!reprise) say(...N.habite.accueil); } else if (!reprise) { say(K, TV.salles.S[0]); plusTard(() => { if (!CB.on) toast('Avant d\'ouvrir une porte, écoute : Résonance (R)'); }, 2500); }
@@ -1099,10 +1111,11 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
     memoire() { const eveil = new Set(CB.on ? alive().map((m) => m.zone) : []); return `${eveil.size ? CB.zone : ''}|${Object.keys(S.scanned).filter((id) => !eveil.has(id)).join(',')}|${[...S.grilles].join(',')}|${S.purge ? 1 : 0}`; },
     fin() { S.dead = true; $('hud').classList.add('dead'); $('app').classList.remove('combat', 'eux'); },
     journal(texte, genre) { if (genre === 'alerte' && ab) toast(texte); },
-    liberer(garderSouris) { dialogue.fermer(); direct.liberer(); if (!garderSouris) rendre(); voulue = false; tenues.clear(); vit.set(0, 0); jeton++; for (const h of HOT) h.tex?.dispose(); cible = null; penche = 0; monde?.liberer(); monde = null; ab = null; HOT = []; MOBS = []; blockers = []; TOUTES = []; closeDoc(); },
+    liberer(garderSouris) { sons.salle(); dialogue.fermer(); direct.liberer(); if (!garderSouris) rendre(); voulue = false; tenues.clear(); vit.set(0, 0); jeton++; for (const h of HOT) h.tex?.dispose(); cible = null; penche = 0; monde?.liberer(); monde = null; ab = null; HOT = []; MOBS = []; blockers = []; TOUTES = []; closeDoc(); },
     essai: {
       get S() { return S; }, get CB() { return CB; }, get N() { return N; }, get R() { return R; }, get mobs() { return MOBS; }, get objets() { return HOT; }, get memoire() { return renderer.info.memory; }, racine,
       agir: (id) => agir(HOT.find((h) => h.id === id)), scan, allerCase, agirCombat, finTour, sim, gestes, vue: (o = {}) => { if ('tang' in o) S.tang = o.tang; }, combat: (kind, zone) => startCombat(kind, dormeurs(zone)),
+      ou, bruitsDeSalle,
       regarder(x, z, dir) { Object.assign(S, { x, z, dir, yaw: -dir * Math.PI / 2, yawT: -dir * Math.PI / 2, mt: 1, tang: 0, path: [], pos: W2(x, z) }); arrive(); },
       get direct() { return direct; }, get creatures() { return creatures; }, get monde() { return monde; }, get dialogue() { return dialogue; }, REGLAGE, parler: (qui) => parler(HOT.find((h) => h.pose.qui === qui)), get prise() { return prise; }, tenir(a, oui = true) { if (oui) tenues.set(a, a); else tenues.delete(a); },
       avancer(s) { for (let t = 0; t < s && ab; t += 0.05) avancer(0.05); },

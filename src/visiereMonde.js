@@ -65,6 +65,8 @@ const OBJETS = {
 
 export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   const { THREE, M, KP, kit, mesh, props, creatures, screenTex, decalTex, starMat, mergeGeometries, emit, SFX } = X;
+  // Matière des ombres seules : elle ne dessine rien.
+  const ombres = new Map(); function OMBRE(m) { if (!ombres.has(m)) { const q = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, map: m.name.startsWith('poil_') ? m.map : null, alphaTest: m.alphaTest, side: m.side }); q.shadowSide = m.shadowSide; ombres.set(m, q); } return ombres.get(m); }
   const R = creerAlea(deriver(graine, 70));
   const world = new THREE.Group();
   const corbeille = [];                       // géométries, textures et matériaux de cette épave
@@ -249,7 +251,12 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
       anim.push((t) => { const r = Math.sin(t * 1.35 + ph); corps.scale.set(1 + r * 0.004, 1 + r * 0.0022, 1 + r * 0.007); tete.position.y = c[1] * (1 + r * 0.0022); });
     }
     o.position.set(p.x * CELL + p.libre[0], 0, p.z * CELL + p.libre[1]); o.rotation.y = p.face; ranger(o, [p.x, p.z]);
-    const h = hot(p, o, G.nom, TEXTES_EQUIPAGES.verbe); h.ctr = new THREE.Vector3(o.position.x, haut, o.position.z); h.tete = tete; h.ecoute = false;
+    const h = hot(p, o, G.nom, TEXTES_EQUIPAGES.verbe), deLoin = [], dePres = [];
+    // De loin (art/blender/loin.mjs) : mêmes sommets, trois fois moins de triangles. Les ombres s'en contentent toujours :
+    // de près, la version légère ne sert qu'à elles et n'écrit rien à l'image.
+    o.traverse((m) => { if (m.isMesh && m.userData.loin) dePres.push(m); });
+    for (const m of dePres) { const l = new THREE.Mesh(m.userData.loin, m.material); l.scale.copy(m.scale); l.receiveShadow = l.castShadow = true; l.raycast = () => {}; m.castShadow = false; m.parent.add(l); deLoin.push([l, m.material, OMBRE(m.material)]); }
+    let loin = null; if (dePres.length) anim.push((t, dt, pos) => { const d = Math.hypot(pos.x - o.position.x, pos.z - o.position.z), v = d > (loin ? 3.1 : 3.5); if (v === loin) return; loin = v; for (const m of dePres) m.visible = !v; for (const [l, plein, ombre] of deLoin) l.material = v ? plein : ombre; }); h.ctr = new THREE.Vector3(o.position.x, haut, o.position.z); h.tete = tete; h.ecoute = false;
     let ly = 0, lx = 0;
     anim.push((t, dt, pos) => {
       const dx = pos.x - o.position.x, dz = pos.z - o.position.z, d = Math.hypot(dx, dz); let a = Math.atan2(dx, dz) - p.face; a = Math.atan2(Math.sin(a), Math.cos(a));

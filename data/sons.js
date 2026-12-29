@@ -147,6 +147,30 @@ export const AMBIANCE = {
   pas: { cadence: 0.42, echelle: 0.5 }, // secondes entre deux pas du héros (marche, échelle)
 };
 
+// À pied, chaque sorte de salle (src/visiereNiveau.js) : retour, ce qu'elle renvoie du son (1 : comme partout) ;
+// bruits, ce qu'on y entend au loin de temps en temps, étouffé : [son, demi-tons, volume].
+export const SALLES = {
+  S: { retour: 0.9, bruits: [['grincement', -4, 0.8], ['station-tic', 0, 1]] },
+  c: { retour: 1.5, bruits: [['grincement', -6, 1], ['heurt', -9, 0.7], ['station-tic', -5, 1]] },
+  d: { retour: 1.3, bruits: [['station-tic', -3, 1], ['grincement', -2, 0.8]] },
+  A: { retour: 2.1, bruits: [['impact-coque', -10, 0.35], ['grincement', -9, 1], ['goutte', -5, 1]] },
+  R: { retour: 1.2, bruits: [['chargeur-sort', -7, 0.4], ['heurt', -6, 0.7]] },
+  Q: { retour: 0.55, bruits: [['grincement', 2, 0.6], ['goutte', 0, 0.8]] },
+  I: { retour: 1.4, bruits: [['goutte', 3, 1], ['neon', 3, 0.8], ['radio', -3, 0.6]] },
+  L: { retour: 1.6, bruits: [['goutte', -3, 1], ['neon', -4, 0.8], ['purge', 4, 0.12]] },
+  M: { retour: 1.8, bruits: [['purge', -5, 0.2], ['impact-coque', -12, 0.35], ['courant', -5, 0.22]] },
+  P: { retour: 0.8, bruits: [['radio', 0, 0.8], ['neon', 5, 0.7], ['station-tic', 4, 0.9]] },
+};
+// Vaisseau habité : les autres vivent à côté.
+export const VIE_A_BORD = [['pas', -1, 0.6], ['caisse', -2, 0.5], ['porte', -2, 0.45], ['radio', -2, 0.8], ['console', 0, 0.6]];
+// Ce qui dort derrière une porte close bouge un peu : on l'entend avant d'ouvrir. [son, demi-tons, volume, secondes après]
+export const DERRIERE = {
+  rejeton: [['pas-creature', 5, 0.7, 0], ['pas-creature', 7, 0.6, 0.16], ['pas-creature', 4, 0.75, 0.34], ['rj-mal', -4, 0.35, 0.9]],
+  carcasse: [['cc-pas', -3, 0.8, 0], ['cc-mal', -6, 0.55, 0.7], ['cc-pas', -4, 0.7, 1.5]],
+  sentinelle: [['neon', -5, 0.9, 0], ['heurt', -8, 0.6, 0.5]],
+};
+AMBIANCE.salle = [6, 13];
+
 // Banque d'enregistrements absente : le son fabriqué en code le plus proche.
 export const SECOURS = {
   'pas-creature': 'pas', 'porte-coup': 'impact-coque', ramasse: 'achat', fissure: 'impact-coque',

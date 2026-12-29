@@ -512,7 +512,9 @@ export function creerMoteurSons(ctx, sorties, { cache = null, apres = null } = {
     espace.buffer = reponseEspace(sr);
   })();
 
-  function jouer(nom, { pan = 0, volume = 1, hauteur = 0, retard = 0 } = {}) {
+  // etouffe (0 à 1) : derrière une cloison ou une porte, les aigus restent de l'autre côté. salle : ce que la pièce renvoie.
+  let salle = 1;
+  function jouer(nom, { pan = 0, volume = 1, hauteur = 0, retard = 0, etouffe = 0 } = {}) {
     const D = SONS[nom], liste = banque.get(nom);
     if (libere || !D || !liste || !(volume > 0.001)) return null;
     const t = ctx.currentTime + Math.max(0, retard);
@@ -537,16 +539,17 @@ export function creerMoteurSons(ctx, sorties, { cache = null, apres = null } = {
     src.buffer = liste[v];
     src.playbackRate.value = 2 ** ((hauteur + (Math.random() * 2 - 1) * (D.hauteur || 0)) / 12);
     const g = ctx.createGain(), p = ctx.createStereoPanner();
-    g.gain.value = 10 ** (db / 20) * volume;
+    g.gain.value = 10 ** (db / 20) * volume * (1 - 0.4 * etouffe);
     p.pan.value = borne(pan, -1, 1);
-    src.connect(g).connect(p).connect(sorties[D.bus]);
+    let f = null; if (etouffe > 0.02) { f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.value = 9000 * (380 / 9000) ** Math.min(1, etouffe); }
+    (f ? src.connect(f) : src).connect(g).connect(p).connect(sorties[D.bus]);
     let e = null;
-    if (D.espace) { e = ctx.createGain(); e.gain.value = D.espace; p.connect(e).connect(sorties.espace); }
+    if (D.espace) { e = ctx.createGain(); e.gain.value = Math.min(1, D.espace * (D.bus === 'interface' ? 1 : salle) * (1 + etouffe)); p.connect(e).connect(sorties.espace); }
     src.start(t);
     const voix = { src, g, t };
     act.push(voix);
     src.onended = () => {
-      src.disconnect(); g.disconnect(); p.disconnect(); e?.disconnect();
+      src.disconnect(); f?.disconnect(); g.disconnect(); p.disconnect(); e?.disconnect();
       const i = act.indexOf(voix);
       if (i >= 0) act.splice(i, 1);
     };
@@ -723,6 +726,7 @@ export function creerMoteurSons(ctx, sorties, { cache = null, apres = null } = {
 
   return {
     pret,
+    salle(k = 1) { salle = k; },
     jouer,
     continu,
     ranger() { for (const c of continus) c.ranger(); },
@@ -790,6 +794,8 @@ export function sonContinu(nom) {
 }
 
 export const sons = {
+  // Ce que la pièce renvoie (1 : comme partout) : SALLES, data/sons.js.
+  salle(k = 1) { moteur?.salle(k); },
   jouer: (nom, options) => jouerSon(nom, options),
   etat() { return { ...(moteur?.etat() ?? { pret: false, sons: 0, voix: 0, parSon: {}, continusActifs: [], joues: 0, sautes: 0, parNom: {} }), cout: { appels: cout.appels, ms: cout.ms, max: cout.max, mediane: centile(cout.derniers, 0.5), p95: centile(cout.derniers, 0.95) } }; },
 };
