@@ -27,6 +27,9 @@ import { entree } from './entree.js';
 import { sonsAbordage } from './sonsJeu.js'; // ES
 import { jouerSon } from './sons.js';
 import { creerSas } from './ecranSas.js';
+import { creerPoste } from './poste.js';
+import { modeleVaisseau } from './vaisseau.js';
+import { TEXTES as TP } from '../data/cockpit.js';
 import { horloge } from './horloge.js';
 import { partie } from './sauvegarde.js';
 import { fond } from './fond.js';
@@ -64,11 +67,11 @@ export function vueChoisie() {
   return renduLogiciel() === false ? 'visiere' : 'coupe';
 }
 
-export function nouvelAbordage(p, ex) {
+export function nouvelAbordage(p, ex, { poste = false } = {}) {
   const cle = String(p.graine);
   ex.epaves ||= {};
   if (!ex.epaves[cle]) ex.epaves[cle] = { c: Math.floor(ex.contamination || 0), v: '', o: '', m: '', f: 0 };
-  return { graine: p.graine, poi: p.i, ...(p.equipage !== undefined ? { h: p.equipage + 1 } : {}), butin: butinVide(), blesses: '', precedente: -1, ...(Number.isFinite(ex.pvHeros) ? { pv: ex.pvHeros } : {}) };
+  return { graine: p.graine, poi: p.i, ...(p.equipage !== undefined ? { h: p.equipage + 1 } : {}), butin: butinVide(), blesses: '', precedente: -1, ...(poste ? { poste: 1 } : {}), ...(Number.isFinite(ex.pvHeros) ? { pv: ex.pvHeros } : {}) };
 }
 
 // Stats du héros à pied : statsHeros (E8, modificateurs déjà appliqués), dans les unités de
@@ -145,7 +148,8 @@ export function creerEcranAbordage({ retour }) {
     el('div', { class: 'ab-bloc metal ab-bloc-journal' }, journal));
   const hoteVisiere = el('div', { class: 'ab-visiere', hidden: true });
   const voileRouge = el('div', { class: 'ab-voile-rouge', 'aria-hidden': 'true' });
-  const element = el('section', { id: 'ecran-abordage', class: 'ecran', 'aria-label': TA.titre }, scene, voileRouge, haut, bas, hoteVisiere);
+  const hotePoste = el('div', { class: 'ab-poste', hidden: true });
+  const element = el('section', { id: 'ecran-abordage', class: 'ecran', 'aria-label': TA.titre }, scene, voileRouge, haut, bas, hoteVisiere, hotePoste);
 
   let rendu = null, chargement = null;
   let visiere = null, chargementVisiere = null, enVisiere = false;
@@ -168,10 +172,44 @@ export function creerEcranAbordage({ retour }) {
   let sas = null; // l'écran d'arrimage en cours
   function preparerVisiere() {
     chargementVisiere ||= import('./visiere.js').then(({ chargerVisiere }) => chargerVisiere(hoteVisiere, (part) => {
-      sas?.avancer(part);
+      sas?.avancer(partie.etat?.expedition?.abordage?.poste ? part * 0.6 : part);
     })).then((v) => { visiere = v; return v; });
     chargementVisiere.catch(() => { chargementVisiere = null; });
     return chargementVisiere;
+  }
+
+  // Vers l'épave depuis le poste de pilotage (src/poste.js) : voler, accoster, fouiller, revenir à bord. Tant qu'on
+  // n'est pas entré, recharger la page reprend à l'approche ; une fois revenu à bord, le butin est déjà compté.
+  let poste = null, sorties = 0; // la première sortie est toujours tranquille
+  function creerLePoste() {
+    return poste ||= creerPoste({
+      racine: hotePoste, sonsDehors: true, enPause: () => fenetreOuverte() || document.hidden || !message.hidden,
+      // Une caisse accrochée dehors : dans la cargaison tout de suite, et notée pour cette épave (elle ne revient pas).
+      trouve: (n, i) => partie.modifier((etat) => { const x = etat.expedition, e = x.epaves[String(x.abordage.graine)]; x.cargaison.ferraille = (x.cargaison.ferraille || 0) + n; e.o = [e.o, `c99${i}`].filter(Boolean).join(';'); }),
+      entrer: () => { stop?.(); stop = null; hotePoste.classList.add('dedans'); demarrer(); },
+      fin: (raison) => { if (raison === 'carte') renoncer(); retour(); },
+    });
+  }
+  function renoncer() {
+    if (!partie.etat?.expedition?.abordage) return;
+    partie.modifier((etat) => { etat.expedition.abordage = null; }); partie.sauverMaintenant();
+  }
+  function demarrerPoste() {
+    ex = partie.etat.expedition; hoteVisiere.hidden = hotePoste.hidden = false; hotePoste.classList.remove('dedans');
+    poste.commencer('partie', { contamination: ex.contamination, calme: !sorties++, pris: (i) => (ex.epaves[String(ex.abordage.graine)]?.o || '').split(';').includes(`c99${i}`) });
+    stop = horloge.chaqueImage((dt) => imagePoste(dt));
+  }
+  function imagePoste(dt) {
+    if (poste.dedans) return; const x = partie.etat?.expedition; if (x !== ex) return;
+    if (!fenetreOuverte() && !document.hidden) x.dureeMs += dt * 1000;
+    poste.image(dt);
+  }
+  // Le rapport de fouille se referme : on est dans son sas, le butin est dans la soute.
+  let revenu = false;
+  async function rentrerABord(butin) {
+    if (revenu) return; revenu = true; stop?.(); stop = null; retirerAvant?.(); retirerAvant = null; ab = null; enVisiere = false; const j = jeton;
+    const n = butin.ferraille + butin.echantillons + butin.donnees + butin.journaux.length + butin.plans.length + butin.stimpak;
+    await poste.revenir(n ? Math.min(6, 1 + Math.floor(n / 12))  : 0); hotePoste.classList.remove('dedans'); if (j === jeton) stop = horloge.chaqueImage((dt) => imagePoste(dt));
   }
 
   function preparerRendu() {
@@ -459,6 +497,7 @@ export function creerEcranAbordage({ retour }) {
     const butin = quitter(true);
     if (!butin) return;
     if (epave.habite) { retour(); return; } // une visite : rien à compter
+    const aBord = Boolean(poste?.dedans), suite = () => { if (aBord) rentrerABord(butin); else retour(); }; revenu = false;
     const lignes = listeRapport(butin);
     const journaux = butin.journaux.map((id) => JOURNAUX.find((x) => x.id === id)).filter(Boolean);
     ecrans.fenetre({
@@ -470,10 +509,10 @@ export function creerEcranAbordage({ retour }) {
         journaux.map((j) => el('blockquote', { class: 'ab-journal-texte' }, el('strong', {}, j.titre), el('p', {}, j.texte))),
         lignes.length ? el('p', { class: 'texte-secondaire' }, TA.retour.versCargaison) : null,
         blesse ? el('p', { class: 'texte-alerte' }, TA.retour.blesse) : null),
-      actions: [{ texte: TA.retour.continuer, principal: true, action: (fermer) => { fermer(); retour(); } }],
+      actions: [{ texte: TA.retour.continuer, principal: true, action: (fermer) => { fermer(); suite(); } }],
     });
     const dlg = document.querySelector('dialog.fenetre-abordage');
-    dlg?.addEventListener('close', () => { if (ecrans.actuel === 'abordage') retour(); }, { once: true });
+    dlg?.addEventListener('close', () => { if (ecrans.actuel === 'abordage') suite(); }, { once: true });
   }
   function chute() {
     // La chute compte tout de suite (recharger la page ne l'évite pas) ; quelques instants pour
@@ -506,6 +545,8 @@ export function creerEcranAbordage({ retour }) {
     retirerAvant?.(); retirerAvant = null;
     ab = null;
     if (enVisiere) { visiere?.liberer(); hoteVisiere.hidden = true; }
+    if (poste?.actif) { if (poste.dedans) visiere?.liberer(); poste.arreter(); hoteVisiere.hidden = true; }
+    hotePoste.hidden = true;
   }
 
   return {
@@ -516,7 +557,8 @@ export function creerEcranAbordage({ retour }) {
       fond.mode?.('expedition');
       const j = ++jeton;
       message.hidden = false;
-      const porte = vueEpave() === 'visiere' ? creerSas(TV.sas) : null;
+      const vol = Boolean(x.abordage.poste && !x.abordage.vis && !x.abordage.h) && vueEpave() === 'visiere';
+      const porte = vueEpave() === 'visiere' ? creerSas(vol ? TP.sas : TV.sas) : null;
       // Prise ici, pendant le clic : le navigateur ne la donne pas sans geste du joueur.
       if (porte && matchMedia('(pointer: fine)').matches) { try { document.documentElement.requestPointerLock?.()?.catch?.(() => {}); } catch { /* la visière la proposera */ } }
       sas = porte;
@@ -525,7 +567,7 @@ export function creerEcranAbordage({ retour }) {
       const lancer = async () => {
         enVisiere = vueEpave() === 'visiere';
         if (enVisiere) {
-          try { await preparerVisiere(); const rang = partie.etat.expedition?.abordage?.h; if (rang) await visiere.chargerGens(EQUIPAGES[(rang - 1) % EQUIPAGES.length].id); if (j === jeton) demarrer(); return; } catch (e) {
+          try { await preparerVisiere(); if (vol && j === jeton) { creerLePoste(); await poste.preparer(visiere, (k) => sas?.avancer(0.6 + k * 0.4), { graine: x.abordage.graine, sorte: x.abordage.graine % 3, coque: modeleVaisseau() }); if (j === jeton) demarrerPoste(); return; } const rang = partie.etat.expedition?.abordage?.h; if (rang) await visiere.chargerGens(EQUIPAGES[(rang - 1) % EQUIPAGES.length].id); if (j === jeton) demarrer(); return; } catch (e) {
             console.info('Visière :', e);
             visiereEnPanne = true; enVisiere = false; visiere?.liberer();
             if (j === jeton) { hoteVisiere.hidden = true; ecrans.message(TV.echec, 5000); }
@@ -556,6 +598,7 @@ export function creerEcranAbordage({ retour }) {
     // Essais automatiques.
     get pret() { return Boolean(stop); },
     get ab() { return ab; },
+    get poste() { return poste?.actif ? poste : null; },
     // En combat : dans la visière, on peut être dans une salle occupée sans être repéré.
     get enCombat() { return Boolean(enVisiere ? visiere?.enCombat : ab?.enCombat); },
     get visiere() { return enVisiere ? visiere : null; },

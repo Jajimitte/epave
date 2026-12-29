@@ -173,12 +173,15 @@ export function brancherSons({ expedition, abordage }) {
     const ecran = ecrans.actuel, pause = fenetreOuverte() || document.hidden;
     try {
       if (ecran === 'expedition' && partie.etat?.expedition) expeditionSons(t, pause);
+      else if (ecran === 'abordage' && abordage?.poste && !abordage.poste.dedans) reacteur.regler(pause ? { niveau: 0 } : abordage.poste.son);
       else { reacteur.arreter(); distorsion.arreter(); laser.arreter(); tracteur.arreter(); etatDist = 'arret'; sautVu = null; }
-      if (ecran === 'abordage') abordageSons(t, dt, pause);
+      const casque = ecran === 'abordage' && !pause && abordage?.poste && !abordage.poste.dedans ? abordage.poste.son.casque : 0; // dans le vide, on n'entend que soi
+      if (casque) epave.regler({ niveau: 0.12, casque: true, effort: casque });
+      else if (ecran === 'abordage' && !(abordage?.poste && !abordage.poste.dedans)) abordageSons(t, dt, pause);
       else { epave.arreter(); prochainGrincement = 0; prochaineGoutte = 0; posPas = null; }
       // Le Phare et ses écrans : la station respire, des bruits lointains de temps en temps.
       const auPhare = ecran && !['expedition', 'abordage', 'titre'].includes(ecran);
-      station.regler({ niveau: auPhare ? 1 : 0 });
+      station.regler({ niveau: auPhare ? 1 : ecran === 'abordage' && abordage?.poste && !pause ? abordage.poste.son.station : 0 });
       if (auPhare && t > prochainTic) { if (prochainTic) jouerSon('station-tic', { pan: Math.random() * 1.6 - 0.8 }); prochainTic = t + entre(AMBIANCE.station.tic); } else if (!auPhare) prochainTic = 0;
     } catch { /* son seulement */ }
   }, 100);

@@ -14,6 +14,7 @@ import { TEXTES } from '../data/textes.js';
 import { DESCRIPTIONS } from '../data/evenements.js';
 import { TYPES_POI } from '../data/galaxies.js';
 import { TEXTES_ABORDAGE as TA } from '../data/textesAbordage.js';
+import { vueEpave } from './ecranAbordage.js';
 import { LAMPE } from '../data/abordage.js';
 
 const T = TEXTES.panneaux;
@@ -38,6 +39,7 @@ export function panneauEpave(p, api) {
       fouillee ? TA.fouilleeTexte : entamee ? TA.entameeTexte : TA.aborderAide.replace('{s}', batteries)),
     boutons([
       { texte: TA.aborder, principal: true, touche: fouillee ? undefined : 'interagir', desactive: fouillee, id: 'aborder', action: () => { fermer(); api.aborder(p); } },
+      vueEpave() === 'visiere' && !fouillee ? { texte: TA.piloter, id: 'piloter', action: () => { fermer(); api.aborder(p, { poste: true }); } } : null,
       { texte: T.plusTard, action: fermer },
-    ])]);
+    ].filter(Boolean))]);
 }

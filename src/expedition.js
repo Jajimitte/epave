@@ -571,12 +571,12 @@ export function creerExpedition({ terminer }) {
     sauter: (s) => sauter(s),
     // E5 : abordage d'une épave (ecranAbordage.js) ; état gardé dans ex.epaves (fouillée...).
     etatEpave: (p) => ex.epaves?.[String(p.graine)] || null,
-    aborder(p) {
+    aborder(p, o) {
       if (ex.abordage || chuteEnCours) return;
       if (etatsPois[p.i] !== 3) { etatsPois[p.i] = 3; crisesExp.visite(p); }
       // Vaisseau habité sans la vue 3D : on parle à l'équipage dans une fenêtre.
       if (p.equipage !== undefined && vueEpave() === 'coupe') { conversationsSansVue(p, ex); return; }
-      partie.modifier(() => { synchroniser(partie.etat); ex.abordage = nouvelAbordage(p, ex); });
+      partie.modifier(() => { synchroniser(partie.etat); ex.abordage = nouvelAbordage(p, ex, o); });
       partie.sauverMaintenant();
       ecrans.afficher('abordage');
     },
@@ -1933,7 +1933,7 @@ export function creerExpedition({ terminer }) {
         boost: v.boost, rayonScanner: g.rayonScanner, zoom: rendu.zoom, densite: rendu.densite, cranAllegement: rendu.cranAllegement, bloom: rendu.bloom, distanceCamera: rendu.distance, mesures: rendu.mesures, champ, champVise, decorEnCache: rendu.decorEnCache,
         cam: { ...cam }, zoneMorte, lointain: { ...lointain },
         reperes: reperes.map((r) => `${r.genre}${r.ref.i}`), echos: echos.map((r) => `sortie${r.ref.i}`), repereGalaxie: Boolean(repereGalaxie),
-        pois: g.pois.map((p) => ({ i: p.i, type: p.type, nom: p.nom, x: p.x, y: p.y, etat: etatsPois[p.i], objectif: p.objectif })),
+        pois: g.pois.map((p) => ({ i: p.i, graine: p.graine, legende: p.legende, type: p.type, nom: p.nom, x: p.x, y: p.y, etat: etatsPois[p.i], objectif: p.objectif })),
         sorties: g.sorties.map((s) => ({ i: s.i, type: s.type, x: s.x, y: s.y, etat: etatsSorties[s.i], destination: s.destination, vers: s.vers })),
         casesVues: brouillard.vues,
         contamination: ex.contamination, cargaison: { ...ex.cargaison }, carburant: ex.carburant, capacite: capaciteSoute(),

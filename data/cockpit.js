@@ -24,6 +24,12 @@ export const ECOUTE = { delai: 6, trait: 14, vitesse: 700, portee: 3200 };  // s
 export const PASSAGE = { duree: 34, tolerance: 5 };                         // le grand passage, secondes de grâce
 export const PANNE = { delai: 9, geste: 1.6, air: 90 };                     // l'incident : après le départ ; tenir la touche ; secondes d'air
 
+// Dans la vraie partie : chances qu'il arrive quelque chose après la fouille (le passage est plus probable quand l'épave est contaminée).
+export const PARTIE = { avarie: 0.16, passage: 0.14, passageContamine: 0.2, distance: 250 };
+
+// La sortie dans le vide : le collier d'une épave est parfois tordu, on se gare à côté et on y va au bout d'un câble.
+export const VIDE = { chance: 0.35, ecart: 26, pousse: 5.5, vmax: 4.2, vite: 6.5, frein: 0.85, air: 160, cable: 95, caisses: 3, ferraille: [4, 9], portee: 3.2 };
+
 // Le vaisseau vu du dedans, case par case : le poste est devant (au nord), le sas à droite.
 export const PLAN = {
   zones: {
@@ -45,14 +51,27 @@ export const TEXTES = {
   direct: ['En direct', 'Dans l\'épave, vous visez et vous tirez.'],
   calme: ['En direct, calme', 'Dans l\'épave, le temps ralentit tout seul avant chaque coup.'],
   note: 'Essai à part : votre sauvegarde n\'est pas touchée. Échap rend la souris.',
+  aide: 'Souris regarder · Z S gaz · Q D côté · Maj pousser · R écouter · L projecteur · F tout couper',
+  seul: 'Accoster tout seul', carte: 'Retour à la carte',
+  sas: { titre: 'En approche', etapes: ['Réglage du cap', 'Freinage', 'Moteurs froids', 'Au poste'] },
+  aideVide: 'Z S Q D avancer · Espace monter · C descendre · Maj plus vite · E agir · lâcher les touches freine',
+  air: 'Air {t}',
   clic: 'Cliquez pour reprendre le regard',
   taches: {
     ecouter: ['ÉCOUTER', 'Touche R'], balise: ['LA BALISE', 'Approchez doucement'], retour: ['ÉCOUTER ENCORE', 'Touche R'],
     epave: ['L\'ÉPAVE', 'Trouvez-la'], accoster: ['ACCOSTER', 'Touche E'], sas: ['LE SAS', 'À droite de la coursive'],
     partir: ['PARTIR', 'Au poste, touche E'], panne: ['AVARIE', 'Salle des machines'], fuir: ['S\'ÉLOIGNER', 'Gaz'],
-    silence: ['SILENCE', 'Touche F'], fin: ['RENTRER', ''],
+    silence: ['SILENCE', 'Touche F'], vide: ['LE VIDE', ''], fin: ['RENTRER', ''], route: ['LA CARTE', 'Touche E'],
   },
   dire: {
+    arrivee: 'L\'épave est droit devant. Aucun signal, aucune lumière.',
+    bredouille: 'De retour à bord, les mains vides.',
+    tordu: 'Son collier est tordu, on ne s\'arrimera pas. Je reste à côté. Il faudra traverser.',
+    vide: 'Le câble est accroché. Sa porte est en face, entre les deux feux rouges.',
+    caisse: 'Accrochée au câble. Ferraille, {n}.',
+    airbas: 'L\'air baisse. Il faut choisir une porte.',
+    airvide: 'Plus d\'air. Le câble vous ramène.',
+    cable: 'Le câble vous ramène.',
     debut: 'Moteurs froids, coque froide. On commence par tendre l\'oreille.',
     premier: 'Une balise de la Régie. Elle bat encore, presque droit devant.',
     prise: 'Caisse à bord. Elle est dans la soute, derrière vous.',
@@ -72,7 +91,7 @@ export const TEXTES = {
   },
   gestes: {
     asseoir: 'S\'asseoir aux commandes', lever: 'Se lever', caisse: 'Hisser la caisse à bord', accoster: 'Accoster', sas: 'Entrer dans l\'épave', partir: 'Décrocher',
-    eteindre: 'Tenir pour étouffer le feu', vanne: 'Tenir pour fermer la vanne', butin: 'Regarder', couchette: 'Regarder', porte: 'Ouvrir le sas',
+    eteindre: 'Tenir pour étouffer le feu', vanne: 'Tenir pour fermer la vanne', butin: 'Regarder', couchette: 'Regarder', porte: 'Ouvrir le sas', route: 'Reprendre la route', vide: 'Sortir dans le vide', caissevide: 'Accrocher la caisse', rentrer: 'Rentrer à bord',
   },
   lignes: { butin: 'Ce que vous avez ramené. Rien n\'est encore trié.', vide: 'La soute est vide.', couchette: 'Un lit défait. Vous dormez mal depuis Arkhal.' },
   ecrans: { oreille: 'OREILLE', coque: 'COQUE', air: 'AIR', gaz: 'GAZ', vitesse: 'm/s', projecteur: 'PROJECTEUR', moteurs: 'MOTEURS', coupe: 'COUPÉ', marche: 'MARCHE', balise: 'BALISE', epave: 'ÉPAVE', inconnu: '???' },

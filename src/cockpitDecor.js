@@ -6,7 +6,7 @@
 // I.scene, I.camera ; I.regles, I.lab, I.zone(x, z), I.portes, I.obstacles ;
 // I.ecrans(etat) : redessine les trois écrans du pupitre ; I.image(dt, t, etat) : lumières, portes, écrans, feu ;
 // I.butin(n) : caisses en vue dans la soute ; I.panne : { feux: [{ pos, force, nom }], allumer(), souffle } ;
-// I.sasExterieur(k) : 0 fermé, 1 ouvert.
+// I.espace(E) : l'espace a changé (une autre épave). I.sasExterieur(k) : 0 fermé, 1 ouvert.
 
 import { PLAN, TEXTES } from '../data/cockpit.js';
 import { DIRS, cleArete } from './visiereNiveau.js';
@@ -144,5 +144,5 @@ export async function creerInterieur(A, E, graine) {
     tE -= dt; if (tE <= 0) { tE = 0.1; ecrans(s); }
   }
   ecrans({ echos: [], onde: -1, vitesse: 0, gaz: 0, coque: 1, air: 1, tache: ['', ''], pretEcoute: true });
-  return { scene, camera, monde, regles, lab, zones, portes, dehors, obstacles: monde.obstacles, zone: (x, z) => zones[lab(x, z)] || null, image, ecrans, panne, EC, butin(n) { caisses.forEach((c, i) => { c.visible = i < n; }); }, get nButin() { return caisses.filter((c) => c.visible).length; }, sasExterieur(k) { sasK = k; }, DIRS };
+  return { espace(n) { E = n; scene.environment = E.reflet; }, scene, camera, monde, regles, lab, zones, portes, dehors, obstacles: monde.obstacles, zone: (x, z) => zones[lab(x, z)] || null, image, ecrans, panne, EC, butin(n) { caisses.forEach((c, i) => { c.visible = i < n; }); }, get nButin() { return caisses.filter((c) => c.visible).length; }, sasExterieur(k) { sasK = k; }, DIRS };
 }

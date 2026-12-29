@@ -1,6 +1,8 @@
 // Poste de pilotage : ce qu'on voit dehors (ciel, soleil, rochers, balise, épave, poussière, projecteur).
 //
-// const E = await creerEspace(A, graine) ; A : visiere.atelier.
+// const E = await creerEspace(A, { graine, sorte }) ; A : visiere.atelier ; sorte : 0 à 2, le modèle de l'épave.
+// coque : le modèle du vaisseau du joueur. E.vide : la sortie à pied (porte, butins, montrer, tendre, lampe).
+// Sans graine : l'espace de l'essai (la balise, puis l'épave). E.arrivee : { pos, yaw, tang } en vue de l'épave ; E.liberer().
 // E.scene, E.camera ; E.reflet : le ciel tel que le métal du poste le reflète ; E.soleil : direction (vers lui) ;
 // E.vaisseau : Group à placer (le poste de pilotage est à son origine, nez vers -z) ;
 // E.image(dt, t, { projecteur, oeil }) : après avoir placé vaisseau et camera ;
@@ -9,31 +11,34 @@
 // E.prendre() : la balise n'est plus là ; E.quai : { pos, quat } du vaisseau arrimé, { approche } juste avant ;
 // E.ombre : le grand passage, { lancer(p, q), t (0 à 1, -1 au repos), regard (0 à 1) }.
 
-import { piece, matiere, pret } from './coques3d.js';
+import { piece, matiere, pret, LUEUR } from './coques3d.js';
 import { creerLieux } from './lieux3d.js';
-import { creerAlea } from './alea.js';
-import { LIEUX, PASSAGE } from '../data/cockpit.js';
+import { creerAlea, deriver } from './alea.js';
+import { LIEUX, PASSAGE, PARTIE, VIDE } from '../data/cockpit.js';
 
 const BRUIT = `float h3(vec3 p){p=fract(p*.3183099+vec3(.1,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float br(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){float v=0.,a=.5;for(int i=0;i<7;i++){v+=a*br(p);p=p*2.03+vec3(1.7,-3.1,2.3);a*=.5;}return v;}`;
 
-export async function creerEspace(A) {
+const VIDE_ECH = 2.3; // le vaisseau du joueur, à la taille de ses pièces
+
+export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: coqueV = 'canonniere' } = {}) {
   const { THREE, renderer, T } = A, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(74, 1, 0.4, 12000), al = creerAlea(LIEUX.graine);
-  const soleil = V(...LIEUX.soleil).normalize(), astre = V(-0.62, -0.34, -0.7).normalize();
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(74, 1, 0.4, 12000), al = creerAlea(graine), modele = `epave${sorte}`, aussi = graine !== LIEUX.graine, hv = creerAlea(deriver(graine, 17));
+  // Chaque épave a son coin d'espace : le soleil tourne un peu, la nébuleuse n'est jamais la même.
+  const ciel0 = aussi ? V(hv() * 40, hv() * 40, hv() * 40) : V(), soleil = V(...LIEUX.soleil).applyAxisAngle(V(0, 1, 0), aussi ? (hv() - 0.5) * 1.5 : 0).normalize(), astre = V(-0.62, -0.34, -0.7).normalize();
   scene.fog = new THREE.FogExp2(0x0b0d0c, 0.00088);
-  await Promise.all(['rocher', LIEUX.epave.modele, 'gardien'].map(pret));
+  await Promise.all(['rocher', modele, 'gardien', coqueV].map(pret));
 
   // --- Le ciel : peint une fois sur six faces. Voiles de poussière éclairés par le soleil, bancs noirs
   // devant, et une grosse planète éteinte dont on ne voit que le croissant.
   const ciel = new THREE.WebGLCubeRenderTarget(1536, { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace, generateMipmaps: false });
   {
-    const s = new THREE.Scene(), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthTest: false, uniforms: { uS: { value: soleil }, uP: { value: astre } },
+    const s = new THREE.Scene(), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthTest: false, uniforms: { uS: { value: soleil }, uP: { value: astre }, uO: { value: ciel0 } },
       vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec3 vD;uniform vec3 uS,uP;${BRUIT}
+      fragmentShader: `varying vec3 vD;uniform vec3 uS,uP,uO;${BRUIT}
  void main(){vec3 d=normalize(vD);float s=max(dot(d,uS),0.);
-  vec3 q=d*2.1+vec3(3.1,7.7,1.3);vec3 w=vec3(fbm(q),fbm(q+5.2),fbm(q+9.7))-.5;float n=fbm(q+w*2.4),n2=fbm(q*2.3-w*1.7+4.);
+  vec3 q=d*2.1+vec3(3.1,7.7,1.3)+uO;vec3 w=vec3(fbm(q),fbm(q+5.2),fbm(q+9.7))-.5;float n=fbm(q+w*2.4),n2=fbm(q*2.3-w*1.7+4.);
   float bande=exp(-pow((d.y*1.0+d.x*.42-.10+(n-.5)*.7)*1.55,2.));
   float voile=smoothstep(.36,.82,n)*bande,filet=pow(1.-abs(n2*2.-1.),7.)*bande;
   vec3 froid=vec3(.030,.060,.066),rouille=vec3(.30,.115,.042),ocre=vec3(.62,.36,.16);
@@ -49,10 +54,10 @@ export async function creerEspace(A) {
    c=sol*smoothstep(-.05,.75,l)*.62+vec3(.62,.34,.17)*pow(1.-z,3.2)*smoothstep(-.22,.35,l)*.8+vec3(.0016);}
   else if(b>0.){float l=dot(normalize(d-uP*b),uS);c+=vec3(.55,.30,.16)*exp(-(dist-1.)*46.)*smoothstep(-.35,.6,l)*.7;}
   c+=(h3(d*911.)-.5)*.0016;gl_FragColor=vec4(max(c,0.),1.);}` });
-    s.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), m)); const cc = new THREE.CubeCamera(0.1, 50, ciel), tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; cc.update(renderer, s); renderer.toneMapping = tm;
+    const boule = new THREE.SphereGeometry(10, 32, 24); s.add(new THREE.Mesh(boule, m)); const cc = new THREE.CubeCamera(0.1, 50, ciel), tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; cc.update(renderer, s); renderer.toneMapping = tm; boule.dispose(); m.dispose();
   }
   scene.background = ciel.texture;
-  const pm = new THREE.PMREMGenerator(renderer), reflet = pm.fromCubemap(ciel.texture).texture; pm.dispose(); scene.environment = reflet;
+  const pm = new THREE.PMREMGenerator(renderer), cibleReflet = pm.fromCubemap(ciel.texture), reflet = cibleReflet.texture; pm.dispose(); scene.environment = reflet;
 
   // Les étoiles : des points nets, jamais devant la planète. Peu de grosses, beaucoup de petites.
   {
@@ -93,9 +98,9 @@ export async function creerEspace(A) {
       const a = al() * 6.283, d = D.proche + Math.pow(al(), 0.8) * D.loin, p = V(Math.cos(a) * d * 0.9 - 340, (al() - 0.5) * (90 + d * 0.42), Math.sin(a) * d - 520), r = D.taille[0] + Math.pow(al(), 3.4) * (D.taille[1] - D.taille[0]);
       const seg = (u, v) => { const w = v.clone().sub(u), t = Math.max(0, Math.min(1, p.clone().sub(u).dot(w) / w.lengthSq())); return p.distanceTo(u.clone().addScaledVector(w, t)); };
       if (seg(V(), B) < 34 + r || seg(B, W) < 40 + r || p.distanceTo(W) < 215 + r || p.length() < 60 + r) continue;
-      o.position.copy(p); o.rotation.set(al() * 6, al() * 6, al() * 6); o.scale.set(r * (0.8 + al() * 0.5), r * (0.7 + al() * 0.4), r * (0.8 + al() * 0.5)); o.updateMatrix(); im.setMatrixAt(i, o.matrix); const g = 0.7 + al() * 0.45; im.setColorAt(i, new THREE.Color(g, g * (0.92 + al() * 0.08), g * (0.82 + al() * 0.12))); rochers.push({ p, r: r * 1.0 }); i++;
+      o.position.copy(p); o.rotation.set(al() * 6, al() * 6, al() * 6); o.scale.set(r * (0.8 + al() * 0.5), r * (0.7 + al() * 0.4), r * (0.8 + al() * 0.5)); o.updateMatrix(); im.setMatrixAt(i, o.matrix); const g = 0.7 + al() * 0.45; im.setColorAt(i, new THREE.Color(g, g * (0.92 + al() * 0.08), g * (0.82 + al() * 0.12))); rochers.push({ p, r: r * 1.0, i }); i++;
     }
-    im.frustumCulled = false; scene.add(im);
+    im.frustumCulled = false; scene.add(im); scene.userData.rochers = im;
   }
 
   // --- La balise : une caisse de la Régie prise dans son armature, et son feu qui bat.
@@ -108,8 +113,8 @@ export async function creerEspace(A) {
 
   // --- L'épave, et son collier d'amarrage : le même métal que ses coursives.
   const Dw = LIEUX.epave, epave = new THREE.Group(); epave.position.copy(W); epave.rotation.set(0.10, Dw.cap, -0.12); scene.add(epave);
-  const lieu = creerLieux({ THREE, glow }).epave(0); lieu.rotation.set(0, 0, 0); lieu.scale.setScalar(Dw.echelle); epave.add(lieu);
-  const coque = new THREE.Mesh(piece(Dw.modele, 'corps').geo, detail(matiere(Dw.modele, 'cockpit'), Dw.echelle)); { const v = lieu.children[0]; coque.add(...v.children); lieu.remove(v); lieu.add(coque); }
+  const lieu = creerLieux({ THREE, glow })['epave'](sorte); lieu.rotation.set(0, 0, 0); lieu.scale.setScalar(Dw.echelle); epave.add(lieu);
+  const coque = new THREE.Mesh(piece(modele, 'corps').geo, detail(matiere(modele, 'cockpit'), Dw.echelle)); { const v = lieu.children[0]; coque.add(...v.children); lieu.remove(v); lieu.add(coque); }
   for (const l of lieu.userData.lampes) { l.sprite.scale.multiplyScalar(0.42); l.base *= 0.5; }
   epave.updateMatrixWorld(true);
   const collier = new THREE.Group(), quai = {}; {
@@ -126,6 +131,35 @@ export async function creerEspace(A) {
   { const n = V(0, 0, 1).transformDirection(collier.matrixWorld), porte = collier.localToWorld(V(0, 0, 6.2)), haut = V(0, 1, 0).transformDirection(collier.matrixWorld), droite = n.clone().negate(), arriere = droite.clone().cross(haut).normalize();
     quai.quat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(droite, haut, arriere)); const sas = V(6, 1.45, 8).applyQuaternion(quai.quat); quai.pos = porte.clone().sub(sas); quai.approche = quai.pos.clone().addScaledVector(n, 22).addScaledVector(arriere, 14); quai.porte = porte; quai.normale = n; }
 
+  // Par où l'on arrive dans la vraie partie : le couloir devant le collier est dégagé de ses rochers.
+  const arrivee = {}; if (aussi) {
+    const cote = V(0, 1, 0).cross(quai.normale).normalize(); arrivee.pos = quai.approche.clone().addScaledVector(quai.normale, PARTIE.distance).addScaledVector(cote, (hv() - 0.5) * 260).add(V(0, (hv() - 0.3) * 90, 0));
+    const vers = W.clone().sub(arrivee.pos), im = scene.userData.rochers, zero = new THREE.Matrix4().makeScale(0, 0, 0), u = arrivee.pos.clone().addScaledVector(vers, -0.12), w = quai.approche.clone().sub(u); arrivee.yaw = Math.atan2(-vers.x, -vers.z); arrivee.tang = Math.atan2(vers.y, Math.hypot(vers.x, vers.z));
+    for (let i = rochers.length - 1; i >= 0; i--) { const r = rochers[i], t = Math.max(0, Math.min(1, r.p.clone().sub(u).dot(w) / w.lengthSq())); if (r.p.distanceTo(u.clone().addScaledVector(w, t)) < 42 + r.r) { im.setMatrixAt(r.i, zero); rochers.splice(i, 1); } } im.instanceMatrix.needsUpdate = true;
+  }
+
+  // --- Dehors, à pied : le vaisseau du joueur vu de l'extérieur, son sas éclairé, le câble, des caisses à la dérive.
+  const vaisseauHors = new THREE.Group(), porteV = V(), vide = { porte: porteV, butins: [], pres: 9, montrer(oui) { vaisseauHors.visible = cable.visible = oui; }, lampe: 0 };
+  {
+    const c = new THREE.Mesh(piece(coqueV, 'corps').geo, detail(matiere(coqueV, 'cockpit'), VIDE_ECH)); c.add(new THREE.Mesh(piece(coqueV, 'corps').lueurs, LUEUR)); c.scale.setScalar(VIDE_ECH); c.rotation.y = Math.PI / 2; c.position.set(0, -0.6, 9.5); vaisseauHors.add(c); vaisseauHors.updateMatrixWorld(true);
+    // Le sas du plan est à x = 6 : son tube va jusqu'au-delà du flanc de cette coque.
+    const rc = new THREE.Raycaster(V(40, 1.45, 8), V(-1, 0, 0)), h = rc.intersectObject(c, false)[0], x1 = Math.max(6.5, Math.min(14, (h ? h.point.x : 7) + 1.4)); porteV.set(x1, 1.45, 8);
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.1, x1 - 3, 12).rotateZ(Math.PI / 2), detail(new THREE.MeshStandardMaterial({ color: 0x6a6054, roughness: 0.55, metalness: 0.7 }), 1)); tube.position.set((x1 + 3) / 2, 1.45, 8); vaisseauHors.add(tube);
+    const f = A.kit('cadre'); f.position.set(x1 - 0.15, 0, 8); f.rotation.y = Math.PI / 2; vaisseauHors.add(f); for (const [n, z] of [['vantail_g', 0.4], ['vantail_d', -0.4]]) { const v = A.kit(n); v.position.set(x1 - 0.15, 0, 8 + z); v.rotation.y = Math.PI / 2; vaisseauHors.add(v); }
+    for (const z of [-1.9, 1.9]) { const s = glow(0xffb060, 2, 0.8); s.position.set(x1 + 0.1, 3.2, 8 + z); vaisseauHors.add(s); } vaisseauHors.visible = false;
+  }
+  const NC = 28, NR = 5, cg = new THREE.BufferGeometry(), cp = new Float32Array((NC + 1) * NR * 3), cn = new Float32Array((NC + 1) * NR * 3); { const ix = []; for (let i = 0; i < NC; i++) for (let j = 0; j < NR; j++) { const a0 = i * NR + j, b0 = i * NR + (j + 1) % NR; ix.push(a0, b0, a0 + NR, b0, b0 + NR, a0 + NR); } cg.setIndex(ix); cg.setAttribute('position', new THREE.BufferAttribute(cp, 3)); cg.setAttribute('normal', new THREE.BufferAttribute(cn, 3)); }
+  const cable = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: 0xd8a24a, roughness: 0.6, metalness: 0.1 })); cable.frustumCulled = false; cable.visible = false; scene.add(cable);
+  // Le câble : de la porte du vaisseau à la ceinture, avec du mou qui ondule lentement.
+  vide.tendre = (p, q, t) => {
+    const L = p.distanceTo(q), mou = Math.min(5, 1.2 + L * 0.09), u = q.clone().sub(p).normalize(), n1 = V(0, 1, 0).cross(u).normalize(), n2 = u.clone().cross(n1), c = V();
+    for (let i = 0; i <= NC; i++) { const k = i / NC, e = Math.sin(k * Math.PI); c.lerpVectors(p, q, k).addScaledVector(n1, e * mou * Math.sin(k * 4 + t * 0.35) * 0.6).addScaledVector(n2, -e * mou * (0.7 + 0.3 * Math.sin(k * 6 - t * 0.27))); for (let j = 0; j < NR; j++) { const w = j / NR * 6.283, o = (i * NR + j) * 3, x = Math.cos(w), y = Math.sin(w); for (let m = 0; m < 3; m++) { const d = n1.getComponent(m) * x + n2.getComponent(m) * y; cn[o + m] = d; cp[o + m] = c.getComponent(m) + d * 0.028; } } }
+    cg.attributes.position.needsUpdate = cg.attributes.normal.needsUpdate = true;
+  };
+  { // Les caisses, échappées par la déchirure, le long du flanc.
+    const cote = V(0, 1, 0).cross(quai.normale).normalize(), h = creerAlea(deriver(graine, 23)); for (let i = 0; i < VIDE.caisses; i++) { const o = A.kit('coffre', 1), s = i % 2 ? 1 : -1; o.position.copy(quai.porte).addScaledVector(cote, s * (7 + h() * 9 + i * 2)).addScaledVector(quai.normale, 4 + h() * 9).add(V(0, (h() - 0.4) * 11, 0)); o.rotation.set(h() * 6, h() * 6, h() * 6); o.visible = false; scene.add(o); vide.butins.push({ o, pos: o.position, tour: V(h() - 0.5, h() - 0.5, h() - 0.5).multiplyScalar(0.3), n: VIDE.ferraille[0] + Math.floor(h() * (VIDE.ferraille[1] - VIDE.ferraille[0] + 1)), pris: false }); }
+  }
+
   // --- Des bancs de poussière autour de l'épave : on la devine avant de la voir.
   const bancs = [];
   {
@@ -136,7 +170,7 @@ export async function creerEspace(A) {
   }
 
   // --- Le vaisseau (on est dedans) : son projecteur, et le faisceau dans la poussière.
-  const vaisseau = new THREE.Group(); scene.add(vaisseau);
+  const vaisseau = new THREE.Group(); scene.add(vaisseau); vaisseau.add(vaisseauHors);
   const proj = new THREE.SpotLight(0xfff0d8, 0, 480, 0.2, 0.55, 1.15), but = new THREE.Object3D(); proj.position.set(0.5, 0.3, -3.4); but.position.set(0, 0, -100); vaisseau.add(proj, but); proj.target = but;
   const cone = new THREE.Mesh(new THREE.ConeGeometry(17, 90, 32, 1, true).translate(0, -45, 0).rotateX(Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0 } },
     vertexShader: 'varying vec3 vN,vV;varying float vL;void main(){vL=-position.z/90.;vec4 m=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-m.xyz;gl_Position=projectionMatrix*m;}',
@@ -168,6 +202,11 @@ export async function creerEspace(A) {
     if (p.distanceTo(W) < 340) { if (++tr % 3 === 0) { rc.set(p, d); rc.far = portee + 20; const h = rc.intersectObjects([coque], false)[0]; dCoque = h ? Math.max(0, h.distance - 6) : Infinity; } } else dCoque = Infinity;
     return Math.min(m, dCoque);
   }
+  // À pied dans le vide : la normale de la coque juste devant (l'épave, ou le flanc du vaisseau), ou null.
+  const rv = new THREE.Raycaster(), solides = [coque, ...vaisseauHors.children.filter((x) => x.isMesh)]; collier.traverse((x) => { if (x.isMesh && x.geometry.type === 'CylinderGeometry') solides.push(x); });
+  // vide.voir(p, d) : à quelle distance est ce qu'on regarde ; la lampe se règle dessus, comme un œil.
+  vide.voir = (p, d) => { rv.set(p, d); rv.far = 60; const h = rv.intersectObjects(solides, false)[0]; let m = h ? h.distance : 60; m = Math.min(m, p.distanceTo(quai.porte)); for (const c of vide.butins) if (c.o.visible) m = Math.min(m, p.distanceTo(c.pos)); vide.pres = Math.max(1.5, m); };
+  vide.mur = (p, d, l) => { rv.set(p, d); rv.far = l; const h = rv.intersectObjects(solides, false)[0]; return h ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : null; };
   // Rester hors des rochers même en glissant de côté ou en reculant.
   function repousser(p) { let n = false; for (const r of rochers) { a.copy(p).sub(r.p); const l = a.length(), m = r.r + 5; if (l < m) { p.copy(r.p).addScaledVector(a, m / Math.max(l, 0.01)); n = true; } } return n; }
 
@@ -175,6 +214,9 @@ export async function creerEspace(A) {
     disque.position.copy(camera.position).addScaledVector(soleil, 8600);
     const oeil = vaisseau.position; pou.uniforms.uO.value.copy(camera.position); pou.uniforms.uA.value.set(0, 0, -1).applyQuaternion(vaisseau.quaternion); pou.uniforms.uK.value = projecteur; pou.uniforms.uPx.value = px; scene.userData.etoiles.material.uniforms.uPx.value = px;
     proj.intensity = projecteur * 5200; cone.material.uniforms.uK.value = projecteur; cone.visible = projecteur > 0.01;
+    // Dans le vide, le projecteur est la lampe du casque : il part de l'oeil.
+    if (vide.lampe) { vaisseau.updateMatrixWorld(); proj.position.copy(vaisseau.worldToLocal(a.copy(camera.position))); but.position.copy(vaisseau.worldToLocal(b.set(0.15, -0.1, -30).applyQuaternion(camera.quaternion).add(camera.position))); proj.intensity += (vide.lampe * Math.max(9, Math.min(230, 3.1 * vide.pres * vide.pres)) - proj.intensity) * Math.min(1, dt * 5 + (proj.intensity > 400 ? 1 : 0)); cone.visible = false; proj.angle = 0.42; pou.uniforms.uK.value = 0.25; pou.uniforms.uA.value.set(0, 0, -1).applyQuaternion(camera.quaternion); } else { proj.position.set(0.5, 0.3, -3.4); but.position.set(0, 0, -100); proj.angle = 0.2; }
+    for (const c of vide.butins) if (c.o.visible) { c.o.rotation.x += c.tour.x * dt; c.o.rotation.y += c.tour.y * dt; c.o.rotation.z += c.tour.z * dt; }
     const bat = Math.pow(Math.max(0, Math.sin(t * 2.4)), 12); feu.material.opacity = 0.12 + bat; feuL.intensity = bat * 60; if (balise.visible) balise.rotation.set(Math.sin(t * 0.11) * 0.4, t * 0.13, 0.3);
     for (const l of lieu.userData.lampes) l.sprite.material.opacity = l.base * (Math.sin(t * 9 + l.ph * 7) * Math.sin(t * 2.3 + l.ph) > -0.55 ? 1 : 0.1);
     for (const s of quai.feux) s.material.opacity = 0.35 + 0.65 * (Math.sin(t * 3.2) > 0 ? 1 : 0);
@@ -188,5 +230,9 @@ export async function creerEspace(A) {
       if (k >= 1) { ombre.t = -1; geant.visible = false; }
     }
   }
-  return { scene, camera, reflet, soleil, vaisseau, contacts, quai, ombre, obstacle, repousser, rochers, balise, epave, coque, image, passer, prendre() { balise.visible = false; contacts.balise.la = false; } };
+  // Une autre épave prend la place : ce qui n'appartient qu'à cet espace est rendu (les modèles restent en cache).
+  function liberer() {
+    ciel.dispose(); cibleReflet.dispose(); scene.userData.rochers.dispose(); cg.dispose(); scene.userData.etoiles.geometry.dispose(); scene.userData.etoiles.material.dispose(); pg.dispose(); pou.dispose(); cone.geometry.dispose(); cone.material.dispose(); bancs[0].material.map.dispose(); for (const b of bancs) b.material.dispose(); proj.dispose(); scene.clear();
+  }
+  return { scene, camera, reflet, soleil, vaisseau, contacts, quai, ombre, vide, obstacle, repousser, rochers, balise, epave, coque, arrivee, image, passer, liberer, prendre() { balise.visible = false; contacts.balise.la = false; } };
 }

@@ -348,6 +348,14 @@ Andreas a joué l'essai : « bruitage nul, les mobs c'est ok mais ça reste moch
 - Créatures : sculptées pour de bon (`art/blender/decor/vivant.py`). La Carcasse est un homme maigre dans sa combinaison déchirée ; un bras est resté le sien, l'autre est à l'essaim. Elle marche sur ses jambes. Le Rejeton : une bête basse, en segments, au front en soc. Moins de triangles qu'avant.
 - Fluidité : la carte graphique ne calcule plus les lampes qui n'éclairent pas un point, une ombre de plafonnier sur deux par image, tout est préparé avant d'entrer (plus d'à-coup à la première rencontre), et la qualité s'ajuste seule si l'ordinateur peine.
 
+## Le poste dans la vraie partie (29 déc., 0.33.0)
+- Panneau d'une épave : « Aborder » ne change pas ; « Y aller aux commandes (essai) » passe par le poste (`src/poste.js`, le même que l'essai). La carte reste la carte : le poste sert aux approches.
+- On arrive à 250 m, face à l'épave (le modèle est celui de la carte), dans un couloir sans rocher. P accoste tout seul, X ramène à la carte à tout moment.
+- Sauvegarde : `ex.abordage.poste` ; recharger pendant l'approche reprend aux commandes, dans l'épave reprend dans l'épave. Le butin est compté à la sortie de l'épave, avant le retour à bord : rien ne se perd ensuite.
+- Au départ, parfois une avarie ou le grand passage (tirés de la graine, `PARTIE` dans `data/cockpit.js`), jamais à la première sortie. Ils ne coûtent rien à la partie.
+- **Sortie dans le vide** (`VIDE`, `src/poste.js`, `src/cockpitEspace.js`) : une épave sur trois a son collier tordu. Le vaisseau (la vraie coque du joueur) se gare à 26 m et l'on traverse au bout d'un câble. Lâcher les touches freine, la coque arrête, l'air (2 min 40) ne tue pas : à zéro, le câble ramène. Trois caisses à la dérive, versées dans la cargaison dès qu'elles sont accrochées et notées dans `ex.epaves[graine].o` (`c990` à `c992`). Au retour de la fouille, le câble ramène tout seul. La lampe du casque se règle sur la distance de ce qu'on regarde.
+- Options : combat dans les épaves, « Temps figé » (par défaut), « En direct, calme », « En direct ».
+
 ## Essai : le poste de pilotage (29 déc., 0.32.0)
 Page à part (`?essai=cockpit`), rien n'est remplacé tant que l'essai n'est pas validé. But : que l'espace ait le poids de l'épave.
 - **Une seule suite, sans changement d'écran** : siège, vol, balise, épave, accostage, marche jusqu'au sas, épave en direct, retour, avarie, grand passage. Le sas masque le chargement de l'épave.

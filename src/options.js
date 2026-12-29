@@ -90,6 +90,12 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
     n.click();
   });
 
+  // Combat dans les épaves : un bouton qui passe d'une manière à l'autre ; pris à la prochaine épave.
+  const nomCombat = () => TEXTES_VISIERE.combats.find(([id]) => id === reglages.valeurs.combatEpave)[1];
+  const bCombat = el('button', { class: 'bouton', type: 'button', id: 'opt-combat', title: TEXTES_VISIERE.optionCombatAide, onclick: () => {
+    const l = TEXTES_VISIERE.combats, n = l.findIndex(([id]) => id === reglages.valeurs.combatEpave); reglages.changer('combatEpave', l[(n + 1) % l.length][0]); bCombat.textContent = nomCombat();
+  } }, nomCombat());
+
   // Son (E12) : interrupteur (coupure rapide, aussi à la touche Couper le son), volume de la
   // musique et volume des effets, réglés séparément.
   const ligneVolume = (id, nom, cle) => {
@@ -185,7 +191,9 @@ export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {
       ligneVolume('opt-effets', T.effets, 'volumeEffets'),
       ligneVolume('opt-ambiance', T.ambiance, 'volumeAmbiance'), // ES
       ligneVolume('opt-interface', T.interface, 'volumeInterface'), // ES
-      el('p', { id: 'opt-son-aide', class: 'option-aide' }, T.sonAide.replace('{t}', entree.nomTouche('son') || 'N'))),
+      el('p', { id: 'opt-son-aide', class: 'option-aide' }, T.sonAide.replace('{t}', entree.nomTouche('son') || 'N')),
+      // Dans le même bloc, pour la place : la grille compte les blocs.
+      el('div', { class: 'option-tete option-combat' }, el('label', { for: 'opt-combat', class: 'option-nom' }, TEXTES_VISIERE.optionCombat), bCombat)),
     el('div', { class: 'option' },
       el('div', { class: 'option-tete' },
         el('div', { class: 'option-nom' }, T.commandes),

@@ -39,5 +39,6 @@
 }
 
 /* Crédit des bruitages (obligatoire : CC BY 4.0). */
-.option-credits { margin-top: .6rem; color: #8d9084; }
+.option-credits { margin-top: .2rem; color: #8d9084; }
 .option-credits a { color: #c9b07c; }
+.option-son > .option-combat { grid-column: 1 / -1; flex-direction: row; align-items: center; border-top: 1px solid var(--ligne); padding-top: .35rem; margin-bottom: -.35rem; }

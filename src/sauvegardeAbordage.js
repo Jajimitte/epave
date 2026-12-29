@@ -57,6 +57,7 @@ export function validerExpeditionAbordage(x) {
     };
     if (Number.isInteger(a.h) && a.h >= 1 && a.h <= 99) abordage.h = a.h; // vaisseau habité : rang de son équipage + 1
     for (const k of ['x', 'y', 'pv', 'batterie']) if (a[k] !== undefined && a[k] !== null && Number.isFinite(Number(a[k]))) abordage[k] = Math.max(0, Number(a[k]));
+    if (a.poste) abordage.poste = 1; // parti du poste de pilotage
     // Vue visière : « x,z,direction,fusées,leurres » (absent : reprise dans la salle du héros).
     if (typeof a.vis === 'string' && /^\d{1,3},\d{1,3},[0-3],\d{1,2},\d{1,2}$/.test(a.vis)) abordage.vis = a.vis;
     // Sa mémoire : « salle du combat en cours|salles écoutées|grilles armées|purge armée ».
