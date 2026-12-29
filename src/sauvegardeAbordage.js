@@ -66,8 +66,8 @@ export function validerExpeditionAbordage(x) {
     if (Number.isInteger(a.j) && a.j >= 1 && a.j <= 3) abordage.j = a.j; // une sortie passée aux commandes : son type
     if (a.n) abordage.n = 1; // un nid attaqué à la tourelle
     if (a.poste) abordage.poste = 1; // parti du poste de pilotage
-    // Vue visière : « x,z,direction,fusées,leurres » (absent : reprise dans la salle du héros).
-    if (typeof a.vis === 'string' && /^\d{1,3},\d{1,3},[0-3],\d{1,2},\d{1,2}$/.test(a.vis)) abordage.vis = a.vis;
+    // Vue visière : « x,z,direction,fusées,leurres,munitions » (absent : reprise dans la salle du héros).
+    if (typeof a.vis === 'string' && /^\d{1,3},\d{1,3},[0-3],\d{1,2},\d{1,2}(,\d{1,3})?$/.test(a.vis)) abordage.vis = a.vis;
     // Sa mémoire : « salle du combat en cours|salles écoutées|grilles armées|purge armée ».
     if (typeof a.memo === 'string' && a.memo.length < 2000 && /^([Scdr][0-9.]*)?\|([Scdr][0-9.]*,?)*\|([Scdr][0-9.]*,?)*\|[01]$/.test(a.memo)) abordage.memo = a.memo;
     if (!epaves[String(graine)]) epaves[String(graine)] = { c: Math.floor(n(x.contamination)), v: '', o: '', m: '', f: 0 };

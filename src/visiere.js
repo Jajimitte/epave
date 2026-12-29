@@ -183,9 +183,9 @@ reflets();canvas.addEventListener('webglcontextrestored',reflets);
   const ZENITH = [0, 1].map(() => { const l = new THREE.SpotLight(0xffffff, 0, 5.5, 0.82, 0.75, 0.6); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.02; l.shadow.camera.near = 0.15; scene.add(l, l.target); return l; });
   let tourOmbre = 0; for (const l of ZENITH) l.shadow.autoUpdate = false;
   function plafonniers() {
-    // Leurs ombres : l'une puis l'autre à chaque image si une créature bouge dessous, sinon quatre fois moins souvent.
-    const o = camera.position, vif = MOBS.some((m) => (m.state !== 'mort' || m.dieT < 2.5) && Math.hypot(m.pos.x - o.x, m.pos.z - o.z) < 9); tourOmbre = (tourOmbre + 1) % 8;
-    if (vif) ZENITH[tourOmbre & 1].shadow.needsUpdate = true; else if (!(tourOmbre & 3)) ZENITH[tourOmbre >> 2].shadow.needsUpdate = true;
+    // Leurs ombres : l'une puis l'autre à chaque image si une créature bouge dessous, ou si une porte s'ouvre ; sinon presque jamais (une image sur quatre donnait des à-coups en tournant).
+    const o = camera.position, vif = MOBS.some((m) => (m.state !== 'mort' || m.dieT < 2.5) && Math.hypot(m.pos.x - o.x, m.pos.z - o.z) < 9) || Object.values(DOORS).some((d) => d.pl && d.open > 0.01 && d.open < 0.99); tourOmbre = (tourOmbre + 1) % 64;
+    if (vif) ZENITH[tourOmbre & 1].shadow.needsUpdate = true; else if (!(tourOmbre & 31)) ZENITH[tourOmbre >> 5].shadow.needsUpdate = true;
     const P = monde.plafonniers, fx = o.x - Math.sin(S.yaw) * 1.6, fz = o.z - Math.cos(S.yaw) * 1.6;
     for (const l of P) { l.d = Math.hypot(l.x - fx, l.z - fz); const n = monde.NEON[l.zone]; l.force = l.vif * n.emissiveIntensity / (n.userData.base || 1); }
     P.sort((a, b) => a.d - b.d); const l5 = P[5] ? P[5].d : 99, l2 = P[2] ? P[2].d : 99;
@@ -689,6 +689,7 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
       if (r.stimpak) lignes.push(['obj', 'Stimpak']);
       for (const j of r.journaux) lignes.push(['obj', `Journal · ${JOURNAUX.find((v) => v.id === j)?.titre || j}`]);
       if (r.plans.length) lignes.push(['plan', 'Plan de vaisseau']);
+      if (direct.actif && g !== 'console') { const k = direct.trouver(); lignes.push(['obj', k > 1 ? `Chargeur ×${k}` : 'Chargeur']); }
       if (cache) { if (alea() < 0.5) { S.fusees++; lignes.push(['obj', 'Fusée éclairante']); } else { S.leurres++; lignes.push(['obj', 'Leurre sonore']); } SFX.bump(); }
       monde.ouvrirVisuel(h);
       lootCard(cache ? 'Cache secrète' : g === 'console' ? 'Console lue' : h.label, lignes);
@@ -1051,8 +1052,8 @@ function definir(){const d=Math.min(devicePixelRatio,CRANS[cran]);renderer.setPi
   cran=Math.min(CRANS.length-1,finesse.lire());if(cran)definir();
 function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n;qT=0;qN=0;return}qT+=n-qP;qP=n;qN++;if(qT<1500)return;const f=qN/qT*1000;qT=qN=0;compter(f);
   // Baisser n'a rien gagné (écran à 30 images, ordinateur bridé) : on rend la netteté et on n'y touche plus.
-  if(qAvant&&f<qAvant*1.06&&f>24){qFin=true;qAvant=0;cran=Math.max(0,cran-1);definir();finesse.garder(cran);return}
-  qAvant=0;if(f<52&&cran<CRANS.length-1&&(!qFin||f<24)){while(cran<CRANS.length-1&&Math.min(devicePixelRatio,CRANS[++cran])>=renderer.getPixelRatio());qAvant=f;definir();finesse.garder(cran)}}
+  if(qAvant&&f<qAvant*1.06&&f<58&&f>24){qFin=true;qAvant=0;cran=Math.max(0,cran-1);definir();finesse.garder(cran);return}
+  qAvant=0;if(f<58&&cran<CRANS.length-1&&(!qFin||f<24)){while(cran<CRANS.length-1&&Math.min(devicePixelRatio,CRANS[++cran])>=renderer.getPixelRatio());qAvant=f;definir();finesse.garder(cran)}}
   // Compteur d'images (Options) : le même que sur la carte, avec la définition du moment.
   let compteur=null;function compter(f){const oui=Boolean(reglages.valeurs.ips);if(!oui&&!compteur)return;if(!compteur){compteur=document.createElement('div');compteur.id='ips';compteur.setAttribute('aria-hidden','true');racine.append(compteur)}
     compteur.hidden=!oui;compteur.textContent=TV.ips.replace('{n}',Math.round(f)).replace('{d}',Math.round(renderer.getPixelRatio()*100))}
@@ -1082,14 +1083,14 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
       monde = creerMonde(X, { niveau: N, regles: R, graine: ep.graine, ouverts: a.ouverts, courant }); scene.add(monde.world); monde.eclairage(eclaire);
       ({ HOT, MOBS, blockers } = monde); TOUTES = Object.values(monde.roomLights).flat();
       // Où : la case sauvegardée, sinon celle de la salle où était le héros, sinon le sas.
-      const v = /^(\d+),(\d+),([0-3]),(\d+),(\d+)$/.exec(reprise || '')?.slice(1).map(Number);
+      const v = /^(\d+),(\d+),([0-3]),(\d+),(\d+)(?:,(\d+))?$/.exec(reprise || '')?.slice(1).map((q) => (q === undefined ? null : Number(q)));
       let { x, z, dir } = N.depart;
       if (v && lab(v[0], v[1]) !== '.') [x, z, dir] = v; else { const i = segmentEn(ep, a.heros.x, a.heros.y); if (i >= 0 && i !== ep.sas) { [x, z] = N.caseDe(i); dir = 2; } }
       // La vue en coupe ignore les verrous : repris derrière la porte sans courant, le héros serait
       // enfermé. Il repart du sas.
       if (!courant && lab(x, z) === N.verrou) { ({ x, z, dir } = N.depart); a.main.arriver(ep.sas); }
       const pos = W2(x, z);
-      Object.assign(S, { x, z, dir, yaw: -dir * Math.PI / 2, yawT: -dir * Math.PI / 2, pos, from: pos.clone(), to: pos.clone(), mt: 1, look: null, tang: 0, marche: 0, lamp: !habite && a.heros.batterie > 0, parle: null, zoom: 0, vu: new Set(), fusees: v ? v[3] : EQUIPEMENT_SORTIE.fusee, leurres: v ? v[4] : EQUIPEMENT_SORTIE.leurre,
+      Object.assign(S, { x, z, dir, yaw: -dir * Math.PI / 2, yawT: -dir * Math.PI / 2, pos, from: pos.clone(), to: pos.clone(), mt: 1, look: null, tang: 0, marche: 0, lamp: !habite && a.heros.batterie > 0, parle: null, zoom: 0, vu: new Set(), fusees: v ? v[3] : EQUIPEMENT_SORTIE.fusee, leurres: v ? v[4] : EQUIPEMENT_SORTIE.leurre, munitions: v ? v[5] : null,
         flags: {}, visited: new Set([`${x},${z}`]), seenRooms: new Set([lab(x, z)]), scanned: {}, grilles: new Set(), purge: false, path: [], shake: 0, doc: false, dead: false, fini: false, sortie: false, zone: lab(x, z), eclaire, redim: true });
       for (const id in N.zones) for (const [cx, cz] of N.zones[id].cases) { const i = N.segDe(cx, cz); if (i >= 0 && a.visitees.has(i)) { S.visited.add(`${cx},${cz}`); S.seenRooms.add(id); if (!dormeurs(id).length) S.flags[`t${N.zones[id].t}`] = 1; } }
       // Devant une salle, la coursive n'est à aucun segment : vue si la salle l'est.
@@ -1123,7 +1124,7 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
     },
     get enJeu() { return Boolean(ab) && !gele() && !fige(); },
     get enCombat() { return CB.on; },
-    position: () => `${S.x},${S.z},${S.dir},${S.fusees},${S.leurres}`,
+    position: () => `${S.x},${S.z},${S.dir},${S.fusees},${S.leurres}${S.munitions == null ? '' : `,${Math.min(999, S.munitions)}`}`,
     memoire() { const eveil = new Set(CB.on ? alive().map((m) => m.zone) : []); return `${eveil.size ? CB.zone : ''}|${Object.keys(S.scanned).filter((id) => !eveil.has(id)).join(',')}|${[...S.grilles].join(',')}|${S.purge ? 1 : 0}`; },
     fin() { S.dead = true; $('hud').classList.add('dead'); $('app').classList.remove('combat', 'eux'); },
     journal(texte, genre) { if (genre === 'alerte' && ab) toast(texte); },

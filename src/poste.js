@@ -83,7 +83,7 @@ let sceneVide = null; const vide = () => { if (!sceneVide) { sceneVide = new THR
 const SIEGE = [0, 1.56, 1.0]; // assez haut pour voir par-dessus le pupitre ce que vise le nez
 function neuf() {
   etat = { etape: 'ecouter', tache: 'ecouter', p: new THREE.Vector3(), v: new THREE.Vector3(), yaw: -0.25, tang: 0.02, roulis: 0, vy: 0, vt: 0, visee: [-0.25, 0.02], tete: [0, 0], gaz: 0, boost: 0, assis: true, siege: 1, x: 0, z: 2.9, regard: [Math.PI, 0], pied: 0, marche: 0,
-    amarre: false, auto: null, projecteur: false, pk: 0, coupe: false, coque: 1, air: 1, onde: -1, delai: 0, echos: {}, secousse: 0, alerte: false, minute: 0, chocT: 0, bruit: 0, tenir: 0, geste: null, vue: {}, lampe: 0 };
+    amarre: false, auto: null, projecteur: false, pk: 0, coupe: false, coque: 1, air: 1, onde: -1, delai: 0, echos: {}, secousse: 0, alerte: false, minute: 0, chocT: 0, bruit: 0, tenir: 0, geste: null, vue: {}, lampe: 0, main: false, choix: 0, allure: 0, connus: false };
   I.butin(0); I.sasExterieur(0); I.panne.on = false; for (const f of I.panne.feux) f.force = 0; E.balise.visible = E.contacts.balise.la = !Sg; E.ombre.t = -1; E.ombre.G.visible = false; tache('ecouter'); file.length = 0; tParole = 0;
 }
 
@@ -92,7 +92,7 @@ const qs = () => E.vaisseau.quaternion;
 function voler(dt) {
   const s = etat, D = tenu, av = new THREE.Vector3(0, 0, -1).applyQuaternion(qs()), dr = new THREE.Vector3(1, 0, 0).applyQuaternion(qs());
   if (s.auto) { manoeuvre(dt); return; }
-  const pilote = s.assis && !s.coupe && !s.amarre && s.siege > 0.98;
+  const pilote = s.main && s.assis && !s.coupe && !s.amarre && s.siege > 0.98;
   if (s.tour && s.nid) { orbiter(dt); return; }
   if (s.tour) { s.v.lerp(av.clone().multiplyScalar(16), Math.min(1, dt)); }
   const f = pilote ? (D('haut') ? 1 : 0) - (D('bas') ? 1 : 0) : 0, c = pilote ? (D('droite') ? 1 : 0) - (D('gauche') ? 1 : 0) : 0; s.boost += ((pilote && f > 0 && D('pousse') ? 1 : 0) - s.boost) * Math.min(1, dt * 3);
@@ -103,6 +103,7 @@ function voler(dt) {
   qs().setFromEuler(new THREE.Euler(s.tang, s.yaw, s.roulis, 'YXZ'));
   // Poussée ; rien de tenu : le vaisseau s'arrête tout doucement. Coupé : il glisse.
   const vmax = VOL.croisiere + (VOL.pousse - VOL.croisiere) * s.boost, but = av.clone().multiplyScalar(f > 0 ? vmax : f < 0 ? VOL.recul : 0).addScaledVector(dr, c * VOL.lateral);
+  if (!s.main && !s.coupe && ['fuir', 'panne', 'calme'].includes(s.etape)) but.copy(av).multiplyScalar(VOL.derive); // il s'éloigne tout seul, sans se presser
   if (!s.coupe && !s.tour) s.v.lerp(but, 1 - Math.exp(-dt * (f > 0 ? VOL.elan : f < 0 ? VOL.frein * 1.5 : VOL.frein * 0.6)));
   if (pilote) souffler(c); s.gaz += ((f > 0 ? 0.55 + 0.45 * s.boost : f < 0 ? 0.3 : Math.abs(c) * 0.25) - s.gaz) * Math.min(1, dt * 2.5);
   // Les obstacles : il freine seul ; trop vite, ça cogne et on repart en arrière.
@@ -117,13 +118,18 @@ function orbiter(dt) {
 function cogner(n, d) { const s = etat; s.chocT = 1.5; s.coque = Math.max(0.12, s.coque - n); s.secousse = 1; if (d) s.v.addScaledVector(d, -1.35 * s.v.length()); jouerSon('impact-rocher', { hauteur: -6, volume: 1.3 }); jouerSon('impact-coque', { hauteur: -4 }); }
 // Accoster, décrocher : le vaisseau fait seul les derniers mètres.
 function manoeuvre(dt) {
-  const s = etat, m = s.auto; m.t += dt / m.duree; const k = Math.min(1, m.t), e = m.plonge ? k ** 2.4 : doux(k), a = 1 - e; s.gaz = m.plonge ? 0.4 + 0.6 * k : 0.25 * (1 - k); m.suit?.(k); s.v.set(0, 0, 0);
+  const s = etat, m = s.auto; if (m.nez) { // il tourne d'abord le nez, puis part ; jamais plus vite qu'on ne le supporte
+    const k = Math.min(1, m.t), u = m.p1.clone().sub(m.p0).multiplyScalar(1 - doux(k)).addScaledVector(m.p2.clone().sub(m.p1), doux(k)), but = k < 0.74 ? cap(u) : m.q1, a = qs().angleTo(but); m.rot += (Math.min(VOL.virage, a * 0.7) - m.rot) * Math.min(1, dt * 1.4); qs().rotateTowards(but, m.rot * dt);
+    if (m.pre > 0 && a > 0.25) { m.pre -= dt; s.allure *= Math.exp(-dt); s.gaz += (0.12 - s.gaz) * Math.min(1, dt); return; } const av0 = s.p.clone(); m.t += dt / m.duree; const e = doux(Math.min(1, m.t)), b = 1 - e; s.v.set(0, 0, 0); s.p.copy(m.p0).multiplyScalar(b * b).addScaledVector(m.p1, 2 * b * e).addScaledVector(m.p2, e * e);
+    if (dt > 0) s.allure = av0.distanceTo(s.p) / dt; s.gaz += (0.75 * Math.sin(Math.PI * Math.min(1, m.t)) - s.gaz) * Math.min(1, dt * 1.5); if (m.t >= 1) { s.auto = null; s.allure = 0; m.fin(); } return;
+  }
+  m.t += dt / m.duree; const k = Math.min(1, m.t), e = m.plonge ? k ** 2.4 : doux(k), a = 1 - e; s.gaz = m.plonge ? 0.4 + 0.6 * k : 0.25 * (1 - k); m.suit?.(k); s.v.set(0, 0, 0);
   s.p.copy(m.p0).multiplyScalar(a * a).addScaledVector(m.p1, 2 * a * e).addScaledVector(m.p2, e * e); qs().copy(m.q0).slerp(m.q1, doux(Math.min(1, k * 1.25)));
   if (k >= 1) { s.auto = null; m.fin(); }
 }
 const reprendre = () => { const s = etat, e = new THREE.Euler().setFromQuaternion(qs(), 'YXZ'); s.yaw = e.y; s.tang = borne(e.x, -VOL.assiette, VOL.assiette); s.roulis = e.z; s.vy = s.vt = 0; s.visee = [s.yaw, s.tang]; };
 function accoster() {
-  const s = etat, but = E.quai.pos.clone(); if (s.tordu) but.addScaledVector(E.quai.normale, VIDE.ecart); s.etape = 'manoeuvre'; s.auto = { t: 0, duree: 11, p0: s.p.clone(), p1: E.quai.approche.clone().addScaledVector(E.quai.normale, s.tordu ? VIDE.ecart : 0), p2: but, q0: qs().clone(), q1: E.quai.quat.clone(), fin() { s.amarre = true; if (s.tordu) { s.etape = 'sas'; tache('sas'); dire('tordu'); s.tete = [0, 0]; jouerSon('purge', { volume: 0.5 }); return; } s.secousse = 0.7; jouerSon('sas') || jouerSon('porte', { hauteur: -5 }); jouerSon('impact-coque', { hauteur: -7 }); s.etape = 'sas'; tache('sas'); dire('amarre'); s.tete = [0, 0]; } };
+  const s = etat, but = E.quai.pos.clone(); if (s.tordu) but.addScaledVector(E.quai.normale, VIDE.ecart); s.etape = 'manoeuvre'; s.auto = { t: 0, duree: 11, p0: s.p.clone(), p1: E.quai.approche.clone().addScaledVector(E.quai.normale, s.tordu ? VIDE.ecart : 0), p2: but, q0: qs().clone(), q1: E.quai.quat.clone(), fin() { s.amarre = true; if (s.tordu) { s.etape = 'sas'; tache('sas'); dire('tordu'); s.recentre = 1; jouerSon('purge', { volume: 0.5 }); return; } s.secousse = 0.7; jouerSon('sas') || jouerSon('porte', { hauteur: -5 }); jouerSon('impact-coque', { hauteur: -7 }); s.etape = 'sas'; tache('sas'); dire('amarre'); s.recentre = 1; } };
 }
 function partir() {
   const s = etat; s.amarre = false; dire('decroche'); jouerSon('purge', { volume: 0.7 }); I.sasExterieur(0); s.secousse = 0.4;
@@ -142,8 +148,29 @@ function approcher(c) {
   if (d < 12) return; let p1 = mi, mieux = -Infinity;
   for (const [a, b] of [[0, 0], [0, 0.35], [0.35, 0], [-0.35, 0], [0, -0.35], [0.6, 0.3], [-0.6, 0.3], [0, 0.8]]) { const q = mi.clone().addScaledVector(cote, a * d).add(new THREE.Vector3(0, b * d, 0)); let libre = Infinity; for (let i = 1; i < 40; i++) { const e = i / 40, f = 1 - e; pt1.copy(s.p).multiplyScalar(f * f).addScaledVector(q, 2 * f * e).addScaledVector(p2, e * e); for (const r of E.rochers) libre = Math.min(libre, pt1.distanceTo(r.p) - r.r); } if (libre > mieux) { mieux = libre; p1 = q; } if (libre > 9) break; }
   const q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.asin(borne((c.pos.y - p2.y) / p2.distanceTo(c.pos), -0.8, 0.8)) - 0.17, Math.atan2(u.x, u.z), 0, 'YXZ'));
-  s.auto = { t: 0, duree: 6 + d / 42, p0: s.p.clone(), p1, p2, q0: qs().clone(), q1, fin: reprendre }; s.tete = [0, 0];
+  s.auto = { t: 0, duree: 6 + d / 42, p0: s.p.clone(), p1, p2, q0: qs().clone(), q1, fin: reprendre }; if (s.main) { s.tete = [0, 0]; return; }
+  Object.assign(s.auto, { nez: true, rot: 0, pre: 6, pos: c.pos, fin() { reprendre(); if (Sg && s.etape === 'suivre' && !s.sur) { s.delai = 0; ecouter(true); } } });
 }
+// --- Choisir où aller : on scanne, on choisit à l'écran, le vaisseau s'y rend. On peut se lever en route. ---
+const cap = (u) => new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.atan2(u.y, Math.hypot(u.x, u.z)), Math.atan2(-u.x, -u.z), 0, 'YXZ'));
+function voyager(pos, p2, q1, fin) {
+  const s = etat, d = s.p.distanceTo(p2); s.recentre = 1; s.auto = { nez: true, rot: 0, pre: 6, t: 0, duree: Math.max(7, 6 + d / VOL.voyage), p0: s.p.clone(), p1: s.p.clone().lerp(p2, 0.5), p2, q1, pos, fin() { reprendre(); fin?.(); } }; jouerSon('courant', { hauteur: -4, volume: 0.6 });
+}
+function versBalise() { const s = etat, B = E.contacts.balise.pos, u = s.p.clone().sub(B).normalize(), p2 = B.clone().addScaledVector(u, 21).add(new THREE.Vector3(0, 2, 0)); voyager(B, p2, cap(B.clone().sub(p2)), () => dire('arrive')); }
+function versEpave() {
+  const s = etat; s.etape = 'epave'; tache('epave'); s.projecteur = true; const p2 = E.quai.approche.clone().addScaledVector(E.quai.normale, 50), W = E.contacts.epave.pos; if (s.p.distanceTo(E.quai.approche) < 90) { s.recentre = 1; accoster(); s.auto.pos = W; return; }
+  voyager(W, p2, cap(W.clone().sub(p2)), () => { accoster(); s.auto.pos = W; });
+}
+function destinations() {
+  const s = etat, L = []; if (s.main || s.auto || s.coupe || s.amarre || s.vide || s.tour || s.nid || s.alerte) return L; const loin = (p) => p.distanceTo(s.p), T = TX.ecrans;
+  if (!Sg) { if (s.etape === 'balise') { if (loin(E.contacts.balise.pos) > LIEUX.balise.portee) L.push({ nom: T.balise, d: loin(E.contacts.balise.pos), go: versBalise }); if (s.connus) L.push({ nom: T.epave, d: loin(E.quai.approche), go: versEpave }); } else if (s.etape === 'epave') L.push({ nom: T.epave, d: loin(E.quai.approche), go: versEpave }); }
+  else if (Sg.passage) { if (s.etape === 'passage') L.push({ nom: T.passage, d: loin(Sg.passage.pos), go: passer }); }
+  else if (Sg.nid) { const c = viser(); if (c) L.push({ nom: T.nid, d: loin(c.pos), go: () => approcher(c) }); }
+  else if (s.etape === 'suivre') Sg.sites.forEach((c, i) => { if (s.entendus.has(c.nom) && !s.morts.has(c.nom) && loin(c.pos) > c.r + SIGNAL.portee && !(s.sur && !c.vrai && !c.caisse)) L.push({ nom: c.vrai && s.sur ? T.bat : `${T.echo} ${i + 1}`, d: loin(c.pos), go: () => approcher(c) }); });
+  s.choix = borne(s.choix, 0, Math.max(0, L.length - 1)); return L;
+}
+const seLever = () => { const s = etat; return s.assis && s.siege > 0.98 && !s.tour && !s.vide && !['cycle', 'chasse', 'ombre'].includes(s.etape) && (s.auto ? !s.auto.plonge : s.v.length() < 3 || !s.main); };
+function basculer() { const s = etat; if (!s.assis || s.auto || s.tour || s.vide) return; s.main = !s.main; reprendre(); s.recentre = 1; s.tete = [0, 0]; tParole = 0; dire(s.main ? 'manuel' : 'auto'); jouerSon('courant'); }
 function seul() { const s = etat; const c = viser(); if (c && s.assis && !s.auto && !s.coupe && s.siege > 0.98) { approcher(c); return; } if (partie && s.etape === 'epave' && s.assis && !s.auto && !s.coupe && s.siege > 0.98) { accoster(); s.auto.duree = 11 + s.p.distanceTo(E.quai.approche) / 34; } }
 
 // Le passage : il nous attire ; au bout, on plonge, et l'hôte change la galaxie pendant que tout est blanc (ou noir).
@@ -163,11 +190,11 @@ function passer() {
 }
 
 // --- Écouter --------------------------------------------------------------------------------------------------------
-function ecouter() {
-  const s = etat; if (s.vide && Sg?.debris && !s.vide.auto) { ecouterCaisses(); return; } if (!s.assis || s.auto) return; if (s.coupe) { jouerSon('refus'); return; } if (s.delai > 0) { bref('encore'); jouerSon('refus'); return; }
+function ecouter(meme = false) {
+  const s = etat; if (s.vide && Sg?.debris && !s.vide.auto) { ecouterCaisses(); return; } if ((!s.assis && !meme) || s.auto) return; if (s.coupe) { jouerSon('refus'); return; } if (s.delai > 0) { bref('encore'); jouerSon('refus'); return; }
   s.delai = ECOUTE.delai; s.onde = 0; jouerSon('sonde', { hauteur: -3 });
   if (Sg) { ecouterSignal(); return; }
-  const vus = []; if (E.contacts.balise.la) vus.push(E.contacts.balise); else vus.push(E.contacts.epave); if (E.ombre.t >= 0) vus.push({ nom: 'ombre', pos: E.ombre.G.position });
+  const vus = []; if (E.contacts.balise.la) vus.push(E.contacts.balise); if (!E.contacts.balise.la || !s.main) { vus.push(E.contacts.epave); s.connus = true; } if (E.ombre.t >= 0) vus.push({ nom: 'ombre', pos: E.ombre.G.position });
   for (const c of vus) { const d = c.pos.distanceTo(s.p); if (d > ECOUTE.portee) continue; const r = relatif(c.pos); setTimeout(() => { if (etat !== s) return; s.echos[c.nom] = { ...c, vif: 1.6 }; jouerSon(c.nom === 'balise' ? 'indice' : 'grincement', { pan: borne(Math.sin(r.cap), -0.9, 0.9), volume: 1.2, hauteur: c.nom === 'balise' ? 0 : -6 }); }, 350 + d / ECOUTE.vitesse * 1000); }
   if (s.etape === 'ecouter') setTimeout(() => { if (etat === s && s.etape === 'ecouter') { s.etape = 'balise'; tache('balise'); dire('premier'); } }, 1500);
   else if (s.etape === 'retour') setTimeout(() => { if (etat === s && s.etape === 'retour') { s.etape = 'epave'; tache('epave'); dire('second'); } }, 2600);
@@ -311,17 +338,18 @@ function poserTour(dt) {
 
 // --- Ce que la touche E ferait -----------------------------------------------------------------------------------------
 function gestes() {
-  const s = etat, G = TX.gestes; if (s.vide) return gestesVide(s.vide, G); if (s.tour) return null; if (s.etape === 'chasse' && s.assis && s.siege > 0.98) return { t: G.tourelle, fn: tourelle }; const pres = (x, z, d) => Math.hypot(s.x - x, s.z - z) < d; if (s.auto || (s.siege > 0.02 && s.siege < 0.98)) return null;
+  const s = etat, G = TX.gestes; if (s.vide) return gestesVide(s.vide, G); if (s.tour) return null; if (s.etape === 'chasse' && s.assis && s.siege > 0.98) return { t: G.tourelle, fn: tourelle }; const pres = (x, z, d) => Math.hypot(s.x - x, s.z - z) < d; if (s.siege > 0.02 && s.siege < 0.98) return null; if (s.auto) { if (s.assis) return seLever() ? { t: G.lever, fn: lever } : null; if (!pres(0, 1.9, 0.95) && !pres(-4, 12.6, 1.5) && !pres(-5.3, 4, 1.1)) return null; }
   if (s.assis) {
     if (s.etape === 'balise') { const d = s.p.distanceTo(E.contacts.balise.pos); if (d < LIEUX.balise.portee) { if (s.v.length() > LIEUX.balise.lent) bref('lent'); else return { t: G.caisse, fn: hisser }; } }
-    if (s.etape === 'epave') { const d = s.p.distanceTo(E.quai.approche); if (d < LIEUX.epave.portee) { if (s.v.length() > LIEUX.epave.lent) bref('lent'); else return { t: G.accoster, fn: accoster }; } }
+    if (s.etape === 'epave' && s.main) { const d = s.p.distanceTo(E.quai.approche); if (d < LIEUX.epave.portee) { if (s.v.length() > LIEUX.epave.lent) bref('lent'); else return { t: G.accoster, fn: accoster }; } }
     if (s.etape === 'passage' && s.p.distanceTo(Sg.passage.pos) < Sg.passage.D.portee + Sg.passage.r) return { t: G.passer, fn: passer };
     if (s.etape === 'nid' && s.p.distanceTo(Sg.nid.pos) < NID.prise) return { t: G.tourelle, fn: attaquerNid };
     if (s.etape === 'suivre') for (const c of Sg.sites) { if ((!c.vrai && !c.caisse) || c.pos.distanceTo(s.p) > c.r + SIGNAL.portee) continue; if (s.v.length() > SIGNAL.lent) { bref('lent'); continue; }
       return c.vrai ? { t: G.examiner, fn: () => o.examiner(Sg.id) } : { t: G.tole, fn: () => { Sg.prendre(c); s.morts.add(c.nom); I.butin(borne(I.nButin + 1, 0, 6)); jouerSon('tracteur-clic'); jouerSon('ramasse'); s.secousse = 0.3; o.trouve?.(c.n, Sg.sites.indexOf(c)); tParole = 0; dire(TX.dire.tole.replace('{n}', `+${c.n}`)); } }; }
     if (s.etape === 'partir') return { t: G.partir, fn: partir };
     if (s.etape === 'route') return { t: G.route, fn: () => o.fin('route') };
-    return s.v.length() < 3 || s.amarre || s.alerte ? { t: G.lever, fn: lever, muet: !s.amarre && !s.alerte } : null;
+    if (s.dest.length) { const c = s.dest[s.choix]; return { t: `${G.aller} : ${c.nom}`, fn: () => { c.go(); s.choix = 0; } }; }
+    return s.v.length() < 3 || !s.main || s.amarre || s.alerte ? { t: G.lever, fn: lever, muet: s.main && !s.amarre && !s.alerte } : null;
   }
   if (s.alerte) for (const f of I.panne.feux) if (f.force > 0 && Math.hypot(s.x - f.pos.x, s.z - f.pos.z) < 2.3) return { t: f.sorte === 'feu' ? G.eteindre : G.vanne, tenir: (dt) => { f.force = Math.max(0, f.force - dt / PANNE.geste); s.bruitE = (s.bruitE || 0) - dt; if (s.bruitE <= 0) { s.bruitE = 0.7; jouerSon(f.sorte === 'feu' ? 'purge' : 'grincement', { volume: 0.7, hauteur: 5 }); } if (f.force <= 0.02) { f.force = 0; jouerSon('courant'); } }, k: () => 1 - f.force };
   if (pres(0, 1.9, 0.95)) return { t: G.asseoir, fn: asseoir };
@@ -331,7 +359,7 @@ function gestes() {
   if (pres(-5.3, 4, 1.1)) return { t: G.couchette, fn: () => { tParole = 0; dire(TX.lignes.couchette); } };
   return null;
 }
-function hisser() { const s = etat; E.prendre(); I.butin(1); delete s.echos.balise; jouerSon('tracteur-clic') || jouerSon('porte', { hauteur: -4 }); jouerSon('ramasse'); s.secousse = 0.3; s.etape = 'retour'; tache('retour'); dire('prise'); s.delai = Math.min(s.delai, 1.5); }
+function hisser() { const s = etat; E.prendre(); I.butin(1); delete s.echos.balise; jouerSon('tracteur-clic') || jouerSon('porte', { hauteur: -4 }); jouerSon('ramasse'); s.secousse = 0.3; s.etape = s.connus && !s.main ? 'epave' : 'retour'; tache(s.etape); dire('prise'); s.delai = Math.min(s.delai, 1.5); }
 function lever() { const s = etat; s.assis = false; s.x = 0; s.z = 1.85; s.mx = s.mz = 0; s.regard = [s.tete[0], s.tete[1]]; jouerSon('pas', { hauteur: -2 }); }
 function asseoir() { const s = etat; s.assis = true; s.tete = [angle(s.regard[0]), s.regard[1]]; s.visee = [s.yaw, s.tang]; s.recentre = 1; jouerSon('pas', { hauteur: -3 }); if (Sg?.debris && s.etape === 'route' && s.sort === 'chasse') { s.etape = 'fuir'; tache('fuir'); s.minute = 5; } }
 function couper() { const s = etat; if (!s.assis || s.auto || s.amarre) return; s.coupe = !s.coupe; if (s.coupe) { s.projecteur = false; jouerSon('courant', { hauteur: -9 }); dire('noir'); } else { jouerSon('courant'); reprendre(); dire('rallume'); } }
@@ -411,28 +439,31 @@ function image(dt) {
 function avancer(dt) {
   const s = etat; sansSouris = document.pointerLockElement ? 0 : sansSouris + dt; if (clic.hidden !== sansSouris < 0.8) clic.hidden = sansSouris < 0.8; temps += dt; s.delai -= dt; if (s.onde >= 0) { s.onde += dt / 1.6; if (s.onde > 1) s.onde = -1; }
   voler(dt); if (Sg?.passage) attirer(dt); E.passer(dt, temps); Sg?.image(dt, temps); if (!s.assis && s.siege < 0.02) { if (s.vide) flotter(dt); else marcher(dt); } if (Tr.actif || s.tour) chasser(dt); if (etat !== s) return; suite(dt); if (etat !== s) return; poser(dt); paroles(dt);
-  s.pk += ((s.projecteur && !s.coupe ? 1 : 0) - s.pk) * Math.min(1, dt * 9); const G = s.geste = gestes(); elGeste.classList.toggle('on', Boolean(G && !G.muet)); if (G && !G.muet) { const t = 'E'; elGeste.children[0].textContent = t; if (elGeste.children[1].textContent !== G.t) elGeste.children[1].textContent = G.t; elGeste.children[2].style.width = G.k ? `${G.k() * 100}%` : '0'; }
+  s.pk += ((s.projecteur && !s.coupe ? 1 : 0) - s.pk) * Math.min(1, dt * 9); s.dest = destinations(); const G = s.geste = gestes(); elGeste.classList.toggle('on', Boolean(G && !G.muet)); if (G && !G.muet) { const t = 'E'; elGeste.children[0].textContent = t; if (elGeste.children[1].textContent !== G.t) elGeste.children[1].textContent = G.t; elGeste.children[2].style.width = G.k ? `${G.k() * 100}%` : '0'; }
   s.tenir = G?.tenir && tenu('agir') ? 1 : 0; if (s.tenir) G.tenir(dt); elTache.classList.toggle('on', !s.assis || Boolean(s.tour)); if (q('chaleur').hidden === Boolean(s.tour)) q('chaleur').hidden = !s.tour;
-  const echos = reperes(dt), but = s.etape === 'balise' ? E.contacts.balise.pos : s.etape === 'epave' ? E.quai.approche : s.etape === 'passage' ? Sg.passage.pos : (s.etape === 'suivre' || s.etape === 'nid') && s.sur ? Sg.vrai.pos : null; s.liste = echos; s.but = but && relatif(but); s.dt = dt;
+  const echos = reperes(dt), but = s.auto?.pos ? s.auto.pos : s.etape === 'balise' ? E.contacts.balise.pos : s.etape === 'epave' ? E.quai.approche : s.etape === 'passage' ? Sg.passage.pos : (s.etape === 'suivre' || s.etape === 'nid') && s.sur ? Sg.vrai.pos : null; s.liste = echos; s.but = but && relatif(but); s.dt = dt;
   son.niveau = s.coupe || s.amarre ? 0 : 0.35 + 0.65 * s.gaz; son.vitesse = s.gaz; son.boost = s.boost; son.station = s.vide ? 0 : s.coupe ? 0.06 : 0.42; son.casque = s.vide ? 0.25 + 0.6 * (1 - s.vide.air / VIDE.air) : 0; sonner(); sentirDehors(dt);
-  const carte = partie && !s.auto && s.etape !== 'cycle' && !s.alerte && !s.vide?.auto && !s.tour; if (bCarte.hidden === carte) bCarte.hidden = !carte; const sl = partie && (s.etape === 'epave' || Boolean(viser())) && s.assis && !s.auto; { const m = Sg?.nid || Sg?.passage ? TX.seulNid : Sg ? TX.seulSignal : TX.seul; if (bSeul.firstChild.data !== m) bSeul.firstChild.data = m; } { const vd = Boolean(s.vide), t = s.tour ? TX.aideTour : vd ? Sg?.debris ? TX.aideDebris : TX.aideVide : TX.aide, on = vd || sl || Boolean(s.tour) || s.etape === 'signal'; if (q('aide').textContent !== t) q('aide').textContent = t; q('aide').hidden = !on; } if (bSeul.hidden === sl) { bSeul.hidden = !sl; }
+  const carte = partie && !s.auto && s.etape !== 'cycle' && !s.alerte && !s.vide?.auto && !s.tour; if (bCarte.hidden === carte) bCarte.hidden = !carte; const sl = partie && (s.etape === 'epave' || Boolean(viser())) && s.assis && !s.auto && s.main; { const m = Sg?.nid || Sg?.passage ? TX.seulNid : Sg ? TX.seulSignal : TX.seul; if (bSeul.firstChild.data !== m) bSeul.firstChild.data = m; } { const vd = Boolean(s.vide), t = s.tour ? TX.aideTour : vd ? Sg?.debris ? TX.aideDebris : TX.aideVide : s.main ? TX.aide : TX.aideAuto, on = vd || sl || (!s.main && s.assis && !s.auto && !s.amarre) || Boolean(s.tour) || s.etape === 'signal'; if (q('aide').textContent !== t) q('aide').textContent = t; q('aide').hidden = !on; } if (bSeul.hidden === sl) { bSeul.hidden = !sl; }
 }
 function eclairer() { if (!Sg) { const d = Math.min(E.quai.porte.distanceTo(etat.p), E.contacts.epave.pos.distanceTo(etat.p) * 0.8); return { pres: Math.max(12, d) }; } if (Sg.surNous || Sg.debris || Sg.passage) return {}; let m = null, dm = Infinity; for (const c of Sg.sites) { const d = c.pos.distanceTo(etat.p); if (d < dm) { dm = d; m = c; } } return { pres: Math.max(6, dm - m.r * 0.4), vers: m.pos, large: m.r }; }
 function dessiner() {
   const s = etat, dt = o.enPause() ? 0 : s.dt || 0, dehors = s.assis || s.siege > 0 || s.z < 6.5; R.taille(); if (s.vide || s.tour) { E.image(dt, temps, { projecteur: s.pk, px: R.pr }); R.U.uT.value = temps; R.U.uFrost.value = 0; R.dessiner(true, true); return; } E.image(dt, temps, { projecteur: s.pk, px: R.pr, ...eclairer() });
-  I.image(dt, temps, { coupe: s.coupe, alerte: s.alerte, assis: s.assis, amarre: s.amarre, vitesse: s.v.length(), gaz: s.gaz, coque: s.coque, air: s.air, projecteur: s.projecteur, onde: s.onde, echos: s.liste || [], pretEcoute: s.delai <= 0, tache: TX.taches[s.tache], but: s.but, jouer: (n) => jouerSon(n, { volume: 0.7 }) });
+  I.image(dt, temps, { coupe: s.coupe, alerte: s.alerte, assis: s.assis, amarre: s.amarre, vitesse: s.auto?.nez ? s.allure : s.v.length(), dest: s.assis ? s.dest || [] : [], choix: s.choix, gaz: s.gaz, coque: s.coque, air: s.air, projecteur: s.projecteur, onde: s.onde, echos: s.liste || [], pretEcoute: s.delai <= 0, tache: s.auto?.nez ? TX.taches.voyage : TX.taches[s.tache], but: s.but, jouer: (n) => jouerSon(n, { volume: 0.7 }) });
   R.U.uT.value = temps; R.U.uFrost.value = 0; R.dessiner(dehors);
 }
 
 // --- Clavier et souris ------------------------------------------------------------------------------------------------------
 const tenu = (a) => tenues.has(a);
-const action = (c) => ({ ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite', ShiftLeft: 'pousse', ShiftRight: 'pousse', KeyE: 'agir', Enter: 'agir', KeyR: 'ecouter', KeyL: 'projecteur', KeyF: 'couper', KeyX: 'carte', KeyP: 'seul', Space: 'monte', KeyC: 'descend' }[c] || ['haut', 'bas', 'gauche', 'droite'].find((a) => entree.touche(a) === c));
+const action = (c) => ({ ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite', ShiftLeft: 'pousse', ShiftRight: 'pousse', KeyE: 'agir', Enter: 'agir', KeyR: 'ecouter', KeyL: 'projecteur', KeyF: 'couper', KeyX: 'carte', KeyP: 'seul', KeyM: 'main', Semicolon: 'main', Space: 'monte', KeyC: 'descend' }[c] || ['haut', 'bas', 'gauche', 'droite'].find((a) => entree.touche(a) === c));
 document.addEventListener('keydown', (e) => {
-  if (dedans || !etat || o.enPause() || e.ctrlKey || e.metaKey || e.altKey) return; const a = action(e.code); if (!a) return; e.preventDefault(); e.stopPropagation(); if (e.repeat) return; tenues.add(a); if (a === 'carte') { if (!bCarte.hidden) o.fin('carte'); return; } if (a === 'seul') { seul(); return; }
+  if (dedans || !etat || o.enPause() || e.ctrlKey || e.metaKey || e.altKey) return; const a = action(e.code); if (!a) return; e.preventDefault(); e.stopPropagation(); if (e.repeat) return; tenues.add(a); if (a === 'carte') { if (!bCarte.hidden) o.fin('carte'); return; } if (a === 'seul') { seul(); return; } if (a === 'main') { basculer(); return; }
+  if (etat.assis && !etat.main && !etat.tour) { if ((a === 'haut' || a === 'bas') && etat.dest?.length > 1) { choisir(a === 'bas' ? 1 : -1); return; } if (a === 'monte' && seLever()) { lever(); tenues.delete('monte'); return; } }
   if (a === 'agir' && etat.geste?.fn) etat.geste.fn(); if (a === 'ecouter') ecouter(); if (a === 'couper') couper(); if (a === 'projecteur' && !etat.coupe) { etat.projecteur = !etat.projecteur; jouerSon('lampe'); }
 }, true);
 document.addEventListener('keyup', (e) => { const a = action(e.code); if (a) tenues.delete(a); }, true);
 addEventListener('blur', () => tenues.clear());
+function choisir(n) { const s = etat, l = s.dest.length; s.choix = (s.choix + n + l) % l; jouerSon('survol'); }
+racine.addEventListener('wheel', (e) => { if (!dedans && etat?.assis && !etat.main && etat.dest?.length > 1) choisir(e.deltaY > 0 ? 1 : -1); }, { passive: true });
 racine.addEventListener('contextmenu', (e) => { if (etat) e.preventDefault(); });
 racine.addEventListener('mousedown', (e) => { if (dedans || !etat || o.enPause() || e.target.closest?.('button')) return; if (!document.pointerLockElement) prendre(); if (e.button === 2) tenues.add('libre'); if (e.button === 0 && etat.tour) tenues.add('tir'); });
 addEventListener('mouseup', (e) => { if (e.button === 0) tenues.delete('tir'); if (e.button === 2) { tenues.delete('libre'); if (etat?.assis) etat.recentre = 1; } });
@@ -442,12 +473,12 @@ function regarder(dx, dy) {
   if (s.tour) { s.tour.yaw -= dx * 0.8; s.tour.tang = borne(s.tour.tang - dy * 0.8, -0.32, 1.25); return; }
   if (s.vide) { s.vide.yaw -= dx; s.vide.tang = borne(s.vide.tang - dy, -1.4, 1.4); return; }
   if (!s.assis) { s.regard[0] -= dx; s.regard[1] = borne(s.regard[1] - dy, -1.35, 1.3); return; }
-  if (s.auto || s.amarre || s.coupe || tenu('libre')) { s.recentre = 0; s.tete[0] = borne(s.tete[0] - dx, -VOL.tete[0] * 1.5, VOL.tete[0] * 1.5); s.tete[1] = borne(s.tete[1] - dy, -0.9, VOL.tete[1]); return; }
+  if (!s.main || s.auto || s.amarre || s.coupe || tenu('libre')) { s.recentre = 0; s.tete[0] = borne(s.tete[0] - dx, -VOL.tete[0] * 1.5, VOL.tete[0] * 1.5); s.tete[1] = borne(s.tete[1] - dy, -0.9, VOL.tete[1]); return; }
   const v0 = s.visee[0]; s.visee[0] = s.yaw + borne(angle(v0 - s.yaw) - dx, -VOL.tete[0], VOL.tete[0]); s.visee[1] = borne(s.visee[1] - dy, Math.max(-VOL.assiette, s.tang - VOL.tete[1]), Math.min(VOL.assiette, s.tang + VOL.tete[1]));
 }
 document.addEventListener('mousemove', (e) => { if (!dedans && etat && !o.enPause() && document.pointerLockElement) regarder(e.movementX, e.movementY); });
 // Assis et libre de tourner : la tête vise plus loin que le nez, qui la rattrape.
-const suivre = () => { const s = etat; if (s && s.assis && !s.auto && !s.amarre && !s.coupe && !tenu('libre') && !s.recentre) { s.tete[0] = borne(angle(s.visee[0] - s.yaw), -VOL.tete[0], VOL.tete[0]); s.tete[1] = s.visee[1] - s.tang; } };
+const suivre = () => { const s = etat; if (s && s.main && s.assis && !s.auto && !s.amarre && !s.coupe && !tenu('libre') && !s.recentre) { s.tete[0] = borne(angle(s.visee[0] - s.yaw), -VOL.tete[0], VOL.tete[0]); s.tete[1] = s.visee[1] - s.tang; } };
 
 function arreter() { if (etat?.vide) quitterVide(); if (R) { Tr.arreter(); E.vide.vaisseau(false); } etat = null; dedans = false; partie = false; tenues.clear(); bord.hidden = true; noir.classList.remove('on'); taire(); if (R) { A.racine.getElementById('app').classList.remove('nu'); I.panne.on = false; } }
 // Un signal : on est dans la poussière, et quelque chose émet.

@@ -101,7 +101,7 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
   function animer(m, dt, t, cible) {
     const g = m.mk.g;
     if (m.state === 'mort') { deathAnim(m, dt, t); return; }
-    if (m.ia && m.state !== 'dort') { animerDirect(m, dt, t); return; }
+    if (m.ia && (m.state !== 'dort' || m.ia.rode)) { animerDirect(m, dt, t); return; }
     const d = _md.copy(m.tpos).sub(m.pos), dl = d.length(), mv = dl > 0.05;
     if (!m.lt) { m.lt = m.tpos.clone(); m.hopD = 0; }
     if (!m.lt.equals(m.tpos)) { m.hopD = Math.max(0.01, dl); m.lt.copy(m.tpos); }
@@ -124,19 +124,25 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
   }
   // En direct (src/cerveaux.js) : le corps suit ce que fait la créature, geste par geste.
   function animerDirect(m, dt, t) {
-    const g = m.mk.g, b = m.mk.b, a = m.ia, k = a.k, M_ = a.mode, prep = M_ === 'prepare' ? k : 0, att = M_ === 'attaque' ? k : -1, tit = M_ === 'titube' ? Math.sin(k * Math.PI) : 0, cogne = a.frappe > 0 ? Math.sin((0.3 - a.frappe) / 0.3 * Math.PI) : 0;
+    const g = m.mk.g, b = m.mk.b, a = m.ia, k = a.k, M_ = a.mode, prep = M_ === 'prepare' ? k : M_ === 'feinte' ? Math.sin(k * Math.PI) * 0.75 : 0, cri = M_ === 'crie' ? Math.min(1, Math.sin(k * Math.PI) * 1.6) : 0, saut = M_ === 'ecart' ? Math.sin(k * Math.PI) : 0, att = M_ === 'attaque' ? k : -1, tit = M_ === 'titube' ? Math.sin(k * Math.PI) : 0, cogne = a.frappe > 0 ? Math.sin((0.3 - a.frappe) / 0.3 * Math.PI) : 0;
     if (M_ === 'gaine') return; if (m.hitT > 0) m.hitT -= dt; const kb = m.hitT > 0 ? m.hitT / 0.15 : 0, v = Math.min(1, a.allure / 2.2), sx = Math.sin(a.cap), sz = Math.cos(a.cap); m.tpos.copy(m.pos);
-    m.phase = (m.phase || m.n) + dt * (m.type === 'rejeton' ? 5 + a.allure * 4.2 : 1.6 + a.allure * 3.1); const p = m.phase, tr = prep * prep * Math.sin(t * 60) * 0.02;
+    m.phase = (m.phase || m.n) + dt * (m.type === 'rejeton' ? 5 + a.allure * 4.2 : 1.6 + a.allure * 3.1); const p = m.phase, tr = (prep * prep + cri * 0.7) * Math.sin(t * 60) * 0.02;
+    // Un corps qui réagit : chaque balle le secoue et il se remet, il penche dans ses virages, sa tête vous suit.
+    if (m.hitT > (m.hitP || 0)) { m.sv = (m.sv || 0) + 5; m.rv = (m.rv || 0) + (Math.random() < 0.5 ? -5 : 5); } m.hitP = m.hitT; { const e = Math.min(dt, 0.04); for (const [q, w] of [['sp', 'sv'], ['rp', 'rv']]) { m[w] = (m[w] || 0) + (-(m[q] || 0) * 150 - (m[w] || 0) * 11) * e; m[q] = (m[q] || 0) + m[w] * e; } }
+    const tourne = Math.atan2(Math.sin(a.cap - g.rotation.y), Math.cos(a.cap - g.rotation.y)); m.penche = (m.penche || 0) + (Math.max(-0.3, Math.min(0.3, tourne * 1.2)) * v - (m.penche || 0)) * Math.min(1, dt * 6);
+    const flaire = m.state === 'dort' ? (v < 0.15 ? 1 : 0.3) : 0, alerte = m.state === 'dort' && a.eveil > 0.3 ? 1 : 0; m.flaire = (m.flaire || 0) + (flaire * (1 - alerte) - (m.flaire || 0)) * Math.min(1, dt * 3);
+    let vers = 0; if (a.vu && m.state !== 'dort') { vers = Math.atan2(a.vu.x - m.pos.x, a.vu.z - m.pos.z) - g.rotation.y; vers = Math.max(-1, Math.min(1, Math.atan2(Math.sin(vers), Math.cos(vers)))); } else vers = Math.sin(t * 0.9 + m.n * 2) * 0.6 * m.flaire; m.regard = (m.regard || 0) + (vers - (m.regard || 0)) * Math.min(1, dt * (m.type === 'carcasse' ? 5 : 12));
+    const cote = saut * (Math.sign(a.vx * Math.cos(a.cap) - a.vz * Math.sin(a.cap)) || 1);
     g.rotation.y += Math.atan2(Math.sin(a.cap - g.rotation.y), Math.cos(a.cap - g.rotation.y)) * Math.min(1, dt * 14); g.rotation.x = g.rotation.z = 0;
     if (m.type === 'rejeton') {
-      let y = 0; if (att >= 0) y = Math.sin(att * Math.PI) * 0.7; if (M_ === 'surgit') { y = (HT - 0.5) * (1 - k * k); g.rotation.z = (1 - k) * Math.PI; }
+      let y = saut * 0.3; if (att >= 0) y = Math.sin(att * Math.PI) * 0.7; if (M_ === 'surgit') { y = (HT - 0.5) * (1 - k * k); g.rotation.z = (1 - k) * Math.PI; }
       const boite = m.mk.legs.length <= 4 ? 0.14 : 0; g.position.set(m.pos.x - sx * kb * 0.12 + tr, y, m.pos.z - sz * kb * 0.12);
-      b.position.y = -prep * 0.17 - boite - tit * 0.12 + v * Math.abs(Math.sin(p)) * 0.045; b.rotation.x = -prep * 0.42 + (att >= 0 ? 0.15 + att * 0.4 : 0) + kb * 0.25; b.rotation.z = tit * 0.5 * a.sens + (boite ? Math.sin(p * 0.5) * 0.14 : 0); b.rotation.y = tit * 0.4; b.scale.set(1, 1, 1);
+      b.position.y = -prep * 0.17 - boite - tit * 0.12 + v * Math.abs(Math.sin(p)) * 0.045 + cri * 0.12 - m.flaire * 0.05; b.rotation.x = -prep * 0.42 - cri * 0.62 + m.flaire * 0.1 + m.sp * 0.6 + (att >= 0 ? 0.15 + att * 0.4 : 0) + kb * 0.25; b.rotation.z = tit * 0.5 * a.sens - m.penche - cote * 0.4 + m.rp * 0.6 + (boite ? Math.sin(p * 0.5) * 0.14 : 0); b.rotation.y = tit * 0.4; b.scale.set(1, 1, 1);
       for (const l of m.mk.legs) { const s = Math.sin(p + l.ph); if (y > 0.05) { l.hip.rotation.y = l.base * 0.5; l.hip.rotation.z = -l.s * 0.35; l.ge.rotation.z = att >= 0 ? 0.55 - att * 0.7 : 0.2; l.ch.rotation.z = 0.35; } else { // le pied se lève, se replie, se repose ; quand il se tasse, les genoux montent et les pieds restent au sol
           const leve = Math.max(0, Math.cos(p + l.ph)) * v, tape = v < 0.1 ? Math.max(0, Math.sin(t * 2.3 + l.ph * 3) - 0.9) * 2.5 : 0; l.hip.rotation.y = l.base + s * 0.5 * v; l.hip.rotation.z = l.s * (leve * 0.55 + tape * 0.3 + prep * 0.45 + tit * 0.2); l.ge.rotation.z = -leve * 0.5 - tape * 0.4 - prep * 0.42 - tit * 0.35; l.ch.rotation.z = leve * 0.35 - prep * 0.1; } }
-      for (const r of m.mk.arms) { r.sh.rotation.x = Math.sin(t * 9 + r.s) * 0.05 - prep * 1.25 + (att >= 0 ? -1.2 + att * 1.7 : 0) - cogne; r.fa.rotation.x = 1.15 - prep * 0.9 - (att >= 0 ? 1.1 - att * 0.4 : 0) - cogne; }
-      const mo = 0.35 + (prep || att >= 0 ? 0.55 : Math.abs(Math.sin(t * (v > 0.3 ? 18 : 6))) * 0.3) + (M_ === 'sursaut' ? k * 0.5 : 0); for (const q of m.mk.mand) q.mg.rotation.y = -q.s * mo;
-      m.mk.hd.rotation.x = Math.sin(t * 3.3 + m.n) * 0.07 + prep * 0.3; m.mk.ab.scale.setScalar(1 + Math.sin(t * 5 + m.n) * 0.035 + prep * 0.12); remuer(m.mk.dos, t, m.n, prep * 0.4 - (att >= 0 ? 0.3 * (1 - att) : 0), 0.08 + v * 0.13, 3 + v * 6); return;
+      for (const r of m.mk.arms) { r.sh.rotation.x = Math.sin(t * 9 + r.s) * 0.05 - prep * 1.25 - cri * 1.9 + (att >= 0 ? -1.2 + att * 1.7 : 0) - cogne; r.fa.rotation.x = 1.15 - prep * 0.9 - (att >= 0 ? 1.1 - att * 0.4 : 0) - cogne; }
+      const mo = 0.35 + (prep || att >= 0 ? 0.55 : Math.abs(Math.sin(t * (v > 0.3 ? 18 : 6))) * 0.3) + (M_ === 'sursaut' ? k * 0.5 : 0) + cri * 0.7; for (const q of m.mk.mand) q.mg.rotation.y = -q.s * mo;
+      m.mk.hd.rotation.x = Math.sin(t * 3.3 + m.n) * 0.07 + prep * 0.3 + m.flaire * (0.3 + Math.sin(t * 7 + m.n) * 0.08) - cri * 0.35 - alerte * 0.25; m.mk.hd.rotation.y = m.regard * 0.8; m.mk.ab.scale.setScalar(1 + Math.sin(t * 5 + m.n) * 0.035 + prep * 0.12); remuer(m.mk.dos, t, m.n, prep * 0.4 - (att >= 0 ? 0.3 * (1 - att) : 0), 0.08 + v * 0.13, 3 + v * 6); return;
     }
     if (m.type === 'sentinelle') {
       m.eveil = (m.eveil ?? 0) + (1 - (m.eveil ?? 0)) * Math.min(1, dt * 4); const casse = m.mk.canons.length < 2;
@@ -147,13 +153,13 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
     // Carcasse : elle traîne les pieds, lève les bras, abat tout son poids.
     if (m.liens) { m.temoin.visible = (t * 1.4 + m.n * 0.37) % 1 < 0.3; if (M_ !== 'sursaut' || a.t >= a.delai) decrocher(m, dt); }
     const rampe = a.jambes ? 1 : 0; m.rampe = (m.rampe ?? 0) + (rampe - (m.rampe ?? 0)) * Math.min(1, dt * 6); g.position.set(m.pos.x - sx * kb * 0.08 + tr, (m.haut || 0) + Math.abs(Math.sin(p)) * 0.05 * v - m.rampe * 0.52, m.pos.z - sz * kb * 0.08); if (att >= 0) { const l = Math.sin(att * Math.PI) * 0.45; g.position.x += sx * l; g.position.z += sz * l; }
-    g.rotation.z = Math.sin(p) * 0.09 * (0.3 + v); b.position.y = 0; b.rotation.set(0, Math.sin(p) * 0.16 * v, tit * 0.25 * a.sens);
-    m.mk.tor.rotation.x = 0.45 - prep * 0.55 + (att >= 0 ? Math.sin(Math.min(1, att * 1.6) * Math.PI / 2) * 0.75 - 0.55 * (1 - att) : 0) - tit * 0.5 - kb * 0.12 + m.rampe * 0.35; m.mk.tor.rotation.z = Math.sin(p * 0.5) * 0.1;
+    g.rotation.z = Math.sin(p) * 0.09 * (0.3 + v); b.position.y = 0; b.rotation.set(0, Math.sin(p) * 0.16 * v, tit * 0.25 * a.sens - m.penche * 0.5 + m.rp * 0.35); const ch = m.charge = (m.charge || 0) + ((a.charge > 0 ? 1 : 0) - (m.charge || 0)) * Math.min(1, dt * 6);
+    m.mk.tor.rotation.x = 0.45 + ch * 0.3 - cri * 0.85 - m.sp * 0.7 - prep * 0.55 + (att >= 0 ? Math.sin(Math.min(1, att * 1.6) * Math.PI / 2) * 0.75 - 0.55 * (1 - att) : 0) - tit * 0.5 - kb * 0.12 + m.rampe * 0.35; m.mk.tor.rotation.z = Math.sin(p * 0.5) * 0.1 + m.rp * 0.5; m.mk.tor.rotation.y = m.regard * 0.3;
     // Le gros bras se lève, coude plié, et retombe de tout son poids ; l'autre se tend devant pour attraper. Au sol, elle se hisse d'un bras sur l'autre.
-    for (const r of m.mk.arms) { const gros = r.s > 0 ? 1 : 0, bal = Math.sin(p + (gros ? Math.PI : 0)); r.sh.rotation.x = ((gros ? 0.02 : -0.3) + bal * (gros ? 0.24 : 0.38) * (0.35 + v)) * (1 - m.rampe) + m.rampe * (-1.7 + bal * 0.65) - prep * (gros ? 2.5 : 1.35) + (att >= 0 ? (gros ? -2.5 * (1 - Math.min(1, att * 2.2)) - 0.5 : -1.35 * (1 - att * 0.5)) : 0) - cogne * 1.5; r.sh.rotation.z = -r.s * (0.1 + prep * (gros ? 0.35 : 0.12)); }
+    for (const r of m.mk.arms) { const gros = r.s > 0 ? 1 : 0, bal = Math.sin(p + (gros ? Math.PI : 0)); r.sh.rotation.x = ((gros ? 0.02 : -0.3) + bal * (gros ? 0.24 : 0.38) * (0.35 + v)) * (1 - m.rampe) + m.rampe * (-1.7 + bal * 0.65) - prep * (gros ? 2.5 : 1.35) - ch * (gros ? 0.75 : 1.15) + cri * 0.5 + (att >= 0 ? (gros ? -2.5 * (1 - Math.min(1, att * 2.2)) - 0.5 : -1.35 * (1 - att * 0.5)) : 0) - cogne * 1.5; r.sh.rotation.z = -r.s * (0.1 + cri * 0.75 + prep * (gros ? 0.35 : 0.12)); }
     coudes(m.mk, dt, (r) => (att >= 0 ? -0.08 : -0.28 - Math.max(0, Math.sin(p + (r.s > 0 ? Math.PI : 0) - 0.7)) * 0.5 * (0.3 + v) - prep * (r.s > 0 ? 1.25 : 0.25) - m.rampe * (0.5 + 0.5 * Math.cos(p + (r.s > 0 ? Math.PI : 0))) - tit * 0.5), att >= 0 ? 22 : 9);
     marcher(m.mk, p, att >= 0 ? 0.6 : v, tit * 0.25 + (m.haut > 0 ? 0.15 : 0), m.rampe);
-    m.mk.hd.rotation.x = -0.3 + kb * 0.3 - tit * 0.3; m.mk.hd.rotation.z = Math.sin(t * 7.3) * Math.sin(t * 1.1) * 0.22; m.mk.jaw.rotation.x = 0.25 + Math.abs(Math.sin(t * 2.2)) * 0.3 + prep * 0.5 + (att >= 0 ? 0.5 : 0);
+    m.mk.hd.rotation.y = m.regard * 0.7; m.mk.hd.rotation.x = -0.3 + kb * 0.3 - tit * 0.3 - cri * 0.4; m.mk.hd.rotation.z = Math.sin(t * 7.3) * Math.sin(t * 1.1) * 0.22; m.mk.jaw.rotation.x = 0.25 + Math.abs(Math.sin(t * 2.2)) * 0.3 + prep * 0.5 + cri * 0.6 + ch * 0.25 + (att >= 0 ? 0.5 : 0);
   }
   // Les liens cèdent : elle tombe sur ses bottes, ils se rétractent au plafond.
   function decrocher(m, dt) {

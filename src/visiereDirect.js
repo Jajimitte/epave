@@ -29,7 +29,8 @@ const CSS = `#direct{position:absolute;inset:0;pointer-events:none;display:none}
 #qui{position:absolute;left:50%;top:calc(50% + 46px);transform:translateX(-50%);text-align:center;font-size:calc(14px*var(--tx));color:var(--ivo);opacity:0;transition:opacity .2s;text-shadow:0 1px 3px #000}
 #qui.on{opacity:1}#qui div{width:120px;height:4px;margin:3px auto 0;background:rgba(0,0,0,.6)}#qui div b{display:block;height:100%;background:#ff5a42;transition:width .15s}
 #chg{position:absolute;right:6.5%;bottom:9%;opacity:0;transition:opacity .3s;text-align:right;color:var(--amb2);text-shadow:0 0 8px #000,0 1px 3px #000}
-#app.direct.combat #chg{opacity:1}#chg b{font:700 calc(46px*var(--tx))/1 'Chakra Petch',sans-serif}#chg small{font-size:calc(17px*var(--tx));color:var(--mute);margin-left:6px}#chg.bas b{color:#ff6a4a}
+#app.direct.combat #chg{opacity:1}#chg b{font:700 calc(46px*var(--tx))/1 'Chakra Petch',sans-serif}#chg small{font-size:calc(21px*var(--tx));color:var(--ivo);margin-left:6px}#chg.bas b{color:#ff6a4a}
+#chg p{display:flex;gap:5px;justify-content:flex-end;margin:8px 0 0;height:16px}#chg p i{width:8px;height:16px;background:var(--amb2);clip-path:polygon(0 0,100% 0,100% 100%,25% 100%,0 80%)}#chg.sec small,#chg.sec p i{color:#ff6a4a}#chg.sec p i{background:#ff6a4a}
 #chg div{height:4px;width:130px;margin:6px 0 0 auto;background:rgba(0,0,0,.55);opacity:0}#chg div i{display:block;height:100%;background:var(--amb)}#chg.rc div{opacity:1}
 #sfl{position:absolute;left:50%;top:calc(50% + 88px);transform:translateX(-50%);width:210px;text-align:center;font-size:calc(13px*var(--tx));color:#bfe4f5;opacity:0;transition:opacity .25s;text-shadow:0 1px 3px #000}
 #sfl.on{opacity:1}#sfl div{height:4px;margin-top:4px;background:rgba(0,0,0,.55)}#sfl div i{display:block;height:100%;margin:0 auto;background:#9fdcff;box-shadow:0 0 8px #6fc4ee}
@@ -45,7 +46,7 @@ const CSS = `#direct{position:absolute;inset:0;pointer-events:none;display:none}
 const HTML = `<div id="arcs"></div><div id="rt"><i></i><i></i><i></i><i></i><u></u></div><div id="coche"></div>
 <div id="qui"><span></span><div><b></b></div></div><div id="evl"><span>Ça remue</span><div><i></i></div></div>
 <div id="conseil"></div><div id="sfl"><span></span><div><i></i></div></div><div id="poche"></div>
-<div id="chg"><b></b><small></small><div><i></i></div></div>`;
+<div id="chg"><b></b><small></small><div><i></i></div><p></p></div>`;
 
 export function creerDirect(K) {
   const { THREE, S, SFX, camera, gun, muzzle, flashSprite, trPool, emit, ichor, flash, scene, racine, jouerSon, ou, toast, X } = K;
@@ -97,6 +98,9 @@ export function creerDirect(K) {
     son(n, m) {
       if (n === 'prepare') { conseil(m.type); SFX.voix(m, 'menace'); }
       if (n === 'attaque') { if (m.type === 'sentinelle') jouerSon('tir-sentinelle', ou(m.pos)); else SFX.voix(m, 'coup'); } if (n === 'chute') { SFX.hit(m.pos); emit(m.pos.x, 0.1, m.pos.z, 24, 0x9a8a70, 2, 0.6, -2, 3); S.shake = Math.max(S.shake, 0.2); }
+      if (n === 'cri') { jouerSon(m.type === 'carcasse' ? 'cc-eveil' : 'rj-eveil', ou(m.pos)); S.shake = Math.max(S.shake, 0.1); }
+      if (n === 'charge') { SFX.voix(m, 'menace'); if (((m.pos.x - S.pos.x) * -Math.sin(S.yaw) + (m.pos.z - S.pos.z) * -Math.cos(S.yaw)) < 0) arc(m, '', 0.8); }
+      if (n === 'ecart') { if (m.type !== 'sentinelle') SFX.pasMob(m.pos); emit(m.pos.x, 0.06, m.pos.z, 7, 0x9a8a70, 1.1, 0.5, -2, 1.6); }
       if (n === 'eveil' && Math.random() < 0.5) SFX.pasMob(m.pos);
     },
     frappe(m) { const ab = K.ab(); ab.main.subir(ENNEMIS_ABORDAGE[m.type].degats * C.degats(m) * (calme ? CALME.degats : 1), m.e); K.blessure(m); arc(m, 'coup', 1.1); K.noter(); },
@@ -123,8 +127,8 @@ export function creerDirect(K) {
   }
   function tirer() {
     if (P.recharge > 0 || P.tir > 0 || K.gele()) return;
-    if (P.balles <= 0) { P.tir = 0.3; jouerSon('tir-vide'); conseil('vide'); recharger(); return; }
-    P.balles--; P.tir = ARME.cadence; P.tir0 = 0.5; const marche = Math.min(1, S.marche || 0);
+    if (P.balles <= 0) { if (reserve() <= 0) { conseil('plus'); crosse(); return; } P.tir = 0.3; jouerSon('tir-vide'); conseil('vide'); recharger(); return; }
+    P.balles--; S.munitions--; P.tir = ARME.cadence; P.tir0 = 0.5; const marche = Math.min(1, S.marche || 0);
     direction((P.vise ? ARME.dispersionVisee : ARME.dispersion + marche * ARME.dispersionMarche) * (1 + P.disp)); P.disp = Math.min(1.6, P.disp + 0.3);
     muzzle.intensity = 16; flashSprite.material.opacity = 1; flashSprite.rotation.z = Math.random() * 6; flashSprite.scale.setScalar(0.7 + Math.random() * 0.6); P.recul = 1; const r = ARME.recul * (P.vise ? 0.6 : 1) * (calme ? 0.5 : 1); S.tang = Math.min(1.25, S.tang + r); P.tangRecul += r; S.yaw = S.yawT += (Math.random() - 0.5) * r * 0.7;
     jouerSon('tir-pied', { hauteur: ralenti > 0.5 ? -5 : 0 }); SFX.queue(ralenti > 0.5 ? -5 : 0); S.shake = Math.max(S.shake, 0.05);
@@ -139,9 +143,20 @@ export function creerDirect(K) {
     }
     if (P.balles <= 0) plusTard(0.35, recharger);
   }
-  function toucher(m, part, ref, ici) {
+  // Les munitions : S.munitions compte tout, chargeur compris. Les caisses en rendent (src/visiere.js).
+  const reserve = () => Math.max(0, S.munitions - P.balles);
+  // Coup de crosse : court, lourd, il repousse. À sec, c'est ce qui reste.
+  function crosse() {
+    if (!actif || P.tir > 0 || P.crosse > 0 || K.gele()) return; P.crosse = P.tir = ARME.crosse.repos; P.recharge = 0; jouerSon('esquive'); S.shake = Math.max(S.shake, 0.08);
+    plusTard(0.13, () => {
+      direction(0); let c = null, n = ARME.crosse.portee; for (const m of mob) { if (!touchables(m)) continue; const x = m.pos.x - S.pos.x, z = m.pos.z - S.pos.z, d = Math.hypot(x, z); if (d < n && (x * -Math.sin(S.yaw) + z * -Math.cos(S.yaw)) / (d || 1) > 0.6 && C.voit(S.pos, m.pos)) { n = d; c = m; } } C.bruit(S.pos.x, S.pos.z, 4, mob); if (!c) return;
+      const ici = c.mk.g.position.clone(); ici.y += X.creatures.hauteur(c); ici.lerp(camera.position, 0.15); S.shake = 0.3; ray.ray.direction.set(c.pos.x - S.pos.x, 0, c.pos.z - S.pos.z).normalize(); const dx = ray.ray.direction.x, dz = ray.ray.direction.z; toucher(c, 'corps', null, ici, ARME.crosse.force);
+      if (c.state !== 'mort') { const av = c.pos.clone(); c.pos.x += dx * 0.5; c.pos.z += dz * 0.5; C.contenir(c.pos, av, CREATURES[c.type].rayon); c.ia.vx = dx * 3; c.ia.vz = dz * 3; }
+    });
+  }
+  function toucher(m, part, ref, ici, force = ARME.force) {
     const ab = K.ab(); if (m.type === 'sentinelle' && part === 'corps') { v1.copy(ici); m.mk.b.worldToLocal(v1); if (v1.z > 0.1 && Math.abs(v1.x) < 0.2) part = 'tete'; }
-    const dormait = m.state === 'dort', r = C.blesser(m, part, K.stats().degats * ARME.force * (dormait ? 2 : 1)), dx = ray.ray.direction.x, dz = ray.ray.direction.z;
+    const dormait = m.state === 'dort', r = C.blesser(m, part, K.stats().degats * force * (dormait ? 2 : 1)), dx = ray.ray.direction.x, dz = ray.ray.direction.z;
     // La machine fait des étincelles ; la chair gicle vers nous, et goutte.
     if (m.type === 'sentinelle') { emit(ici.x, ici.y, ici.z, r.critique ? 22 : 13, 0xffc880, 2.6, 0.3, -5, 1.1, -dx * 2.6, 0.6, -dz * 2.6); emit(ici.x, ici.y, ici.z, r.critique ? 12 : 6, 0xff9a40, 1.8, 0.9, -9, 1.1, -dx * 1.6, 0.8, -dz * 1.6); }
     else ichor.gicler(v2.copy(ici).addScaledVector(ray.ray.direction, -0.12), r.membre ? 0.62 : r.critique ? 0.5 : 0.34, ray.ray.direction);
@@ -149,7 +164,7 @@ export function creerDirect(K) {
     if (dormait) C.reveillerSalle(m, mob);
     ab.main.tirer(m.e, r.n); const mort = m.e.mort; if (!mort && !dormait && (r.critique || r.membre || Math.random() < 0.4)) SFX.voix(m, 'mal');
     if (r.membre) { arracherMembre(m, r.membre, ref, dx, dz); K.chiffre(m, T.membre[r.membre]); } else if (r.critique && !P.vu.crit) { P.vu.crit = 1; K.chiffre(m, T.critique); }
-    if (mort) { m.sens = Math.max(-1, Math.min(1, ((ici.x - m.pos.x) * -dz + (ici.z - m.pos.z) * dx) * 5)) || 0; if (Math.abs(m.sens) < 0.3) m.sens = 0; /* il verse du côté touché */ m.tpos.copy(m.pos).add(v1.set(dx * 0.5, 0, dz * 0.5)); C.contenir(m.tpos, m.pos, 0.4); if (m.type !== 'sentinelle') { m.mk.b.position.set(0, 0, 0); m.mk.b.rotation.set(0, 0, 0); } m.mk.g.rotation.x = 0; K.tomber(m); if (P.qui === m) P.quiT = 0.6; }
+    if (mort) { m.sens = Math.max(-1, Math.min(1, ((ici.x - m.pos.x) * -dz + (ici.z - m.pos.z) * dx) * 5)) || 0; if (Math.abs(m.sens) < 0.3) m.sens = 0; /* il verse du côté touché */ m.tpos.copy(m.pos).add(v1.set(dx * 0.5, 0, dz * 0.5)); C.contenir(m.tpos, m.pos, 0.4); if (m.type !== 'sentinelle') { m.mk.b.position.set(0, 0, 0); m.mk.b.rotation.set(0, 0, 0); } m.mk.g.rotation.x = 0; K.tomber(m); C.deuil(m, mob); if (P.qui === m) P.quiT = 0.6; }
     const c = $('coche'); c.className = mort ? 'fin' : r.critique || r.membre ? 'fort' : ''; void c.offsetWidth; c.classList.add('on'); P.qui = m; P.quiT = mort ? 0.6 : 2.2; K.noter();
   }
   function arracherMembre(m, membre, ref, dx, dz) {
@@ -158,7 +173,7 @@ export function creerDirect(K) {
     if (membre === 'bras') { const a = oter(k.arms, (v) => v === ref) || k.arms.pop(); if (a) arracher(a.sh, dx, dz); }
     if (membre === 'canon') { const c = oter(k.canons, (v) => v === ref) || k.canons.pop(); if (c) arracher(c, dx, dz); }
   }
-  function recharger() { if (!actif || P.recharge > 0 || P.balles >= ARME.chargeur || K.gele()) return; P.recharge = ARME.recharge; jouerSon('chargeur-sort'); plusTard(ARME.recharge * 0.52, () => jouerSon('chargeur-entre')); plusTard(ARME.recharge * 0.82, () => jouerSon('culasse')); }
+  function recharger() { if (!actif || P.recharge > 0 || P.balles >= ARME.chargeur || K.gele()) return; if (reserve() <= 0) { if (P.balles <= 0) conseil('plus'); return; } P.recharge = ARME.recharge; jouerSon('chargeur-sort'); plusTard(ARME.recharge * 0.52, () => jouerSon('chargeur-entre')); plusTard(ARME.recharge * 0.82, () => jouerSon('culasse')); }
   // Petites attentes au rythme du jeu (elles ralentissent avec lui).
   let attentes = []; const plusTard = (t, f) => attentes.push({ t, f });
 
@@ -194,7 +209,7 @@ export function creerDirect(K) {
     if (code === 'Space') { if (!jeu?.on && K.radio()) return false; esquiver(); return true; }
     if (code === 'KeyC') { P.doux = !P.doux; return true; }
     if (code === 'KeyR') { if (jeu.on || P.balles < ARME.chargeur) { recharger(); return true; } return false; }
-    if (code === 'KeyF') { piege(); return true; } if (code === 'Digit3') { fusee(); return true; } if (code === 'Digit4') { leurre(); return true; }
+    if (code === 'KeyF') { piege(); return true; } if (code === 'KeyV') { crosse(); return true; } if (code === 'Digit3') { fusee(); return true; } if (code === 'Digit4') { leurre(); return true; }
     return false;
   }
   function souris(b, bas) { if (!actif) return; if (b === 0) { P.gachette = bas; if (bas) tirer(); } if (b === 2) P.vise = bas; }
@@ -205,7 +220,7 @@ export function creerDirect(K) {
   function ecran(dt) {
     const e = 5 + (P.vise ? 0 : 5) + P.disp * 9 + Math.min(1, S.marche || 0) * 6 + P.bas * -3, w = [-e - 9, e, -e - 9, e]; rt[0].style.left = `${w[0]}px`; rt[1].style.left = `${w[1]}px`; rt[2].style.top = `${w[2]}px`; rt[3].style.top = `${w[3]}px`;
     const s = K.souris; $('rt').style.left = enPrise() ? '50%' : `${(s.x + 1) * 50}%`; $('rt').style.top = enPrise() ? '50%' : `${(1 - s.y) * 50}%`;
-    const c = $('chg'); mettre('b', P.balles, (v) => { c.children[0].textContent = v; c.children[1].textContent = `/ ${ARME.chargeur}`; c.classList.toggle('bas', v <= 4); }); mettre('rc', P.recharge > 0, (v) => c.classList.toggle('rc', v)); if (P.recharge > 0) c.children[2].firstChild.style.width = `${(1 - P.recharge / ARME.recharge) * 100}%`;
+    const c = $('chg'); mettre('b', P.balles, (v) => { c.children[0].textContent = v; c.classList.toggle('bas', v <= 4); }); mettre('res', reserve(), (v) => { c.children[1].textContent = v ? `/ ${v}` : T.etats.sec; c.classList.toggle('sec', v < ARME.chargeur); const n = Math.min(10, Math.ceil(v / ARME.chargeur)); c.lastElementChild.replaceChildren(...Array.from({ length: n }, (_, i) => { const e = document.createElement('i'); if (i === n - 1 && v % ARME.chargeur) e.style.opacity = 0.45; return e; })); }); mettre('rc', P.recharge > 0, (v) => c.classList.toggle('rc', v)); if (P.recharge > 0) c.children[2].firstChild.style.width = `${(1 - P.recharge / ARME.recharge) * 100}%`;
     mettre('sf', ralenti > 0.1 || (!calme && P.souffle < SOUFFLE.reserve - 0.05), (v) => $('sfl').classList.toggle('on', v)); $('sfl').lastElementChild.firstChild.style.width = `${(calme ? 1 : P.souffle / SOUFFLE.reserve) * 100}%`;
     P.quiT -= dt; const q = P.quiT > 0 ? P.qui : null; mettre('qon', Boolean(q), (v) => $('qui').classList.toggle('on', v)); if (q) { mettre('qn', q.nom, (v) => { $('qui').firstElementChild.textContent = v; }); $('qui').lastElementChild.firstChild.style.width = `${Math.max(0, q.pv / q.e.pvMax) * 100}%`; }
     const l = pieges()[0], po = [['1', 'Stimpak', K.cmd().stimpaks()], ['3', 'Fusée', S.fusees], ['4', 'Leurre', S.leurres]];
@@ -231,15 +246,15 @@ export function creerDirect(K) {
     if (!actif) return; const dj = dt * pas, enCours = jeu.on;
     mob = K.mobs(); for (const m of mob) if (!m.ia) adopter(m);
     // Leurs pas : on les entend venir, de la gauche ou de la droite, avant de les voir.
-    for (const m of mob) if (m.state === 'combat' && m.type !== 'sentinelle' && m.ia.mode !== 'gaine' && m.ia.mode !== 'surgit') { const a = m.ia, q = Math.hypot(m.pos.x - (a.px ?? m.pos.x), m.pos.z - (a.pz ?? m.pos.z)); a.px = m.pos.x; a.pz = m.pos.z; a.foulee = (a.foulee || 0) + Math.min(q, 0.5); if (a.foulee > (m.type === 'carcasse' ? 0.8 : 1.3)) { a.foulee = 0; if (m.type === 'carcasse') jouerSon('cc-pas', ou(m.pos)); else SFX.pasMob(m.pos); } }
-    P.tir -= dj; P.reposEsq -= dj; P.invul -= dj; P.tir0 -= dj; P.disp = Math.max(0, P.disp - dj * 3.4); P.recul = Math.max(0, P.recul - dj * 7); if (P.esquive > 0) P.esquive -= dj;
+    for (const m of mob) if ((m.state === 'combat' || m.ia.rode) && m.type !== 'sentinelle' && m.ia.mode !== 'gaine' && m.ia.mode !== 'surgit') { const a = m.ia, q = Math.hypot(m.pos.x - (a.px ?? m.pos.x), m.pos.z - (a.pz ?? m.pos.z)); a.px = m.pos.x; a.pz = m.pos.z; a.foulee = (a.foulee || 0) + Math.min(q, 0.5); if (a.foulee > (m.type === 'carcasse' ? 0.8 : 1.3)) { a.foulee = 0; if (m.type === 'carcasse') jouerSon('cc-pas', ou(m.pos)); else SFX.pasMob(m.pos); } }
+    if (P.crosse > 0) P.crosse -= dj; P.tir -= dj; P.reposEsq -= dj; P.invul -= dj; P.tir0 -= dj; P.disp = Math.max(0, P.disp - dj * 3.4); P.recul = Math.max(0, P.recul - dj * 7); if (P.esquive > 0) P.esquive -= dj;
     if (P.tangRecul > 0 && !P.gachette) { const r = Math.min(P.tangRecul, dj * 0.16); P.tangRecul -= r; S.tang -= r; } if (!P.gachette && P.tir0 <= -1) P.tangRecul = 0;
-    if (P.recharge > 0) { P.recharge -= dj; if (P.recharge <= 0) P.balles = ARME.chargeur; }
+    if (P.recharge > 0) { P.recharge -= dj; if (P.recharge <= 0) P.balles = Math.min(ARME.chargeur, S.munitions); }
     for (const a of attentes) a.t -= dj; const pretes = attentes.filter((a) => a.t <= 0); if (pretes.length) { attentes = attentes.filter((a) => a.t > 0); for (const a of pretes) a.f(); }
     if (P.gachette) tirer(); if (!enCours && P.balles < ARME.chargeur && P.tir0 < -2) recharger();
     P.bas += ((P.doux ? 1 : 0) - P.bas) * Math.min(1, dj * 8); zoom += ((P.vise && P.recharge <= 0 ? 1 : 0) - zoom) * Math.min(1, dj * 13);
     // Les créatures.
-    const H = { x: S.pos.x, z: S.pos.z, allure: Math.min(1.2, S.marche || 0), doux: P.doux, lampe: S.lamp, dx: -Math.sin(S.yaw), dz: -Math.cos(S.yaw), intouchable: P.invul > 0 };
+    const H = { x: S.pos.x, z: S.pos.z, allure: Math.min(1.2, S.marche || 0), doux: P.doux, lampe: S.lamp, dx: -Math.sin(S.yaw), dz: -Math.cos(S.yaw), intouchable: P.invul > 0, feu: P.tir0 > 0.25, calme };
     C.maj(dt, H, mob);
     let nl = 0, nt = 0;
     for (const m of mob) {
@@ -260,16 +275,16 @@ export function creerDirect(K) {
     P.renfort -= dt; if (P.renfort <= 0) { P.renfort = 0.6; const m = K.renfort((p) => !C.voit(S.pos, p)); if (m) { adopter(m); mob = K.mobs(); if (enCours) C.eveiller(m, 0.4); } }
     if (n && !jeu.on) { toast(''); Object.assign(jeu, { on: true, direct: true, phase: 'direct', zone: vivants()[0].zone }); app.classList.add('combat'); tCombat = 0; K.noter(); } else if (!n && jeu.on) { tCombat += dt; if (tCombat > 1.1) finir(); } else if (n) tCombat = 0;
     // L'arme en main.
-    const rc = P.recharge > 0 ? Math.sin(Math.min(1, (1 - P.recharge / ARME.recharge)) * Math.PI) : 0, z = zoom;
+    const cr = P.crosse > 0 ? Math.sin(Math.min(1, (1 - P.crosse / ARME.crosse.repos) * 2) * Math.PI) : 0, rc = P.recharge > 0 ? Math.sin(Math.min(1, (1 - P.recharge / ARME.recharge)) * Math.PI) : 0, z = zoom;
     P.arme += dj * (S.marche || 0) * 9; const bx = Math.sin(P.arme * 0.5) * 0.008 * (1 - z), by = Math.abs(Math.cos(P.arme * 0.5)) * 0.008 * (1 - z);
-    gun.position.set(0.235 - 0.235 * z + bx, -0.215 + 0.112 * z - by - rc * 0.13, -0.5 + 0.02 * z + P.recul * 0.065); gun.rotation.set(0.03 - 0.03 * z + P.recul * 0.07 - rc * 0.5, 0.1 * (1 - z), rc * 0.55 + (P.esquive > 0 ? 0.12 : 0));
+    gun.position.set(0.235 - 0.235 * z + bx, -0.215 + 0.112 * z - by - rc * 0.13 + cr * 0.12, -0.5 + 0.02 * z + P.recul * 0.065 - cr * 0.24); gun.position.x -= cr * 0.2; gun.rotation.set(0.03 - 0.03 * z + P.recul * 0.07 - rc * 0.5 + cr * 0.35, 0.1 * (1 - z) + cr * 1.15, rc * 0.55 - cr * 0.5 + (P.esquive > 0 ? 0.12 : 0));
     ecran(dj);
   }
   function finir() { const semes = mob.some((m) => m.state === 'dort' && m.ia.crie === false && m.ia.eveil > 0); Object.assign(jeu, { on: false, direct: false, phase: '' }); app.classList.remove('combat'); K.finCombat(semes ? T.semes : T.calme); P.vu.dit = 0; }
 
   return {
     charger(mode, CB) {
-      actif = mode === 'direct' || mode === 'calme'; calme = mode === 'calme'; jeu = CB; app.classList.toggle('direct', actif); attentes = []; membres = []; ralenti = zoom = 0; pas = 1; CB.direct = false; zero(); for (const o of impacts) o.visible = false; for (const o of lueurs) o.material.opacity = 0; for (const o of traits) o.visible = false; for (const a of nArc) a.t = 0; $('conseil').classList.remove('on'); $('evl').classList.remove('on'); for (const k in cache) delete cache[k];
+      actif = mode === 'direct' || mode === 'calme'; calme = mode === 'calme'; S.munitions ??= calme ? ARME.munitionsCalme : ARME.munitions; jeu = CB; app.classList.toggle('direct', actif); attentes = []; membres = []; ralenti = zoom = 0; pas = 1; CB.direct = false; zero(); P.balles = Math.min(ARME.chargeur, S.munitions); P.crosse = 0; for (const o of impacts) o.visible = false; for (const o of lueurs) o.material.opacity = 0; for (const o of traits) o.visible = false; for (const a of nArc) a.t = 0; $('conseil').classList.remove('on'); $('evl').classList.remove('on'); for (const k in cache) delete cache[k];
       gun.position.set(0.235, -0.215, -0.5); gun.rotation.set(0.03, 0.1, 0);
       if (!actif) { C = null; mob = []; return; }
       C = creerCerveaux({ R: K.R(), lab: K.lab, portes: K.portes(), obstacles: K.monde().obstacles, hote }); mob = K.mobs(); for (const m of mob) adopter(m); poserBouches(); plusTard(6.5, () => conseil('depart'));
@@ -279,8 +294,9 @@ export function creerDirect(K) {
     entrer(zone, ecoutee) { if (!ecoutee) for (const m of mob) if (m.state === 'dort' && m.zone === zone) m.ia.eveil = Math.max(m.ia.eveil, SENS.surprise); },
     mouvement(vx, vz) { if (P.esquive > 0) { K.vit.set(P.dx * CORPS.esquive.vitesse, P.dz * CORPS.esquive.vitesse); return null; } const k = P.doux ? CORPS.doux : P.vise ? CORPS.visee : P.recharge > 0 ? CORPS.recharge : 1; return [vx * k, vz * k]; },
     presPorte(D) { return mob.some((m) => m.state === 'combat' && m.ia.mode !== 'gaine' && Math.hypot(m.pos.x - D.mid.x, m.pos.z - D.mid.z) < 1.9); },
+    trouver() { const [a, b] = ARME.caisse, n = Math.random() < 0.35 ? b : a; S.munitions += n; jouerSon('chargeur-entre'); K.noter(); return n / ARME.chargeur; }, // une caisse fouillée
     lacher() { P.gachette = P.vise = P.retient = false; },
     maj, rythme, touche, souris, basculerPorte, piege, get actif() { return actif; }, get calme() { return calme; }, get pas() { return pas; }, get conseille() { return P.conseilT > 0; }, get zoom() { return zoom; }, get ralenti() { return ralenti; }, get yeux() { return P.bas * CORPS.bas; }, get sens() { return 1 - zoom * 0.45; },
-    get essai() { return { P, C, tirer, recharger, esquiver, fusee, leurre, piege, vivants, conseil }; },
+    get essai() { return { P, C, crosse, reserve, tirer, recharger, esquiver, fusee, leurre, piege, vivants, conseil }; },
   };
 }

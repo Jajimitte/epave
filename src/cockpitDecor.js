@@ -10,6 +10,7 @@
 
 import { PLAN, TEXTES } from '../data/cockpit.js';
 import { DIRS, cleArete } from './visiereNiveau.js';
+import { habiller } from './cockpitMatieres.js';
 
 const Z0 = 2; // la cloison arrière du poste
 // Coins des vitres, repère du modèle (art/blender/decor/poste.py) : x, y (avant), z (haut).
@@ -82,7 +83,7 @@ export async function creerInterieur(A, E, graine) {
   // --- La soute se remplit, le carré est habité.
   const caisses = [], places = [[-1.1, 0.35, 0.1], [-1.2, 1.35, -0.25], [-0.1, 1.5, 0.2], [-1.12, 0.4, 0.35, 0.74], [1.0, 1.35, 0.1], [-0.15, 1.45, -0.2, 0.74]];
   for (const [x, z, r, y = 0] of places) { const c = kit('coffre', 1); c.position.set(-4 + x, y, 12 + z); c.rotation.y = r; c.visible = false; scene.add(c); caisses.push(c); }
-  { const t = kit('table'); t.position.set(-0.9, 0, 4 - 1.2); t.rotation.y = 0.05; scene.add(t); monde.obstacles.push({ x: -0.9, z: 2.8, r: 0.55 }); }
+  { const t = kit('table'); t.userData.garde = true; t.position.set(-0.9, 0, 4 - 1.2); t.rotation.y = 0.05; scene.add(t); monde.obstacles.push({ x: -0.9, z: 2.8, r: 0.55 }); }
 
   // --- L'avarie : deux foyers et une conduite qui fuit. La flamme est un plan qui fait face, creusé par du bruit.
   const flammeM = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uK: { value: 0 }, uG: { value: Math.random() * 9 }, uF: { value: 0 } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -119,19 +120,23 @@ export async function creerInterieur(A, E, graine) {
       x.font = police(22); x.fillStyle = s.projecteur ? PALE : SOMBRE; x.fillText(TE.projecteur, 22, 288); x.textAlign = 'right'; x.fillStyle = s.coupe ? R2 : AMB; x.fillText(s.coupe ? TE.coupe : TE.marche, w - 22, 288); lignes(EC.gauche);
     }
     { // à droite : quoi faire
-      const [x, w, h] = fondEcran(EC.droite); x.textAlign = 'left'; x.fillStyle = s.alerte ? R2 : AMB; x.fillRect(22, 26, 8, 44); x.font = police(s.tache[0].length > 12 ? 38 : 48, 700); x.fillStyle = s.alerte ? R2 : PALE; x.fillText(s.tache[0], 44, 66); x.font = police(29, 500); x.fillStyle = AMB; x.fillText(s.tache[1] || '', 24, 126);
+      const [x, w, h] = fondEcran(EC.droite); x.textAlign = 'left'; if (s.dest?.length) { // où aller : la ligne claire est celle qu'on prendra
+        x.fillStyle = AMB; x.font = police(30, 700); x.fillText(TE.ou, 24, 48); s.dest.slice(0, 4).forEach((c, i) => { const y = 66 + i * 56, oui = i === s.choix; if (oui) { x.fillStyle = 'rgba(255,170,80,.24)'; x.fillRect(14, y, w - 28, 50); x.fillStyle = PALE; x.fillRect(14, y, 6, 50); } x.fillStyle = oui ? PALE : AMB; x.font = police(36, oui ? 700 : 500); x.textAlign = 'left'; x.fillText(c.nom, 34, y + 37); x.font = police(28); x.textAlign = 'right'; x.fillText(c.d > 999 ? `${(c.d / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(c.d)} m`, w - 26, y + 36); }); x.textAlign = 'left'; lignes(EC.droite); return; }
+      x.fillStyle = s.alerte ? R2 : AMB; x.fillRect(22, 26, 8, 44); x.font = police(s.tache[0].length > 12 ? 38 : 48, 700); x.fillStyle = s.alerte ? R2 : PALE; x.fillText(s.tache[0], 44, 66); x.font = police(29, 500); x.fillStyle = AMB; x.fillText(s.tache[1] || '', 24, 126);
       if (s.but) { x.font = police(74, 700); x.fillStyle = PALE; const d = `${s.but.d > 999 ? (s.but.d / 1000).toFixed(1).replace('.', ',') : Math.round(s.but.d)}`; x.fillText(d, 24, 232); const l = x.measureText(d).width; x.font = police(30); x.fillStyle = AMB; x.fillText(s.but.d > 999 ? 'km' : 'm', 34 + l, 232); x.save(); x.translate(w - 84, 210); x.rotate(s.but.cap); x.fillStyle = PALE; x.beginPath(); x.moveTo(0, -42); x.lineTo(26, 30); x.lineTo(0, 14); x.lineTo(-26, 30); x.fill(); x.restore(); }
       lignes(EC.droite);
     }
   }
+
+  habiller(THREE, scene, KM, ['murs', 'sols', 'portes', 'equipement', 'baies']); // notre peau, pas celle des épaves
 
   // --- Chaque image ------------------------------------------------------------------------------------------
   const inv = new THREE.Quaternion(), sl = V(), slOmbre = V(), D = Object.values(portes), dehors = D.find((d) => d.dehors), P = monde.plafonniers; let tE = 0, tO = 0, nS = 99, sasK = 0, alim = 1;
   function image(dt, t, s) {
     alim += ((s.coupe ? 0 : 1) - alim) * Math.min(1, dt * (s.coupe ? 7 : 2.2)); const vac = alim * (s.alerte && Math.sin(t * 31) > 0.86 ? 0.55 : 1), p = camera.position;
     sl.copy(E.soleil).applyQuaternion(inv.copy(E.vaisseau.quaternion).invert()); sol.position.copy(sol.target.position).addScaledVector(sl, 17);
-    // L'ombre du soleil redessine tout le poste : seulement quand il a tourné, une image sur deux au plus, et de temps en temps pour les portes.
-    if (++nS > 8 || (nS > 1 && slOmbre.distanceToSquared(sl) > 1e-6)) { nS = 0; slOmbre.copy(sl); sol.shadow.needsUpdate = true; } verre.uniforms.uS.value.copy(sl); verre.uniforms.uG.value = s.coupe ? Math.min(1, verre.uniforms.uG.value + dt * 0.12) : Math.max(0, verre.uniforms.uG.value - dt * 0.2);
+    // L'ombre du soleil redessine tout le poste : seulement quand il a vraiment tourné. Une image sur deux, comme avant, donnait des à-coups dans les virages.
+    if (++nS > 40 || (nS > 4 && slOmbre.distanceToSquared(sl) > 5e-5)) { nS = 0; slOmbre.copy(sl); sol.shadow.needsUpdate = true; } verre.uniforms.uS.value.copy(sl); verre.uniforms.uG.value = s.coupe ? Math.min(1, verre.uniforms.uG.value + dt * 0.12) : Math.max(0, verre.uniforms.uG.value - dt * 0.2);
     for (const e of Object.values(EC)) e.m.material.emissiveIntensity = 1.05 * (e === EC.gauche || !s.coupe ? 0.25 + 0.75 * vac : 0.2);
     sol.intensity = 5.2 * Math.max(0, Math.min(1, (6.9 - p.z) / 0.8)); lueur.intensity = 0.95 * vac + 0.05; veille.intensity = s.coupe ? 0.16 : 0.45; rouge.intensity = s.alerte ? 5 * (0.45 + 0.55 * Math.sin(t * 5)) : 0; if (s.alerte) rouge.position.set(p.x < 2 ? 0 : 3, 2.5, Math.max(4, Math.min(12, p.z + 1.5)));
     // les deux plafonniers les plus proches éclairent vraiment

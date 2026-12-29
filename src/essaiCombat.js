@@ -21,7 +21,7 @@ const CSS = `#essai{position:fixed;inset:0;z-index:50;background:#050404}#essai 
 #essai button b{display:block;font:700 20px 'Exo 2',sans-serif;color:#ffcf8a;margin-bottom:2px}#essai button:hover,#essai button:focus-visible{background:#2a1e11;border-color:#ffb347;outline:none}#essai button:disabled{opacity:.5;cursor:wait}
 #essai dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px 16px;margin:0 0 18px;font-size:16px}#essai dt{color:#ffb347;font-weight:600}#essai dd{margin:0}#essai .note{color:#a2947d;font-size:15px;margin:0}
 @media(max-width:700px){#essai .choix{grid-template-columns:1fr}#essai dl{grid-template-columns:auto 1fr}}`;
-const TOUCHES = [['Souris', 'regarder'], ['Clic', 'tirer'], ['Z Q S D', 'marcher'], ['Clic droit', 'viser'], ['C', 'marcher sans bruit'], ['Maj', 'ralentir le temps'], ['E', 'fouiller, fermer une porte'], ['Espace', 'esquiver'], ['1', 'stimpak'], ['R', 'recharger, ou écouter au calme'], ['3 et 4', 'fusée, leurre'], ['F', 'déclencher un piège']];
+const TOUCHES = [['Souris', 'regarder'], ['Clic', 'tirer'], ['Z Q S D', 'marcher'], ['Clic droit', 'viser'], ['C', 'marcher sans bruit'], ['Maj', 'ralentir le temps'], ['E', 'fouiller, fermer une porte'], ['Espace', 'esquiver'], ['1', 'stimpak'], ['V', 'coup de crosse'], ['R', 'recharger, ou écouter au calme'], ['3 et 4', 'fusée, leurre'], ['F', 'déclencher un piège']];
 
 const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
 const racine = document.createElement('div'); racine.id = 'essai';

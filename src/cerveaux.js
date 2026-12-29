@@ -6,13 +6,13 @@
 //   C.adopter(m) donne à la créature m ({ type, zone, state, pos: {x, z}, e }) son état m.ia ;
 //   C.maj(dt, H, mobs) : H = { x, z, allure (0 immobile, 1 marche), doux, lampe, dx, dz (regard), intouchable } ;
 //   C.bruit(x, z, portee, mobs) ; C.eveiller(m, delai) ; C.blesser(m, endroit, base) -> { n, membre, critique } ;
-//   C.encaisser(m, part) ; C.aveugler(x, z, mobs) ; C.leurrer(x, z) ; C.voit(a, b) ; C.contenir(p, avant, r).
+//   C.deuil(m, mobs) ; C.aveugler(x, z, mobs) ; C.leurrer(x, z) ; C.voit(a, b) ; C.contenir(p, avant, r).
 // hote : { eveil(m), son(nom, m), frappe(m), tir(m, touche), porte(cle, casse), gaine(m, quand), calme(m) }.
 // m.ia.mode : 'dort' 'sursaut' 'traque' 'tourne' 'prepare' 'attaque' 'repos' 'titube' 'aveugle'
-//   'cherche' 'cogne' 'gaine' 'surgit'. m.ia.t : depuis quand ; m.ia.k : avancement du geste (0 à 1).
+//   'ecart' 'feinte' 'crie' 'fuit' 'cherche' 'cogne' 'gaine' 'surgit'. m.ia.t : depuis quand ; m.ia.k : avancement du geste (0 à 1).
 
 import { DIRS, cleArete } from './visiereNiveau.js';
-import { CREATURES, SENS, ENSEMBLE, ENDROITS, OUTILS } from '../data/combatDirect.js';
+import { CREATURES, SENS, ENSEMBLE, ENDROITS, OUTILS, VIE } from '../data/combatDirect.js';
 
 const CASE = 4;
 const cle = (v) => Math.round(v / CASE);
@@ -59,9 +59,11 @@ export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.rand
   }
 
   function adopter(m) {
-    m.ia = { mode: 'dort', t: 0, k: 0, eveil: 0, vx: 0, vz: 0, allure: 0, cap: 0, sens: alea() < 0.5 ? -1 : 1, orbite: 4, attente: alea() * 0.6, vu: null, silence: 0, pattes: 0, jambes: 0, bras: 0, canons: 2, chemin: null, recalc: 0, cache: 0, visee: null, bloque: 0 };
+    m.ia = { mode: 'dort', t: 0, k: 0, eveil: 0, vx: 0, vz: 0, allure: 0, cap: 0, sens: alea() < 0.5 ? -1 : 1, orbite: 4, attente: alea() * 0.6, vu: null, silence: 0, pattes: 0, jambes: 0, bras: 0, canons: 2, chemin: null, recalc: 0, cache: 0, visee: null, bloque: 0, vise: 0, reposEcart: 1, reposCharge: entre(VIE.charge.repos) * 0.5, charge: 0, rage: 0, elan: 0, fui: false, pause: alea() * 3, rode: m.type !== 'carcasse' && alea() < VIE.rodent };
+    a0(m);
     return m;
   }
+  const a0 = (m) => { m.ia.cap = m.ia.rode ? alea() * 6.28 : 0; };
   const passer = (m, mode) => { m.ia.mode = mode; m.ia.t = 0; m.ia.k = 0; };
   function eveiller(m, delai = 0) {
     const a = m.ia; if (a.mode !== 'dort' || m.state === 'mort') return;
@@ -89,9 +91,25 @@ export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.rand
       if (d < 1.1) plus += 0.35;
     }
     if (H.lampe && d < SENS.porteeLampe && ((m.pos.x - H.x) * H.dx + (m.pos.z - H.z) * H.dz) / (d || 1) > 0.94 && voit(m.pos, H)) plus += SENS.lampe * (1 - d / SENS.porteeLampe) * (H.doux ? 0.6 : 1);
+    if (a.rode) { const c = d > 0.1 ? ((H.x - m.pos.x) * Math.sin(a.cap) + (H.z - m.pos.z) * Math.cos(a.cap)) / d : 1; plus *= c > 0.2 ? 1.25 : 0.65; roder(m, dt, mobs); } // dans son dos, on passe mieux
     a.eveil = Math.max(0, a.eveil + (plus > 0 ? plus : -SENS.redescend) * dt);
     if (a.eveil >= 1) reveillerSalle(m, mobs);
   }
+
+  // Pas encore réveillée : elle va et vient dans sa salle, s'arrête, flaire, repart. Un bruit la fait lever la tête.
+  function roder(m, dt, mobs) {
+    const a = m.ia; if (a.eveil > 0.3) { bouger(m, dt, true); a.pause = Math.max(a.pause, 0.5); return; }
+    if (a.pause > 0) { a.pause -= dt; bouger(m, dt, true); if (a.pause <= 0) { const ici = lab(m.x, m.z), l = [[m.x, m.z], ...DIRS.map(([dx, dz]) => [m.x + dx, m.z + dz]).filter(([x, z]) => lab(x, z) === ici && R.arete(m.x, m.z, x, z) === 'ouvert')], [x, z] = l[Math.floor(alea() * l.length)]; a.but = { x: x * CASE + (alea() - 0.5) * 2.2, z: z * CASE + (alea() - 0.5) * 2.2 }; a.trajet = 0; } return; }
+    a.trajet += dt; if (!a.but || a.trajet > 6 || a.bloque > 0.5 || Math.hypot(a.but.x - m.pos.x, a.but.z - m.pos.z) < 0.3) { a.pause = entre(VIE.pause); a.bloque = 0; return; }
+    aller(m, a.but, CREATURES[m.type].vitesse * VIE.allure, dt, mobs, true); viser(m, m.pos.x + a.vx, m.pos.z + a.vz, dt, 4); bouger(m, dt);
+  }
+  // L'une d'elles vient de tomber : la plus proche crie, les autres s'écartent, toutes pressent le pas.
+  function deuil(mort, mobs) {
+    let crie = false; const l = mobs.filter((o) => o !== mort && o.state === 'combat' && Math.hypot(o.pos.x - mort.pos.x, o.pos.z - mort.pos.z) < VIE.porteeCri).sort((a, b) => Math.hypot(a.pos.x - mort.pos.x, a.pos.z - mort.pos.z) - Math.hypot(b.pos.x - mort.pos.x, b.pos.z - mort.pos.z));
+    for (const o of l) { o.ia.rage = VIE.rage; if (!['traque', 'tourne'].includes(o.ia.mode)) continue; if (!crie && o.type !== 'sentinelle') { crie = true; o.ia.delaiCri = 0.25; } else sauter(o, 0.8); }
+  }
+  // Un bond de côté, net, puis elle reprend. Jamais en arrière.
+  function sauter(m, force = 1) { const a = m.ia, h = a.vu; if (!h || a.pattes >= 2) return; const dx = h.x - m.pos.x, dz = h.z - m.pos.z, n = Math.hypot(dx, dz) || 1; if (alea() < 0.5) a.sens *= -1; const v = VIE.ecart.vitesse * force * (m.type === 'sentinelle' ? 0.75 : 1); a.vx = (-dz * a.sens + dx * 0.2) / n * v; a.vz = (dx * a.sens + dz * 0.2) / n * v; a.reposEcart = entre(VIE.ecart.repos); passer(m, 'ecart'); dire('son', 'ecart', m); }
 
   // Personne ne reste collé à la visière : hors du bond lui-même, un corps garde sa distance.
   function ecarter(m, dt, H) {
@@ -136,16 +154,27 @@ export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.rand
     m.x = cle(m.pos.x); m.z = cle(m.pos.z);
   }
   const viser = (m, x, z, dt, v = 7) => { const c = Math.atan2(x - m.pos.x, z - m.pos.z), e = Math.atan2(Math.sin(c - m.ia.cap), Math.cos(c - m.ia.cap)); m.ia.cap += e * Math.min(1, dt * v); return Math.abs(e); };
-  const vitesse = (m) => { const a = m.ia, C = CREATURES[m.type]; let v = C.vitesse; if (m.type === 'carcasse' && m.e.pv < m.e.pvMax * C.seuilRage) v = C.enrage; if ((m.type === 'rejeton' && a.pattes >= C.pattes) || a.jambes) v *= C.boite; else if (a.pattes) v *= 0.8; return v; };
+  const vitesse = (m) => { const a = m.ia, C = CREATURES[m.type]; let v = C.vitesse; if (m.type === 'carcasse' && m.e.pv < m.e.pvMax * C.seuilRage) v = C.enrage; if ((m.type === 'rejeton' && a.pattes >= C.pattes) || a.jambes) v *= C.boite; else if (a.pattes) v *= 0.8; if (a.rage > 0) v *= VIE.enrage; if (a.charge > 0) v = Math.max(v, C.boite && a.jambes ? v : VIE.charge.vitesse); return v * (a.saccade ?? 1); };
+  // Elles n'avancent pas à vitesse constante : l'insecte file puis se fige, la Carcasse tire sa jambe.
+  function cadencer(m, dt) { const a = m.ia; a.elan -= dt; if (a.elan <= 0) { const stop = m.type === 'rejeton' && !a.stop && alea() < 0.45; a.stop = stop; a.elan = stop ? 0.12 + alea() * 0.22 : 0.45 + alea() * 0.8; a.but0 = stop ? 0.12 : m.type === 'rejeton' ? 1.05 + alea() * 0.35 : m.type === 'sentinelle' ? 0.6 + alea() * 1.1 : 1; } a.saccade = m.type === 'carcasse' && !a.jambes && !(a.charge > 0) ? 1 + Math.sin(horloge * 5 + a.orbite * 9) * 0.45 : a.but0; }
 
   function penser(m, dt, H, mobs) {
     const a = m.ia, C = CREATURES[m.type], d = Math.hypot(m.pos.x - H.x, m.pos.z - H.z), vue = d < 26 && voit(m.pos, H); a.t += dt; a.vue = vue; a.d = d;
     if (vue || (d < 7 && H.allure > 0.3 && !H.doux)) { a.vu = { x: H.x, z: H.z }; a.silence = 0; } else a.silence += dt;
+    a.reposEcart -= dt; a.reposCharge -= dt; if (a.charge > 0) a.charge -= dt; if (a.rage > 0) a.rage -= dt; cadencer(m, dt);
     const tire = leurre && a.mode !== 'attaque' && a.mode !== 'prepare' && Math.hypot(leurre.x - m.pos.x, leurre.z - m.pos.z) < 22 && d > 1.6;
 
     if (a.mode === 'sursaut') { a.k = Math.max(0, (a.t - a.delai) / (a.duree - a.delai)); if (a.t >= a.delai && !a.crie) { a.crie = true; dire('son', 'eveil', m); } viser(m, H.x, H.z, dt, 5); bouger(m, dt, true); if (a.t >= a.duree) { a.vu ||= { x: H.x, z: H.z }; a.silence = 0; passer(m, 'traque'); } return; }
     if (a.mode === 'titube') { a.k = a.t / ENSEMBLE.dureeTitube; bouger(m, dt, true); if (a.k >= 1) passer(m, 'traque'); return; }
     if (a.mode === 'aveugle') { a.cap += Math.sin(a.t * 5 + a.attente * 9) * dt * 4; a.vx = Math.sin(a.cap) * 0.5; a.vz = Math.cos(a.cap) * 0.5; bouger(m, dt); if (a.t >= a.duree) passer(m, 'traque'); return; }
+    if (a.mode === 'ecart') { a.k = Math.min(1, a.t / VIE.ecart.duree); viser(m, H.x, H.z, dt, 6); bouger(m, dt); if (a.k >= 1) { a.vx *= 0.3; a.vz *= 0.3; passer(m, 'traque'); } return; }
+    if (a.mode === 'feinte') { a.k = Math.min(1, a.t / VIE.dureeFeinte); viser(m, H.x, H.z, dt, 9); bouger(m, dt, true); if (a.k >= 1) { a.attente = 0.15 + alea() * 0.4; sauter(m, 0.9); if (a.mode === 'feinte') passer(m, 'traque'); } return; }
+    if (a.mode === 'crie') { a.k = Math.min(1, a.t / VIE.cri); viser(m, H.x, H.z, dt, 5); bouger(m, dt, true); if (a.k >= 1) { a.attente = Math.min(a.attente, 0.3); passer(m, 'traque'); } return; }
+    if (a.mode === 'fuit') { // blessé, il file hors de vue et disparaît dans les gaines ; acculé, il se retourne
+      a.k = Math.min(1, a.t / VIE.fuite.duree); if (!vue && a.t > 0.3) { partirGaine(m); return; } if (a.k >= 1 || a.bloque > 0.4) { a.bloque = 0; a.attente = 0.2; passer(m, 'traque'); return; }
+      if (!a.abri || a.t < dt * 1.5) { a.abri = null; let mieux = -9; for (const [dx, dz] of DIRS) for (const n of [1, 2]) { const x = m.x + dx * n, z = m.z + dz * n; if (lab(x, z) === '.' || !R.chemin(m.x, m.z, x, z, { fermees: fermees() })) continue; const p = { x: x * CASE, z: z * CASE }, s = (voit(p, H) ? 0 : 6) + Math.hypot(p.x - H.x, p.z - H.z) * 0.5 - n; if (s > mieux) { mieux = s; a.abri = p; } } if (!a.abri) { passer(m, 'traque'); return; } }
+      aller(m, a.abri, C.vitesse * 1.25, dt, mobs, false); viser(m, m.pos.x + a.vx, m.pos.z + a.vz, dt, 10); bouger(m, dt); return;
+    }
     if (a.mode === 'gaine') { gaine(m, dt, H); return; }
     if (a.mode === 'surgit') { a.k = Math.min(1, a.t / 0.45); if (a.k >= 1) { dire('son', 'chute', m); passer(m, 'repos'); a.duree = 0.7; } return; }
     if (a.mode === 'repos') { a.k = a.t / a.duree; if (m.type !== 'sentinelle') viser(m, H.x, H.z, dt, 3.5); bouger(m, dt, true); if (a.k >= 1) { a.attente = 0.4 + alea() * 1.1; a.orbite = C.orbite ? entre(C.orbite) : 4; if (alea() < 0.4) a.sens *= -1; passer(m, 'traque'); } return; }
@@ -156,9 +185,15 @@ export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.rand
     if (tire) { const b = aller(m, leurre, vitesse(m), dt, mobs, voit(m.pos, leurre)); viser(m, leurre.x, leurre.z, dt); if (Math.hypot(leurre.x - m.pos.x, leurre.z - m.pos.z) < 1) { a.vx = a.vz = 0; } if (b && b !== 'perdu') cogner(m, b, dt); bouger(m, dt); return; }
     if (a.silence > SENS.oubli) { chercher(m, dt, mobs); return; }
 
+    if (a.delaiCri > 0 && (a.delaiCri -= dt) <= 0) { passer(m, 'crie'); dire('son', 'cri', m); return; }
+    if (a.touche) { a.touche = false; if (m.type === 'rejeton' && !a.fui && !a.pattes && m.e.pv < m.e.pvMax * VIE.fuite.seuil) { a.fui = true; if (alea() < VIE.fuite.chance) { passer(m, 'fuit'); return; } } }
+    // On lui tire dessus : il saute de côté, une fois, puis il lui faut du temps avant de recommencer.
+    if (m.type !== 'carcasse' && H.feu && vue && a.reposEcart <= 0 && d > 2 && ((m.pos.x - H.x) * H.dx + (m.pos.z - H.z) * H.dz) / (d || 1) > 0.97) { if (alea() < VIE.ecart.chance * (H.calme ? 0.4 : 1)) { sauter(m); if (a.mode === 'ecart') return; } else a.reposEcart = 0.5; }
+    if (m.type === 'carcasse' && vue && !a.jambes && a.reposCharge <= 0 && d > VIE.charge.des && d < 9) { a.reposCharge = entre(VIE.charge.repos); a.charge = VIE.charge.duree; dire('son', 'charge', m); }
+
     // Le coup : en vue, à la bonne distance, et pas plus de deux à la fois.
     const prets = mobs.filter((o) => o !== m && o.state === 'combat' && (o.ia.mode === 'prepare' || o.ia.mode === 'attaque')).length;
-    if (vue && a.attente <= 0 && d >= C.elan[0] && d <= C.elan[1] && prets < ENSEMBLE.attaquants && horloge - dernierCoup > ENSEMBLE.ecart && (m.type !== 'sentinelle' || a.canons > 0)) { dernierCoup = horloge; passer(m, 'prepare'); a.visee = { x: H.x, z: H.z }; dire('son', 'prepare', m); return; }
+    if (vue && a.attente <= 0 && d >= C.elan[0] && d <= C.elan[1] && prets < ENSEMBLE.attaquants && horloge - dernierCoup > ENSEMBLE.ecart && (m.type !== 'sentinelle' || a.canons > 0)) { if (m.type === 'rejeton' && !a.feinte && alea() < VIE.feinte) { a.feinte = true; passer(m, 'feinte'); return; } a.feinte = false; a.charge = 0; dernierCoup = horloge; passer(m, 'prepare'); a.visee = { x: H.x, z: H.z }; dire('son', 'prepare', m); return; }
 
     const v = vitesse(m), but = a.vu || H;
     if (vue && m.type === 'rejeton' && d < C.orbite[1] + 0.6) {
@@ -197,7 +232,7 @@ export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.rand
         else { const vx = a.visee.x - m.pos.x, vz = a.visee.z - m.pos.z, n = Math.hypot(vx, vz) || 1, ecart = Math.abs((H.x - m.pos.x) * vz - (H.z - m.pos.z) * vx) / n, touche = ecart < C.touche && !H.intouchable && voit(m.pos, H); dire('tir', m, touche); if (touche) dire('frappe', m); }
       }
     }
-    if (a.k >= 1) { a.duree = C.repos * (m.type === 'sentinelle' && a.canons < 2 ? 1.6 : 1); passer(m, 'repos'); }
+    if (a.k >= 1) { a.duree = C.repos * (m.type === 'sentinelle' && a.canons < 2 ? 1.6 : 1); passer(m, 'repos'); if (m.type === 'sentinelle') { a.reposEcart = 0; sauter(m, 0.8); a.attente = a.duree + 0.3; } }
   }
   function cogner(m, k, dt) {
     const a = m.ia, D = portes[k]; a.mode = 'cogne'; a.coupT = (a.coupT ?? 0) - dt; a.vx = a.vz = 0; viser(m, D.mid ? D.mid.x : m.pos.x, D.mid ? D.mid.z : m.pos.z, dt);
@@ -228,7 +263,7 @@ export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.rand
   // Un tir dans un endroit précis : dégâts, membre perdu, chancellement.
   function blesser(m, endroit, base) {
     const a = m.ia, n = base * (ENDROITS[endroit] ?? 1), critique = endroit === 'tete'; let membre = null;
-    a.usure ||= {}; const u = a.usure[endroit] = (a.usure[endroit] || 0) + n;
+    a.touche = true; a.usure ||= {}; const u = a.usure[endroit] = (a.usure[endroit] || 0) + n;
     if (endroit === 'patte') { membre = 'patte'; a.pattes++; a.usure.patte = 0; }
     if (endroit === 'jambes' && !a.jambes && u >= m.e.pvMax * 0.28) { membre = 'jambes'; a.jambes = 1; }
     if (endroit === 'bras' && a.bras < 2 && u >= m.e.pvMax * 0.2) { membre = 'bras'; a.bras++; a.usure.bras = 0; }
@@ -242,10 +277,10 @@ export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.rand
 
   function maj(dt, H, mobs) {
     horloge += dt; if (leurre && (leurre.t -= dt) <= 0) leurre = null;
-    for (const m of mobs) { if (m.state === 'mort') continue; if (m.ia.choc) m.ia.choc = Math.max(0, m.ia.choc - dt * 0.5); if (m.ia.frappe > 0) m.ia.frappe -= dt; if (m.state === 'dort') dormir(m, dt, H, mobs); else { penser(m, dt, H, mobs); ecarter(m, dt, H); } }
+    for (const m of mobs) { if (m.state === 'mort') continue; if (m.ia.choc) m.ia.choc = Math.max(0, m.ia.choc - dt * 0.5); if (m.ia.frappe > 0) m.ia.frappe -= dt; if (m.state === 'dort') { dormir(m, dt, H, mobs); if (m.ia.rode) ecarter(m, dt, H); } else { penser(m, dt, H, mobs); ecarter(m, dt, H); } }
   }
   return {
-    adopter, maj, bruit, eveiller, reveillerSalle, blesser, degats, voit, contenir, fermee,
+    adopter, maj, bruit, eveiller, reveillerSalle, deuil, blesser, degats, voit, contenir, fermee,
     aveugler(x, z, mobs) { let n = 0; for (const m of mobs) if (m.state === 'combat' && m.ia.mode !== 'gaine' && Math.hypot(m.pos.x - x, m.pos.z - z) < OUTILS.fusee.rayon && voit({ x, z }, m.pos)) { m.ia.duree = OUTILS.fusee.duree * (0.85 + alea() * 0.3); passer(m, 'aveugle'); n++; } return n; },
     leurrer(x, z) { leurre = { x, z, t: OUTILS.leurre.duree }; }, get leurre() { return leurre; },
   };

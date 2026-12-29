@@ -13,7 +13,7 @@ import { ENNEMIS_ABORDAGE } from '../data/ennemisAbordage.js';
 import { ARME, CREATURES, SOUFFLE, CALME, CORPS } from '../data/combatDirect.js';
 
 let echecs = 0; const ok = (c, m) => { console.log(`${c ? 'OK  ' : 'ÉCHEC'} ${m}`); if (!c) echecs++; };
-const DT = 0.05, stat = { hors: 0, murs: 0, coups: 0, sansAnnonce: 0, gaines: 0, portes: 0 };
+const DT = 0.05, stat = { hors: 0, murs: 0, coups: 0, sansAnnonce: 0, gaines: 0, portes: 0, modes: {} };
 const JOUEURS = {
   calme: { reaction: 0.75, precision: 0.5, tete: 0.1, cadence: 0.6, esquive: 0.25, calme: true, doux: true },
   moyen: { reaction: 0.45, precision: 0.6, tete: 0.18, cadence: 0.36, esquive: 0.45, doux: false },
@@ -31,7 +31,7 @@ function epave(graine, prof, J, stats) {
   } });
   const neuf = (r) => C.adopter({ e: r.e, id: r.e.id, type: r.e.type, zone: r.zone, x: r.x, z: r.z, state: 'dort', pos: { x: r.x * 4 + r.ox, z: r.z * 4 + r.oz } });
   const mobs = N.mobs.map(neuf), renforts = N.renforts.slice(); let t = 0, stim = 2, combats = 0;
-  const H = { x: 0, z: 0, allure: 1, doux: J.doux, lampe: true, dx: 0, dz: 1, intouchable: false }; let chargeur = ARME.chargeur, tir = 0, tInv = 0, tEsq = 0, vuDepuis = new Map(), rech = 0;
+  const H = { x: 0, z: 0, allure: 1, doux: J.doux, lampe: true, dx: 0, dz: 1, intouchable: false }; let balles = 0, caisses = ep.objets?.length ?? 0, chargeur = ARME.chargeur, tir = 0, tInv = 0, tEsq = 0, vuDepuis = new Map(), rech = 0;
   for (const zo of Object.values(N.zones)) {
     if (!mobs.some((m) => m.zone === zo.id && m.state !== 'mort')) continue; if (h.pv <= 0) break; combats++;
     [H.x, H.z] = N.caseDe(zo.seg).map((v) => v * 4);
@@ -49,28 +49,28 @@ function epave(graine, prof, J, stats) {
         if (c.type === 'carcasse' && c.state === 'combat' && d < 3.5) { const av = { x: H.x, z: H.z }; H.x -= H.dx * 3 * dj; H.z -= H.dz * 3 * dj; C.contenir(H, av, 0.42); H.allure = 0.7; }
         if (pret && tEsq <= 0 && pret.ia.k > 0.7 && !pret.esquiveTiree) { pret.esquiveTiree = true; if (al() < J.esquive) { tEsq = CORPS.esquive.repos; tInv = 99; pret.esq = true; } }
         if (tir <= 0 && rech <= 0 && vuDepuis.get(c) > J.reaction && !['surgit'].includes(c.ia.mode)) {
-          tir = J.cadence; chargeur--; if (chargeur <= 0) { rech = ARME.recharge; chargeur = ARME.chargeur; }
+          tir = J.cadence; chargeur--; balles++; if (chargeur <= 0) { rech = ARME.recharge; chargeur = ARME.chargeur; }
           C.bruit(H.x, H.z, ARME.bruit, mobs); const p = J.precision + (c.state === 'dort' ? 0.3 : 0) + (J.calme ? 0.12 : 0) - (d > 8 ? 0.15 : 0) - (c.ia.allure > 2 ? 0.2 : 0);
-          if (al() < p) { const ou = al() < J.tete + (c.state === 'dort' ? 0.4 : 0) ? 'tete' : al() < 0.25 ? { rejeton: 'patte', carcasse: 'jambes', sentinelle: 'canon' }[c.type] : 'corps', r = C.blesser(c, ou, stats.degats * ARME.force); ab.main.tirer(c.e, r.n); if (c.e.mort) c.state = 'mort'; }
+          if (al() < p) { const ou = al() < J.tete + (c.state === 'dort' ? 0.4 : 0) ? 'tete' : al() < 0.25 ? { rejeton: 'patte', carcasse: 'jambes', sentinelle: 'canon' }[c.type] : 'corps', r = C.blesser(c, ou, stats.degats * ARME.force); ab.main.tirer(c.e, r.n); if (c.e.mort) { c.state = 'mort'; C.deuil(c, mobs); } }
         } } else if (dorment.length && !vifs.length) { const m = dorment[0], ch = R.chemin(Math.round(H.x / 4), Math.round(H.z / 4), m.x, m.z); const n = ch?.[1] || [m.x, m.z], d = Math.hypot(n[0] * 4 - H.x, n[1] * 4 - H.z) || 1; H.x += (n[0] * 4 - H.x) / d * 2 * dj; H.z += (n[1] * 4 - H.z) / d * 2 * dj; H.allure = 1; }
       if (tInv > 50 && !vifs.some((m) => m.esq && ['prepare', 'attaque'].includes(m.ia.mode))) tInv = 0;
       for (const m of vifs) if (!['prepare', 'attaque'].includes(m.ia.mode)) { m.esquiveTiree = m.esq = false; }
       const avant = mobs.map((m) => ({ x: m.pos.x, z: m.pos.z, g: m.ia.mode === 'gaine' }));
-      C.maj(dt, H, mobs);
+      H.feu = tir > 0; H.calme = Boolean(J.calme); C.maj(dt, H, mobs); for (const m of mobs) if (m.state !== 'mort') { const k = m.state === 'dort' ? (m.ia.rode && m.ia.allure > 0.3 ? 'rode' : 'dort') : m.ia.mode; stat.modes[k] = (stat.modes[k] || 0) + dt; }
       mobs.forEach((m, k) => { if (m.state === 'mort' || !avant[k]) return; const cx = Math.round(m.pos.x / 4), cz = Math.round(m.pos.z / 4); if (N.lab(cx, cz) === '.') stat.hors++; const ax = Math.round(avant[k].x / 4), az = Math.round(avant[k].z / 4); if (!avant[k].g && m.ia.mode !== 'gaine' && (ax !== cx || az !== cz)) { const libre = (a, b, c, d) => { const e = R.arete(a, b, c, d); return e === 'ouvert' || (e === 'porte' && !C.fermee(N.portes[cleArete(a, b, c, d)])); }; if (!(ax === cx || az === cz ? libre(ax, az, cx, cz) : (libre(ax, az, cx, az) && libre(cx, az, cx, cz)) || (libre(ax, az, ax, cz) && libre(ax, cz, cx, cz)))) stat.murs++; } });
       if (stim && h.pv < h.pvMax * 0.4) { stim--; h.pv = Math.min(h.pvMax, h.pv + 40); }
     }
   }
-  return { mort: h.pv <= 0, pv: Math.max(0, h.pv) / h.pvMax, combats, stim: 2 - stim, coups: coupsRecus, t };
+  return { mort: h.pv <= 0, pv: Math.max(0, h.pv) / h.pvMax, combats, stim: 2 - stim, coups: coupsRecus, t, balles };
 }
 for (const [nom, J] of Object.entries(JOUEURS)) for (const [prof, stats] of [[1, { pvMax: 100, degats: 10, defense: 0 }], [5, { pvMax: 126, degats: 19, defense: 3 }], [10, { pvMax: 161, degats: 30, defense: 6 }]]) {
-  let morts = 0, pv = 0, n = 0, st = 0, co = 0, cb = 0, tt = 0;
-  for (let g = 1; g <= 40; g++) { const r = epave(g * 7919, prof, J, { batteries: 1, porteeLampe: 8, vitesse: 100, ...stats }); if (!r.combats) continue; n++; morts += r.mort; pv += r.pv; st += r.stim; co += r.coups; cb += r.combats; tt += r.t; }
-  const m = morts / n; console.log(`info ${nom} · profondeur ${prof} : ${Math.round(m * 100)} % de chutes, ${Math.round(pv / n * 100)} % de visière à la fin, ${(st / n).toFixed(1)} stimpak, ${(co / cb).toFixed(1)} coup par combat, ${(tt / cb).toFixed(0)} s`);
+  let morts = 0, pv = 0, n = 0, st = 0, co = 0, cb = 0, tt = 0, bl = [];
+  for (let g = 1; g <= 40; g++) { const r = epave(g * 7919, prof, J, { batteries: 1, porteeLampe: 8, vitesse: 100, ...stats }); if (!r.combats) continue; n++; morts += r.mort; pv += r.pv; st += r.stim; co += r.coups; cb += r.combats; tt += r.t; bl.push(r.balles); }
+  const m = morts / n; console.log(`info ${nom} · profondeur ${prof} : ${Math.round(m * 100)} % de chutes, ${Math.round(pv / n * 100)} % de visière à la fin, ${(st / n).toFixed(1)} stimpak, ${(co / cb).toFixed(1)} coup par combat, ${(tt / cb).toFixed(0)} s ; balles ${bl.sort((a, b) => a - b)[bl.length >> 1]} (pire ${bl.at(-1)})`);
   const max = { calme: 0.12, moyen: 0.3, vif: 0.12 }[nom]; ok(m <= max, `${nom}, profondeur ${prof} : assez de chances (${Math.round(m * 100)} % ≤ ${max * 100} %)`);
 }
-ok(stat.hors === 0, 'aucune créature hors des pièces'); ok(stat.murs === 0, `aucune au travers d'un mur ou d'une porte fermée (${stat.murs})`);
-ok(stat.coups > 100 && stat.sansAnnonce === 0, `chaque coup est annoncé (${stat.coups} coups)`); console.log(`info ${stat.gaines} chutes du plafond, ${stat.portes} coups dans une porte`);
+ok(['rode', 'crie', 'feinte', 'ecart', 'fuit'].every((k) => stat.modes[k] > 5), 'elles rôdent, crient, feintent, s\'écartent et s\'enfuient'); ok(stat.hors === 0, 'aucune créature hors des pièces'); ok(stat.murs === 0, `aucune au travers d'un mur ou d'une porte fermée (${stat.murs})`);
+ok(stat.coups > 100 && stat.sansAnnonce === 0, `chaque coup est annoncé (${stat.coups} coups)`); console.log('info temps passé', Object.entries(stat.modes).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ')); console.log(`info ${stat.gaines} chutes du plafond, ${stat.portes} coups dans une porte`);
 // 4. Une porte fermée tient, puis cède ; un Rejeton privé de chemin passe par le plafond ; on peut les semer.
 {
   let tenues = 0, cedees = 0, gaines = 0, chutes = 0, semes = 0, essais = 0; const plans = [255, 391, 833, 918, 1411, 5151, 5253, 5814];

@@ -4,6 +4,8 @@
 // data/ennemisAbordage.js, comme le combat à temps figé.
 
 export const ARME = {
+  munitions: 70, munitionsCalme: 112, caisse: [14, 28], // balles au départ (chargeur compris), et par caisse fouillée
+  crosse: { force: 1.1, portee: 2.3, repos: 0.75 }, // sans munitions, on n'est jamais sans rien
   force: 0.45,                              // un tir vaut cette part des dégâts du héros : on tire souvent
   chargeur: 14, cadence: 0.2, recharge: 1.35,
   dispersion: 0.016, dispersionVisee: 0.002, dispersionMarche: 0.02,   // radians
@@ -51,21 +53,31 @@ export const ENSEMBLE = {
   porte: 4, cogne: 0.8,                     // coups qu'une porte fermée encaisse, cadence des coups
   gaine: { attente: 3.5, trajet: [2.2, 3.6], annonce: 0.95 }, // un Rejeton qu'on ne voit pas passe par le plafond
 };
+// Ce qui les rend vivantes : elles rôdent avant de vous voir, s'écartent sous le feu, crient quand
+// l'une tombe, chargent, s'enfuient. Toujours de côté ou pour une raison qu'on voit : jamais d'aller-retour.
+export const VIE = {
+  rodent: 0.6, allure: 0.3, pause: [1.2, 4],            // part des Rejetons et Sentinelles qui marchent au lieu de dormir
+  ecart: { duree: 0.27, vitesse: 7, repos: [1.8, 3.6], chance: 0.55 }, // bond de côté quand on lui tire dessus
+  feinte: 0.18, dureeFeinte: 0.42,
+  cri: 0.85, rage: 5, enrage: 1.2, porteeCri: 9,        // quand l'une meurt, une autre crie et toutes pressent le pas
+  charge: { vitesse: 2.9, duree: 1.3, repos: [4, 8], des: 3 }, // la Carcasse se jette en avant, bras tendus
+  fuite: { seuil: 0.35, chance: 0.6, duree: 2.2 },      // un Rejeton blessé file dans les gaines et revient
+};
 export const OUTILS = {
   fusee: { duree: 4, rayon: 7 }, leurre: { duree: 6, portee: 7 }, grille: { duree: 1.1, tirs: 3 },
 };
 
 export const TEXTES_DIRECT = {
-  aide: 'ZQSD marcher · clic tirer · clic droit viser · Maj retenir son souffle · Espace esquiver · C pas doux · R recharger ou écouter · E fouiller, fermer une porte · X retour au vaisseau',
+  aide: 'ZQSD marcher · clic tirer · clic droit viser · Maj retenir son souffle · Espace esquiver · C pas doux · R recharger ou écouter · V coup de crosse · E fouiller, fermer une porte · X retour au vaisseau',
   lecons: {
     depart: 'Clic : tirer · E : fouiller · C : marcher sans bruit',
     eveil: 'Clic droit pour viser · Maj ralentit le temps · Espace esquive',
     rejeton: 'Il se ramasse avant de bondir : tire, ou esquive sur le côté',
     carcasse: 'Lente, mais elle frappe fort. Vise la tête, ou coupe-lui les jambes',
     sentinelle: 'Le trait rouge te vise : bouge ou mets-toi derrière un mur',
-    vide: 'Chargeur vide · R pour recharger',
+    vide: 'Chargeur vide · R pour recharger', plus: 'Plus de munitions · V : coup de crosse · les caisses en contiennent',
   },
-  etats: { recharge: 'Recharge', vide: 'Vide', souffle: 'Souffle' },
+  etats: { sec: 'à sec', recharge: 'Recharge', vide: 'Vide', souffle: 'Souffle' },
   porte: { fermer: 'Fermer la porte', ouvrir: 'Rouvrir la porte', cede: 'La porte cède' },
   piege: { purge: 'Purger la soute', grille: 'Électrifier le sol', dedans: '{n} dedans' },
   eveilles: ['Ça bouge.', 'Je ne suis plus seul.', 'Ils m\'ont entendu.'],
