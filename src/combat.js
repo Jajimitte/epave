@@ -624,6 +624,8 @@ export function creerCombat(hote) {
       return morts.has(`n${i}`) ? { pv: 0, pvMax: 1, detruit: true, vagues: 0 } : null;
     },
     nidDetruitId: (i) => morts.has(`n${i}`),
+    // Nid détruit ailleurs (à la tourelle, src/poste.js) : même butin, mêmes suites.
+    creverNid(p) { if (morts.has(`n${p.i}`)) return; const n = nids.get(p.i) || { p, pv: 1, pvMax: 1, vagues: 0, tVague: 0, objet: null }; nids.set(p.i, n); objetNid(n); detruireNid(n); },
     // Le panneau d'un nid demande l'attaque : il devient la cible passive prioritaire.
     attaquerNid(i) { nidForce = i; cible = null; },
     // E8 : kit de réparation : rend part (0 à 1) de la coque maximale ; renvoie ce qui est rendu.

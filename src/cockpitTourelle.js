@@ -4,11 +4,12 @@
 // await T.pret() ; T.commencer({ calme }) ; T.avancer(dt, t, { yaw, tang, tir, occupe }) -> ce qui s'est passé :
 //   { tir, touche, tue, recu, fin } (yaw, tang : le regard dans le repère du vaisseau) ; T.placer(camera, yaw, tang) ;
 // T.vivants : [{ pos }] ; T.chaleur (0 à 1), T.bloque ; T.arreter() ; T.liberer().
+// commencer({ calme, nid }) : on attaque un nid (Sg.nid, src/cockpitSignal.js) ; r.poche : celle qui vient de crever ; fin quand il n'en reste plus.
 // Ils passent en rase-mottes, crachent en approchant, puis s'éloignent. Les chiffres : data/cockpit.js (CHASSE).
 
 import { piece, matiere, pret } from './coques3d.js';
 import { creerModelesEnnemis } from './ennemis3d.js';
-import { CHASSE as D } from '../data/cockpit.js';
+import { CHASSE as D, NID } from '../data/cockpit.js';
 
 const NT = 14, NC = 24, NF = 26, NE = 160;
 
@@ -34,11 +35,19 @@ export function creerTourelle(A, E, { coque, espece = 'essaim' }) {
   const flamme = (p, r, d, c = 0xff9040, v = null) => { const f = feux.find((x) => x.t >= 1) || feux[0]; f.s.position.copy(p); f.s.material.color.set(c).multiplyScalar(2.2); f.s.material.rotation = Math.random() * 6; f.s.visible = true; f.t = 0; f.d = d; f.r = r; f.v.copy(v || V()); };
   const gerbe = (p, v, n, force) => { for (let i = 0; i < n; i++) { ie = (ie + 1) % NE; pe.set([p.x, p.y, p.z], ie * 3); ve[ie].set(hasard(-1, 1), hasard(-1, 1), hasard(-1, 1)).multiplyScalar(force).add(v); } };
 
-  let ennemis = [], vague = -1, attente = 0, calme = false, delai = 0, cote = 0, actif = false; const S = { chaleur: 0, bloque: false, recul: 0 };
+  let nid = null, agonie = 0, ennemis = [], vague = -1, attente = 0, calme = false, delai = 0, cote = 0, actif = false; const S = { chaleur: 0, bloque: false, recul: 0 };
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), ech = V(), a = V(), b = V(), regard = V(), oeil = V(), HAUT = V(0, 1, 0), base = new THREE.Matrix4(), devant = V(), droite = V(), haut = V();
   // Un point où s'éloigner : jamais sous la coque, là où la tourelle ne voit pas.
   const loin = (d) => { const u = Math.random() * 6.283; return V(Math.cos(u) * d, hasard(12, 0.42 * d), Math.sin(u) * d); };
+  // Un nid lâche les siens par une poche encore vivante, du côté du vaisseau si possible.
+  function pondre(n) {
+    const L = typeof n === 'number' ? NID.vagues[Math.min(n, NID.vagues.length - 1)] : n, vp = E.vaisseau.position, vives = nid.poches.filter((x) => x.pv > 0).sort((x, y) => x.p.distanceTo(vp) - y.p.distanceTo(vp)); if (!vives.length) return;
+    for (let i = 0; i < L.essaim + L.garde; i++) { const garde = i >= L.essaim; if (ennemis.filter((e) => e.garde === garde).length >= (garde ? 3 : 8)) continue; const x = vives[i % Math.min(2, vives.length)], v = x.n.clone().multiplyScalar(hasard(26, 40)).add(V(hasard(-9, 9), hasard(0, 14), hasard(-9, 9)));
+      ennemis.push({ garde, p: x.p.clone().addScaledVector(x.n, 5 + i), v, pv: garde ? D.pvGarde : D.pv, r: garde ? 11 : 8, etat: 'degage', but: loin(hasard(110, 170)), delai: hasard(1.5, 3), t: 6.5 - i * 0.4, phase: Math.random(), flash: 0, roulis: 0 }); }
+    for (const x of vives.slice(0, 2)) { flamme(x.p, 20, 0.5, 0xff6020); gerbe(x.p, x.n.clone().multiplyScalar(20), 14, 14); }
+  }
   function lever(n) {
+    if (nid) { pondre(n); return; }
     const L = D.vagues[n], cap = Math.PI / 2 + hasard(-0.9, 0.9); // ils arrivent par l'arrière
     for (let i = 0; i < L.essaim + L.garde; i++) { const garde = i >= L.essaim, d = hasard(330, 420), u = cap + hasard(-0.35, 0.35); ennemis.push({ garde, p: V(Math.cos(u) * d, hasard(30, 110), Math.sin(u) * d).applyQuaternion(E.vaisseau.quaternion).add(E.vaisseau.position), v: V(), pv: garde ? D.pvGarde : D.pv, r: garde ? 11 : 8, etat: 'passe', but: V(hasard(-9, 9), hasard(5, 13), hasard(-4, 20)), delai: hasard(0.5, 2.5), phase: Math.random(), flash: 0, t: 0, roulis: 0 }); }
   }
@@ -46,12 +55,16 @@ export function creerTourelle(A, E, { coque, espece = 'essaim' }) {
 
   function avancer(dt, t, { yaw, tang, tir, occupe }) {
     const r = { tir: 0, touche: 0, tue: 0, recu: 0, fin: false, pan: 0 }; if (!actif) return r; const k = calme ? D.calme : 1, vp = E.vaisseau.position, vq = E.vaisseau.quaternion;
-    if (!ennemis.length) { attente -= dt; if (attente <= 0) { vague++; if (vague >= D.vagues.length) { r.fin = true; actif = false; return r; } lever(vague); attente = D.repos; } }
+    if (nid && !nid.reste) { // plus une poche : ceux qui restent tombent un à un, puis c'est fini
+      agonie += dt; if (ennemis.length && agonie > 0.5) { agonie = 0.2; const e = ennemis.pop(); mourir(e); r.tue++; r.ou = e.p.clone(); } if (!ennemis.length && agonie > 3.2) { r.fin = true; actif = false; return r; }
+      if (Math.random() < dt * 7) flamme(a.set(hasard(-1, 1), hasard(-0.6, 1), hasard(-1, 1)).normalize().multiplyScalar(nid.r * 0.9).add(nid.pos).clone(), hasard(12, 34), hasard(0.5, 1.1), 0xff5a20);
+    } else if (nid && ennemis.length <= 1) { attente -= dt; if (attente <= 0) { vague++; lever(vague); r.vague = 1; attente = NID.repos; } }
+    else if (!nid && !ennemis.length) { attente -= dt; if (attente <= 0) { vague++; if (vague >= D.vagues.length) { r.fin = true; actif = false; return r; } lever(vague); attente = D.repos; } }
     for (const e of ennemis) {
       e.t += dt; e.flash = Math.max(0, e.flash - dt * 6); a.copy(e.but).applyQuaternion(vq).add(vp).sub(e.p); const d = a.length(), dv = e.p.distanceTo(vp);
       if (e.etat === 'passe' && dv < 46) { e.etat = 'degage'; e.but = loin(hasard(170, 250)); e.t = 0; } else if (e.etat === 'degage' && (d < 40 || e.t > 9)) { e.etat = 'passe'; e.but = V(hasard(-9, 9), hasard(5, 13), hasard(-4, 20)); e.t = 0; }
       a.divideScalar(Math.max(d, 0.1)); const vit = (e.etat === 'passe' ? D.passe : D.fuite) * k * (e.garde ? 0.75 : 1); b.copy(a).multiplyScalar(vit).add(ech.set(Math.sin(t * 1.7 + e.phase * 9), Math.cos(t * 1.3 + e.phase * 7), Math.sin(t * 1.1 + e.phase * 5)).multiplyScalar(7 * k)).sub(e.v); const kv = Math.min(1, dt * 1.35 * k); e.v.addScaledVector(b, kv); e.roulis += (Math.max(-1, Math.min(1, b.dot(droite.set(1, 0, 0).applyQuaternion(E.camera.quaternion)) * 0.03)) - e.roulis) * Math.min(1, dt * 2);
-      e.p.addScaledVector(e.v, dt); a.copy(e.p).sub(vp); const l = a.length(); if (l < 27) e.p.copy(vp).addScaledVector(a, 27 / l);
+      e.p.addScaledVector(e.v, dt); a.copy(e.p).sub(vp); const l = a.length(); if (l < 27) e.p.copy(vp).addScaledVector(a, 27 / l); if (nid && e.t < 6) { a.copy(e.p).sub(nid.pos); const m = a.length(), R = nid.r + 9; if (m < R) e.p.copy(nid.pos).addScaledVector(a, R / Math.max(m, 0.1)); }
       // Cracher : seulement de face, à bonne distance.
       e.delai -= dt * k; if (occupe && e.etat === 'passe' && e.delai <= 0 && dv < 190 && dv > 55) { e.delai = (e.garde ? 0.75 : 1.9) + Math.random(); const c = crachats.find((x) => !x.G.visible); if (c) { c.G.visible = true; c.G.position.copy(e.p).addScaledVector(a.copy(e.v).normalize(), 8); a.set(hasard(-7, 7), hasard(0, 8), hasard(0, 18)).applyQuaternion(vq).add(vp).sub(e.p).normalize(); c.v.copy(a).multiplyScalar(D.crachat * k); c.t = 6; r.crache = e.p; } }
     }
@@ -62,8 +75,10 @@ export function creerTourelle(A, E, { coque, espece = 'essaim' }) {
     if (tir && occupe && !S.bloque && delai <= 0) {
       delai = 1 / D.cadence; cote ^= 1; S.recul = 1; S.chaleur += D.chaleur; if (S.chaleur >= 1) { S.chaleur = 1; S.bloque = true; r.bloque = true; } r.tir = 1; eclats[cote].material.opacity = 1; eclats[cote].material.rotation = Math.random() * 6;
       let vu = null, mieux = Infinity; for (const e of ennemis) { a.copy(e.p).sub(oeil); const d = a.length(); if (d > D.portee) continue; const an = Math.acos(Math.max(-1, Math.min(1, a.dot(regard) / d))), lim = e.r / d + (calme ? D.aide * 1.7 : D.aide); if (an < lim && an / lim < mieux) { mieux = an / lim; vu = e; } }
-      const tr = traits[ie = (ie + 1) % NT]; tr.p.set(cote ? 0.95 : -0.95, -0.7, -3.4).applyQuaternion(q).add(oeil); if (vu) tr.d.copy(vu.p).sub(tr.p); else tr.d.copy(regard).multiplyScalar(420).add(oeil).sub(tr.p); tr.reste = tr.d.length(); tr.d.divideScalar(tr.reste); tr.m.visible = true; tr.m.position.copy(tr.p); tr.m.lookAt(b.copy(tr.p).add(tr.d));
-      if (vu) { vu.pv--; vu.flash = 1; r.touche = 1; a.copy(vu.p).addScaledVector(regard, -vu.r * 0.6); flamme(a, 3.2, 0.16, 0xffd090); gerbe(a, vu.v, 5, 12); if (vu.pv <= 0) { mourir(vu); r.tue++; r.ou = vu.p.clone(); ennemis.splice(ennemis.indexOf(vu), 1); if (!ennemis.length) attente = D.repos; } }
+      if (nid) for (const x of nid.poches) { if (x.pv <= 0) continue; a.copy(x.p).sub(oeil); const d = a.length(), an = a.angleTo(regard), lim = x.r / d + D.aide; if (a.dot(x.n) < 0.15 * d && an < lim && an / lim < mieux) { mieux = an / lim; vu = x; } }
+      const tr = traits[ie = (ie + 1) % NT]; tr.p.set(cote ? 0.95 : -0.95, -0.7, -3.4).applyQuaternion(q).add(oeil); if (vu) tr.d.copy(vu.p).sub(tr.p); else { let L = 420; if (nid) { b.copy(nid.pos).sub(oeil); const k = b.dot(regard), h2 = b.lengthSq() - k * k, R = nid.r * 0.85; if (k > 0 && h2 < R * R) { L = k - Math.sqrt(R * R - h2); a.copy(regard).multiplyScalar(L).add(oeil); flamme(a, 2.6, 0.18, 0xffb070); gerbe(a, V(), 3, 9); } } tr.d.copy(regard).multiplyScalar(L).add(oeil).sub(tr.p); } tr.reste = tr.d.length(); tr.d.divideScalar(tr.reste); tr.m.visible = true; tr.m.position.copy(tr.p); tr.m.lookAt(b.copy(tr.p).add(tr.d));
+      if (vu?.n) { vu.pv--; vu.flash = 1; r.touche = 1; a.copy(vu.p).addScaledVector(vu.n, 4); flamme(a, 4, 0.16, 0xffb070); gerbe(a, vu.n.clone().multiplyScalar(10), 5, 12); if (vu.pv <= 0) { nid.crever(vu); r.poche = vu; for (let i = 0; i < 7; i++) flamme(vu.p.clone().add(V(hasard(-6, 6), hasard(-6, 6), hasard(-6, 6))), hasard(14, 30), hasard(0.5, 1.1), i ? 0xff5a20 : 0xffe0b0, vu.n.clone().multiplyScalar(12)); gerbe(vu.p, vu.n.clone().multiplyScalar(24), 70, 30); agonie = 0; if (nid.reste) pondre({ essaim: NID.renfort, garde: 0 }); else nid.mourir(); } }
+      else if (vu) { vu.pv--; vu.flash = 1; r.touche = 1; a.copy(vu.p).addScaledVector(regard, -vu.r * 0.6); flamme(a, 3.2, 0.16, 0xffd090); gerbe(a, vu.v, 5, 12); if (vu.pv <= 0) { mourir(vu); r.tue++; r.ou = vu.p.clone(); ennemis.splice(ennemis.indexOf(vu), 1); if (!ennemis.length) attente = D.repos; } }
     }
     for (const s of eclats) s.material.opacity *= Math.exp(-dt * 26);
     for (const x of traits) if (x.m.visible) { const l = Math.min(x.reste, 640 * dt + 0.01); x.p.addScaledVector(x.d, l); x.reste -= l; const L = Math.min(16, Math.max(1, x.reste)); x.m.scale.set(1, 1, L); x.m.position.copy(x.p).addScaledVector(x.d, L / 2); if (x.reste <= 0.5) x.m.visible = false; }
@@ -78,7 +93,7 @@ export function creerTourelle(A, E, { coque, espece = 'essaim' }) {
   }
   return {
     async pret() { await Promise.all([pret(`${espece}_essaim`), pret(`${espece}_garde`)]); lots ||= [modeles.lot(espece, 'essaim', 8), modeles.lot(espece, 'garde', 3)]; for (const l of lots) { l.mesh.material.color.multiplyScalar(2.6); l.mesh.material.fog = false; } },
-    commencer(o = {}) { calme = Boolean(o.calme); ennemis = []; vague = -1; attente = 0.1; actif = true; S.chaleur = 0; S.bloque = false; racine.visible = true; for (const c of crachats) c.G.visible = false; },
+    commencer(o = {}) { calme = Boolean(o.calme); nid = o.nid || null; agonie = 0; ennemis = []; vague = -1; attente = nid ? NID.debut : 0.1; actif = true; S.chaleur = 0; S.bloque = false; racine.visible = true; for (const c of crachats) c.G.visible = false; },
     avancer,
     placer(cam, yaw, tang, dt) { affut.position.copy(socle); affut.rotation.set(tang, yaw, 0); arme.position.z = 0.09 * S.recul; cam.position.copy(socle).applyMatrix4(E.vaisseau.matrixWorld); cam.quaternion.copy(E.vaisseau.quaternion).multiply(affut.quaternion); },
     montrer(oui) { affut.visible = oui; },

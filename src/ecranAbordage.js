@@ -73,11 +73,14 @@ export function vueChoisie() {
   return renduLogiciel() === false ? 'visiere' : 'coupe';
 }
 
-export function nouvelAbordage(p, ex, { poste = false, signal = 0, debris = null } = {}) {
+// Ce lieu n'est pas une épave : un signal, des débris ou un nid, aux commandes du vaisseau.
+const enSignal = (a) => Boolean(a?.s || a?.d || a?.n);
+
+export function nouvelAbordage(p, ex, { poste = false, signal = 0, debris = null, nid = false } = {}) {
   const cle = String(p.graine);
   ex.epaves ||= {};
   if (!ex.epaves[cle]) ex.epaves[cle] = { c: Math.floor(ex.contamination || 0), v: '', o: '', m: '', f: 0 };
-  return { graine: p.graine, poi: p.i, ...(p.equipage !== undefined ? { h: p.equipage + 1 } : {}), butin: butinVide(), blesses: '', precedente: -1, ...(poste ? { poste: 1 } : {}), ...(signal ? { s: signal } : {}), ...(debris ? { d: debris } : {}), ...(Number.isFinite(ex.pvHeros) ? { pv: ex.pvHeros } : {}) };
+  return { graine: p.graine, poi: p.i, ...(p.equipage !== undefined ? { h: p.equipage + 1 } : {}), butin: butinVide(), blesses: '', precedente: -1, ...(poste ? { poste: 1 } : {}), ...(signal ? { s: signal } : {}), ...(debris ? { d: debris } : {}), ...(nid ? { n: 1 } : {}), ...(Number.isFinite(ex.pvHeros) ? { pv: ex.pvHeros } : {}) };
 }
 
 // Stats du héros à pied : statsHeros (E8, modificateurs déjà appliqués), dans les unités de
@@ -196,6 +199,8 @@ export function creerEcranAbordage({ retour }) {
       trouve: (n, i) => partie.modifier((etat) => { const x = etat.expedition, e = x.epaves[String(graineVol)]; x.cargaison.ferraille = (x.cargaison.ferraille || 0) + n; e.o = [e.o, `c99${i}`].filter(Boolean).join(';'); }),
       entrer: () => { stop?.(); stop = null; hotePoste.classList.add('dedans'); demarrer(); },
       examiner: () => examiner(), lot: (i) => lot(i),
+      nidCreve: () => { // noté tout de suite : la carte le détruit au retour, avec son butin
+        const a = ex?.abordage; if (!a?.n) return; partie.modifier((etat) => { const x = etat.expedition; x.signalFait = { i: a.poi, s: 0, k: 0, n: 1 }; x.abordage = null; }); partie.sauverMaintenant(); },
       fin: () => { renoncer(); retour(); },
     });
   }
@@ -226,7 +231,7 @@ export function creerEcranAbordage({ retour }) {
   }
   function demarrerPoste() {
     ex = partie.etat.expedition; graineVol = ex.abordage.graine; hoteVisiere.hidden = hotePoste.hidden = false; hotePoste.classList.remove('dedans');
-    poste.commencer(ex.abordage.s || ex.abordage.d ? 'signal' : 'partie', { contamination: ex.contamination, calme: !sorties++, pris: (i) => (ex.epaves[String(ex.abordage.graine)]?.o || '').split(';').includes(`c99${i}`) });
+    poste.commencer(enSignal(ex.abordage) ? 'signal' : 'partie', { contamination: ex.contamination, calme: !sorties++, pris: (i) => (ex.epaves[String(ex.abordage.graine)]?.o || '').split(';').includes(`c99${i}`) });
     stop = horloge.chaqueImage((dt) => imagePoste(dt));
   }
   function imagePoste(dt) {
@@ -584,12 +589,12 @@ export function creerEcranAbordage({ retour }) {
     entrer() {
       const x = partie.etat?.expedition;
       if (!x?.abordage) { retour(); return; }
-      if ((x.abordage.s || x.abordage.d) && vueEpave() !== 'visiere') { renoncer(); retour(); return; } // sans la vue 3D, un signal se traite sur la carte
+      if (enSignal(x.abordage) && vueEpave() !== 'visiere') { renoncer(); retour(); return; } // sans la vue 3D, un signal se traite sur la carte
       fond.mode?.('expedition');
       const j = ++jeton;
       message.hidden = false;
       const vol = Boolean(x.abordage.poste && !x.abordage.vis && !x.abordage.h) && vueEpave() === 'visiere';
-      const porte = vueEpave() === 'visiere' ? creerSas(vol ? x.abordage.s || x.abordage.d ? TP.sasSignal : TP.sas : TV.sas) : null;
+      const porte = vueEpave() === 'visiere' ? creerSas(vol ? enSignal(x.abordage) ? TP.sasSignal : TP.sas : TV.sas) : null;
       // Prise ici, pendant le clic : le navigateur ne la donne pas sans geste du joueur.
       if (porte && matchMedia('(pointer: fine)').matches) { try { document.documentElement.requestPointerLock?.()?.catch?.(() => {}); } catch { /* la visière la proposera */ } }
       sas = porte;
@@ -598,10 +603,10 @@ export function creerEcranAbordage({ retour }) {
       const lancer = async () => {
         enVisiere = vueEpave() === 'visiere';
         if (enVisiere) {
-          try { await preparerVisiere(); if (vol && j === jeton) { creerLePoste(); await poste.preparer(visiere, (k) => sas?.avancer(0.6 + k * 0.4), { graine: x.abordage.graine, sorte: x.abordage.graine % 3, coque: modeleVaisseau(), signal: x.abordage.d ? 'debris' : SIGNAUX[(x.abordage.s || 0) - 1]?.id || '', lots: x.abordage.d?.l.length, espece: ESPECES_PAR_SECTEUR[Math.min(ESPECES_PAR_SECTEUR.length, lieuParGraine(x.graine)?.secteur || 1 + Math.floor((x.profondeur - 1) / 5)) - 1] }); if (j === jeton) demarrerPoste(); return; } const rang = partie.etat.expedition?.abordage?.h; if (rang) await visiere.chargerGens(EQUIPAGES[(rang - 1) % EQUIPAGES.length].id); if (j === jeton) demarrer(); return; } catch (e) {
+          try { await preparerVisiere(); if (vol && j === jeton) { creerLePoste(); await poste.preparer(visiere, (k) => sas?.avancer(0.6 + k * 0.4), { graine: x.abordage.graine, sorte: x.abordage.graine % 3, coque: modeleVaisseau(), signal: x.abordage.n ? 'nid' : x.abordage.d ? 'debris' : SIGNAUX[(x.abordage.s || 0) - 1]?.id || '', lots: x.abordage.d?.l.length, espece: ESPECES_PAR_SECTEUR[Math.min(ESPECES_PAR_SECTEUR.length, lieuParGraine(x.graine)?.secteur || 1 + Math.floor((x.profondeur - 1) / 5)) - 1] }); if (j === jeton) demarrerPoste(); return; } const rang = partie.etat.expedition?.abordage?.h; if (rang) await visiere.chargerGens(EQUIPAGES[(rang - 1) % EQUIPAGES.length].id); if (j === jeton) demarrer(); return; } catch (e) {
             console.info('Visière :', e);
             visiereEnPanne = true; enVisiere = false; visiere?.liberer();
-            if (j === jeton) { hoteVisiere.hidden = true; ecrans.message(TV.echec, 5000); if (x.abordage?.s || x.abordage?.d) { renoncer(); retour(); return; } }
+            if (j === jeton) { hoteVisiere.hidden = true; ecrans.message(TV.echec, 5000); if (enSignal(x.abordage)) { renoncer(); retour(); return; } }
           }
         }
         await preparerRendu();

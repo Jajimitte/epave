@@ -5,15 +5,16 @@
 // Sg.sites : [{ nom, pos, r, vrai, caisse }] ; Sg.vrai ; Sg.surNous : la chose est sur notre propre coque (sortie à pied) ;
 // Sg.image(dt, t, oeil) ; Sg.eteindre() : ce qui brillait s'arrête (le faux phare) ; Sg.prendre(site) : sa caisse n'est plus là.
 // Un champ de débris (id 'debris', sorte, n caisses) : Sg.lots : [{ o, pos, pris, tour, feu }] ; Sg.centre ; Sg.fil(a, b) : le grappin tendu (sans argument : rangé).
+// Un nid (id 'nid') : Sg.nid : { pos, r, poches: [{ p, r, pv, pvMax, flash }], crever(poche), mourir() } ; la tourelle (src/cockpitTourelle.js) tire dessus.
 // Ce qui est posé ici vit dans E.scene : E.liberer() l'emporte.
 
 import { piece, matiere, pret, LUEUR } from './coques3d.js';
 import { creerAlea, deriver } from './alea.js';
-import { SIGNAL, DEBRIS } from '../data/cockpit.js';
+import { SIGNAL, DEBRIS, NID } from '../data/cockpit.js';
 
 export async function creerSignal(A, E, { id, graine, sorte = 0, n = 0 }) {
   const { THREE } = A, { glow, detail } = E.outils, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), h = creerAlea(deriver(graine, 41)), surNous = id === 'parasite', debris = id === 'debris';
-  const modeles = { convoi: ['cargo', 'marchand', 'minier'], ravitailleur: ['cargo'], phare: ['signal'], chant: ['rocher'] }[id] || [];
+  const modeles = { convoi: ['cargo', 'marchand', 'minier'], ravitailleur: ['cargo'], phare: ['signal'], chant: ['rocher'], nid: ['rocher'] }[id] || [];
   await Promise.all([...modeles, 'debris0', 'debris1', 'debris2'].map(pret));
   const feux = [], tourne = []; let eteint = false, force = 1;
   const coque = (m, ech, lum = true) => { const o = new THREE.Mesh(piece(m, 'corps').geo, detail(matiere(m, 'cockpit'), ech)); if (lum) o.add(new THREE.Mesh(piece(m, 'corps').lueurs, LUEUR)); o.scale.setScalar(ech); return o; };
@@ -51,7 +52,7 @@ export async function creerSignal(A, E, { id, graine, sorte = 0, n = 0 }) {
   };
 
   // --- Où : trois directions devant nous, bien séparées ; la bonne n'est jamais à la même place.
-  const sites = [], lots = []; let vrai = null, chose = null, centre = null, fil = null, crochet = null;
+  const sites = [], lots = []; let vrai = null, chose = null, centre = null, fil = null, crochet = null, nid = null;
   if (debris) {
     // La carcasse, à droite du sas, assez près pour le câble ; des caisses tout autour, chacune avec son feu.
     const ech = DEBRIS.echelle, g = new THREE.Group(), corps = coque(`debris${sorte}`, ech, true); g.add(corps); corps.rotation.set((h() - 0.5) * 0.5, h() * 6.28, (h() - 0.5) * 0.5); g.updateMatrixWorld(true);
@@ -69,6 +70,29 @@ export async function creerSignal(A, E, { id, graine, sorte = 0, n = 0 }) {
     fil.userData.mou = (k) => { for (let i = 0; i < po.count; i++) po.setY(i, y0[i] - k * (1 - 4 * po.getZ(i) ** 2)); po.needsUpdate = true; };
     crochet = new THREE.Group(); for (let i = 0; i < 3; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.016, 5, 8, 2.4), A.M.metal), r = new THREE.Group(); t.position.x = 0.09; r.rotation.z = i * 2.094; t.rotation.x = Math.PI / 2; r.add(t); crochet.add(r); } crochet.visible = false; E.scene.add(crochet);
     for (const s of E.bancs) s.position.sub(E.epave.position).multiplyScalar(0.8).add(g.position); E.vide.proches = lots; vrai = { nom: 'site0', pos: centre, r: 20, vrai: true }; chose = g;
+  } else if (id === 'nid') {
+    // Un rocher mangé : des racines partout, des cocons en grappes, et les poches, cerclées d'ergots, réparties tout autour.
+    const g = new THREE.Group(), corps = new THREE.Mesh(piece('rocher', 'corps').geo, detail(matiere('rocher', 'cockpit'), 9, 0)), R = NID.rayon; corps.material.color.set(0x6e5a4c); corps.scale.set(R, R * 0.74, R * 0.88); g.add(corps); g.position.set((h() - 0.5) * 60, 22, -NID.distance); g.rotation.set(0.2, h() * 6.28, 0.12); g.updateMatrixWorld(true); E.scene.add(g);
+    const rc = new THREE.Raycaster(), poches = [], vivant = new THREE.Group(), a0 = h() * 6.28, Y = V(0, 1, 0), sol = (d) => { rc.set(g.position.clone().addScaledVector(d, R * 3), d.clone().negate()); const u = rc.intersectObject(corps, false)[0]; return u ? { p: u.point, n: u.face.normal.clone().transformDirection(corps.matrixWorld).lerp(d, 0.55).normalize() } : { p: g.position.clone().addScaledVector(d, R * 0.8), n: d.clone() }; };
+    const poser = (n, ech, d, enfonce, tour = h() * 6.28) => { const u = sol(d), G = new THREE.Group(); G.position.copy(u.p).addScaledVector(u.n, -enfonce); G.quaternion.setFromUnitVectors(Y, u.n); vivant.add(G); return chair(G, n, ech, [0, 0, 0], [0, tour, 0]); };
+    const dirs = Array.from({ length: NID.poches }, (_, i) => { const a = a0 + i / NID.poches * 6.283 + (h() - 0.5) * 0.5; return V(Math.cos(a), -0.12 + h() * 0.6, Math.sin(a)).normalize(); });
+    for (let i = 0; i < 16; i++) { const y = 1 - (i + 0.5) / 8, a = i * 2.4 + a0; poser('racines', 15 + h() * 9, V(Math.cos(a) * Math.sqrt(1 - y * y), y, Math.sin(a) * Math.sqrt(1 - y * y)), 1.5); }
+    for (let i = 0; i < 26; i++) { const d = dirs[i % dirs.length].clone().add(V(h() - 0.5, h() - 0.5, h() - 0.5).normalize().multiplyScalar(0.32 + h() * 0.35)).normalize(); poser(i % 3 ? 'cocon' : 'grappe', 6 + h() * 8, d, 1); }
+    dirs.forEach((d, i) => {
+      const u = sol(d), G = new THREE.Group(); G.position.copy(u.p); G.quaternion.setFromUnitVectors(Y, u.n); E.scene.add(G); const L = NID.large, tour = new THREE.Group(); tour.position.copy(G.position); tour.quaternion.copy(G.quaternion); vivant.add(tour);
+      const peau = new THREE.MeshStandardMaterial({ color: 0x7a2412, roughness: 0.32, metalness: 0, emissive: 0xff3a10, emissiveIntensity: 0.5 }), geo = new THREE.SphereGeometry(L, 40, 28), po = geo.attributes.position; // une poche tendue, bosselée, veinée par sa propre lumière
+      for (let k = 0; k < po.count; k++) { const q = V().fromBufferAttribute(po, k), b = 1 + 0.07 * Math.sin(q.x * 1.3 + i) * Math.sin(q.y * 1.1) + 0.05 * Math.sin(q.z * 2.3 + q.y) ; q.multiplyScalar(b); q.y = q.y * 1.15 + L * 0.35; po.setXYZ(k, q.x, q.y, q.z); } geo.computeVertexNormals(); G.add(new THREE.Mesh(geo, peau));
+      for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + h() * 0.4; chair(tour, 'cocon', 6 + h() * 3, [Math.cos(a) * L * 1.05, -1.5, Math.sin(a) * L * 1.05], [Math.sin(a) * -0.35, a, Math.cos(a) * 0.35]); }
+      const p = u.p.clone().addScaledVector(u.n, L * 0.45), s = glow(0xff4a18, 30, 1); s.position.copy(p).addScaledVector(u.n, L); E.scene.add(s); const l = new THREE.PointLight(0xff4a20, 900, 70, 1.6); l.position.copy(p).addScaledVector(u.n, L * 2.2); E.scene.add(l);
+      poches.push({ p, n: u.n, r: L * 1.15, pv: NID.pv, pvMax: NID.pv, flash: 0, ph: i * 1.3, G, sac: G.children[0], peau, s, l });
+    });
+    // Tout ce qui a poussé se dessine en quelques lots.
+    const lotsV = new Map(); vivant.updateMatrixWorld(true); vivant.traverse((m) => { if (m.isMesh) { const c = `${m.geometry.uuid}${[m.material].flat()[0].uuid}`; (lotsV.get(c) || lotsV.set(c, []).get(c)).push(m); } });
+    for (const l of lotsV.values()) { const im = new THREE.InstancedMesh(l[0].geometry, l[0].material, l.length); l.forEach((m, i) => im.setMatrixAt(i, m.matrixWorld)); im.frustumCulled = false; E.scene.add(im); }
+    for (const u of [V(1, 0.5, 0.6)]) { const l = new THREE.PointLight(0xff7038, 5200, 260, 1.5); l.position.copy(g.position).addScaledVector(u, 105); E.scene.add(l); feux.push({ l, ph: 0, souffle: 5200 }); }
+    E.degager(V(), g.position, 34, NID.orbite + 45); E.rochers.push({ p: g.position, r: NID.rayon * 0.92, i: -1 }); vrai = { nom: 'site0', pos: g.position, r: NID.rayon, vrai: true, g }; sites.push(vrai); chose = g;
+    for (const b2 of E.bancs) b2.position.sub(E.epave.position).multiplyScalar(0.9).add(g.position);
+    nid = { pos: g.position, r: NID.rayon * 0.92, poches, get reste() { return poches.filter((x) => x.pv > 0).length; }, crever(x) { x.pv = 0; x.t = 0; }, mourir() { eteint = true; } };
   } else if (surNous) {
     // Sur le dos de la coque, à l'arrière, près des réservoirs.
     const H = E.vide.hors, corps = H.children[0]; H.visible = true; E.vaisseau.position.set(0, 0, 0); E.vaisseau.quaternion.identity(); E.vaisseau.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(corps, true), rc = new THREE.Raycaster(V((b.min.x + b.max.x) / 2 + 1.5, b.max.y + 10, b.max.z - (b.max.z - b.min.z) * 0.24), V(0, -1, 0)), t = rc.intersectObject(corps, false)[0];
@@ -90,7 +114,12 @@ export async function creerSignal(A, E, { id, graine, sorte = 0, n = 0 }) {
     force += ((eteint ? 0 : 1) - force) * Math.min(1, dt * 5);
     for (const f of feux) { const k = f.phare ? Math.pow(Math.max(0, Math.sin(t * 1.05)), 5) * force : f.souffle ? 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.5), 2) : 0.1 + 0.9 * Math.pow(Math.max(0, Math.sin(t * f.bat + f.ph)), 14); if (f.s) f.s.material.opacity = k; else f.l.intensity = k * (f.phare || f.souffle); }
     for (const c of lots) if (!c.pris) { c.o.rotation.x += c.tour.x * dt; c.o.rotation.y += c.tour.y * dt; c.o.rotation.z += c.tour.z * dt; }
+    if (nid) for (const x of nid.poches) {
+      // Elle bat ; touchée, elle blanchit et gonfle ; crevée, elle se vide et s'éteint.
+      x.flash = Math.max(0, x.flash - dt * 6); const mort = x.pv <= 0, b = Math.pow(0.5 + 0.5 * Math.sin(t * 2.1 + x.ph), 3); if (mort) x.t = Math.min(1, (x.t || 0) + dt * 1.6);
+      const v = mort ? 1 - x.t : 1; x.sac.scale.setScalar(mort ? 1.25 - 0.95 * Math.sqrt(x.t) : 1 + 0.07 * b + 0.12 * x.flash); x.peau.emissiveIntensity = v * (0.25 + 0.9 * b + 3 * x.flash); if (mort) x.peau.color.set(0x160b08); x.s.material.opacity = v * (0.35 + 0.5 * b + 0.8 * x.flash); x.l.intensity = v * (400 + 900 * b + 2500 * x.flash);
+    }
     for (const [o, a, b] of tourne) { o.rotation.y += a * dt; o.rotation.x += b * dt; }
   }
-  return { id, debris, lots, centre, fil(a, b, mou = 0) { fil.visible = crochet.visible = Boolean(a); if (a) { fil.userData.mou(mou); crochet.position.copy(b); crochet.lookAt(a); fil.position.lerpVectors(a, b, 0.5); fil.scale.z = Math.max(0.01, a.distanceTo(b)); fil.lookAt(b); } }, sites, vrai, chose, surNous, image, eteindre() { eteint = true; }, get eteint() { return eteint; }, prendre(s) { s.caisse = false; if (s.coffre) s.coffre.visible = false; } };
+  return { id, nid, debris, lots, centre, fil(a, b, mou = 0) { fil.visible = crochet.visible = Boolean(a); if (a) { fil.userData.mou(mou); crochet.position.copy(b); crochet.lookAt(a); fil.position.lerpVectors(a, b, 0.5); fil.scale.z = Math.max(0.01, a.distanceTo(b)); fil.lookAt(b); } }, sites, vrai, chose, surNous, image, eteindre() { eteint = true; }, get eteint() { return eteint; }, prendre(s) { s.caisse = false; if (s.coffre) s.coffre.visible = false; } };
 }

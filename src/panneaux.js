@@ -270,7 +270,7 @@ function panneauNid(p, api) {
       el('span', {}, TC.nidPv), el('span', { class: 'resistance-piste', 'aria-hidden': 'true' }, el('i', { style: `transform: scaleX(${part.toFixed(3)})` })), el('strong', {}, `${pourcent} %`)),
     detruit ? null : el('p', { class: 'texte-secondaire' }, TC.nidAide),
     boutons(detruit ? [{ texte: T.fermer, principal: true, action: fermer }]
-      : [{ texte: TC.nidAttaquer, principal: true, action: () => { fermer(); api.attaquerNid(p); } }, { texte: T.plusTard, action: fermer }])]);
+      : [{ texte: TC.nidAttaquer, principal: true, action: () => { fermer(); api.attaquerNid(p); } }, ...(api.aborder && vueEpave() === 'visiere' ? [{ texte: TC.nidPiloter, id: 'piloter', action: () => { fermer(); api.aborder(p, { poste: true, nid: true }); } }] : []), { texte: T.plusTard, action: fermer }])]);
 }
 
 export function ouvrirPanneauPoi(p, api) {

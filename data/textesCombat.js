@@ -30,6 +30,7 @@ export const TEXTES_COMBAT = {
   nidPv: 'Résistance',
   nidAide: "Il lâche des Rejetons par vagues quand on s'approche. Le tir automatique s'occupe d'eux ; le nid, lui, se vise avec le Tir.",
   nidAttaquer: 'Attaquer le nid',
+  nidPiloter: 'L\'attaquer à la tourelle (essai)',
   nidDetruitTexte: 'Le nid est éteint. La chair retombe, sèche et noire.',
   nidDetruitEtiquette: 'Détruit',
   nidmere: "Le nid-mère est hors de portée de vos armes pour l'instant : il faudra un vaisseau bien mieux équipé (étape E9).",
