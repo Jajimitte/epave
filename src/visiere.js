@@ -180,12 +180,14 @@ reflets();canvas.addEventListener('webglcontextrestored',reflets);
   const ZENITH = [0, 1].map(() => { const l = new THREE.SpotLight(0xffffff, 0, 5.5, 0.82, 0.75, 0.6); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.02; l.shadow.camera.near = 0.15; scene.add(l, l.target); return l; });
   let tourOmbre = 0; for (const l of ZENITH) l.shadow.autoUpdate = false;
   function plafonniers() {
-    ZENITH[tourOmbre ^= 1].shadow.needsUpdate = true; // une ombre de plafonnier sur deux à chaque image
-    const o = camera.position, P = monde.plafonniers, fx = o.x - Math.sin(S.yaw) * 1.6, fz = o.z - Math.cos(S.yaw) * 1.6;
+    // Leurs ombres : l'une puis l'autre à chaque image si une créature bouge dessous, sinon quatre fois moins souvent.
+    const o = camera.position, vif = MOBS.some((m) => (m.state !== 'mort' || m.dieT < 2.5) && Math.hypot(m.pos.x - o.x, m.pos.z - o.z) < 9); tourOmbre = (tourOmbre + 1) % 8;
+    if (vif) ZENITH[tourOmbre & 1].shadow.needsUpdate = true; else if (!(tourOmbre & 3)) ZENITH[tourOmbre >> 2].shadow.needsUpdate = true;
+    const P = monde.plafonniers, fx = o.x - Math.sin(S.yaw) * 1.6, fz = o.z - Math.cos(S.yaw) * 1.6;
     for (const l of P) { l.d = Math.hypot(l.x - fx, l.z - fz); const n = monde.NEON[l.zone]; l.force = l.vif * n.emissiveIntensity / (n.userData.base || 1); }
     P.sort((a, b) => a.d - b.d); const l5 = P[5] ? P[5].d : 99, l2 = P[2] ? P[2].d : 99;
     for (let i = 0; i < P.length && i < 5; i++) P[i].force *= Math.min(1, (l5 - P[i].d) / 3) * 2.6;
-    ZENITH.forEach((v, i) => { const l = P[i]; if (!l) { v.intensity = 0; return; } v.position.set(l.x, 2.74, l.z); v.target.position.set(l.x, 0, l.z); v.target.updateMatrixWorld(); v.color.copy(l.color); v.intensity = l.force * 6.5 * Math.min(1, (l2 - l.d) / 1.6) * (1 - S.zoom * 0.93); });
+    ZENITH.forEach((v, i) => { const l = P[i]; if (!l) { v.intensity = 0; return; } if (v.position.x !== l.x || v.position.z !== l.z) v.shadow.needsUpdate = true; v.position.set(l.x, 2.74, l.z); v.target.position.set(l.x, 0, l.z); v.target.updateMatrixWorld(); v.color.copy(l.color); v.intensity = l.force * 6.5 * Math.min(1, (l2 - l.d) / 1.6) * (1 - S.zoom * 0.93); });
   }
   function lumieres() {
     const o = camera.position; for (const l of TOUTES) l.d = Math.hypot(l.position.x - o.x, l.position.z - o.z);

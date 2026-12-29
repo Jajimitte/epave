@@ -73,7 +73,7 @@ export async function creerInterieur(A, E, graine) {
 
   // --- Les lumières. Le soleil entre par la verrière et ses ombres glissent quand le vaisseau tourne.
   scene.add(new THREE.HemisphereLight(0x8a918a, 0x3a2c20, 0.55));
-  const sol = new THREE.DirectionalLight(0xffd9ac, 5.2); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.012; Object.assign(sol.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 34 }); scene.add(sol, sol.target); sol.target.position.set(-1.2, 1.2, 2.4);
+  const sol = new THREE.DirectionalLight(0xffd9ac, 5.2); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.012; Object.assign(sol.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 34 }); sol.shadow.autoUpdate = false; scene.add(sol, sol.target); sol.target.position.set(-1.2, 1.2, 2.4);
   const lueur = new THREE.PointLight(0xffa858, 0.9, 3.4, 1.7); lueur.position.set(0, 1.25, Z0 - 2.05); const veille = new THREE.PointLight(0xff5a30, 0.5, 4.5, 1.6); veille.position.set(0, 2.32, Z0 - 0.7); scene.add(lueur, veille);
   const salles = [0, 1].map(() => { const l = new THREE.SpotLight(0xffffff, 0, 7, 1.02, 0.8, 0.9); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.02; l.shadow.camera.near = 0.15; l.shadow.autoUpdate = false; scene.add(l, l.target); return l; });
   const douce = new THREE.PointLight(0xffdcb4, 0, 11, 1.3); scene.add(douce);
@@ -126,15 +126,19 @@ export async function creerInterieur(A, E, graine) {
   }
 
   // --- Chaque image ------------------------------------------------------------------------------------------
-  const inv = new THREE.Quaternion(), sl = V(), D = Object.values(portes), dehors = D.find((d) => d.dehors), P = monde.plafonniers; let tE = 0, tO = 0, sasK = 0, alim = 1;
+  const inv = new THREE.Quaternion(), sl = V(), slOmbre = V(), D = Object.values(portes), dehors = D.find((d) => d.dehors), P = monde.plafonniers; let tE = 0, tO = 0, nS = 99, sasK = 0, alim = 1;
   function image(dt, t, s) {
     alim += ((s.coupe ? 0 : 1) - alim) * Math.min(1, dt * (s.coupe ? 7 : 2.2)); const vac = alim * (s.alerte && Math.sin(t * 31) > 0.86 ? 0.55 : 1), p = camera.position;
-    sl.copy(E.soleil).applyQuaternion(inv.copy(E.vaisseau.quaternion).invert()); sol.position.copy(sol.target.position).addScaledVector(sl, 17); verre.uniforms.uS.value.copy(sl); verre.uniforms.uG.value = s.coupe ? Math.min(1, verre.uniforms.uG.value + dt * 0.12) : Math.max(0, verre.uniforms.uG.value - dt * 0.2);
+    sl.copy(E.soleil).applyQuaternion(inv.copy(E.vaisseau.quaternion).invert()); sol.position.copy(sol.target.position).addScaledVector(sl, 17);
+    // L'ombre du soleil redessine tout le poste : seulement quand il a tourné, une image sur deux au plus, et de temps en temps pour les portes.
+    if (++nS > 8 || (nS > 1 && slOmbre.distanceToSquared(sl) > 1e-6)) { nS = 0; slOmbre.copy(sl); sol.shadow.needsUpdate = true; } verre.uniforms.uS.value.copy(sl); verre.uniforms.uG.value = s.coupe ? Math.min(1, verre.uniforms.uG.value + dt * 0.12) : Math.max(0, verre.uniforms.uG.value - dt * 0.2);
     for (const e of Object.values(EC)) e.m.material.emissiveIntensity = 1.05 * (e === EC.gauche || !s.coupe ? 0.25 + 0.75 * vac : 0.2);
     sol.intensity = 5.2 * Math.max(0, Math.min(1, (6.9 - p.z) / 0.8)); lueur.intensity = 0.95 * vac + 0.05; veille.intensity = s.coupe ? 0.16 : 0.45; rouge.intensity = s.alerte ? 5 * (0.45 + 0.55 * Math.sin(t * 5)) : 0; if (s.alerte) rouge.position.set(p.x < 2 ? 0 : 3, 2.5, Math.max(4, Math.min(12, p.z + 1.5)));
     // les deux plafonniers les plus proches éclairent vraiment
+    // (leurs ombres ne sont refaites que si l'on marche ou si une porte s'ouvre : assis, rien ne bouge derrière)
+    const bouge = D.some((d) => d.open > 0.01 && d.open < 0.99);
     for (const l of P) l.d = Math.hypot(l.x - p.x, l.z - p.z); P.sort((a, b) => a.d - b.d); const l2 = P[2].d; tO ^= 1;
-    salles.forEach((v, i) => { const l = P[i]; v.position.set(l.x, 2.72, l.z); v.target.position.set(l.x, 0, l.z); v.color.copy(l.color); v.intensity = 24 * vac * (s.alerte ? 0.35 : 1) * Math.min(1, (l2 - l.d) / 1.4); v.shadow.needsUpdate = tO === i; });
+    salles.forEach((v, i) => { const l = P[i]; v.position.set(l.x, 2.72, l.z); v.target.position.set(l.x, 0, l.z); v.color.copy(l.color); v.intensity = 24 * vac * (s.alerte ? 0.35 : 1) * Math.min(1, (l2 - l.d) / 1.4); const la = l.x * 100 + l.z; if (v.la !== la || (tO === i && (!s.assis || bouge))) { v.la = la; v.shadow.needsUpdate = true; } });
     douce.position.set(p.x * 0.5, 2.1, Math.max(3.4, p.z)); douce.intensity = p.z > 1.8 ? 9 * vac * (s.alerte ? 0.3 : 1) : 0.7 * vac; for (const id in monde.NEON) monde.NEON[id].emissiveIntensity = 2.2 * vac * (s.alerte ? 0.3 : 1);
     KM.neon.emissive.set(0xffb060); KM.neon.emissiveIntensity = 1.3 * vac;
     for (const d of D) { const pres = d.dehors ? sasK : Math.hypot(d.mid.x - p.x, d.mid.z - p.z) < 2.1 || (d.b[1] === 0 && s.assis) ? 1 : 0, a = d.open; d.open += (pres - d.open) * Math.min(1, dt * 6); d.pl.position.x = -0.4 - 0.78 * d.open; d.pr.position.x = 0.4 + 0.78 * d.open; d.frame.material = d.dehors && !s.amarre ? M.redLed : M.amberLed; if (!d.dehors && pres && a < 0.05 && dt > 0 && s.jouer) s.jouer('porte', d.mid); }
