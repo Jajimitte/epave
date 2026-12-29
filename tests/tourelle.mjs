@@ -29,15 +29,19 @@ ok(r.coque >= 25 && r.coque < 100 && r.reste === 0, `tireur moyen, en direct : $
 r = await partie(false, BON); await fini(); ok(r.reste === 0 && r.t > 20, `bon tireur, en direct : ${JSON.stringify(r)}`);
 r = await partie(true, PERE); await fini(); ok(r.reste === 0 && r.coque > 30, `sans réflexes, en calme : ${JSON.stringify(r)}`);
 r = await partie(false, { vit: 0, trouble: 0, retard: 0 }); await fini(); ok(r.coque < 20, `sans rien faire, en direct : ils finissent par se détourner ${JSON.stringify(r)}`); ok(await E(() => ESSAI.etat && ESSAI.etat.etape === 'calme'), 'et la partie continue');
+ok(await E(async () => { const { SONS } = await import('/data/sons.js'); return ['essaim', 'squatteurs', 'abyssaux', 'ombres'].every((f) => ['touche', 'meurt', 'passe', 'crache', 'appel'].every((k) => SONS[`${f}-${k}`])); }), 'chaque famille a sa voix');
 // Les quatre familles, vues de près : elles se montent, bougent, se cachent et se rendent.
 for (const f of ['essaim', 'squatteurs', 'abyssaux', 'ombres']) {
   const v = await E(async (f) => {
     const { creerNuee } = await import('/src/cockpitNuee.js'), A = ESSAI.visiere.atelier, { THREE: T } = A, G = new T.Group(), N = creerNuee(A, G, { essaim: 8, garde: 3 }, f); ESSAI.E.scene.add(G); await N.pret();
     const q = new T.Quaternion(), L = Array.from({ length: 11 }, (_, i) => ({ garde: i > 7, etat: i % 2 ? 'passe' : 'degage', phase: i / 11, flash: 0, p: ESSAI.E.camera.position.clone().add(new T.Vector3((i - 5) * 14, 0, 0).add(ESSAI.E.camera.getWorldDirection(new T.Vector3()).multiplyScalar(80))) }));
-    const pose = (t) => { N.debut(); for (const e of L) N.poser(e, q, t, 0.05); N.fin(); G.updateMatrixWorld(true); const o = []; G.traverse((x) => { if (x.isBone) { const m = x.matrixWorld.elements; o.push(m[12], m[13], m[14]); } }); return o; };
+    const pose = (t) => { N.debut(); for (const e of L) N.poser(e, q, t, 0.05); N.fin(); G.updateMatrixWorld(true); const o = []; G.traverseVisible((x) => { if (x.isBone) { const m = x.matrixWorld.elements; o.push(m[12], m[13], m[14]); } }); return o; };
     const a = pose(1); ESSAI.dessiner(); const b = pose(1.4), nets = b.every(Number.isFinite), bouge = b.reduce((n, x, i) => n + (Math.abs(x - a[i]) > 0.01 ? 1 : 0), 0) / b.length, la = G.children.filter((x) => x.visible).length;
-    L.length = 2; pose(1.5); const restent = G.children.filter((x) => x.visible).length; N.liberer(); const apres = G.children.length; G.removeFromParent(); return { nets, bouge: Math.round(bouge * 100), la, restent, apres };
+    L.length = 2; pose(1.5); const restent = G.children.filter((x) => x.visible).length; // La mort : le corps reste, se disloque, puis rend sa place ; tuer plus que la réserve ne casse rien.
+    L[0].v = new T.Vector3(1, 0, 0); N.mourir(L[0]); L.shift(); pose(1.6); const morts = N.morts, reste = G.children.filter((x) => x.visible).length; for (let i = 0; i < 120; i++) { N.debut(); N.fin(0.05); } const finis = N.morts + G.children.filter((x) => x.visible).length;
+    for (let i = 0; i < 40; i++) { const e = { garde: false, etat: 'passe', phase: 0.3, flash: 0, p: new T.Vector3(i, 0, 0), v: new T.Vector3(1, 0, 0) }; N.debut(); N.poser(e, q, 1, 0.05); N.fin(0.05); N.mourir(e); } const foule = N.morts; N.vider(); const vide = N.morts;
+    N.liberer(); const apres = G.children.length; G.removeFromParent(); return { nets, bouge: Math.round(bouge * 100), la, restent, apres, morts, reste, finis, foule, vide };
   }, f);
-  ok(v.nets && v.bouge > 50 && v.la === 11 && v.restent === 2 && v.apres === 0, `${f}, vus de près : ${JSON.stringify(v)}`);
+  ok(v.nets && v.bouge > 50 && v.la === 11 && v.restent === 2 && v.apres === 0 && v.morts === 1 && v.reste === 2 && v.finis === 0 && v.foule === 12 && v.vide === 0, `${f}, vus de près : ${JSON.stringify(v)}`);
 }
 ok(!erreurs.length, `aucune erreur ${[...new Set(erreurs)].join('\n').slice(0, 1200)}`); await nav.close(); process.exit(echecs ? 1 : 0);

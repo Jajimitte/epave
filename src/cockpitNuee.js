@@ -2,14 +2,15 @@
 // Modèles : art/blender/decor/nuee.py (essaim, ombres), nuee_autres.py (squatteurs, abyssaux).
 //
 // const N = creerNuee(A, racine, { essaim, garde }, espece) ; A : visiere.atelier ; nombres : combien à l'écran au plus.
-// await N.pret() ; N.debut() ; N.poser(e, quaternion, t, dt) pour chacun ; N.fin() : cache les autres ; N.liberer().
+// await N.pret() ; N.debut() ; N.poser(e, quaternion, t, dt) pour chacun ; N.fin(dt) : cache les autres, fait dériver les morts ; N.liberer().
+// N.mourir(e) : son corps se disloque et s'éloigne ; N.vider() : plus rien à l'écran (nouvelle partie).
 // e (src/cockpitTourelle.js) : p, garde, etat ('passe' : il attaque), phase, flash. Le quaternion place +z devant.
 // Chaque famille a sa façon de bouger : un geste part de l'épaule et gagne le bout du membre avec du retard.
 
 import { creerArticule } from './visiereArticule.js';
 import { creerGrain } from './visiereGrain.js';
 
-const { sin, cos } = Math;
+const { sin, cos } = Math, MORT = 5, EN_PLUS = { essaim: 4, garde: 2 }; // secondes de dérive ; corps en réserve pour les morts
 const AILE = [[0, 0, 0], [0.42, -0.13, 0.1], [1.02, -0.06, 0.04], [1.3, 0.16, -0.05]], QUEUE = [[0, 0, 0], [0, 0.26, 0], [0, 0.54, -0.02], [0, 1.1, 0]];
 
 // Dans le vide, tout ce qui n'est pas au soleil est noir : un liseré détache la silhouette, et plus elle est loin,
@@ -51,13 +52,15 @@ const FAMILLES = {
 };
 
 export function creerNuee(A, racine, nombres, espece = 'essaim') {
-  const { THREE, KM } = A, F = FAMILLES[espece] || FAMILLES.essaim, articuler = creerArticule(THREE), betes = { essaim: [], garde: [] }, compte = { essaim: 0, garde: 0 }; let peau = null, oeil = null, ampoule = null; const halos = [];
+  const { THREE, KM } = A, F = FAMILLES[espece] || FAMILLES.essaim, articuler = creerArticule(THREE), betes = { essaim: [], garde: [] }, corps = new Map(); let peau = null, oeil = null, ampoule = null, tour = 0; const halos = [], eteints = new Map(), va = new THREE.Vector3(), hasard = (a, b) => a + Math.random() * (b - a);
   function matieres() {
     const base = KM[F.fichier]; peau = base.clone(); creerGrain(THREE)(peau, { maille: 11, force: 0.5 }); peau.envMapIntensity = F.env; if (F.teinte) peau.color.setRGB(...F.teinte); const avant = peau.onBeforeCompile;
     // Le soleil rasant brûlait en blanc sur les membranes mouillées : son reflet est plafonné.
     peau.onBeforeCompile = (sh) => { avant(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', 'reflectedLight.directSpecular *= min(1., .7 / max(max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g), .001));\n#include <aomap_fragment>')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ float fr = 1. - abs(dot(normalize(vViewPosition), normalize(vNormal))), loin = smoothstep(55., 210., length(vViewPosition)); ${F.lueur} }`); };
     peau.customProgramCacheKey = () => `nuee-${espece}`; oeil = KM.oeil.clone(); oeil.emissive.set(F.oeil); oeil.emissiveIntensity = F.eclat || 7; if (F.lampe) { ampoule = oeil.clone(); ampoule.emissive.set(F.lampe[0]); ampoule.emissiveIntensity = 4.5; }
+    // Mort : la même peau, charbonneuse, sans le liseré qui dit où tirer ; les yeux s'éteignent.
+    const m = base.clone(); creerGrain(THREE)(m, { maille: 11, force: 0.5, lisere: 0.12 }); m.color.setRGB(0.42, 0.36, 0.33); if (F.teinte) m.color.setRGB(...F.teinte); eteints.set(peau, m); for (const x of [oeil, ampoule]) if (x) { const n = x.clone(); n.emissiveIntensity = 0.04; eteints.set(x, n); }
   }
   function faire(sorte) {
     const g = new THREE.Group(), gros = sorte === 'garde' ? 1 : 0, k = gros ? F.k : 1, Mb = KM[F.fichier];
@@ -72,17 +75,43 @@ export function creerNuee(A, racine, nombres, espece = 'essaim') {
       const L = K('ab_ampoule', bout, 1); L.position.set(0, (0.175 - 0.4) * 2.5, (0.71 - 0.24) * 2.5); for (const m of L.children) m.material = ampoule;
       b.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: A.T.glow, color: F.lampe[1], transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); b.halo.scale.setScalar(2.4); L.add(b.halo); halos.push(b.halo.material);
     }
+    b.parts = [...b.membres.map((m) => m.a), b.q, ...(b.tige ? [b.tige[0].parent.parent.parent] : [])].map((o) => ({ o, p0: o.position.clone(), v: new THREE.Vector3(), w: new THREE.Vector3(), part: false }));
+    g.traverse((o) => { if (o.isMesh && [peau, oeil, ampoule].includes(o.material)) (b.vives ||= []).push([o, o.material]); });
     g.scale.setScalar(F.taille[sorte]); g.visible = false; racine.add(g); return b;
   }
+  // Un corps par ennemi, le même jusqu'au bout. S'il n'en reste pas de libre, le plus vieux mort rend le sien.
+  function prendre(e, sorte) {
+    const L = betes[sorte]; let b = L.find((x) => !x.qui && !x.mort); if (!b) { b = L.filter((x) => x.mort).sort((x, y) => y.mort.t - x.mort.t)[0]; if (!b) return null; rendre(b); }
+    b.qui = e; b.pique = 0; corps.set(e, b); return b;
+  }
+  function rendre(b) {
+    if (b.qui) corps.delete(b.qui); b.qui = null; b.g.visible = false; if (!b.mort) return; b.mort = null; b.g.scale.setScalar(b.g.userData.taille);
+    for (const x of b.parts) { x.o.position.copy(x.p0); x.o.rotation.set(0, 0, 0); } for (const [o, m] of b.vives) o.material = m; if (b.halo) b.halo.visible = true;
+  }
+  function deriver(b, dt) {
+    const M = b.mort; M.t += dt; if (M.t > MORT) { rendre(b); return; }
+    b.g.position.addScaledVector(M.v, dt); b.g.rotateOnAxis(M.axe, M.w * dt);
+    for (const x of b.parts) if (x.part) { x.o.position.addScaledVector(x.v, dt); x.o.rotation.x += x.w.x * dt; x.o.rotation.y += x.w.y * dt; x.o.rotation.z += x.w.z * dt; }
+    const k = Math.min(1, dt * 0.9); for (const m of b.membres) for (const o of m.os) o.rotation.z += (-0.75 - o.rotation.z) * k; // ce qui tient encore se recroqueville
+    if (M.t > MORT - 0.8) b.g.scale.setScalar(b.g.userData.taille * Math.max(0.001, (MORT - M.t) / 0.8));
+  }
   return {
-    async pret() { if (!A.KP[F.corps]) await A.pieces(F.fichier); if (!peau) matieres(); for (const s in betes) while (betes[s].length < nombres[s]) betes[s].push(faire(s)); },
-    debut() { compte.essaim = compte.garde = 0; },
+    async pret() { if (!A.KP[F.corps]) await A.pieces(F.fichier); if (!peau) matieres(); for (const s in betes) while (betes[s].length < nombres[s] + EN_PLUS[s]) { const b = faire(s); b.g.userData.taille = F.taille[s]; betes[s].push(b); } },
+    debut() { tour++; },
     poser(e, quat, t, dt) {
-      const sorte = e.garde ? 'garde' : 'essaim', b = betes[sorte][compte[sorte]++]; if (!b) return; b.g.visible = true; b.g.position.copy(e.p); b.g.quaternion.copy(quat);
+      const sorte = e.garde ? 'garde' : 'essaim', b = corps.get(e) || prendre(e, sorte); if (!b) return; b.tour = tour; b.g.visible = true; b.g.position.copy(e.p); b.g.quaternion.copy(quat);
       b.pique += ((e.etat === 'passe' ? 1 : 0) - b.pique) * Math.min(1, dt * 2.2); const p = t * F.vit[e.garde ? 1 : 0] + e.phase * 6.28 + b.n, mal = e.flash * sin(t * 60) * 0.35;
       for (const m of b.membres) F.membre(m, p, b, m.s, mal); F.traine(b, p, mal); b.g.position.y += F.saut(p, b) * F.taille[sorte];
     },
-    fin() { for (const s in betes) for (let i = compte[s]; i < betes[s].length; i++) betes[s][i].g.visible = false; },
-    liberer() { articuler.liberer(); for (const s in betes) for (const b of betes[s]) b.g.removeFromParent(); peau?.dispose(); oeil?.dispose(); ampoule?.dispose(); for (const m of halos) m.dispose(); },
+    fin(dt = 0) { for (const s in betes) for (const b of betes[s]) if (b.mort) deriver(b, dt); else if (b.qui && b.tour !== tour) rendre(b); },
+    mourir(e) {
+      const b = corps.get(e); if (!b) return; corps.delete(e); b.qui = null; b.mort = { t: 0, v: e.v.clone().multiplyScalar(0.45), axe: new THREE.Vector3(hasard(-1, 1), hasard(-1, 1), hasard(-1, 1)).normalize(), w: hasard(0.8, 2.6) };
+      for (const [o, m] of b.vives) o.material = eteints.get(m); if (b.halo) b.halo.visible = false;
+      // Une bonne moitié des membres s'arrache, chacun de son côté ; toujours au moins un.
+      const sur = Math.floor(Math.random() * b.parts.length); b.parts.forEach((x, i) => { x.part = i === sur || Math.random() < 0.55; if (!x.part) return; va.copy(x.p0).add(x.o.position).setY(hasard(-0.3, 0.5)).normalize(); x.v.copy(va).multiplyScalar(hasard(0.5, 1.5)); x.w.set(hasard(-2.5, 2.5), hasard(-2.5, 2.5), hasard(-2.5, 2.5)); });
+    },
+    get morts() { return Object.values(betes).flat().filter((b) => b.mort).length; },
+    vider() { for (const s in betes) for (const b of betes[s]) rendre(b); },
+    liberer() { articuler.liberer(); for (const s in betes) for (const b of betes[s]) b.g.removeFromParent(); peau?.dispose(); oeil?.dispose(); ampoule?.dispose(); for (const m of eteints.values()) m.dispose(); for (const m of halos) m.dispose(); },
   };
 }
