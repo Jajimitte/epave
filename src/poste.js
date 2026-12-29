@@ -103,7 +103,7 @@ function voler(dt) {
   // Poussée ; rien de tenu : le vaisseau s'arrête tout doucement. Coupé : il glisse.
   const vmax = VOL.croisiere + (VOL.pousse - VOL.croisiere) * s.boost, but = av.clone().multiplyScalar(f > 0 ? vmax : f < 0 ? VOL.recul : 0).addScaledVector(dr, c * VOL.lateral);
   if (!s.coupe && !s.tour) s.v.lerp(but, 1 - Math.exp(-dt * (f > 0 ? VOL.elan : f < 0 ? VOL.frein * 1.5 : VOL.frein * 0.6)));
-  s.gaz += ((f > 0 ? 0.55 + 0.45 * s.boost : f < 0 ? 0.3 : Math.abs(c) * 0.25) - s.gaz) * Math.min(1, dt * 2.5);
+  if (pilote) souffler(c); s.gaz += ((f > 0 ? 0.55 + 0.45 * s.boost : f < 0 ? 0.3 : Math.abs(c) * 0.25) - s.gaz) * Math.min(1, dt * 2.5);
   // Les obstacles : il freine seul ; trop vite, ça cogne et on repart en arrière.
   const v = s.v.length(); s.chocT -= dt;
   if (v > 0.5) { const d = s.v.clone().divideScalar(v), o = E.obstacle(s.p, d, v * 2 + VOL.garde); if (o < Infinity) { const lim = Math.max(0, o - 3) * 0.95; if (v > lim) s.v.multiplyScalar(Math.max(lim / v, Math.exp(-dt * 5))); if (o < 2.5 && v > VOL.choc && s.chocT <= 0) cogner(0.08, d); } }
@@ -174,7 +174,7 @@ function ecouter() {
 // Dehors, dans les débris : chaque caisse répond, là où elle est.
 function ecouterCaisses() {
   const s = etat; if (s.delai > 0) return; s.delai = ECOUTE.delai * 0.5; jouerSon('sonde', { hauteur: -3, volume: 0.6 }); const inv = E.camera.quaternion.clone().invert();
-  Sg.lots.forEach((c, i) => { if (c.pris) return; const d = c.pos.distanceTo(s.vide.p), v = c.pos.clone().sub(s.vide.p).applyQuaternion(inv); setTimeout(() => { if (etat !== s || !s.vide || c.pris) return; s.echos[`c${i}`] = { nom: `c${i}`, pos: c.pos, vif: 1.1, mot: TX.ecrans.caisse }; jouerSon('indice', { volume: 0.6, pan: borne(v.x / Math.max(1, d), -0.9, 0.9) }); }, 250 + d * 22); });
+  Sg.lots.forEach((c, i) => { if (c.pris) return; const d = c.pos.distanceTo(s.vide.p), v = c.pos.clone().sub(s.vide.p).applyQuaternion(inv); setTimeout(() => { if (etat !== s || !s.vide || c.pris) return; s.echos[`c${i}`] = { nom: `c${i}`, pos: c.pos, vif: 1.1, mot: TX.ecrans.caisse }; jouerSon('contact', { volume: 1.2, pan: borne(v.x / Math.max(1, d), -0.9, 0.9) }); }, 250 + d * 22); });
 }
 // Le grappin : ce qu'on regarde, à portée, vient tout seul dans la main.
 function saisir(v) { if (v.grappin) return null; const av = new THREE.Vector3(0, 0, -1).applyQuaternion(E.camera.quaternion); let m = null, mieux = DEBRIS.angle; for (const c of Sg.lots) { if (c.pris) continue; const u = c.pos.clone().sub(v.p), d = u.length(); if (d > DEBRIS.grappin) continue; const a = d < 3 ? 0 : u.angleTo(av); if (a < mieux) { mieux = a; m = c; } } return m; }
@@ -194,7 +194,7 @@ function ecouterSignal() {
   for (const c of Sg.sites) { const d = c.pos.distanceTo(s.p), r = relatif(c.pos), pan = borne(Math.sin(r.cap), -0.9, 0.9), sur = d < SIGNAL.certitude; if (s.fait) continue;
     tard(350 + d / ECOUTE.vitesse * 1000, () => { s.entendus.add(c.nom); s.echos[c.nom] = { nom: c.nom, pos: c.pos, vif: 1.6, mot: sur || s.morts.has(c.nom) || (c.vrai && s.sur) ? c.vrai ? TX.ecrans.bat : TX.ecrans.mort : '' }; if (c.vrai) for (const k of [0, 420, 840]) tard(k, () => jouerSon('indice', { pan, volume: 1.25 })); else jouerSon('grincement', { pan, volume: 0.8, hauteur: -6 });
       if (sur && c.vrai && !s.sur) { s.sur = true; dire('bat'); } if (sur && !c.vrai && !s.morts.has(c.nom)) { s.morts.add(c.nom); dire('mort'); } }); }
-  if (Sg.nid) tard(900, () => jouerSon('cc-eveil', { hauteur: -14, volume: 0.7 }));
+  if (Sg.nid) tard(900, () => jouerSon('essaim-appel', { volume: 0.7 }));
   if (s.etape === 'signal') tard(2300, () => { s.etape = 'suivre'; tache('suivre'); dire('trois'); });
 }
 // Le choix est fait (l'hôte l'a noté) : on repart. Sur la coque, le câble ramène d'abord.
@@ -275,13 +275,13 @@ async function quitterTourelle(mot, n = 0) {
 function chasser(dt) {
   const s = etat, T = s.tour, calme = Tr.calme, r = Tr.avancer(dt, temps, { yaw: T?.yaw ?? Math.PI, tang: T?.tang ?? 0, tir: Boolean(T && (tenu('tir') || tenu('monte'))), occupe: Boolean(T) && s.etape === 'chasse' });
   const pan = (p) => { const v = p.clone().sub(s.p).applyQuaternion(E.camera.quaternion.clone().invert()); return borne(v.x / Math.max(1, v.length()), -0.9, 0.9); };
-  if (r.tir) { jouerSon('canon', { volume: 0.75, hauteur: -4 }); s.secousse = Math.max(s.secousse, 0.11); } if (r.touche) { jouerSon('impact-ennemi', { volume: 0.55 }); T.pose = 1; } if (r.crache) jouerSon('tir-sentinelle', { volume: 0.5, hauteur: -5, pan: pan(r.crache) });
-  if (r.tue) { jouerSon('explosion', { pan: pan(r.ou), volume: 0.9 }); jouerSon('mort-creature', { pan: pan(r.ou), hauteur: -7 }); } if (r.bloque) { bref('chauffe'); jouerSon('purge', { volume: 0.8 }); }
-  if (r.recu) { s.coque = Math.max(0.12, s.coque - r.recu * (calme ? CHASSE.degatsCalme : CHASSE.degats)); s.secousse = 0.7; jouerSon('impact-coque', { hauteur: -5 }); if (s.coque < 0.16 && s.etape === 'chasse') { if (s.nid) reculer(); else quitterTourelle('lachent'); return; } }
+  if (r.tir) { jouerSon('tourelle-tir'); s.secousse = Math.max(s.secousse, 0.11); } if (r.touche) { jouerSon('essaim-touche', { volume: r.tue || r.poche ? 0.4 : 0.8 }); T.pose = 1; } if (r.crache) jouerSon('essaim-crache', { pan: pan(r.crache) }); if (r.passe) jouerSon('essaim-passe', { pan: pan(r.passe) });
+  if (r.tue) { const d = r.ou.distanceTo(s.p); jouerSon('essaim-meurt', { pan: pan(r.ou), volume: borne(150 / d, 0.45, 1.15), etouffe: borne((d - 60) / 400, 0, 0.6) }); } if (r.bloque) { bref('chauffe'); jouerSon('tourelle-chauffe'); }
+  if (r.recu) { s.coque = Math.max(0.12, s.coque - r.recu * (calme ? CHASSE.degatsCalme : CHASSE.degats)); s.secousse = 0.7; jouerSon('impact-coque', { hauteur: -5 }); if (s.coque < 0.6 && s.coque > 0.16) jouerSon('coque-plie', { retard: 0.25 }); if (s.coque < 0.16 && s.etape === 'chasse') { if (s.nid) reculer(); else quitterTourelle('lachent'); return; } }
   if (s.nid) { chasserNid(r); if (etat !== s || s.etape !== 'chasse') return; }
   if (r.tue) s.abattus = (s.abattus || 0) + r.tue;
   if (r.fin && s.etape === 'chasse' && !s.nid) { const n = CHASSE.prime * (s.abattus || 0); if (partie && n) o.prime?.(n); quitterTourelle(partie && n ? 'chasseprime' : 'chassefin', n); return; }
-  if (Tr.vague > (s.vagueVue ?? 0)) { s.vagueVue = Tr.vague; bref('vague'); jouerSon('cc-eveil', { hauteur: -10, volume: 0.8 }); }
+  if (Tr.vague > (s.vagueVue ?? 0)) { s.vagueVue = Tr.vague; bref('vague'); jouerSon('essaim-appel'); }
   for (const n in s.echos) if (n[0] === 'x') delete s.echos[n]; Tr.vivants.forEach((e, i) => { s.echos[`x${i}`] = { nom: `x${i}`, pos: e.p, vif: 1.2 }; }); if (s.nid) Sg.nid.poches.forEach((x, i) => { if (x.pv > 0) s.echos[`xp${i}`] = { nom: `xp${i}`, pos: x.p, vif: 1.2 }; });
   if (T) { T.pose = Math.max(0, T.pose - dt * 7); const c = q('point'); c.style.transform = `scale(${1 + 1.6 * T.pose})`; const t = `${TX.coqueC.replace('{c}', Math.round(s.coque * 100))}${s.nid ? ` · ${TX.poches.replace('{n}', Sg.nid.reste)}` : ''}`; if (elTache.children[1].textContent !== t) elTache.children[1].textContent = t; const g = q('chaleur'); g.firstElementChild.style.width = `${Tr.chaleur * 100}%`; g.classList.toggle('trop', Tr.bloque); }
 }
@@ -294,7 +294,7 @@ async function attaquerNid() {
   s.etape = 'chasse'; tache('tourelle'); file.length = 0; tParole = 0; dire('nidtour'); jouerSon('alarme', { volume: 0.4 }); noir.classList.remove('on');
 }
 function chasserNid(r) {
-  const s = etat; if (r.poche) { s.secousse = 0.5; jouerSon('explosion', { hauteur: -2 }); jouerSon('membre', { hauteur: -9, volume: 1.2 }); jouerSon('mort-creature', { hauteur: -12 }); const n = Sg.nid.reste; tParole = 0; file.length = 0; if (n) dire(TX.dire.poche.replace('{n}', n)); else { s.secousse = 1; o.nidCreve?.(); jouerSon('explosion-grosse'); jouerSon('cc-eveil', { hauteur: -16, volume: 1.2 }); dire('nidmort'); } }
+  const s = etat; if (r.poche) { s.secousse = 0.5; jouerSon('nid-poche'); const n = Sg.nid.reste; tParole = 0; file.length = 0; if (n) dire(TX.dire.poche.replace('{n}', n)); else { s.secousse = 1; o.nidCreve?.(); jouerSon('nid-meurt'); dire('nidmort'); } }
   if (r.fin) quitterNid();
 }
 async function reculer() { const s = etat; s.etape = 'cycle'; tParole = 0; file.length = 0; dire('nidrecul'); await attendre(900); if (etat === s) quitterNid(true); }
@@ -353,7 +353,7 @@ function suite(dt) {
   if (s.etape === 'epave' && !s.vue.epave && s.p.distanceTo(E.contacts.epave.pos) < 430) { s.vue.epave = 1; dire('vue'); }
   if (Sg && !Sg.passage && !Sg.surNous && !Sg.debris && !s.vue.chose && Sg.vrai.pos.distanceTo(s.p) < Sg.vrai.r + SIGNAL.vue) { s.vue.chose = 1; s.sur = true; tParole = 0; dire(TX.vues[Sg.id]); if (Sg.id === 'phare') { Sg.eteindre(); jouerSon('courant', { hauteur: -8 }); } if (Sg.id === 'chant' || Sg.id === 'convoi') jouerSon('cc-eveil', { hauteur: -12 }); }
   if (partie && s.sort === 'ombre' && s.etape === 'fuir') { s.etape = 'calme'; s.minute = 5; }
-  if (s.sort === 'chasse' && s.etape === (partie ? 'fuir' : 'calme') && s.assis && s.siege > 0.98 && reste()) { s.sort = ''; s.etape = 'chasse'; tache('chasse'); Tr.commencer({ calme: o.calme?.() }); dire('chasse'); s.secousse = 0.4; jouerSon('alarme', { volume: 0.5 }); jouerSon('cc-eveil', { hauteur: -10 }); return; }
+  if (s.sort === 'chasse' && s.etape === (partie ? 'fuir' : 'calme') && s.assis && s.siege > 0.98 && reste()) { s.sort = ''; s.etape = 'chasse'; tache('chasse'); Tr.commencer({ calme: o.calme?.() }); dire('chasse'); s.secousse = 0.4; jouerSon('alarme', { volume: 0.5 }); jouerSon('essaim-appel', { retard: 0.3 }); return; }
   if (s.etape === 'fuir' && reste()) { s.etape = 'panne'; tache('panne'); s.alerte = true; s.secousse = 1; I.panne.allumer(); jouerSon('explosion', { hauteur: -3, volume: 0.8 }); dire('panne'); s.air = 1; s.sirene = 0.5; }
   if (s.etape === 'panne') { s.air = Math.max(0.12, s.air - dt / PANNE.air); s.sirene -= dt; if (s.sirene <= 0) { s.sirene = 2.6; jouerSon('alarme', { volume: 0.5 }); } if (I.panne.reste <= 0.01) { s.alerte = false; I.panne.on = false; dire('pannefin'); if (partie) { route(); s.air = 1; } else { s.etape = 'calme'; s.minute = 3; tache('fuir'); } } }
   if (s.etape === 'calme') { s.air = Math.min(1, s.air + dt * 0.05); if (s.assis && s.siege > 0.98 && reste()) { s.etape = 'ombre'; tache('silence'); E.ombre.lancer(s.p, qs()); s.vus = 0; dire('ombre'); s.echos.ombre = { nom: 'ombre', pos: E.ombre.G.position, vif: 9 }; s.plainte = 1.5; } }
@@ -385,9 +385,18 @@ function reperes(dt) {
   for (const [n, el] of elReps) if (!vus.has(n)) { el.remove(); elReps.delete(n); }
   return liste;
 }
-const son = { casque: 0, niveau: 0, vitesse: 0, boost: 0, station: 0 }; let reacteur = null, ambiance = null, souffle = null;
+const son = { casque: 0, niveau: 0, vitesse: 0, boost: 0, station: 0 }; let reacteur = null, ambiance = null, souffle = null, pres = null, presNom = '';
 function sonner() { if (o.sonsDehors) return; (reacteur ||= sonContinu('reacteur'))?.regler(son); (ambiance ||= sonContinu('station'))?.regler({ niveau: son.station }); if (son.casque || souffle) (souffle ||= sonContinu('epave'))?.regler({ niveau: son.casque ? 0.12 : 0, casque: true, effort: son.casque }); }
-function taire() { son.casque = son.niveau = son.station = son.boost = 0; sonner(); }
+// Ce qui est dehors et qu'on sent dans la coque : le nid, le passage. De près, la tôle travaille.
+function sentirDehors(dt) {
+  if (o.sonsDehors) return; const s = etat, nom = Sg?.nid ? 'nid' : Sg?.passage?.type; if (pres && presNom !== nom) { pres.arreter(); pres = null; } if (!nom) return; pres ||= sonContinu(`dehors-${presNom = nom}`);
+  const N = Sg.nid || Sg.passage, d = N.pos.distanceTo(s.p) - N.r, f = Sg.nid ? (Sg.nid.reste ? borne(1 - d / 420, 0, 1) : 0) : Math.max(N.force || 0, borne(1 - d / (N.D.portee * 2.6), 0, 1) * 0.5), r = relatif(N.pos);
+  pres.regler({ niveau: f * (s.vide || s.amarre ? 0.5 : 1) * (0.5 + 0.5 * f), force: f, pan: borne(Math.sin(r.cap), -0.7, 0.7) });
+  if (nom === 'troudenoir' && f > 0.2) { s.plie = (s.plie ?? 1.5) - dt * (0.6 + f * 1.6); if (s.plie <= 0) { s.plie = 2 + Math.random() * 3; jouerSon('coque-plie', { volume: 0.5 + 0.7 * f, pan: Math.random() * 1.6 - 0.8 }); } }
+}
+// Les petites tuyères : un souffle quand on glisse de côté ou qu'on vire sec.
+function souffler(c) { const s = etat, v = c || (Math.abs(s.vy) > 0.32 ? Math.sign(s.vy) : 0); if (v !== (s.tuyere || 0)) { s.tuyere = v; if (v) jouerSon('jet', { pan: -0.6 * v }); } }
+function taire() { pres?.arreter(); pres = null; son.casque = son.niveau = son.station = son.boost = 0; sonner(); }
 function image(dt) {
   if (!R || !etat || dedans) return;
   if (!o.enPause()) avancer(dt); if (!etat || dedans) return;
@@ -399,7 +408,7 @@ function avancer(dt) {
   s.pk += ((s.projecteur && !s.coupe ? 1 : 0) - s.pk) * Math.min(1, dt * 9); const G = s.geste = gestes(); elGeste.classList.toggle('on', Boolean(G && !G.muet)); if (G && !G.muet) { const t = 'E'; elGeste.children[0].textContent = t; if (elGeste.children[1].textContent !== G.t) elGeste.children[1].textContent = G.t; elGeste.children[2].style.width = G.k ? `${G.k() * 100}%` : '0'; }
   s.tenir = G?.tenir && tenu('agir') ? 1 : 0; if (s.tenir) G.tenir(dt); elTache.classList.toggle('on', !s.assis || Boolean(s.tour)); if (q('chaleur').hidden === Boolean(s.tour)) q('chaleur').hidden = !s.tour;
   const echos = reperes(dt), but = s.etape === 'balise' ? E.contacts.balise.pos : s.etape === 'epave' ? E.quai.approche : s.etape === 'passage' ? Sg.passage.pos : (s.etape === 'suivre' || s.etape === 'nid') && s.sur ? Sg.vrai.pos : null; s.liste = echos; s.but = but && relatif(but); s.dt = dt;
-  son.niveau = s.coupe || s.amarre ? 0 : 0.35 + 0.65 * s.gaz; son.vitesse = s.gaz; son.boost = s.boost; son.station = s.vide ? 0 : s.coupe ? 0.06 : 0.42; son.casque = s.vide ? 0.25 + 0.6 * (1 - s.vide.air / VIDE.air) : 0; sonner();
+  son.niveau = s.coupe || s.amarre ? 0 : 0.35 + 0.65 * s.gaz; son.vitesse = s.gaz; son.boost = s.boost; son.station = s.vide ? 0 : s.coupe ? 0.06 : 0.42; son.casque = s.vide ? 0.25 + 0.6 * (1 - s.vide.air / VIDE.air) : 0; sonner(); sentirDehors(dt);
   const carte = partie && !s.auto && s.etape !== 'cycle' && !s.alerte && !s.vide?.auto && !s.tour; if (bCarte.hidden === carte) bCarte.hidden = !carte; const sl = partie && (s.etape === 'epave' || Boolean(viser())) && s.assis && !s.auto; { const m = Sg?.nid || Sg?.passage ? TX.seulNid : Sg ? TX.seulSignal : TX.seul; if (bSeul.firstChild.data !== m) bSeul.firstChild.data = m; } { const vd = Boolean(s.vide), t = s.tour ? TX.aideTour : vd ? Sg?.debris ? TX.aideDebris : TX.aideVide : TX.aide, on = vd || sl || Boolean(s.tour) || s.etape === 'signal'; if (q('aide').textContent !== t) q('aide').textContent = t; q('aide').hidden = !on; } if (bSeul.hidden === sl) { bSeul.hidden = !sl; }
 }
 function eclairer() { if (!Sg || Sg.surNous || Sg.debris || Sg.passage) return {}; let m = null, dm = Infinity; for (const c of Sg.sites) { const d = c.pos.distanceTo(etat.p); if (d < dm) { dm = d; m = c; } } return { pres: Math.max(6, dm - m.r * 0.4), vers: m.pos, large: m.r }; }

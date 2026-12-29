@@ -11,8 +11,8 @@ DOSSIER contient les deux sources (elles ne sont pas dans le dépôt) :
 
 Chaque son est une superposition de couches (une attaque, un corps, un grave, une queue), comme
 le fait un bruiteur : (fichier ou signal de synthese.py, dB, {dt retard, st demi-tons, hp, lp, deb, dur, fin fondu}).
-Écrit banque.mp3 (tous les sons bout à bout) et banque.json (place de chacun). Un top au
-début du fichier permet au jeu de rattraper le décalage du décodeur MP3 (src/sons.js).
+Écrit banque0.mp3 à banque2.mp3 (tous les sons bout à bout) et banque.json (place de chacun). Un top au
+début de chaque fichier permet au jeu de rattraper le décalage du décodeur MP3 (src/sons.js).
 « ecoute » écrit aussi un WAV par son dans DOSSIER/sortie.
 """
 import json, os, subprocess, sys
@@ -22,7 +22,7 @@ import synthese as Y
 
 SR = 44100
 SRC = sys.argv[1]
-ICI = os.path.join(os.path.dirname(__file__), '..', '..', 'assets', 'bruits')
+ICI = os.environ.get('SORTIE') or os.path.join(os.path.dirname(__file__), '..', '..', 'assets', 'bruits')
 O = lambda n: f'oculus/{n}'
 K = lambda n: f'banque/sci-fi-sounds/Audio/{n}'
 I = lambda n: f'banque/kenney_impactsounds/Audio/{n}'
@@ -157,7 +157,7 @@ R['tir-pied'] = [[(B('shot_03'), 0, d(st=-4 + v * .6)), (B(f'cannon_0{[5, 3, 5, 
 R['tir-vide'] = [[(O('MECHSwtch_SwitchSmallOff_OS_01'), 0, d(st=-5 - v)), (O('MECHLvr_LeverPull_OS_05'), -8, d(dur=.12, fin=.06, st=3))] for v in range(2)]
 R['chargeur-sort'] = [[(O('VEHMech_CarShiftStick_OS_01'), 0, d(st=1 + v)), (O('MECHLvr_LeverPull_OS_04'), -3, d(dt=.05, dur=.3, fin=.1)), (O(f'METLImpt_MetalObjDrop_OS_0{v + 2}'), -13, d(dt=.42, dur=.5, fin=.3, lp=6000))] for v in range(2)]
 R['chargeur-entre'] = [[(I(f'impactPlate_medium_00{v}'), 0, d(st=-1)), (O('MECHLvr_LeverPull_OS_05'), -2, d(dt=.03, dur=.25, fin=.1, st=1)), (O(f'FGHTImpt_PunchRegular_OS_0{v + 1}'), -11, d(hp=120, lp=2200))] for v in range(2)]
-R['culasse'] = [[(O('MECHLvr_LeverPull_OS_03'), 0, d(dur=.22, fin=.08, st=4)), (I(f'impactMetal_medium_00{v}'), -4, d(dt=.13, st=-2, dur=.3, fin=.2)), (O('MECHSwtch_SwitchSmallOn_OS_02'), -4, d(dt=.13))] for v in range(2)]
+R['culasse'] = [[(O('MECHLvr_LeverPull_OS_03'), 0, d(dur=.22, fin=.08, st=4, lp=2600)), (I(f'impactMetal_medium_00{v}'), -4, d(dt=.13, st=-2, dur=.3, fin=.2, lp=2600)), (O('MECHSwtch_SwitchSmallOn_OS_02'), -4, d(dt=.13, lp=2600))] for v in range(2)]
 R['impact-chair'] = [[(O(f'FGHTImpt_Kick_OS_0{v + 1}'), 0, d(st=0, hp=130, dur=.35, fin=.2)), (O(f'GORESqsh_BloodSquishSlimy_OS_0{v + 1}'), -1, d(dur=.38, fin=.22, st=-1)), (I(f'impactPunch_heavy_00{v}'), -8, d(st=-2, hp=70)), (O(f'GOREBone_BonesBreaking_OS_0{v % 3 + 1}'), -13, d(dur=.2, fin=.1)), d(chaleur=2.2)] for v in range(4)]
 R['impact-os'] = [[(O(f'GOREBone_SkullCracking_OS_0{v % 2 + 1}'), 0, d(dur=.5, fin=.25, st=-v)), (I(f'impactPunch_heavy_00{v}'), -2, d(st=-1)), (O(f'GORESqsh_BloodSquishSlimy_OS_0{v + 1}'), -6, d(dt=.03, dur=.4, fin=.25)), (I(f'impactPlate_light_00{v}'), -9, d(st=-2)), d(chaleur=2.4)] for v in range(3)]
 R['impact-tole'] = [[(O(f'METLImpt_MetalHitSurface_OS_0{[1, 3, 5, 2][v]}'), 0, d(dur=.6, fin=.4, st=-2)), (I(f'impactPlate_heavy_00{v}'), -2, d(st=1)), (S('misc_08'), -13, d(st=-3, dur=.2, fin=.1)), d(chaleur=2.)] for v in range(4)]
@@ -200,6 +200,20 @@ R['radio'] = [[(O('MECHSwtch_SwitchSmallOn_OS_01'), 0, d(hp=500, lp=4000)), (O('
 R['purge'] = [[(K('thrusterFire_002'), 0, d(dur=3, fin=2, hp=150, lp=7000)), (O('DOORMetl_HatchOpen_OS_01'), -2, d(st=-3)), (O('MACHInd_Hydraulic_OS_01'), -5, d(dur=2.5, fin=1)), (O('METLFric_ScratchCreepyReverb_OS_02'), -14, d(dt=.6, st=-5))]]
 R['fusee-main'] = [[(B('fw_02'), -2, d(lp=8000)), (K('thrusterFire_004'), -7, d(hp=700, lp=8000, dur=1.6, fin=1.2)), (O('MECHSwtch_SwitchSmallOn_OS_01'), -5, {})]]
 R['station-tic'] = [[(O(f'METLImpt_MetalHitSurface_OS_0{[1, 3, 4, 5][v]}'), 0, d(st=-10, lp=1500)), (O('DOORMetl_HatchClose_OS_01'), -9, d(st=-7, lp=900))] for v in range(4)]
+# --- Aux commandes : l'espace ne porte rien, tout arrive par la coque, sourd et lourd ---
+R['tourelle-tir'] = [[(B('shot_03'), 0, d(st=-8 + v * .5, dur=.3, fin=.15, lp=5200)), (B(f'cannon_0{4 + v % 2}'), -1, d(st=-6 + v * .4, dur=.5, fin=.3, lp=3200)), (I(f'impactPlate_heavy_00{v}'), -9, d(dt=.01, st=-11, lp=1400)), (O(f'MECHLvr_LeverPull_OS_0{3 + v % 3}'), -13, d(dt=.09, dur=.16, fin=.08, st=-3, lp=4200)), (K('lowFrequency_explosion_001'), -5, d(st=5, dur=.5, fin=.35)), d(chaleur=2.6)] for v in range(5)]
+R['tourelle-chauffe'] = [[(O('UIAlert_MetalError_OS_01'), -8, d(st=-7, lp=2600)), (K('thrusterFire_002'), 0, d(dur=1.7, fin=1.4, hp=500, lp=6500, st=4)), *[(I(f'impactMetal_light_00{i % 5}'), -13 - i, d(dt=.35 + i * .19 + .05 * (i % 3), st=3 - i, lp=5000)) for i in range(6)]]]
+R['essaim-touche'] = [[(I(f'impactPunch_heavy_00{v}'), 0, d(st=-6, lp=2600)), (O(f'GOREBone_BonesBreaking_OS_0{v % 3 + 1}'), -5, d(st=-7, dur=.3, fin=.18, lp=3400)), (I(f'impactMining_00{v}'), -8, d(st=-7, lp=2400))] for v in range(4)]
+R['essaim-meurt'] = [[(B(f'bang_0{[7, 2, 9, 4][v]}'), 0, d(st=-7, lp=3200, dur=1.1, fin=.7)), (O(f'GORESqsh_BloodSquishSlimy_OS_0{v % 3 + 1}'), -3, d(dt=.03, st=-7, dur=.9, fin=.5, lp=3000)), (O(f'GOREBone_BonesBreaking_OS_0{(v + 1) % 3 + 1}'), -5, d(dt=.06, st=-9, lp=2800)), (C(f'scream_0{v % 2 + 1}'), -10, d(st=-13, lp=2200, dur=1.4, fin=.8)), (K('lowFrequency_explosion_001'), -4, d(st=-2)), d(chaleur=2.2)] for v in range(4)]
+R['essaim-passe'] = [[(O(f'WHSH_WhooshMedium_OS_0{v % 3 + 1}'), 0, d(st=-11 + v, lp=2400)), (C2(f'bug_1{v % 3}'), -7, d(dt=.12, st=-11, lp=2600)), (C('monster_01'), -11, d(dt=.05, st=-10 + v, lp=1800, dur=.8, fin=.5)), (K('spaceEngineSmall_002'), -9, d(st=-3 - v, dur=.9, fin=.7, lp=1500))] for v in range(4)]
+R['essaim-crache'] = [[(C(f'spit_0{v + 1}'), 0, d(st=-9, lp=3400)), (O(f'WHSH_WhooshMedium_OS_0{v + 1}'), -5, d(st=-7, dur=.5, fin=.3, lp=2600)), (O('CREAMnstr_CreatureCreepy_OS_01'), -9, d(deb=.9, st=-7, dur=.6, fin=.4, lp=2000))] for v in range(3)]
+R['essaim-appel'] = [[(O(f'CREAHmn_GiantDeath_OS_0{v + 2}'), 0, d(st=-9, dur=2.6, fin=1.6, lp=1500)), (O(f'CREAMnstr_CreatureCreepyReverb_OS_0{v + 2}'), -3, d(st=-8, dur=2.8, fin=1.4, lp=2200)), (Y.grouillement(), -10, d(dt=.3, lp=2600)), d(chaleur=2.2)] for v in range(2)]
+R['nid-poche'] = [[(O(f'GORESqsh_BloodSquishSlimy_OS_0{v + 1}'), 0, d(st=-9, lp=3000)), (O(f'GORESqsh_BloodSquishSlimy_OS_0{(v + 1) % 3 + 1}'), -3, d(dt=.16, st=-13, lp=2200)), (B('bang_06'), -2, d(st=-10, lp=1800, dur=1.6, fin=1.1)), (O('OBJBag_CanvasCaseDrop_OS_01'), -6, d(dt=.05, st=-9, lp=2400)), (O(f'CREAHmn_GiantHurt_OS_0{v + 1}'), -6, d(dt=.22, st=-10, dur=2.2, fin=1.3, lp=1600)), d(chaleur=2.4)] for v in range(3)]
+R['nid-meurt'] = [[(O('CREAHmn_GiantDeathScream_OS_01'), 0, d(st=-10, dur=4.6, fin=2.4, lp=1700)), (B('bang_06'), -1, d(dt=.5, st=-11, lp=1800)), (O('GORESqsh_BloodSquishSlimy_OS_02'), -5, d(dt=.7, st=-15, lp=1800)), (B('bang_10'), -3, d(dt=1.7, st=-11, lp=1600)), (K('lowFrequency_explosion_000'), 0, d(dt=1.65, st=-5)), (K('explosionCrunch_004'), -7, d(dt=2.6, st=-9, lp=1500)), d(chaleur=2.2)]]
+R['coque-plie'] = [[(O(f'METLFric_ScratchCreepy{["", "Reverb", "", "Reverb"][v]}_OS_0{v % 2 + 1}'), 0, d(st=-13 - v, dur=2.2, fin=1.2, lp=1500)), (O('DOORMetl_HatchClose_OS_01'), -7, d(dt=.4 + v * .2, st=-13, lp=700)), (I(f'impactPlate_heavy_00{v}'), -10, d(dt=.7 + v * .15, st=-14, lp=900))] for v in range(4)]
+R['tracteur-clic'] = [[(O('CHAINMvmt_ChainsCreepy_OS_01'), -8, d(dur=.3, fin=.15, st=-3, lp=2600)), (I(f'impactMetal_heavy_00{v}'), 0, d(dt=.03, st=-6, lp=2600)), (O('MECHLvr_LeverPull_OS_05'), -4, d(dt=.02, st=-3, lp=3600))] for v in range(2)]
+R['jet'] = [[(K(f'thrusterFire_00{[2, 4, 2][v]}'), 0, d(deb=.1 + v * .25, dur=.34, fin=.24, hp=260, lp=3400, st=2 + v)), (O('MECHSwtch_SwitchSmallOff_OS_01'), -13, d(st=-7, lp=2400))] for v in range(3)]
+R['contact'] = [[(K('computerNoise_002'), -9, d(dur=.25, fin=.12, lp=3000)), (O('UIClick_ScifiTraditionalConfirm_OS_01'), 0, d(st=-9 + 2 * v, lp=2600)), (O('MECHSwtch_SwitchSmallOn_OS_01'), -9, d(st=-4, lp=3000))] for v in range(2)]
 # --- Interface ---
 R['survol'] = [[(O('MECHSwtch_SwitchSmallOff_OS_02'), 0, d(st=5 + v, dur=.06, fin=.03, lp=7000))] for v in range(2)]
 R['clic'] = [[(O('UIClick_MetalConfirm_OS_01'), 0, d(st=v, dur=.32, fin=.15)), (O('MECHSwtch_SwitchSmallOn_OS_02'), -9, d(st=-3, lp=6000))] for v in range(2)]
@@ -222,31 +236,47 @@ T = {
     'boucle-poussee': ([(Y.poussee(), 0)], 5),
     'boucle-epave': ([(O('AMBInd_RoomToneMachineRoom_LOOP_01'), 0, d(st=-3, lp=1800)), (O('DSGNDron_DroneCreepy_OS_01'), -15, d(deb=6, st=-10, lp=700)), (O('MACHMisc_MachineHum_LOOP_01'), -14, d(st=-7, lp=600))], 16),
     'boucle-station': ([(O('MACHHvac_HVAC_LOOP_01'), 0), (O('AMBInd_RoomToneMachineRoom_LOOP_01'), -3), (O('MACHMisc_MachineGeneric_LOOP_01'), -9)], 14),
+    # Le trou noir : la marée tire sur la tôle. La faille : l'air qui se déchire, au loin. La porte : une très vieille machine qui tourne encore.
+    'boucle-trounoir': ([(K('spaceEngineLow_004'), 0, d(st=-10, lp=420)), (O('DSGNDron_DroneCreepy_OS_01'), -3, d(deb=4, st=-12, lp=600)), (O('METLFric_ScratchCreepyReverb_OS_01'), -15, d(st=-17, lp=700)), (Y.poussee(12), -9, d(lp=260))], 14),
+    'boucle-faille': ([(O('DSGNDron_DroneCreepy_OS_01'), -4, d(deb=9, st=-3, lp=1500)), (S('loop_machine_02'), -13, d(st=-9, lp=1800)), (Y.poussee(10), -6, d(hp=200, lp=1300)), (K('forceField_000'), -16, d(st=-9, lp=2200))], 11),
+    'boucle-porte': ([(O('MACHMisc_MachineHum_LOOP_01'), 0, d(st=-13, lp=700)), (K('spaceEngineLow_002'), -2, d(st=-7, lp=420)), (K('engineCircular_003'), -14, d(st=-14, lp=1200)), (O('CHAINMvmt_ChainsCreepy_OS_01'), -20, d(st=-12, lp=1100))], 12),
+    # Le nid, vivant : ça respire, ça grouille, contre la coque.
+    'boucle-nid': ([(O('HMNBrth_MaleBreathing_OS_01'), 0, d(st=-15, lp=900)), (Y.grouillement(11), -7, d(st=-5, lp=2000)), (O('DSGNDron_DroneCreepy_OS_01'), -5, d(deb=6, st=-14, lp=420)), (C2('snore_02'), -9, d(st=-12, lp=900))], 13),
     'boucle-souffle': ([(O('HMNBrth_MaleBreathing_OS_01'), 0, d(hp=180, lp=2200))], 9),
 }
+
+
+LOTS = 3
 
 
 def principal():
     os.makedirs(ICI, exist_ok=True)
     sortie = os.path.join(SRC, 'sortie')
-    morceaux, place, t = [], {}, 0
-    def poser(x):
-        nonlocal t
-        deb = t; morceaux.append(x); morceaux.append(np.zeros(int(.06 * SR))); t += len(x) + int(.06 * SR)
-        return [round(deb / SR, 5), round(len(x) / SR, 5)]
-    top = np.zeros(int(.4 * SR)); top[int(.2 * SR):int(.2 * SR) + 40] = 0.95   # le top : front raide à 0,2 s
-    poser(top)
     liste = [(n, [melanger(c, duree=6) for c in v]) for n, v in R.items()] + [(n, [boucle(*v)]) for n, v in T.items()]
-    for n, v in liste:
-        place[n] = [poser(x) for x in v]
-        if 'ecoute' in sys.argv:
-            os.makedirs(sortie, exist_ok=True)
-            for i, x in enumerate(v):
-                subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', f'{sortie}/{n}-{i}.ogg'], input=x.astype(np.float32).tobytes())
-    tout = np.concatenate(morceaux).astype(np.float32)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '96k', os.path.join(ICI, 'banque.mp3')], input=tout.tobytes(), check=True)
-    json.dump({'top': 0.2, 'sons': place}, open(os.path.join(ICI, 'banque.json'), 'w'), separators=(',', ':'))
-    print(len(place), 'sons,', sum(map(len, place.values())), 'versions,', round(len(tout) / SR), 's')
+    # En trois fichiers de même longueur : un seul, décodé d'un coup, figeait l'image au premier clic.
+    longs, lots, total = [0] * LOTS, [[] for _ in range(LOTS)], 0
+    for n, v in sorted(liste, key=lambda e: -sum(map(len, e[1]))):
+        i = longs.index(min(longs)); lots[i].append((n, v)); longs[i] += sum(map(len, v))
+    plans = []
+    for i, lot in enumerate(lots):
+        morceaux, place, t = [], {}, 0
+        def poser(x):
+            nonlocal t
+            deb = t; morceaux.append(x); morceaux.append(np.zeros(int(.06 * SR))); t += len(x) + int(.06 * SR)
+            return [round(deb / SR, 5), round(len(x) / SR, 5)]
+        top = np.zeros(int(.4 * SR)); top[int(.2 * SR):int(.2 * SR) + 40] = 0.95   # le top : front raide à 0,2 s
+        poser(top)
+        for n, v in lot:
+            place[n] = [poser(x) for x in v]
+            if 'ecoute' in sys.argv:
+                os.makedirs(sortie, exist_ok=True)
+                for k, x in enumerate(v):
+                    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', f'{sortie}/{n}-{k}.ogg'], input=x.astype(np.float32).tobytes())
+        tout = np.concatenate(morceaux).astype(np.float32); total += len(tout) / SR
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '96k', os.path.join(ICI, f'banque{i}.mp3')], input=tout.tobytes(), check=True)
+        plans.append(place)
+    json.dump({'top': 0.2, 'lots': plans}, open(os.path.join(ICI, 'banque.json'), 'w'), separators=(',', ':'))
+    print(sum(map(len, plans)), 'sons,', sum(len(v) for p in plans for v in p.values()), 'versions,', round(total), 's')
 
 
 principal()

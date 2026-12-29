@@ -19,7 +19,7 @@
 
 import { FLUIDITE } from '../data/rendu3d.js';
 
-let logiciel;
+let logiciel, carte = '';
 export function renduLogiciel() {
   if (logiciel !== undefined) return logiciel;
   logiciel = null;
@@ -28,12 +28,36 @@ export function renduLogiciel() {
     if (gl) {
       const ext = gl.getExtension('WEBGL_debug_renderer_info');
       const nom = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+      carte = nom;
       logiciel = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(nom);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
   } catch { logiciel = null; }
   return logiciel;
 }
+
+// Le nom de la carte qui dessine, tel que le navigateur le donne, débarrassé de son enrobage :
+// « ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x2504) Direct3D11 vs_5_0…) » -> « NVIDIA GeForce RTX 3060 ».
+export function nomCarte() {
+  renduLogiciel();
+  const m = /^ANGLE \([^,]*, (.+)\)$/.exec(carte);
+  const brut = (m ? m[1] : carte).trim();
+  return (brut.replace(/ANGLE Metal Renderer: /, '').replace(/ ?(\(0x[0-9a-f]+\)|Direct3D|OpenGL|D3D|Vulkan|,).*$/i, '').trim() || brut).slice(0, 60);
+}
+
+// La finesse d'image trouvée dans l'épave (0 : la meilleure), gardée d'une visite à l'autre à part de
+// la partie. Au bout d'un jour, on retente un cran de mieux : un ralentissement passager ne reste pas.
+const CLE = 'epave.finesse';
+export const finesse = {
+  lire() {
+    try {
+      const d = JSON.parse(localStorage.getItem(CLE) || 'null');
+      if (!Number.isInteger(d?.cran) || d.cran < 0) return 0;
+      return Math.max(0, d.cran - (Date.now() - d.le < FLUIDITE.memoire ? 0 : 1));
+    } catch { return 0; }
+  },
+  garder(cran) { try { localStorage.setItem(CLE, JSON.stringify({ cran, le: Date.now() })); } catch { /* sans stockage : retrouvée à chaque visite */ } },
+};
 
 export function creerFluidite() {
   let attente = FLUIDITE.attenteDepart; // secondes ignorées après un départ ou un changement

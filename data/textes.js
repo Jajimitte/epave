@@ -217,9 +217,10 @@ export const TEXTES = {
     commandesAide: 'Les touches du clavier, réglables une à une.',
     commandesBouton: 'Régler les touches',
     ips: 'Afficher les images par seconde',
-    ipsAide: 'Un petit compteur dans le coin de la minicarte.',
+    ipsAide: 'Sur la minicarte, dans l\'épave et au poste.',
     version: 'Version {v}',
-    renduCarte: ' · carte graphique',
+    renduCarte: ' · carte graphique : {nom}',
+    renduInconnue: 'nom non communiqué',
     renduLogiciel: ' · sans carte graphique',
   },
   commandes: {

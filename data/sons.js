@@ -108,6 +108,21 @@ export const SONS = {
   'sn-mal': { bus: 'effets', gain: -15, variantes: 2, duree: 1.5, voix: 2, ecart: 0.2, hauteur: 1, volumeAlea: 1.5, espace: 0.2 },
   'sn-mort': { bus: 'effets', gain: -7, variantes: 1, duree: 1.5, voix: 2, ecart: 0.12, hauteur: 0.5, volumeAlea: 1.5, espace: 0.3 },
 
+  // Aux commandes : l'espace ne porte rien, tout arrive par la coque, sourd et lourd.
+  'tourelle-tir': { bus: 'effets', gain: -8, variantes: 5, duree: 0.9, voix: 4, ecart: 0.05, hauteur: 0.5, volumeAlea: 1.5, espace: 0.12, rafale: { fenetre: 0.4, baisse: 0.5, plancher: -2.5 } },
+  'tourelle-chauffe': { bus: 'effets', gain: -12, variantes: 1, duree: 1.8, voix: 1, ecart: 0.5, hauteur: 0.3, volumeAlea: 1.5, espace: 0.2 },
+  'essaim-touche': { bus: 'effets', gain: -15, variantes: 4, duree: 0.5, voix: 3, ecart: 0.05, hauteur: 1.5, volumeAlea: 1.5, espace: 0.15 },
+  'essaim-meurt': { bus: 'effets', gain: -9, variantes: 4, duree: 1.6, voix: 3, ecart: 0.08, hauteur: 1.2, volumeAlea: 1.5, espace: 0.35, esquive: -2 },
+  'essaim-passe': { bus: 'effets', gain: -10, variantes: 4, duree: 1.3, voix: 2, ecart: 0.35, hauteur: 1.5, volumeAlea: 1.5, espace: 0.3 },
+  'essaim-crache': { bus: 'effets', gain: -14, variantes: 3, duree: 0.8, voix: 2, ecart: 0.15, hauteur: 1.5, volumeAlea: 1.5, espace: 0.25 },
+  'essaim-appel': { bus: 'effets', gain: -10, variantes: 2, duree: 3, voix: 1, ecart: 1.5, hauteur: 0.8, volumeAlea: 1.5, espace: 0.5, esquive: -2 },
+  'nid-poche': { bus: 'effets', gain: -6, variantes: 3, duree: 2.6, voix: 2, ecart: 0.2, hauteur: 0.6, volumeAlea: 1.5, espace: 0.4, esquive: -4 },
+  'nid-meurt': { bus: 'effets', gain: -4, variantes: 1, duree: 5.5, voix: 1, ecart: 2, hauteur: 0, volumeAlea: 1.5, espace: 0.5, esquive: -7 },
+  'coque-plie': { bus: 'effets', gain: -12, variantes: 4, duree: 2.5, voix: 1, ecart: 1.2, hauteur: 1.5, volumeAlea: 1.5, espace: 0.4 },
+  jet: { bus: 'effets', gain: -22, variantes: 3, duree: 0.4, voix: 2, ecart: 0.18, hauteur: 1.2, volumeAlea: 1.5, espace: 0.05 },
+  contact: { bus: 'effets', gain: -16, variantes: 2, duree: 0.5, voix: 2, ecart: 0.1, hauteur: 0.5, volumeAlea: 1.5, espace: 0.15 },
+  'tracteur-clic': { bus: 'effets', gain: -13, variantes: 2, duree: 0.5, voix: 1, ecart: 0.15, hauteur: 0.8, volumeAlea: 1.5, espace: 0.2 },
+
   // Ambiance de la station (Phare) : petits bruits lointains posés sur le fond continu.
   'station-tic': { bus: 'ambiance', gain: -24, variantes: 4, duree: 1.6, voix: 1, ecart: 2, hauteur: 2, espace: 0.8 },
 
@@ -135,6 +150,11 @@ export const CONTINUS = {
   laser: { bus: 'effets', gain: -21, lissage: 0.06, repos: 0.6, note: 196, filtre: 1500, grain: 1400 },
   tracteur: { bus: 'effets', gain: -24, lissage: 0.3, repos: 1, note: 58, bat: 3.1 }, // RT : bourdon du rayon tracteur
   station: { bus: 'ambiance', gain: -25, boucle: 'boucle-station', lissage: 1.2, repos: 3, bourdon: 50, vent: 650, souffle: 0.07 },
+  // Dehors, tout près : le nid qui respire ; ce que la marée, la déchirure ou la vieille machine font à la coque.
+  'dehors-nid': { bus: 'ambiance', gain: -15, boucle: 'boucle-nid', lissage: 0.8, repos: 3, sourd: [260, 2200] },
+  'dehors-troudenoir': { bus: 'ambiance', gain: -11, boucle: 'boucle-trounoir', lissage: 0.6, repos: 3, sourd: [140, 1100] },
+  'dehors-faille': { bus: 'ambiance', gain: -15, boucle: 'boucle-faille', lissage: 0.6, repos: 3, sourd: [300, 3200] },
+  'dehors-porte': { bus: 'ambiance', gain: -14, boucle: 'boucle-porte', lissage: 0.8, repos: 3, sourd: [220, 1700] },
   epave: { bus: 'ambiance', gain: -20, boucle: 'boucle-epave', respire: true, lissage: 1.2, repos: 3, bourdon: 37, vent: 380, souffle: 0.05 },
 };
 
@@ -173,6 +193,8 @@ AMBIANCE.salle = [6, 13];
 
 // Banque d'enregistrements absente : le son fabriqué en code le plus proche.
 export const SECOURS = {
+  'tourelle-tir': 'canon', 'tourelle-chauffe': 'boost', 'essaim-touche': 'impact-ennemi', 'essaim-meurt': 'explosion', 'essaim-passe': 'grincement', 'essaim-crache': 'tir-sentinelle', 'essaim-appel': 'nid-vague',
+  'nid-poche': 'explosion', 'nid-meurt': 'explosion-grosse', 'coque-plie': 'grincement', jet: 'pas', contact: 'clic', 'tracteur-clic': 'impact-rocher',
   'pas-creature': 'pas', 'porte-coup': 'impact-coque', ramasse: 'achat', fissure: 'impact-coque',
   'sentinelle-reveil': 'console', sonde: 'impact-bouclier', lampe: 'clic', heurt: 'coup-heros', coeur: 'coup-heros', neon: 'arc', alarme: 'refus', courant: 'console',
   radio: 'clic', purge: 'explosion', 'fusee-main': 'roquette',

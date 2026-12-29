@@ -1,4 +1,4 @@
-// Bruitages (ES) : de vrais enregistrements superposés (assets/bruits/banque.mp3, assemblés par
+// Bruitages (ES) : de vrais enregistrements superposés (assets/bruits/, assemblés par
 // outils/bruitages/bruitages.py). Si la banque ne se charge pas, et pour les sons d'interface
 // musicaux, les recettes fabriquées en code ci-dessous prennent le relais.
 //
@@ -407,13 +407,13 @@ const R = {
 
 // Calcule les variantes d'un son dans un OfflineAudioContext (mono), les découpe, ramène
 // la fin à zéro et la crête à 0,8.
-// Banque d'enregistrements : un seul fichier, découpé d'après banque.json. Le décodeur MP3 peut
+// Banque d'enregistrements : trois fichiers, découpés d'après banque.json. Le décodeur MP3 peut
 // décaler le tout de quelques dizaines de millisecondes : le top du début donne ce décalage.
 // Adoucir : un son criard fatigue et sonne maigre. On mesure la part des aigus ; si elle domine, on les
 // rabat juste assez (sans décaler la phase), puis on rend la force perdue : le corps du son passe devant.
 // GRAVE : enregistrements joués plus lentement, donc plus graves (rapport).
 const GRAVE = { 'rj-menace': 0.55, culasse: 0.72, 'sn-mal': 0.68, 'fusee-main': 0.8, membre: 0.7, 'rj-mal': 0.85, 'rj-eveil': 0.85 };
-const DOUX = { coupe: 1500, part: 0.1, plancher: 0.05 };
+const DOUX = { coupe: 1500, part: 0.075, plancher: 0.05 };
 function adoucir(d, sr, boucle = false) {
   const n = d.length, bas = new Float32Array(n), k = 1 - Math.exp(-2 * Math.PI * DOUX.coupe / sr), amorce = boucle ? Math.min(n, 2000) : 0;
   let y = 0, crete = 0, force = 0; for (let i = n - amorce; i < n; i++) y += (d[i] - y) * k;
@@ -426,29 +426,34 @@ function adoucir(d, sr, boucle = false) {
   const q = Math.min(Math.sqrt(force / (f2 || 1)), Math.max(0.8, crete) / (c2 || 1)); for (let i = 0; i < n; i++) d[i] *= q;
 }
 let fichiers = null;
-const chargerBanque = () => (fichiers ||= Promise.all(['banque.json', 'banque.mp3'].map((f) => fetch(new URL(`../assets/bruits/${f}`, import.meta.url).href + new URL(import.meta.url).search)))
-  .then(([j, m]) => { if (!j.ok || !m.ok) throw new Error('banque absente'); return Promise.all([j.json(), m.arrayBuffer()]); }));
+const chargerBanque = () => (fichiers ||= Promise.all(['banque.json', 'banque0.mp3', 'banque1.mp3', 'banque2.mp3'].map((f) => fetch(new URL(`../assets/bruits/${f}`, import.meta.url).href + new URL(import.meta.url).search)))
+  .then((l) => { if (l.some((r) => !r.ok)) throw new Error('banque absente'); return Promise.all(l.map((r, i) => (i ? r.arrayBuffer() : r.json()))); }));
 async function decouperBanque(ctx) {
-  const [plan, mp3] = await chargerBanque();
-  const tout = await ctx.decodeAudioData(mp3.slice(0)), sr = tout.sampleRate, src = tout.getChannelData(0);
+  const [plan, ...mp3] = await chargerBanque(), sortie = new Map();
+  for (let k = 0; k < mp3.length; k++) await decouper(ctx, plan.lots[k], plan.top, mp3[k], sortie);
+  return sortie;
+}
+async function decouper(ctx, place, haut, mp3, sortie) {
+  const tout = await ctx.decodeAudioData(mp3.slice(0)), sr = tout.sampleRate;
+  // Jamais getChannelData sur le fichier entier : tout recopier d'un coup fige l'image. Morceau par morceau.
+  const lire = (i, n) => { const x = new Float32Array(n); tout.copyFromChannel(x, 0, i); return x; };
   let top = 0;
-  const fin = Math.floor(sr * 0.35);
-  for (let i = 0; i < fin; i++) if (Math.abs(src[i]) > 0.3) { top = i; break; }
-  const decalage = top ? top - Math.round(plan.top * sr) : 0, sortie = new Map();
+  const fin = Math.floor(sr * 0.35), tete = lire(0, fin);
+  for (let i = 0; i < fin; i++) if (Math.abs(tete[i]) > 0.3) { top = i; break; }
+  const decalage = top ? top - Math.round(haut * sr) : 0;
   let t0 = performance.now();
-  for (const [nom, l] of Object.entries(plan.sons)) {
+  for (const [nom, l] of Object.entries(place)) {
     const tampons = []; sortie.set(nom, tampons);
     for (const [deb, dur] of l) {
       if (performance.now() - t0 > 5) { await pause(); t0 = performance.now(); } // par petits morceaux : l'image ne saute pas
       const lent = GRAVE[nom] || 1, n = Math.floor(dur * sr / lent), i0 = Math.max(0, Math.round(deb * sr) + decalage);
       const b = new AudioBuffer({ numberOfChannels: 1, length: n, sampleRate: sr }), d = b.getChannelData(0);
-      if (lent === 1) d.set(src.subarray(i0, i0 + n)); else for (let i = 0; i < n; i++) { const x = i0 + i * lent, j = Math.floor(x), u = x - j; d[i] = (src[j] || 0) * (1 - u) + (src[j + 1] || 0) * u; }
+      if (lent === 1) tout.copyFromChannel(d, 0, i0); else { const src = lire(i0, Math.ceil(n * lent) + 2); for (let i = 0; i < n; i++) { const x = i * lent, j = Math.floor(x), u = x - j; d[i] = (src[j] || 0) * (1 - u) + (src[j + 1] || 0) * u; } }
       adoucir(d, sr, nom.startsWith('boucle-'));
       if (!nom.startsWith('boucle-')) { const f = Math.floor(sr * 0.002); for (let i = 0; i < f; i++) { d[i] *= i / f; d[n - 1 - i] *= i / f; } }
       tampons.push(b);
     }
   }
-  return sortie;
 }
 async function rendreSon(nom, sr, bruit) {
   const D = SONS[nom], n = D.variantes, longueur = Math.ceil(sr * D.duree);
@@ -646,9 +651,15 @@ export function creerMoteurSons(ctx, sorties, { cache = null, apres = null } = {
       lp.connect(g).connect(n.sortie);
       return () => {};
     },
+    'dehors-nid': dehors, 'dehors-troudenoir': dehors, 'dehors-faille': dehors, 'dehors-porte': dehors,
     station: (n, D) => ambianceTenue(n, D),
     epave: (n, D) => ambianceTenue(n, D),
   };
+  // Ce qui est dehors, senti par la coque : plus on approche (force, 0 à 1), plus c'est clair et rapide.
+  function dehors(n, D) {
+    const b = n.boucle(D.boucle), lp = n.filtre('lowpass', D.sourd[0], 0.7); (b || n.bruit()).connect(lp).connect(n.sortie);
+    return (c, t, tau) => { const f = borne(c.force ?? 0, 0, 1); lp.frequency.setTargetAtTime(D.sourd[0] * (D.sourd[1] / D.sourd[0]) ** f, t, tau); b?.playbackRate.setTargetAtTime(0.85 + 0.3 * f, t, tau); };
+  }
   function ambianceTenue(n, D) {
     const b = n.boucle(D.boucle);
     if (b) {

@@ -11,7 +11,7 @@ import { partie } from './sauvegarde.js';
 import { ouvrirCommandes } from './commandes.js';
 import { audio } from './audio.js';
 import { entree } from './entree.js';
-import { renduLogiciel } from './fluidite.js';
+import { renduLogiciel, nomCarte } from './fluidite.js';
 import { TEXTES } from '../data/textes.js';
 import { TAILLES_TEXTE } from '../data/regles.js';
 import { TEXTES_COMBAT } from '../data/textesCombat.js';
@@ -25,7 +25,7 @@ export function definirApresImport(fn) { apresImportParDefaut = fn; }
 // E2e.2 : sous la version, ce qui dessine la 3D (diagnostic de fluidité).
 function texteRendu() {
   const l = renduLogiciel();
-  return l === null ? '' : l ? T.renduLogiciel : T.renduCarte;
+  return l === null ? '' : l ? T.renduLogiciel : T.renduCarte.replace('{nom}', nomCarte() || T.renduInconnue);
 }
 
 export function ouvrirOptions({ apresImport = apresImportParDefaut } = {}) {

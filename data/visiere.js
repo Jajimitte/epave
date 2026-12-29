@@ -45,6 +45,7 @@ export const TEXTES_VISIERE = {
   objectif: 'Fouiller l\'épave · X pour rentrer quand tu veux',
   objectifCourant: 'Rétablir le courant : {salle}',
   objectifFini: 'Tout est fouillé : X pour rentrer au vaisseau',
+  ips: '{n} i/s · finesse {d} %',
   aide: 'ZQSD marcher · souris ou ←/→ regarder · clic ou E : fouiller, attaquer · R résonance · L lampe · 1 stimpak · 2 batterie · X retour au vaisseau',
   optionCombat: 'Combat dans les épaves',
   combats: [['tour', 'Temps figé'], ['calme', 'En direct, calme'], ['direct', 'En direct']],

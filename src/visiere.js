@@ -36,6 +36,7 @@ import { TEXTES_EQUIPAGES as TQ } from '../data/equipages.js';
 import { creerCreatures } from './visiereCreatures.js';
 import { creerDirect } from './visiereDirect.js';
 import { reglages } from './reglages.js';
+import { finesse } from './fluidite.js';
 import { TEXTES_DIRECT as TD } from '../data/combatDirect.js';
 import { CSS, HTML } from './visiereVue.js';
 import { creerAlea, deriver } from './alea.js';
@@ -1035,11 +1036,18 @@ function update(dt,t){
   }
   // Qualité automatique : sous 38 images/s pendant 2 s, la définition baisse d'un cran.
 const CRANS=[1.5,1.3,1.1,.95,.8,.65];let cran=0,qT=0,qN=0,qP=0,qAvant=0,qFin=false;
-function definir(){const d=Math.min(devicePixelRatio,CRANS[cran]);renderer.setPixelRatio(d);composer.setPixelRatio(d);S.redim=true}
-function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n;qT=0;qN=0;return}qT+=n-qP;qP=n;qN++;if(qT<1500)return;const f=qN/qT*1000;qT=qN=0;
+function definir(){const d=Math.min(devicePixelRatio,CRANS[cran]);renderer.setPixelRatio(d);composer.setPixelRatio(d);S.redim=true;
+  if(cran>=3&&composer.renderTarget2.samples){composer.renderTarget2.dispose();composer.renderTarget2.samples=0}
+  if(cran>=4&&ZENITH[0].castShadow){ZENITH.forEach(l=>{l.castShadow=false});lampL.shadow.mapSize.set(512,512);if(lampL.shadow.map){lampL.shadow.map.dispose();lampL.shadow.map=null}}}
+  // La finesse qui convient à cet ordinateur est gardée (src/fluidite.js) : on ne la recherche plus, par à-coups, à chaque visite.
+  cran=Math.min(CRANS.length-1,finesse.lire());if(cran)definir();
+function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n;qT=0;qN=0;return}qT+=n-qP;qP=n;qN++;if(qT<1500)return;const f=qN/qT*1000;qT=qN=0;compter(f);
   // Baisser n'a rien gagné (écran à 30 images, ordinateur bridé) : on rend la netteté et on n'y touche plus.
-  if(qAvant&&f<qAvant*1.06&&f>24){qFin=true;qAvant=0;cran=Math.max(0,cran-1);definir();return}
-  qAvant=0;if(f<52&&cran<CRANS.length-1&&(!qFin||f<24)){while(cran<CRANS.length-1&&Math.min(devicePixelRatio,CRANS[++cran])>=renderer.getPixelRatio());qAvant=f;definir();if(cran>=3&&composer.renderTarget2.samples){composer.renderTarget2.dispose();composer.renderTarget2.samples=0}if(cran>=4&&ZENITH[0].castShadow){ZENITH.forEach(l=>{l.castShadow=false});lampL.shadow.mapSize.set(512,512);if(lampL.shadow.map){lampL.shadow.map.dispose();lampL.shadow.map=null}}}}
+  if(qAvant&&f<qAvant*1.06&&f>24){qFin=true;qAvant=0;cran=Math.max(0,cran-1);definir();finesse.garder(cran);return}
+  qAvant=0;if(f<52&&cran<CRANS.length-1&&(!qFin||f<24)){while(cran<CRANS.length-1&&Math.min(devicePixelRatio,CRANS[++cran])>=renderer.getPixelRatio());qAvant=f;definir();finesse.garder(cran)}}
+  // Compteur d'images (Options) : le même que sur la carte, avec la définition du moment.
+  let compteur=null;function compter(f){const oui=Boolean(reglages.valeurs.ips);if(!oui&&!compteur)return;if(!compteur){compteur=document.createElement('div');compteur.id='ips';compteur.setAttribute('aria-hidden','true');racine.append(compteur)}
+    compteur.hidden=!oui;compteur.textContent=TV.ips.replace('{n}',Math.round(f)).replace('{d}',Math.round(renderer.getPixelRatio()*100))}
   // Tout préparer avant d'entrer (matières, images des créatures) : sinon, la première rencontre faisait un à-coup.
   function prechauffer() {
     const remis = []; monde.world.traverse((o) => { remis.push([o, o.visible, o.frustumCulled]); if (!blockers.includes(o)) o.visible = true; o.frustumCulled = false; });

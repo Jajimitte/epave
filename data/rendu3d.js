@@ -137,4 +137,4 @@ export const JOURNAL = { lignes: 5, duree: 14 };
 // glissante, mesurée seulement quand la page est visible et sans fenêtre ouverte), on passe au
 // cran d'ALLEGEMENT qui devrait donner vise i/s (E2e.2), sans rien demander au joueur ; rien
 // n'est retenu au rechargement.
-export const FLUIDITE = { compteur: 0.5, seuil: 45, vise: 58, duree: 3, attenteDepart: 2 };
+export const FLUIDITE = { compteur: 0.5, seuil: 45, vise: 58, duree: 3, attenteDepart: 2, memoire: 24 * 3600e3 };

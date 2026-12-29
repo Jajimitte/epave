@@ -7,6 +7,7 @@
 
 import { CELL, HT } from './visiereMonde.js';
 import { creerAlea } from './alea.js';
+import { creerGrain } from './visiereGrain.js';
 
 // L'équipage perdu : la chair a tissé les scaphandres au plafond. Tant qu'elle dort, une Carcasse
 // pend comme les autres ; réveillée, elle se décroche.
@@ -15,8 +16,8 @@ const PENDU = 0.52; // les bottes, au-dessus du sol (mètres)
 
 export function creerCreatures(X) {
   const { THREE, KM, M, kit, mesh, emit, mergeGeometries } = X;
-  const DEAD = new Map();
-  { const d = KM.essaim.clone(); d.color.set(0x6a6460); DEAD.set(KM.essaim, d); const e = KM.oeil.clone(); e.emissiveIntensity = 0.03; DEAD.set(KM.oeil, e); }
+  const DEAD = new Map(), grain = creerGrain(THREE); grain(KM.essaim); if (KM.nid?.map) grain(KM.nid);
+  { const d = KM.essaim.clone(); d.color.set(0x6a6460); DEAD.set(KM.essaim, grain(d)); const e = KM.oeil.clone(); e.emissiveIntensity = 0.03; DEAD.set(KM.oeil, e); }
   // Sentinelle : l'œil et le phare rouges, éteints à sa mort.
   const oeilS = KM.oeil.clone(); oeilS.emissive.set(0xff3a18); oeilS.emissiveIntensity = 5; { const d = oeilS.clone(); d.emissiveIntensity = 0; DEAD.set(oeilS, d); }
   const gBox = new THREE.BoxGeometry(1, 1, 1);
@@ -53,7 +54,14 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
     const g = mergeGeometries(l); g.computeVertexNormals(); return g;
   });
   const matTemoin = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.35, 0.12) });
-  const matLien = M.org.clone(); matLien.color.set(0x4e1511); matLien.roughness = 0.38; matLien.flatShading = false;
+// Filaments : des fibres tordues, rouge sombre, presque noires par endroits, où passe un nerf pâle.
+  const matLien = (() => {
+    const al = creerAlea(88), c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#3a110d'; x.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 70; i++) { const y = al() * 128, e = 1 + al() * 5, k = al(); x.strokeStyle = k < 0.5 ? `rgba(14,5,4,${0.3 + al() * 0.4})` : k < 0.9 ? `rgba(110,40,28,${0.15 + al() * 0.3})` : `rgba(190,140,104,${0.2 + al() * 0.3})`; x.lineWidth = e; for (const d of [-128, 0, 128]) { x.beginPath(); x.moveTo(0, y + d); x.bezierCurveTo(40, y + d + 16, 90, y + d - 16, 128, y + d); x.stroke(); } }
+    const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; m.wrapS = m.wrapT = THREE.RepeatWrapping; m.repeat.set(5, 1); m.anisotropy = 4;
+    const plat = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); plat.needsUpdate = true;
+    return grain(new THREE.MeshStandardMaterial({ map: m, normalMap: plat, roughness: 0.42, metalness: 0, envMapIntensity: M.org.envMapIntensity }), { maille: 0.7, force: 0.8 });
+  })();
   // Voyant du scaphandre, sur la poitrine : il bat encore.
   function temoin(tor) { const o = new THREE.Mesh(gBox, matTemoin); o.scale.set(0.035, 0.018, 0.02); o.position.set(0.2, 0.52, 0.2); tor.add(o); return o; }
   const liens = (n) => { const o = new THREE.Mesh(LIENS[n % 3], matLien); o.position.y = HT; o.rotation.y = n * 2.1; o.castShadow = true; return o; };
