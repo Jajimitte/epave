@@ -25,10 +25,17 @@ export const PASSAGE = { duree: 34, tolerance: 5 };                         // l
 export const PANNE = { delai: 9, geste: 1.6, air: 90 };                     // l'incident : après le départ ; tenir la touche ; secondes d'air
 
 // Dans la vraie partie : chances qu'il arrive quelque chose après la fouille (le passage est plus probable quand l'épave est contaminée).
-export const PARTIE = { avarie: 0.16, passage: 0.14, passageContamine: 0.2, distance: 250 };
+export const PARTIE = { avarie: 0.14, chasse: 0.3, passage: 0.12, passageContamine: 0.2, distance: 250 };
 
 // La sortie dans le vide : le collier d'une épave est parfois tordu, on se gare à côté et on y va au bout d'un câble.
 export const VIDE = { chance: 0.35, ecart: 26, pousse: 5.5, vmax: 4.2, vite: 6.5, frein: 0.85, air: 160, cable: 95, caisses: 3, ferraille: [4, 9], portee: 3.2 };
+
+// La chasse : l'essaim suit le vaisseau, on tient la tourelle. Vitesses en m/s ; aide : redressement du tir, en radians.
+export const CHASSE = {
+  haut: 7.2, vagues: [{ essaim: 3, garde: 0 }, { essaim: 4, garde: 0 }, { essaim: 4, garde: 1 }], repos: 2.2,
+  pv: 5, pvGarde: 22, passe: 44, fuite: 58, crachat: 74, calme: 0.62, degats: 0.03, degatsCalme: 0.016,
+  cadence: 9, chaleur: 0.04, froid: 0.42, aide: 0.018, portee: 210,
+};
 
 // Le vaisseau vu du dedans, case par case : le poste est devant (au nord), le sas à droite.
 export const PLAN = {
@@ -55,13 +62,15 @@ export const TEXTES = {
   seul: 'Accoster tout seul', carte: 'Retour à la carte',
   sas: { titre: 'En approche', etapes: ['Réglage du cap', 'Freinage', 'Moteurs froids', 'Au poste'] },
   aideVide: 'Z S Q D avancer · Espace monter · C descendre · Maj plus vite · E agir · lâcher les touches freine',
+  aideTour: 'Souris viser · clic tirer (maintenir) · le tir se corrige tout seul',
+  canons: 'Canons', coqueC: 'Coque {c} %',
   air: 'Air {t}',
   clic: 'Cliquez pour reprendre le regard',
   taches: {
     ecouter: ['ÉCOUTER', 'Touche R'], balise: ['LA BALISE', 'Approchez doucement'], retour: ['ÉCOUTER ENCORE', 'Touche R'],
     epave: ['L\'ÉPAVE', 'Trouvez-la'], accoster: ['ACCOSTER', 'Touche E'], sas: ['LE SAS', 'À droite de la coursive'],
     partir: ['PARTIR', 'Au poste, touche E'], panne: ['AVARIE', 'Salle des machines'], fuir: ['S\'ÉLOIGNER', 'Gaz'],
-    silence: ['SILENCE', 'Touche F'], vide: ['LE VIDE', ''], fin: ['RENTRER', ''], route: ['LA CARTE', 'Touche E'],
+    chasse: ['ILS NOUS SUIVENT', 'Touche E : la tourelle'], tourelle: ['LA TOURELLE', ''], silence: ['SILENCE', 'Touche F'], vide: ['LE VIDE', ''], fin: ['RENTRER', ''], route: ['LA CARTE', 'Touche E'],
   },
   dire: {
     arrivee: 'L\'épave est droit devant. Aucun signal, aucune lumière.',
@@ -72,6 +81,12 @@ export const TEXTES = {
     airbas: 'L\'air baisse. Il faut choisir une porte.',
     airvide: 'Plus d\'air. Le câble vous ramène.',
     cable: 'Le câble vous ramène.',
+    chasse: 'Des échos derrière. Ils sont vivants, et ils nous rattrapent.',
+    tourelle: 'Tourelle en main. Laissez-les venir.',
+    vague: 'D\'autres arrivent.',
+    chauffe: 'Les canons sont brûlants. Laissez-les respirer.',
+    chassefin: 'Plus rien derrière. Lâchez la gâchette, c\'est fini.',
+    lachent: 'La coque est ouverte de partout. Ils se détournent, ils en ont eu assez.',
     debut: 'Moteurs froids, coque froide. On commence par tendre l\'oreille.',
     premier: 'Une balise de la Régie. Elle bat encore, presque droit devant.',
     prise: 'Caisse à bord. Elle est dans la soute, derrière vous.',
@@ -91,7 +106,7 @@ export const TEXTES = {
   },
   gestes: {
     asseoir: 'S\'asseoir aux commandes', lever: 'Se lever', caisse: 'Hisser la caisse à bord', accoster: 'Accoster', sas: 'Entrer dans l\'épave', partir: 'Décrocher',
-    eteindre: 'Tenir pour étouffer le feu', vanne: 'Tenir pour fermer la vanne', butin: 'Regarder', couchette: 'Regarder', porte: 'Ouvrir le sas', route: 'Reprendre la route', vide: 'Sortir dans le vide', caissevide: 'Accrocher la caisse', rentrer: 'Rentrer à bord',
+    eteindre: 'Tenir pour étouffer le feu', vanne: 'Tenir pour fermer la vanne', butin: 'Regarder', couchette: 'Regarder', porte: 'Ouvrir le sas', route: 'Reprendre la route', tourelle: 'Prendre la tourelle', vide: 'Sortir dans le vide', caissevide: 'Accrocher la caisse', rentrer: 'Rentrer à bord',
   },
   lignes: { butin: 'Ce que vous avez ramené. Rien n\'est encore trié.', vide: 'La soute est vide.', couchette: 'Un lit défait. Vous dormez mal depuis Arkhal.' },
   ecrans: { oreille: 'OREILLE', coque: 'COQUE', air: 'AIR', gaz: 'GAZ', vitesse: 'm/s', projecteur: 'PROJECTEUR', moteurs: 'MOTEURS', coupe: 'COUPÉ', marche: 'MARCHE', balise: 'BALISE', epave: 'ÉPAVE', inconnu: '???' },

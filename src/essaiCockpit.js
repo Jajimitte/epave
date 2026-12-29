@@ -31,7 +31,7 @@ const q = (s) => racine.querySelector(s), porte = q('.porte'), titre = q('h1'), 
 const annoncer = (t, p) => { titre.textContent = t; texte.textContent = p; porte.hidden = false; document.exitPointerLock?.(); };
 
 let visiere = null, ab = null, mode = 'calme', avant = 0, epaveSon = null;
-const poste = creerPoste({ racine, enPause: () => !porte.hidden, entrer, fin: () => annoncer(...TX.fin) });
+const poste = creerPoste({ racine, enPause: () => !porte.hidden, calme: () => mode === 'calme', entrer, fin: () => annoncer(...TX.fin) });
 
 function entrer() {
   const epave = genererEpave(SORTIE.epave, SORTIE.profondeur), sac = { stimpak: 3, batterie: 2 }; reglages.valeurs.combatEpave = mode; // pour cette page seulement : rien n'est enregistré
