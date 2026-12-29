@@ -181,15 +181,28 @@ function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
   else{const f=mv?3:1;k.tor.rotation.z=Math.sin(t*f)*.12;k.arms.forEach(a=>{a.sh.rotation.x=Math.sin(t*f+a.s)*.35-.2-lu*(a.s>0?1.9:1.3);a.sh.rotation.z=-a.s*.1});coudes(k,1/60,a=>-.3-Math.max(0,Math.sin(t*f+a.s-.7))*.35+lu*.3);k.b.position.y=mv?Math.abs(Math.sin(t*3))*.06:0;marcher(k,t*3,mv?.8:0);
     k.hd.rotation.z=aw?Math.sin(t*7.3)*Math.sin(t*1.1)*.25:.1;k.jaw.rotation.x=.25+(aw?Math.abs(Math.sin(t*2.2))*.35:0)+lu*.5;
     k.grow.forEach((o,i)=>{const s=1+Math.sin(t*2+i*1.7)*.08;o.scale.setScalar(o.userData.r||(o.userData.r=o.scale.x));o.scale.multiplyScalar(s)})}}
+  const CHUTE = 0.98, YEUX = new Map([...DEAD].filter(([m]) => m === KM.oeil || m === oeilS)); // CHUTE : le corps d'une Carcasse touche le sol (son bruit est calé dessus, cc-mort)
+  // La peau se ternit par paliers, une fois à terre : jamais d'un coup.
+  const PALIERS = [...DEAD].filter(([m]) => !YEUX.has(m)).map(([vif, mort]) => { const l = [0.3, 0.6].map((f) => { const m = vif.clone(); m.color.lerp(mort.color, f); return grain(m); }); l.push(mort); return [vif, ...l]; });
+  const TERNIR = [0, 1, 2].map((i) => new Map(PALIERS.map((l) => [l[i], l[i + 1]])));
+  const eteindre = (g, table) => g.traverse((o) => { if (o.isMesh && table.has(o.material)) o.material = table.get(o.material); });
   function deathAnim(m, dt, t) {
     const g = m.mk.g, k = m.mk; m.dieT += dt; m.pos.lerp(m.tpos, Math.min(1, dt * 3));
     if (!m.dim) {
-      m.dim = 1; g.traverse((o) => { if (o.isMesh && DEAD.has(o.material)) o.material = DEAD.get(o.material); });
+      m.dim = 1; eteindre(g, YEUX); // les yeux s'éteignent tout de suite ; la peau, quand le corps touche le sol
+      m.chute = m.sens || (Math.random() < 0.5 ? 1 : -1) * (0.35 + Math.random() * 0.65); // de quel côté il verse, de -1 à 1
       if (m.type === 'sentinelle') emit(m.pos.x, hauteur(m), m.pos.z, 40, 0xffb050, 3.2, 0.9, -7, 1.8); else X.gicle?.(m.pos.x, hauteur(m), m.pos.z);
       const sp = new THREE.Mesh(X.G.taches[m.type === 'sentinelle' ? 0 : 1], X.M.stain); sp.position.set(m.pos.x, 0.015, m.pos.z); sp.scale.setScalar(0.01); sp.rotation.y = Math.random() * 6; m.world.add(sp); m.splat = sp;
     }
-    const e1 = 1 - (1 - Math.min(1, m.dieT / 0.7)) ** 3;
-    { const s = (m.type === 'carcasse' ? 2.9 : 2.2) * (1 - (1 - Math.min(1, m.dieT / 1.4)) ** 2); m.splat.scale.set(s, 1, s * (0.8 + 0.2 * Math.sin(m.n))); m.splat.position.x = m.pos.x; m.splat.position.z = m.pos.z; }
+    const sol = m.type === 'carcasse' ? CHUTE : m.type === 'rejeton' ? 0.62 : 0.55, apres = m.dieT - sol; // l'instant du choc
+    if (apres >= 0 && !m.tombe) { // tout le poids d'un coup : la poussière se lève, le plancher répond
+      m.tombe = true; const lourd = m.type === 'carcasse' ? 1 : 0.5, d = X.S?.pos ? Math.hypot(m.pos.x - X.S.pos.x, m.pos.z - X.S.pos.z) : 9;
+      for (let i = 0; i < 5; i++) { const a = i * 1.257 + m.n; emit(m.pos.x + Math.cos(a) * 0.4, 0.05, m.pos.z + Math.sin(a) * 0.4, Math.round(6 * lourd), 0x6a5a44, 0.5, 0.75, -0.6, 3.2, Math.cos(a) * 1.7 * lourd, 0.35, Math.sin(a) * 1.7 * lourd); }
+      if (X.S) X.S.shake = Math.max(X.S.shake || 0, 0.16 * lourd * Math.max(0, 1 - d / 7));
+    }
+    while (apres > 0.25 + (m.terne || 0) * 0.55 && (m.terne || 0) < 3) { eteindre(g, TERNIR[m.terne || 0]); m.terne = (m.terne || 0) + 1; }
+    const rebond = apres > 0 ? Math.abs(Math.sin(apres * 11)) * Math.exp(-apres * 6.5) : 0, e1 = 1 - (1 - Math.min(1, m.dieT / 0.7)) ** 3;
+    { const s = (m.type === 'carcasse' ? 2.9 : 2.2) * (1 - (1 - Math.min(1, Math.max(0, apres) / 2.2)) ** 2) + 0.01; m.splat.scale.set(s, 1, s * (0.8 + 0.2 * Math.sin(m.n))); m.splat.position.x = m.pos.x; m.splat.position.z = m.pos.z; }
     if (m.type === 'sentinelle') { // il décroche, tombe et finit couché sur un canon
       const k1 = Math.min(1, m.dieT / 0.55), y = 1.45 - 1.2 * k1 * k1 + (k1 >= 1 ? Math.max(0, Math.sin((m.dieT - 0.55) * 9)) * 0.12 * Math.max(0, 1 - (m.dieT - 0.55) * 1.5) : 0);
       g.position.set(m.pos.x, 0, m.pos.z); k.b.position.y = y; k.b.rotation.set(k1 * 0.5, 0, k1 * 1.1); k.queue.rotation.set(k1 * 0.7, 0, k1 * 0.75); onduler(k.anneaux, t, m.n, k1 * 0.25, 0.3 * Math.max(0, 1 - m.dieT / 1.2), 14);
@@ -197,11 +210,16 @@ function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
       return;
     }
   if(m.type==='rejeton'){// sursaut, il se retourne, les pattes se recroquevillent en tressautant
-    const j=Math.sin(Math.min(1,m.dieT/.45)*Math.PI)*.55;g.position.set(m.pos.x,j+e1*.86,m.pos.z);g.rotation.x=0;g.rotation.z=e1*Math.PI*.95;
+    const j=Math.sin(Math.min(1,m.dieT/.45)*Math.PI)*.55;g.position.set(m.pos.x,j+e1*.86-rebond*.06,m.pos.z);g.rotation.x=0;g.rotation.z=(m.chute>0?1:-1)*(e1*Math.PI*.95+rebond*.1);
     const tw=Math.max(0,1-m.dieT/1.8);k.legs.forEach(l=>{l.hip.rotation.z=l.s*e1*(.55+.2*Math.sin(l.ph*5))+Math.sin(t*34+l.ph)*.16*tw;l.hip.rotation.y=l.base*(1-e1*.5);l.ge.rotation.z=-e1*(1.25+.25*Math.sin(l.ph*7))+Math.sin(t*41+l.ph*2)*.2*tw;l.ch.rotation.z=-e1*.55});k.dos.forEach(o=>{o.rotation.x=-e1*.4;o.rotation.y*=.9});
     k.arms.forEach(a=>{a.fa.rotation.x=1.15+e1*1.2;a.sh.rotation.x=e1*.4});k.mand.forEach(q=>q.mg.rotation.y=-q.s*.9)}
   else{// les genoux lâchent, puis il bascule en avant
-    const k1=Math.min(1,m.dieT/.45),k2=Math.max(0,Math.min(1,(m.dieT-.35)/.55));decrocher(m,dt);m.temoin.visible=false;g.position.set(m.pos.x,m.haut-k1*.42*(1-k2)+k2*.2,m.pos.z);marcher(k,0,0,k1*(1-k2));g.rotation.x=0;g.rotation.z=0;
-    k.b.rotation.x=k2*k2*1.5;k.tor.rotation.x=.45+k1*.35-k2*.72;k.arms.forEach(a=>{a.sh.rotation.x=-k2*(a.s>0?1.5:.9);a.sh.rotation.z=-a.s*k2*.35});coudes(k,dt,a=>-.15-k1*(1-k2)*.5-k2*(a.s>0?.25:.7),7);k.hd.rotation.x=-k2*.25;k.hd.rotation.z=k2*.5;k.jaw.rotation.x=.7}}
+    // Chacune à sa façon : une épaule part la première, le corps pivote en tombant, accélère, cogne, rebondit à peine.
+    const c=m.chute,k1=Math.min(1,m.dieT/.5)**1.6,q=Math.max(0,Math.min(1,(m.dieT-.42)/(CHUTE-.42))),k2=q*q*(.35+.65*q),v=1-Math.min(1,Math.max(0,apres)/.5);decrocher(m,dt);m.temoin.visible=false;
+    if(m.capMort===undefined)m.capMort=g.rotation.y;g.rotation.y=m.capMort+c*.55*k2;
+    g.position.set(m.pos.x,m.haut-k1*.42*(1-k2)+k2*.2+rebond*.05,m.pos.z);marcher(k,0,0,k1*(1-k2));g.rotation.x=0;g.rotation.z=0;
+    k.b.rotation.x=k2*1.5-rebond*.07;k.b.rotation.z=c*(.16*k1*(1-k2)+.13*k2);k.tor.rotation.x=.45+k1*.35-k2*.72+rebond*.1;k.tor.rotation.z=c*(k1*.22-k2*.12);
+    k.arms.forEach(a=>{const p=a.s*c>0?1:.55;a.sh.rotation.x=-k2*(a.s>0?1.5:.9)*(.7+.3*p)-(1-k2)*k1*.35*p+rebond*.22;a.sh.rotation.z=-a.s*(k2*.35+k1*(1-k2)*.18*p)});coudes(k,dt,a=>-.15-k1*(1-k2)*.5-k2*(a.s>0?.25:.7),7);
+    k.hd.rotation.x=k1*(1-k2)*.5-k2*.25+rebond*.3;k.hd.rotation.z=k2*.5*(c>0?1:-1)+c*.2*k1*(1-k2);k.jaw.rotation.x=.7}}
   return { ajouter, animer, hauteur, liberer: articuler.liberer };
 }

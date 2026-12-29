@@ -13,25 +13,37 @@ float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n2(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return v/.94;}`;
 
+// Le même bruit, dessiné une fois pour toutes dans une image qui se répète (tous les 8) : une lecture au lieu de seize calculs par point.
+let nuage = null;
+function bruitCuit(THREE) {
+  if (nuage) return nuage; const N = 256, v = new Float32Array(N * N), h = (x, y, o) => { const s = Math.sin(x * 127.1 + y * 311.7 + o * 74.7) * 43758.5453; return s - Math.floor(s); };
+  for (let o = 0, a = 0.5, m = 8; o < 4; o++, a /= 2, m *= 2) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const X = x * m / N, Y = y * m / N, i = Math.floor(X), j = Math.floor(Y), l = (t) => t * t * (3 - 2 * t), f = l(X - i), g = l(Y - j), i1 = (i + 1) % m, j1 = (j + 1) % m;
+    v[y * N + x] += a * ((h(i, j, o) * (1 - f) + h(i1, j, o) * f) * (1 - g) + (h(i, j1, o) * (1 - f) + h(i1, j1, o) * f) * g);
+  }
+  nuage = new THREE.DataTexture(Uint8Array.from(v, (x) => Math.min(255, x / 0.94 * 255)), N, N, THREE.RedFormat); nuage.wrapS = nuage.wrapT = THREE.RepeatWrapping; nuage.magFilter = THREE.LinearFilter; nuage.minFilter = THREE.LinearMipmapLinearFilter; nuage.generateMipmaps = true; nuage.needsUpdate = true; return nuage;
+}
+
 export function creerFeu(THREE, parent, espece = 'essaim') {
   const genre = GENRES[espece] ?? 0, objets = [];
   // Couleur déjà multipliée par l'opacité : le même dessin peut éclairer (feu) ou cacher (fumée).
   const lot = (n, champs, vertexShader, fragmentShader) => {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n;
     const A = {}; for (const [k, t] of Object.entries(champs)) { A[k] = new THREE.InstancedBufferAttribute(new Float32Array(n * t), t); A[k].setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, A[k]); }
-    const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader: BRUIT + fragmentShader, uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+    const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader: BRUIT + fragmentShader, uniforms: { uT: { value: 0 }, uB: { value: bruitCuit(THREE) } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
     const o = new THREE.Mesh(g, m); o.frustumCulled = false; parent.add(o); objets.push(o); return { A, m, o };
   };
 
   const feux = lot(NF, { iP: 3, iV: 4 }, `
     attribute vec3 iP; attribute vec4 iV; varying vec2 vU; varying vec3 vI; // iV : rayon, âge (0 à 1), graine, fumée
     void main(){vU=position.xy;vI=iV.yzw;vec4 m=modelViewMatrix*vec4(iP,1.);float a=iV.z*6.283,c=cos(a),s=sin(a);m.xy+=mat2(c,s,-s,c)*position.xy*(iV.y>=1.?0.:iV.x);gl_Position=projectionMatrix*m;}`, `
-    varying vec2 vU; varying vec3 vI;
-    void main(){float t=vI.x,r=length(vU);if(r>1.||t>=1.)discard;vec2 g=vU*1.7+vI.y*37.;
-     float w=fb(g*1.3+vec2(0.,t*1.1)),n=fb(g*2.+w*1.7-vU*t*1.4);
-     float ouvre=.42+.55*sqrt(t),corps=smoothstep(ouvre,ouvre*.25,r+(n-.5)*.75);           // ce qu'il occupe
+    varying vec2 vU; varying vec3 vI; uniform sampler2D uB;
+    float nu(vec2 p){return texture2D(uB,p*.125).r;}
+    void main(){float t=vI.x,r=length(vU);float ouvre=.42+.55*sqrt(t);if(r>1.||t>=1.||r>ouvre+.375)discard;vec2 g=vU*1.7+vI.y*37.; // rien à y voir : on n'y calcule rien
+     float w=nu(g*1.3+vec2(0.,t*1.1)),n=nu(g*2.+w*1.7-vU*t*1.4);
+     float corps=smoothstep(ouvre,ouvre*.25,r+(n-.5)*.75);           // ce qu'il occupe
      float mange=smoothstep(t*1.05-.4,t*1.05+.02,n+.12*(1.-r));                              // se déchire en vieillissant
-     float d=corps*mange,veine=smoothstep(.25,.75,fb(g*3.1-w*1.2+5.)),vieux=t*mix(1.,3.1,vI.z);
+     float d=corps*mange,vieux=t*mix(1.,3.1,vI.z);if(d<.004)discard;float veine=vieux<1.?smoothstep(.25,.75,nu(g*3.1-w*1.2+5.)):0.;
      float chaud=clamp(1.15*(1.-r*.8)*(.35+.95*veine)*(1.-vieux)+.35*(1.-smoothstep(0.,.12,t)),0.,1.); // un éclair, puis des veines de feu dans la suie
      vec3 feu=vec3(1.5,.17,.012)*smoothstep(.03,.4,chaud)+vec3(1.3,.95,.16)*smoothstep(.38,.72,chaud)+vec3(1.4,1.9,1.5)*smoothstep(.78,1.,chaud);
      float a=d*mix(.55,.94,vI.z)*(1.-smoothstep(.55,1.,t));
@@ -136,10 +148,10 @@ export function creerEclaboussures(THREE, n = 14) {
     void main(){float t=vI.x,s=vI.y*53.;float o=.22+.78*(1.-pow(1.-t,3.));vec2 p=vU;p.y+=.38*t*t;            // tout retombe
      p+=(vec2(n2(p*3.1+s),n2(p*3.1+s+31.))-.5)*.34;float r=length(p)/o;vec2 u=p/max(length(p),.001);
      float cote=.62+.75*n2(u*1.3+s*1.7);r/=cote;                                                             // plus d'un côté que de l'autre
-     float jet=fb(u*3.4+s+r*.35),nap=jet-(.33+.42*r+.30*t);                                                  // une nappe qui se déchire en filets
-     float m=smoothstep(0.,.022,nap);
-     vec2 g=p*13./(.45+.55*o)+s,c=floor(g),f=fract(g)-.5;float h=h2(c),d=length(f-(vec2(h2(c+7.),h2(c+13.))-.5)*.55)-(.07+.20*h*h);
-     m=max(m,smoothstep(.05,-.03,d)*step(.58,h2(c+3.))*smoothstep(1.02,.8,r)*smoothstep(.25,.5,r));          // des gouttes autour
+     float jet=fb(u*7.5+s+r*.5),nap=jet-(.36+.36*r+.26*t)-max(0.,n2(p*21.+s)-.42)*(.25+1.1*r)*(.35+t);                                                  // une nappe qui se déchire en filets
+     float m=smoothstep(0.,.03,nap);
+     vec2 g=p*13./(.45+.55*o)+s,c=floor(g),f=fract(g)-.5;float h=h2(c),d=length(f-(vec2(h2(c+7.),h2(c+13.))-.5)*.55)-(.05+.17*h*h);
+     m=max(m,smoothstep(.05,-.03,d)*step(.42,h2(c+3.))*smoothstep(1.02,.8,r)*smoothstep(.25,.5,r));          // des gouttes autour
      float brume=smoothstep(.9,.1,r+(jet-.5))*(1.-t)*(1.-t)*.30,fin=1.-smoothstep(.55,1.,t),lu=.85+1.5*exp(-t*8.);
      float bord=smoothstep(.10,.0,nap)*m;vec3 k=mix(vec3(.075,.013,.006),vec3(.21,.045,.014),bord)*lu+vec3(.55,.30,.16)*smoothstep(.70,.80,fb(p*16.+s*2.))*m*lu*.45;
      float A=max(m*.96,brume)*fin*smoothstep(1.,.88,length(vU));gl_FragColor=vec4(k*A,A);}` });

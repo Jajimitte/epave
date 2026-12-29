@@ -149,8 +149,8 @@ export function creerDirect(K) {
     if (dormait) C.reveillerSalle(m, mob);
     ab.main.tirer(m.e, r.n); const mort = m.e.mort; if (!mort && !dormait && (r.critique || r.membre || Math.random() < 0.4)) SFX.voix(m, 'mal');
     if (r.membre) { arracherMembre(m, r.membre, ref, dx, dz); K.chiffre(m, T.membre[r.membre]); } else if (r.critique && !P.vu.crit) { P.vu.crit = 1; K.chiffre(m, T.critique); }
-    if (mort) { m.tpos.copy(m.pos).add(v1.set(dx * 0.5, 0, dz * 0.5)); C.contenir(m.tpos, m.pos, 0.4); if (m.type !== 'sentinelle') { m.mk.b.position.set(0, 0, 0); m.mk.b.rotation.set(0, 0, 0); } m.mk.g.rotation.x = 0; K.tomber(m); if (P.qui === m) P.quiT = 0.6; }
-    const c = $('coche'); c.className = mort ? 'fin' : r.critique || r.membre ? 'fort' : ''; void c.offsetWidth; c.classList.add('on'); P.qui = m; P.quiT = 2.2; K.noter();
+    if (mort) { m.sens = Math.max(-1, Math.min(1, ((ici.x - m.pos.x) * -dz + (ici.z - m.pos.z) * dx) * 5)) || 0; if (Math.abs(m.sens) < 0.3) m.sens = 0; /* il verse du côté touché */ m.tpos.copy(m.pos).add(v1.set(dx * 0.5, 0, dz * 0.5)); C.contenir(m.tpos, m.pos, 0.4); if (m.type !== 'sentinelle') { m.mk.b.position.set(0, 0, 0); m.mk.b.rotation.set(0, 0, 0); } m.mk.g.rotation.x = 0; K.tomber(m); if (P.qui === m) P.quiT = 0.6; }
+    const c = $('coche'); c.className = mort ? 'fin' : r.critique || r.membre ? 'fort' : ''; void c.offsetWidth; c.classList.add('on'); P.qui = m; P.quiT = mort ? 0.6 : 2.2; K.noter();
   }
   function arracherMembre(m, membre, ref, dx, dz) {
     const k = m.mk, oter = (l, f) => { const i = l.findIndex(f); return i >= 0 ? l.splice(i, 1)[0] : null; };

@@ -115,7 +115,7 @@ THREE.ShaderChunk.lights_fragment_begin=THREE.ShaderChunk.lights_fragment_begin.
   const canvas = $('gl');
 tirer(THREE);
 // Un reflet rasant sur le bord d'une pièce peut valoir cent fois l'image : lissé, il laissait un pointillé clair autour de l'arme.
-{const c=THREE.ShaderChunk,k='reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(5.));';if(!c.lights_fragment_end.includes(k))c.lights_fragment_end+='\n'+k+'\n'}
+{const c=THREE.ShaderChunk,k='reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(2.5));';if(!c.lights_fragment_end.includes(k))c.lights_fragment_end+='\n'+k+'\n'}
 const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});surveillerContexte(canvas);
 compresseur=creerCompresseur(THREE,renderer,{force:/[?&]bc7/.test(location.search)});await alleger();
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
