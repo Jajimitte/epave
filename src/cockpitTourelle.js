@@ -7,8 +7,6 @@
 // commencer({ calme, nid }) : on attaque un nid (Sg.nid, src/cockpitSignal.js) ; r.poche : celle qui vient de crever ; fin quand il n'en reste plus.
 // Ils passent en rase-mottes, crachent en approchant, puis s'éloignent. Les chiffres : data/cockpit.js (CHASSE).
 
-import { pret } from './coques3d.js';
-import { creerModelesEnnemis } from './ennemis3d.js';
 import { creerNuee } from './cockpitNuee.js';
 import { CHASSE as D, NID } from '../data/cockpit.js';
 
@@ -16,8 +14,8 @@ const NT = 14, NC = 24, NF = 26, NE = 160;
 
 export function creerTourelle(A, E, { espece = 'essaim' }) {
   const { THREE, T } = A, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), racine = new THREE.Group(), hasard = (a, b) => a + Math.random() * (b - a);
-  const modeles = creerModelesEnnemis(THREE, { scene: racine, copie: true }); racine.visible = false; E.scene.add(racine);
-  let lots = null; const nuee = espece === 'essaim' || espece === 'ombres' ? creerNuee(A, racine, { essaim: 8, garde: 3 }, espece) : null; // les autres familles : leurs modèles de la carte
+  racine.visible = false; E.scene.add(racine);
+  const nuee = creerNuee(A, racine, { essaim: 8, garde: 3 }, espece);
 
   // --- La pièce : le modèle du chantier, posé sur le dos du vaisseau. L'oeil est entre les canons.
   const socle = V(0, D.haut, 11), affut = new THREE.Group(), arme = new THREE.Group(); affut.visible = false; affut.rotation.order = 'YXZ'; E.vaisseau.add(affut); affut.add(arme);
@@ -42,7 +40,7 @@ export function creerTourelle(A, E, { espece = 'essaim' }) {
   const gerbe = (p, v, n, force) => { for (let i = 0; i < n; i++) { ie = (ie + 1) % NE; pe.set([p.x, p.y, p.z], ie * 3); ve[ie].set(hasard(-1, 1), hasard(-1, 1), hasard(-1, 1)).multiplyScalar(force).add(v); } };
 
   let nid = null, agonie = 0, ennemis = [], vague = -1, attente = 0, calme = false, delai = 0, cote = 0, actif = false; const S = { chaleur: 0, bloque: false, recul: 0, tubes: [0, 0] };
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), ech = V(), a = V(), b = V(), regard = V(), oeil = V(), HAUT = V(0, 1, 0), base = new THREE.Matrix4(), q2 = new THREE.Quaternion(), AVANT = V(0, 0, 1), devant = V(), droite = V(), haut = V();
+  const q = new THREE.Quaternion(), ech = V(), a = V(), b = V(), regard = V(), oeil = V(), HAUT = V(0, 1, 0), base = new THREE.Matrix4(), q2 = new THREE.Quaternion(), AVANT = V(0, 0, 1), devant = V(), droite = V(), haut = V();
   // Un point où s'éloigner : jamais sous la coque, là où la tourelle ne voit pas.
   const loin = (d) => { const u = Math.random() * 6.283; return V(Math.cos(u) * d, hasard(12, 0.42 * d), Math.sin(u) * d); };
   // Un nid lâche les siens par une poche encore vivante, du côté du vaisseau si possible.
@@ -93,22 +91,19 @@ export function creerTourelle(A, E, { espece = 'essaim' }) {
     for (let i = 0; i < NE; i++) { if (pe[i * 3] > 9e5) continue; ve[i].multiplyScalar(Math.exp(-dt * 0.8)); pe[i * 3] += ve[i].x * dt; pe[i * 3 + 1] += ve[i].y * dt; pe[i * 3 + 2] += ve[i].z * dt; if (Math.random() < dt * 0.7) pe[i * 3] = 1e6; } ge.attributes.position.needsUpdate = true;
     dessiner(t, dt); return r;
   }
-  function dessiner(t, dt) {
-    if (nuee) { // +z devant, un peu penché dans le virage
-      nuee.debut(); for (const e of ennemis) { devant.copy(e.v).normalize(); if (!devant.lengthSq()) devant.set(1, 0, 0); droite.copy(HAUT).cross(devant).normalize(); haut.copy(devant).cross(droite); base.makeBasis(droite, haut, devant); q.setFromRotationMatrix(base).multiply(q2.setFromAxisAngle(AVANT, e.roulis)); nuee.poser(e, q, t, dt); } nuee.fin(); return;
-    }
-    modeles.temps(t); if (!lots) return;
-    for (const e of ennemis) { devant.copy(e.v).normalize(); if (!devant.lengthSq()) devant.set(1, 0, 0); droite.copy(devant).cross(HAUT).normalize(); haut.copy(droite).cross(devant); base.makeBasis(devant, haut, droite); q.setFromRotationMatrix(base).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), e.roulis)); m4.compose(e.p, q, ech.setScalar(e.garde ? 3 : 2.3)); lots[e.garde ? 1 : 0].poser(m4, e.phase, e.flash * 0.16, 1); }
-    for (const l of lots) l.finir(0.05);
+  function dessiner(t, dt) { // +z devant, un peu penché dans le virage
+    nuee.debut();
+    for (const e of ennemis) { devant.copy(e.v).normalize(); if (!devant.lengthSq()) devant.set(1, 0, 0); droite.copy(HAUT).cross(devant).normalize(); haut.copy(devant).cross(droite); base.makeBasis(droite, haut, devant); q.setFromRotationMatrix(base).multiply(q2.setFromAxisAngle(AVANT, e.roulis)); nuee.poser(e, q, t, dt); }
+    nuee.fin();
   }
   return {
-    async pret() { await Promise.all([(A.KP.tourelle_corps ? Promise.resolve() : A.pieces('tourelle')).then(() => { if (!tubes.length) monter(); }), ...(nuee ? [nuee.pret()] : [pret(`${espece}_essaim`), pret(`${espece}_garde`)])]); if (nuee) return; lots ||= [modeles.lot(espece, 'essaim', 8), modeles.lot(espece, 'garde', 3)]; for (const l of lots) { l.mesh.material.color.multiplyScalar(2.6); l.mesh.material.fog = false; } },
+    async pret() { await Promise.all([(A.KP.tourelle_corps ? Promise.resolve() : A.pieces('tourelle')).then(() => { if (!tubes.length) monter(); }), nuee.pret()]); },
     commencer(o = {}) { calme = Boolean(o.calme); nid = o.nid || null; agonie = 0; ennemis = []; vague = -1; attente = nid ? NID.debut : 0.1; actif = true; S.chaleur = 0; S.bloque = false; racine.visible = true; for (const c of crachats) c.G.visible = false; },
     avancer,
     placer(cam, yaw, tang, dt) { affut.position.copy(socle); affut.rotation.set(tang, yaw, 0); arme.position.z = 0.035 * S.recul; cam.position.copy(socle).applyMatrix4(E.vaisseau.matrixWorld); cam.quaternion.copy(E.vaisseau.quaternion).multiply(affut.quaternion); },
     montrer(oui) { affut.visible = oui; },
     get vivants() { return ennemis; }, get chaleur() { return S.chaleur; }, get bloque() { return S.bloque; }, get actif() { return actif; }, get calme() { return calme; }, get vague() { return vague; },
     arreter() { actif = false; ennemis = []; racine.visible = false; affut.visible = false; },
-    liberer() { racine.removeFromParent(); affut.removeFromParent(); nuee?.liberer(); barre.dispose(); chaud?.dispose(); for (const t of tubes) t.children.at(-1).geometry.dispose(); mTrait.dispose(); ge.dispose(); points.material.dispose(); if (lots) for (const l of lots) { l.mesh.geometry.dispose(); l.mesh.material.dispose(); l.mesh.dispose(); } },
+    liberer() { racine.removeFromParent(); affut.removeFromParent(); nuee.liberer(); barre.dispose(); chaud?.dispose(); for (const t of tubes) t.children.at(-1).geometry.dispose(); mTrait.dispose(); ge.dispose(); points.material.dispose(); },
   };
 }

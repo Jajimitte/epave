@@ -23,6 +23,7 @@ Pièces du vaisseau, objets, arme et essaim de la vue visière, faits sous Blend
 | `poste.py` | poste de pilotage vu de l'intérieur : verrière et pupitre |
 | `tourelle.py` | la tourelle vue par son servant : corps, tube qui recule, affût et bandes d'obus. Aperçu : `python3 tourelle.py apercu image.png` |
 | `nuee.py` | l'essaim de l'espace vu depuis la tourelle : corps, aile, queue, garde. Aperçu : `GR=2 python3 nuee.py apercu image.png` |
+| `nuee_autres.py` | les autres familles vues depuis la tourelle : `squatteurs`, `abyssaux`. Aperçu : `GR=2.5 python3 nuee_autres.py abyssaux apercu image.png` |
 | `vivant.py` | sculpture du vivant : volumes fondus, fibres, peau, chitine, toile déchirée ; le détail fin est cuit sur un modèle léger. Aperçu en une minute : `GR=2 QUOI=rj,cc python3 creatures.py apercu image.png` (demande scikit-image) |
 
 `./tout.sh` refait tout (une vingtaine de minutes) ; `RES=512 SPP=2 ./tout.sh` donne un aperçu. Python 3.13, `pip install bpy pillow`.

@@ -19,7 +19,7 @@
 import { ESPECES } from '../data/especes.js';
 import { creature, images, pret } from './coques3d.js';
 
-export function creerModelesEnnemis(THREE, { scene, copie = false }) { // copie : géométries à part (une seconde scène ; attendre pret() avant)
+export function creerModelesEnnemis(THREE, { scene }) {
   // --- Matières ------------------------------------------------------------------------------
   const uT = { value: 0 }, uPouls = { value: 1 };
   const ondule = 'float od=sin(uT*7.+aI.x*6.28+transformed.x*1.5);transformed.z+=od*aV.y*.42;transformed.y+=cos(uT*5.3+aI.x*9.+transformed.x*1.2)*aV.y*.24;';
@@ -67,7 +67,7 @@ totalEmissiveRadiance+=uLueur*texture2D(uLueurs,vMapUv).r*(.3+.12*sin(uT*3.+vAi.
   function lot(espece, role, max) {
     const cle = `${espece}/${role}`;
     if (lots.has(cle)) return lots.get(cle);
-    const E = ESPECES[espece], geo = copie ? creature(`${espece}_${role}`).clone() : creature(`${espece}_${role}`);
+    const E = ESPECES[espece], geo = creature(`${espece}_${role}`);
     const aI = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aI', aI);
     const mesh = new THREE.InstancedMesh(geo, matiereSculptee(E, `${espece}_${role}`), max);
