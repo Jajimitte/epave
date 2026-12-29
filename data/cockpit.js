@@ -45,6 +45,7 @@ export const TEXTES = {
   direct: ['En direct', 'Dans l\'épave, vous visez et vous tirez.'],
   calme: ['En direct, calme', 'Dans l\'épave, le temps ralentit tout seul avant chaque coup.'],
   note: 'Essai à part : votre sauvegarde n\'est pas touchée. Échap rend la souris.',
+  clic: 'Cliquez pour reprendre le regard',
   taches: {
     ecouter: ['ÉCOUTER', 'Touche R'], balise: ['LA BALISE', 'Approchez doucement'], retour: ['ÉCOUTER ENCORE', 'Touche R'],
     epave: ['L\'ÉPAVE', 'Trouvez-la'], accoster: ['ACCOSTER', 'Touche E'], sas: ['LE SAS', 'À droite de la coursive'],

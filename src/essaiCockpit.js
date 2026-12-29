@@ -27,16 +27,17 @@ const CSS = `#essai{position:fixed;inset:0;z-index:50;background:#050404;--tx:1}
 #essai .tache{position:absolute;left:4%;top:5%;font:700 18px 'Chakra Petch',sans-serif;border-left:4px solid #ffb347;padding-left:12px;opacity:0;transition:opacity .4s}#essai .tache small{display:block;font:500 16px 'IBM Plex Sans',sans-serif;color:#d5c8b2}#essai .tache.on{opacity:1}
 #essai .rep{position:absolute;left:0;top:0;font:600 16px 'Chakra Petch',sans-serif;white-space:nowrap}#essai .rep::before{content:'';position:absolute;left:-13px;top:-13px;width:22px;height:22px;border:2px solid #ffb347;transform:rotate(45deg)}#essai .rep span{position:absolute;left:24px;top:-12px}#essai .rep.gauche span{left:auto;right:24px}
 #essai .point{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:rgba(255,224,176,.75)}
+#essai .clic{position:absolute;left:50%;top:38%;transform:translateX(-50%);padding:10px 20px;background:rgba(8,5,3,.8);border:1px solid #ffb347;font:600 19px 'Chakra Petch',sans-serif}#essai .clic[hidden]{display:none}
 #essai .noir{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .35s;pointer-events:none;z-index:3}#essai .noir.on{opacity:1}
 @media(max-width:700px){#essai .choix{grid-template-columns:1fr}#essai dl{grid-template-columns:auto 1fr}}`;
 
 const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
 const racine = document.createElement('div'); racine.id = 'essai';
-racine.innerHTML = `<div class="vue"></div><div class="bord" hidden><div class="point"></div><div class="reps"></div><div class="tache"><span></span><small></small></div><div class="geste"><i></i><span></span><u></u></div><div class="parole" role="status"></div></div><div class="noir"></div>
+racine.innerHTML = `<div class="vue"></div><div class="bord" hidden><div class="point"></div><div class="clic" hidden></div><div class="reps"></div><div class="tache"><span></span><small></small></div><div class="geste"><i></i><span></span><u></u></div><div class="parole" role="status"></div></div><div class="noir"></div>
 <div class="porte"><div class="carte"><h1></h1><p></p><div class="choix"><button data-mode="direct"><b>${TX.direct[0]}</b>${TX.direct[1]}</button><button data-mode="calme"><b>${TX.calme[0]}</b>${TX.calme[1]}</button></div>
 <dl>${TX.touches.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl><p class="note">${TX.note}</p></div></div>`;
 document.body.append(racine);
-const q = (s) => racine.querySelector(s), porte = q('.porte'), titre = q('h1'), texte = q('.carte p'), boutons = [...racine.querySelectorAll('.choix button')], bord = q('.bord'), elGeste = q('.geste'), elParole = q('.parole'), elTache = q('.tache'), noir = q('.noir');
+const q = (s) => racine.querySelector(s), porte = q('.porte'), titre = q('h1'), texte = q('.carte p'), boutons = [...racine.querySelectorAll('.choix button')], bord = q('.bord'), elGeste = q('.geste'), elParole = q('.parole'), elTache = q('.tache'), noir = q('.noir'), clic = q('.clic'); clic.textContent = TX.clic; let sansSouris = 0;
 const annoncer = (t, p) => { titre.textContent = t; texte.textContent = p; porte.hidden = false; bord.hidden = true; document.exitPointerLock?.(); };
 const borne = (x, a, b) => Math.max(a, Math.min(b, x)), doux = (k) => k * k * (3 - 2 * k), angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -182,7 +183,7 @@ async function entrer() {
 }
 function sortir() { dedans = false; visiere.liberer(true); ab = null; A.racine.getElementById('app').classList.add('nu'); R.oublier(); }
 async function revenir() {
-  const s = etat; noir.classList.add('on'); jouerSon('porte'); await attendre(420); if (!s || etat !== s) return; const n = ab ? ab.ouverts.size : 0; sortir(); bord.hidden = false; I.butin(borne(1 + Math.ceil(n / 2), 1, 6)); s.x = 5.2; s.z = 8; s.regard = [Math.PI / 2, 0]; I.sasExterieur(0); noir.classList.remove('on'); s.etape = 'partir'; tache('partir'); dire('revenu');
+  const s = etat; noir.classList.add('on'); jouerSon('porte'); await attendre(420); if (!s || etat !== s) return; const n = ab ? ab.ouverts.size : 0; sortir(); prendre(); bord.hidden = false; I.butin(borne(1 + Math.ceil(n / 2), 1, 6)); s.x = 5.2; s.z = 8; s.regard = [Math.PI / 2, 0]; I.sasExterieur(0); noir.classList.remove('on'); s.etape = 'partir'; tache('partir'); dire('revenu');
 }
 const attendre = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
@@ -230,7 +231,7 @@ function image(ti) {
   A.qualite(); dessiner();
 }
 function avancer(dt) {
-  const s = etat; temps += dt; s.delai -= dt; if (s.onde >= 0) { s.onde += dt / 1.6; if (s.onde > 1) s.onde = -1; }
+  const s = etat; sansSouris = document.pointerLockElement ? 0 : sansSouris + dt; if (clic.hidden !== sansSouris < 0.8) clic.hidden = sansSouris < 0.8; temps += dt; s.delai -= dt; if (s.onde >= 0) { s.onde += dt / 1.6; if (s.onde > 1) s.onde = -1; }
   voler(dt); E.passer(dt, temps); if (!s.assis && s.siege < 0.02) marcher(dt); suite(dt); if (etat !== s) return; poser(dt); paroles(dt);
   s.pk += ((s.projecteur && !s.coupe ? 1 : 0) - s.pk) * Math.min(1, dt * 9); const G = s.geste = gestes(); elGeste.classList.toggle('on', Boolean(G && !G.muet)); if (G && !G.muet) { const t = 'E'; elGeste.children[0].textContent = t; if (elGeste.children[1].textContent !== G.t) elGeste.children[1].textContent = G.t; elGeste.children[2].style.width = G.k ? `${G.k() * 100}%` : '0'; }
   s.tenir = G?.tenir && tenu('agir') ? 1 : 0; if (s.tenir) G.tenir(dt); elTache.classList.toggle('on', !s.assis);
