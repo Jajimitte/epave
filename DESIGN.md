@@ -347,3 +347,14 @@ Andreas a joué l'essai : « bruitage nul, les mobs c'est ok mais ça reste moch
 - Sons : plus aucune voix de synthèse. Une voix par espèce (`rj-`, `cc-`, `sn-` dans `data/sons.js`) et un son par moment : s'éveiller, menacer, frapper, avoir mal, mourir. L'arme claque et résonne ; le chargeur sort, entre, la culasse claque ; chair, os et tôle ne sonnent pas pareil. On entend leurs pas venir, à gauche ou à droite.
 - Créatures : sculptées pour de bon (`art/blender/decor/vivant.py`). La Carcasse est un homme maigre dans sa combinaison déchirée ; un bras est resté le sien, l'autre est à l'essaim. Elle marche sur ses jambes. Le Rejeton : une bête basse, en segments, au front en soc. Moins de triangles qu'avant.
 - Fluidité : la carte graphique ne calcule plus les lampes qui n'éclairent pas un point, une ombre de plafonnier sur deux par image, tout est préparé avant d'entrer (plus d'à-coup à la première rencontre), et la qualité s'ajuste seule si l'ordinateur peine.
+
+## Essai : le poste de pilotage (29 déc., 0.32.0)
+Page à part (`?essai=cockpit`), rien n'est remplacé tant que l'essai n'est pas validé. But : que l'espace ait le poids de l'épave.
+- **Une seule suite, sans changement d'écran** : siège, vol, balise, épave, accostage, marche jusqu'au sas, épave en direct, retour, avarie, grand passage. Le sas masque le chargement de l'épave.
+- **Même moteur** : `visiere.atelier` prête le rendu et le kit. Deux scènes dans la même image, l'espace puis le poste (profondeur remise à zéro). Dans les pièces sans fenêtre, l'espace ne se dessine pas.
+- **Piloter sans réflexes** : le nez suit le regard, lâcher les gaz arrête le vaisseau, il freine seul devant un obstacle, les derniers mètres de l'accostage se font seuls. Un choc coûte de la coque, jamais la partie.
+- **Les écrans sont des objets du poste** (oreille, état, tâche). Sur la vitre, un repère après chaque écoute, et c'est tout.
+- **Le grand passage** : couper moteurs et lumières (F). Faire du bruit l'attire ; cinq secondes de grâce.
+- Fichiers : `src/essaiCockpit.js` (vol, marche, suite), `src/cockpitEspace.js` (dehors), `src/cockpitDecor.js` (dedans), `data/cockpit.js` (chiffres, textes), `art/blender/decor/poste.py` (verrière et pupitre).
+- Mesuré à 960 × 540 en rendu logiciel : 430 ms au siège, 840 à 900 ms dans les pièces, contre 880 à 915 ms dans une épave.
+- Pour plus tard : sortie dans le vide, tourelle, plusieurs épaves, raccord avec la vraie partie.

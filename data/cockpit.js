@@ -1,0 +1,81 @@
+// Essai du poste de pilotage (src/essaiCockpit.js) : chiffres et textes. Distances en mètres,
+// vitesses en mètres par seconde, angles en radians.
+
+export const VOL = {
+  croisiere: 42, pousse: 95, recul: -14, lateral: 16,
+  elan: 0.55, frein: 0.9,          // nervosité : à l'accélération, au freinage
+  tourne: 0.85, reponse: 2.4,      // vitesse de rotation la plus forte, promptitude du nez
+  roulis: 0.32,                    // inclinaison dans les virages
+  tete: [1.35, 0.7],               // regard libre, de chaque côté et en hauteur
+  assiette: 1.15,                  // piqué ou cabré le plus fort
+  souris: 0.0021,
+  garde: 26, choc: 13,             // distance où le vaisseau freine seul ; vitesse à partir de laquelle ça cogne
+};
+
+export const LIEUX = {
+  graine: 4127,
+  balise: { pos: [150, -28, -520], portee: 30, lent: 16 },
+  epave: { modele: 'epave0', pos: [-980, 60, -1390], cap: 0.55, echelle: 3.4, portee: 110, lent: 22 },
+  rochers: { n: 130, proche: 90, loin: 1500, taille: [4, 46] },
+  soleil: [0.62, 0.3, -0.72],
+};
+
+export const ECOUTE = { delai: 6, trait: 14, vitesse: 700, portee: 3200 };  // secondes entre deux écoutes, durée des repères
+export const PASSAGE = { duree: 34, tolerance: 5 };                         // le grand passage, secondes de grâce
+export const PANNE = { delai: 9, geste: 1.6, air: 90 };                     // l'incident : après le départ ; tenir la touche ; secondes d'air
+
+// Le vaisseau vu du dedans, case par case : le poste est devant (au nord), le sas à droite.
+export const PLAN = {
+  zones: {
+    Q: { t: 'Q', nom: 'Carré', cases: [[-1, 1], [0, 1]] },
+    C: { t: 'c', nom: 'Coursive', cases: [[0, 2]] },
+    S: { t: 'S', nom: 'Sas', cases: [[1, 2]] },
+    A: { t: 'A', nom: 'Soute', cases: [[-1, 2], [-1, 3]] },
+    M: { t: 'M', nom: 'Machines', cases: [[0, 3], [1, 3]] },
+  },
+  poste: [0, 0], dehors: [2, 2],
+  // d'une case à l'autre ; la dernière donne sur le vide
+  portes: [[[0, 1], [0, 0]], [[0, 1], [0, 2]], [[-1, 2], [0, 2]], [[0, 2], [1, 2]], [[0, 2], [0, 3]], [[1, 2], [2, 2]]],
+};
+
+export const TEXTES = {
+  titre: 'Essai : le poste de pilotage',
+  intro: 'Vous êtes à bord, seul, dans la ceinture. Vous pilotez depuis votre siège, vous vous levez, vous marchez jusqu\'au sas, vous entrez dans l\'épave. Aucune coupure.',
+  touches: [['Souris', 'regarder, le nez suit'], ['Z et S', 'gaz, freiner'], ['Q et D', 'glisser de côté'], ['Maj', 'pousser les moteurs'], ['R', 'écouter autour'], ['L', 'le projecteur'], ['E', 'agir, s\'asseoir, se lever'], ['Clic droit', 'regarder sans tourner'], ['F', 'tout couper']],
+  direct: ['En direct', 'Dans l\'épave, vous visez et vous tirez.'],
+  calme: ['En direct, calme', 'Dans l\'épave, le temps ralentit tout seul avant chaque coup.'],
+  note: 'Essai à part : votre sauvegarde n\'est pas touchée. Échap rend la souris.',
+  taches: {
+    ecouter: ['ÉCOUTER', 'Touche R'], balise: ['LA BALISE', 'Approchez doucement'], retour: ['ÉCOUTER ENCORE', 'Touche R'],
+    epave: ['L\'ÉPAVE', 'Trouvez-la'], accoster: ['ACCOSTER', 'Touche E'], sas: ['LE SAS', 'À droite de la coursive'],
+    partir: ['PARTIR', 'Au poste, touche E'], panne: ['AVARIE', 'Salle des machines'], fuir: ['S\'ÉLOIGNER', 'Gaz'],
+    silence: ['SILENCE', 'Touche F'], fin: ['RENTRER', ''],
+  },
+  dire: {
+    debut: 'Moteurs froids, coque froide. On commence par tendre l\'oreille.',
+    premier: 'Une balise de la Régie. Elle bat encore, presque droit devant.',
+    prise: 'Caisse à bord. Elle est dans la soute, derrière vous.',
+    second: 'Là. Quelque chose de grand, et qui ne bat pas. À gauche, dans la poussière.',
+    vue: 'La voilà. Pas une lumière. Éclairez-la.',
+    amarre: 'Verrous engagés. Elle tient. Le sas est à droite, au fond de la coursive.',
+    revenu: 'De retour à bord. Le sac est vidé dans la soute. On ne traîne pas.',
+    decroche: 'Verrous lâchés.',
+    panne: 'Choc dans les machines. Ça brûle, là-bas derrière.',
+    pannefin: 'C\'est éteint. Ça tiendra jusqu\'à la maison.',
+    ombre: 'Coupez tout. Moteurs, projecteur, tout. Il y a quelque chose dehors.',
+    vus: 'Il se tourne vers vous. Coupez tout !',
+    choc: 'Il vous a frôlé. La coque a tenu.',
+    parti: 'Il est passé. Il n\'a rien entendu.',
+    lent: 'Trop vite. Ralentissez.', verrou: 'De l\'autre côté, c\'est le vide.', assis: 'Il faut être assis aux commandes.',
+    encore: 'L\'écoute se recharge.', rien: 'Rien de nouveau.', rallume: 'Tout se rallume.', noir: 'Tout est coupé.',
+  },
+  gestes: {
+    asseoir: 'S\'asseoir aux commandes', lever: 'Se lever', caisse: 'Hisser la caisse à bord', accoster: 'Accoster', sas: 'Entrer dans l\'épave', partir: 'Décrocher',
+    eteindre: 'Tenir pour étouffer le feu', vanne: 'Tenir pour fermer la vanne', butin: 'Regarder', couchette: 'Regarder', porte: 'Ouvrir le sas',
+  },
+  lignes: { butin: 'Ce que vous avez ramené. Rien n\'est encore trié.', vide: 'La soute est vide.', couchette: 'Un lit défait. Vous dormez mal depuis Arkhal.' },
+  ecrans: { oreille: 'OREILLE', coque: 'COQUE', air: 'AIR', gaz: 'GAZ', vitesse: 'm/s', projecteur: 'PROJECTEUR', moteurs: 'MOTEURS', coupe: 'COUPÉ', marche: 'MARCHE', balise: 'BALISE', epave: 'ÉPAVE', inconnu: '???' },
+  fin: ['Fin de l\'essai', 'Vous êtes sorti de la ceinture en un seul morceau. Dites ce qui vous a plu, ce qui vous a gêné, et ce qui manque.'],
+  tombe: ['Vous êtes tombé dans l\'épave', 'Le vaisseau est toujours arrimé dehors. Recommencez depuis le début.'],
+  erreur: ['La vue 3D n\'a pas pu démarrer', 'Rechargez la page. Si ça recommence, envoyez une capture de cet écran.'],
+};

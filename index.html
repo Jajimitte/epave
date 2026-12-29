@@ -27,7 +27,7 @@
         'chantier', 'planVaisseau', 'preparation', 'hangar3d',
         'boss', 'boss3d', 'bossHud', 'panneauxBoss',
         'abordage', 'abordageGen', 'abordage3d', 'ecranAbordage', 'ecranSas',
-        'contexte3d', 'visiere', 'visiereVue', 'visiereNiveau', 'vaisseauHabite', 'visiereRegles', 'visiereMonde', 'visiereMatieres', 'visiereBrume', 'visiereCreatures', 'visiereDirect', 'cerveaux', 'essaiCombat',
+        'contexte3d', 'visiere', 'visiereVue', 'visiereNiveau', 'vaisseauHabite', 'visiereRegles', 'visiereMonde', 'visiereMatieres', 'visiereBrume', 'visiereCreatures', 'visiereDirect', 'essaiCockpit', 'cockpitEspace', 'cockpitDecor', 'cerveaux', 'essaiCombat',
         'panneauEpave', 'sauvegardeAbordage',
         'modificateurs', 'heros', 'ficheHeros', 'atelier', 'herosExpedition', 'barreActives', 'crises', 'crisesEcran', 'crisesExpedition',
         'baie', 'baieEtat',
@@ -51,7 +51,7 @@
         'prises',
         'secteurs', 'textesSecteurs',
         'sons',
-        'phareVivant', 'survivants', 'plans', 'base', 'coeur', 'comptoir', 'rencontres', 'regie',
+        'cockpit', 'phareVivant', 'survivants', 'plans', 'base', 'coeur', 'comptoir', 'rencontres', 'regie',
         'tracteur'],
     };
     var STYLES = ['css/base.css', 'css/ecrans.css', 'css/profondeur.css', 'css/combat.css', 'css/chantier.css', 'css/boss.css', 'css/crises.css', 'css/heros.css', 'css/abordage.css', 'css/baie.css', 'css/vaisseaux.css', 'css/son.css', 'css/secteurs.css', 'css/phare.css', 'css/finition.css', 'css/forge.css', 'css/forgePhare.css', 'css/cadres.css', 'css/menus.css', 'css/basePhare.css'];
@@ -76,8 +76,8 @@
       });
       Promise.all(attentes).then(function () {
         var m = document.createElement('script');
-        // ?essai=combat : une épave à essayer, sans partie ni sauvegarde (src/essaiCombat.js).
-        m.type = 'module'; m.src = (/[?&]essai=combat\b/.test(location.search) ? './src/essaiCombat.js' : './src/main.js') + q;
+        // ?essai=combat, ?essai=cockpit : à essayer, sans partie ni sauvegarde (src/essaiCombat.js).
+        m.type = 'module'; m.src = ({ combat: './src/essaiCombat.js', cockpit: './src/essaiCockpit.js' }[/[?&]essai=(\w+)/.exec(location.search)?.[1]] || './src/main.js') + q;
         document.head.appendChild(m);
       });
     }
