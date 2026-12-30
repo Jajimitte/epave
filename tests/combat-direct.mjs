@@ -90,4 +90,11 @@ ok(stat.coups > 100 && stat.sansAnnonce === 0, `chaque coup est annoncé (${stat
   const N = creerNiveau(genererEpave(255, 3), []), R = creerRegles(N), z = Object.values(N.zones).find((v) => v.id[0] === 'r').cases[0], temps = (doux, lampe) => { const C = creerCerveaux({ R, lab: N.lab, portes: N.portes, alea: creerAlea(3) }), m = C.adopter({ e: { pv: 9, pvMax: 9 }, type: 'rejeton', zone: 'x', x: z[0], z: z[1], state: 'dort', pos: { x: z[0] * 4, z: z[1] * 4 } }); let t = 0; for (; t < 60 && m.state === 'dort'; t += DT) C.maj(DT, { x: m.pos.x + 1.8, z: m.pos.z, allure: doux ? 0.45 : 1, doux, lampe, dx: 0, dz: 1 }, [m]); return t; };
   ok(temps(true) >= 15 && temps(false) < 4, `pas doux à deux mètres : ${temps(true).toFixed(0)} s avant qu'elle s'éveille ; pas normaux : ${temps(false).toFixed(1)} s`);
 }
+// 6. La Sentinelle vole : elle tourne autour de vous, dérive en visant, et se fige juste avant de tirer.
+{
+  const N = creerNiveau(genererEpave(255, 3), []), R = creerRegles(N), salle = Object.values(N.zones).map((v) => v.cases).sort((a, b) => b.length - a.length)[0], [a, b] = [salle[0], salle.find((c) => Math.hypot(c[0] - salle[0][0], c[1] - salle[0][1]) === 1)];
+  const C = creerCerveaux({ R, lab: N.lab, portes: N.portes, alea: creerAlea(5), hote: {} }), m = C.adopter({ e: { pv: 40, pvMax: 40 }, type: 'sentinelle', zone: 'x', x: a[0], z: a[1], state: 'dort', pos: { x: a[0] * 4, z: a[1] * 4 } }), H = { x: b[0] * 4, z: b[1] * 4, allure: 1, doux: false, lampe: true, dx: 0, dz: 1 };
+  C.eveiller(m); let l = 0, tirs = 0, figes = 0, av = '', fin = []; for (let t = 0; t < 30; t += 1 / 30) { const x = m.pos.x, z = m.pos.z; C.maj(1 / 30, H, [m]); const d = Math.hypot(m.pos.x - x, m.pos.z - z) * 30; l += d / 30; if (m.ia.mode === 'attaque' && av !== 'attaque') { tirs++; if (fin.slice(-3).every((v) => v < 0.4)) figes++; } if (m.ia.mode === 'prepare') fin.push(d); else fin = []; av = m.ia.mode; }
+  ok(l > 30 && tirs >= 4 && figes === tirs, `la Sentinelle vole (${l.toFixed(0)} m en 30 s) et se fige avant chaque tir (${figes}/${tirs})`);
+}
 process.exit(echecs ? 1 : 0);

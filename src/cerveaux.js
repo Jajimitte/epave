@@ -207,7 +207,7 @@ export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.rand
       aller(m, p, Math.min(v, C.tourne), dt, mobs, true); viser(m, m.pos.x + a.vx * 0.35 + (H.x - m.pos.x) * 0.25, m.pos.z + a.vz * 0.35 + (H.z - m.pos.z) * 0.25, dt, 9); bouger(m, dt);
     } else if (vue && m.type === 'sentinelle' && d < C.distance[1]) {
       a.mode = 'tourne'; const an = Math.atan2(m.pos.x - H.x, m.pos.z - H.z) + a.sens * 0.4, r = Math.max(C.distance[0], Math.min(C.distance[1], d)); if (a.bloque > 0.4) { a.sens *= -1; a.bloque = 0; }
-      aller(m, { x: H.x + Math.sin(an) * r, z: H.z + Math.cos(an) * r }, v * 0.7, dt, mobs, true); viser(m, H.x, H.z, dt); bouger(m, dt);
+      aller(m, { x: H.x + Math.sin(an) * r, z: H.z + Math.cos(an) * r }, C.tourne * (a.saccade ?? 1) * (a.canons < 2 ? 0.7 : 1), dt, mobs, true); viser(m, H.x, H.z, dt); bouger(m, dt);
     } else {
       a.mode = 'traque'; const b = aller(m, but, v, dt, mobs, vue); if (b === 'perdu') a.silence = 99; else if (b) { cogner(m, b, dt); bouger(m, dt, true); return; }
       if (m.type === 'carcasse' && vue && d < 1.3) { a.vx = a.vz = 0; }
@@ -221,7 +221,7 @@ export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.rand
   function preparer(m, dt, H, d, vue) {
     const a = m.ia, C = CREATURES[m.type]; a.k = Math.min(1, a.t / C.prepare);
     if (m.type === 'sentinelle') { if (a.t < C.prepare - C.fige) { a.visee = { x: H.x, z: H.z }; if (!vue) { a.attente = 0.8; passer(m, 'traque'); return; } } viser(m, a.visee.x, a.visee.z, dt, 9); } else { viser(m, H.x, H.z, dt, a.k < 0.75 ? 9 : 1.5); if (a.k < 0.8) a.visee = { x: H.x, z: H.z }; }
-    bouger(m, dt, true);
+    if (C.glisse && a.t < C.prepare - C.fige && d > 1) { if (a.bloque > 0.3) { a.sens *= -1; a.bloque = 0; } const f = 1 - Math.exp(-dt * 6), dx = (H.x - m.pos.x) / d, dz = (H.z - m.pos.z) / d; a.vx += (-dz * a.sens * C.glisse - a.vx) * f; a.vz += (dx * a.sens * C.glisse - a.vz) * f; bouger(m, dt); } else bouger(m, dt, true);
     if (a.k < 1) return;
     a.fait = false; passer(m, 'attaque'); dire('son', 'attaque', m);
     if (m.type === 'rejeton') { const dx = a.visee.x - m.pos.x, dz = a.visee.z - m.pos.z, n = Math.hypot(dx, dz) || 1, v = C.vitesseBond * (a.pattes >= C.pattes ? 0.6 : 1); a.vx = dx / n * v; a.vz = dz / n * v; a.cap = Math.atan2(dx, dz); }
@@ -236,7 +236,7 @@ export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.rand
         else { const vx = a.visee.x - m.pos.x, vz = a.visee.z - m.pos.z, n = Math.hypot(vx, vz) || 1, ecart = Math.abs((H.x - m.pos.x) * vz - (H.z - m.pos.z) * vx) / n, touche = ecart < C.touche && !H.intouchable && voit(m.pos, H); dire('tir', m, touche); if (touche) dire('frappe', m); }
       }
     }
-    if (a.k >= 1) { a.duree = C.repos * (m.type === 'sentinelle' && a.canons < 2 ? 1.6 : 1); passer(m, 'repos'); if (m.type === 'sentinelle') { a.reposEcart = 0; sauter(m, 0.8); a.attente = a.duree + 0.3; } }
+    if (a.k >= 1) { a.duree = C.repos * (m.type === 'sentinelle' && a.canons < 2 ? 1.6 : 1); passer(m, 'repos'); if (m.type === 'sentinelle') { a.reposEcart = 0; sauter(m, 1.15); a.attente = a.duree + 0.3; } }
   }
   function cogner(m, k, dt) {
     const a = m.ia, D = portes[k]; a.mode = 'cogne'; a.coupT = (a.coupT ?? 0) - dt; a.vx = a.vz = 0; viser(m, D.mid ? D.mid.x : m.pos.x, D.mid ? D.mid.z : m.pos.z, dt);

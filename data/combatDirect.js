@@ -44,7 +44,7 @@ export const CREATURES = {
     elan: [0, 1.9], prepare: 0.9, frappe: 0.3, touche: 2.25, repos: 1.7, boite: 0.4,
   },
   sentinelle: {
-    rayon: 0.42, distanceMin: 1.6, vitesse: 1.7, distance: [4.5, 7.5], coup: 2.2,
+    rayon: 0.42, distanceMin: 1.6, vitesse: 1.7, tourne: 2.5, glisse: 1.5, distance: [4.5, 7.5], coup: 2.2, // glisse : elle dérive en visant, puis se fige : c'est le moment d'esquiver
     elan: [0, 12], prepare: 1.35, fige: 0.3, frappe: 0.12, touche: 0.6, repos: 1.5,
   },
 };

@@ -51,7 +51,9 @@ function makeCarcasse(n0=0){const g=new THREE.Group(),b=new THREE.Group(),porte=
     const g = new THREE.Group(), b = new THREE.Group(); g.add(b);
     const piece = (nom, x, sx = 1) => { const o = kit(nom, 0.4), p = new THREE.Group(); o.traverse((q) => { if (q.material === KM.oeil) q.material = oeilS; }); p.position.x = x; p.scale.x = sx; p.add(o); b.add(p); return p; };
     piece('sn_corps', 0); const queue = piece('sn_queue', 0), anneaux = articuler(queue.children[0], [[0, 0, 0], [0, 0.045, -0.17], [0, 0.035, -0.34], [0, -0.015, -0.5], [0, -0.045, -0.62]], { flou: 0.06 }); queue.position.set(0, -0.18, -0.07); // ce qui pend sous la coque
-    return { g, b, queue, anneaux, canons: [-1, 1].map((s) => piece('sn_canon', s * 0.47, s)) };
+    // Son regard : une lueur que la brume ne mange pas, pour qu'on sache toujours qui vise, même de loin dans le noir.
+    const lueur = new THREE.Sprite(new THREE.SpriteMaterial({ map: X.T.glow, color: 0xff4a1c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: false })); lueur.raycast = () => {}; lueur.position.set(0, 0.02, 0.34); b.add(lueur);
+    return { g, b, queue, anneaux, lueur, canons: [-1, 1].map((s) => piece('sn_canon', s * 0.47, s)) };
   }
   // Les liens : des filaments de chair, de la nuque et des épaules jusqu'au plafond (origine au plafond).
   const LIENS = [0, 1, 2].map((v) => {
@@ -164,7 +166,8 @@ function makeCarcasse(n0=0){const g=new THREE.Group(),b=new THREE.Group(),porte=
     if (m.type === 'sentinelle') {
       m.eveil = (m.eveil ?? 0) + (1 - (m.eveil ?? 0)) * Math.min(1, dt * 4); const casse = m.mk.canons.length < 2; if (m.hoquet > 0) m.hoquet -= dt; const hq = m.hoquet > 0 ? Math.sin(m.hoquet * 40) * m.hoquet * 0.5 : 0; m.alt = (m.alt || 0) + (((att >= 0 || prep ? 0.12 : Math.sin(t * 0.8 + m.n * 3) * 0.24) * (m.state === 'dort' ? 0.4 : 1)) - (m.alt || 0)) * Math.min(1, dt * 2.5); // elle monte pour viser, redescend, ne tient jamais en place
       g.position.set(m.pos.x - sx * (kb * 0.1 + (att >= 0 ? 0.12 * (1 - att) : 0)), 0, m.pos.z - sz * (kb * 0.1)); b.position.y = 0.95 + m.eveil * 0.5 + Math.sin(t * 2.1 + m.n) * 0.04 - tit * 0.35 + m.alt + saut * 0.12 + hq * 0.6 + (casse ? Math.sin(t * 9) * 0.02 : 0);
-      b.rotation.x = (1 - m.eveil) * 0.4 + tit * 0.5 + (M_ === 'aveugle' ? 0.35 : 0) - m.sp * 0.5 + m.flaire * 0.18; b.rotation.z = -cote * 0.75 - m.penche + m.rp * 0.7 + hq + Math.sin(t * 1.3 + m.n) * 0.05 + v * 0.18 * a.sens + tit * 0.6 + (casse ? 0.22 : 0) + tr; b.rotation.y = Math.sin(t * 1.1 + m.n) * 0.8 * m.flaire;
+      { const lat = a.vx * Math.cos(a.cap) - a.vz * Math.sin(a.cap); m.virage = (m.virage || 0) + (Math.max(-0.45, Math.min(0.45, -lat * 0.15)) * (1 - saut) - (m.virage || 0)) * Math.min(1, dt * 6); } luire(m, t, m.state === 'dort' ? 0 : 0.42 * m.eveil * (1 - tit), M_ === 'prepare' ? k : 0);
+      b.rotation.x = (1 - m.eveil) * 0.4 + tit * 0.5 + (M_ === 'aveugle' ? 0.35 : 0) - m.sp * 0.5 + m.flaire * 0.18; b.rotation.z = -cote * 0.75 - m.penche + m.rp * 0.7 + hq + Math.sin(t * 1.3 + m.n) * 0.05 + m.virage + tit * 0.6 + (casse ? 0.22 : 0) + tr; b.rotation.y = Math.sin(t * 1.1 + m.n) * 0.8 * m.flaire;
       m.mk.queue.rotation.set((1 - m.eveil) * 0.95 + v * 0.45 + Math.sin(t * 1.9 + m.n) * 0.12 - prep * 0.75 + (att >= 0 ? 0.5 * (1 - att) : 0) + tit * 0.7 + kb * 0.4, 0, Math.sin(t * 1.4 + m.n * 2) * 0.13 - v * 0.25 * a.sens); onduler(m.mk.anneaux, t, m.n, (1 - m.eveil) * 0.3 + v * 0.14 - prep * 0.34 + (att >= 0 ? 0.55 * (1 - att) : 0) + tit * 0.3, 0.14 + v * 0.06 + (casse ? 0.12 : 0), 1.9 + v * 1.5 + tit * 6); for (const c of m.mk.canons) c.position.z = att >= 0 ? -0.14 * (1 - att) : prep * 0.05; return;
     }
     // Carcasse : elle traîne les pieds, lève les bras, abat tout son poids.
@@ -183,6 +186,7 @@ function makeCarcasse(n0=0){const g=new THREE.Group(),b=new THREE.Group(),porte=
     if (m.haut > 0) { m.vy += dt * 9; m.haut = Math.max(0, m.haut - m.vy * dt); }
     m.liens.scale.y = Math.max(0.3, m.liens.scale.y - dt * 1.6);
   }
+  function luire(m, t, force, vise) { const l = m.mk.lueur; l.material.opacity = (force + vise * 0.5) * (m.hoquet > 0 ? 0.3 : 1) * (0.92 + Math.sin(t * 9 + m.n) * 0.08); l.scale.setScalar(0.42 + vise * 0.35); }
   function sentinelleAnim(m, dt, t, mv, lu, kb, look) {
     const { g, b, canons } = m.mk, eveil = m.state !== 'dort';
     m.eveil = (m.eveil ?? 0) + ((eveil ? 1 : 0) - (m.eveil ?? 0)) * Math.min(1, dt * 4);
@@ -191,6 +195,7 @@ function makeCarcasse(n0=0){const g=new THREE.Group(),b=new THREE.Group(),porte=
     b.rotation.x = (1 - m.eveil) * 0.4 - lu * 0.15; b.rotation.z = Math.sin(t * 1.3 + m.n) * 0.05 + (mv ? 0.12 : 0);
     m.mk.queue.rotation.set((1 - m.eveil) * 0.95 + (mv ? 0.4 : 0) + Math.sin(t * 1.9 + m.n) * 0.12 - lu * 0.4 + kb, 0, Math.sin(t * 1.4 + m.n * 2) * 0.13);
     onduler(m.mk.anneaux, t, m.n, (1 - m.eveil) * 0.3 + (mv ? 0.12 : 0) - lu * 0.3, 0.13); for (const c of canons) c.position.z = -lu * 0.12;
+    luire(m, t, eveil ? 0.42 : 0, lu);
     if (!eveil) g.rotation.y += Math.sin(t * 0.5 + m.n) * dt * 0.25;
   }
 function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
@@ -226,6 +231,7 @@ function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
     while (apres > 0.25 + (m.terne || 0) * 0.55 && (m.terne || 0) < 3) { eteindre(g, TERNIR[m.terne || 0]); m.terne = (m.terne || 0) + 1; }
     const rebond = apres > 0 ? Math.abs(Math.sin(apres * 11)) * Math.exp(-apres * 6.5) : 0, e1 = 1 - (1 - Math.min(1, m.dieT / 0.7)) ** 3;
     { const s = (m.type === 'carcasse' ? 2.9 : 2.2) * (1 - (1 - Math.min(1, Math.max(0, apres) / 2.2)) ** 2) + 0.01; m.splat.scale.set(s, 1, s * (0.8 + 0.2 * Math.sin(m.n))); m.splat.position.x = m.pos.x; m.splat.position.z = m.pos.z; }
+    if (m.mk.lueur) m.mk.lueur.material.opacity *= Math.exp(-dt * 9);
     if (m.type === 'sentinelle') { // il décroche, tombe et finit couché sur un canon
       const k1 = Math.min(1, m.dieT / 0.55), y = 1.45 - 1.2 * k1 * k1 + (k1 >= 1 ? Math.max(0, Math.sin((m.dieT - 0.55) * 9)) * 0.12 * Math.max(0, 1 - (m.dieT - 0.55) * 1.5) : 0);
       g.position.set(m.pos.x, 0, m.pos.z); k.b.position.y = y; k.b.rotation.set(k1 * 0.5, 0, k1 * 1.1); k.queue.rotation.set(k1 * 0.7, 0, k1 * 0.75); onduler(k.anneaux, t, m.n, k1 * 0.25, 0.3 * Math.max(0, 1 - m.dieT / 1.2), 14);
