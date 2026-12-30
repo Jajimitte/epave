@@ -306,6 +306,7 @@ for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   await ecranCrise(page).waitFor({ timeout: 20000 });
   ok(true, 'Phare : une crise pas encore vue ouvre son écran');
   const suivi = page.locator('.suivi-crise-phare');
+  await suivi.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   ok(await suivi.isVisible(), 'Phare : suivi de la crise sous les réserves');
   const bAttente = page.locator('dialog[open] .crise-choix-attente .crise-bouton');
   await bAttente.dblclick({ timeout: 20000 }).catch(() => {});

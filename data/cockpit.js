@@ -39,7 +39,7 @@ export const CHASSE = {
   cadence: 9, chaleur: 0.04, froid: 0.42, aide: 0.018, portee: 210,
   // Les tourelles automatiques : elles défendent le vaisseau toutes seules, on les voit par les vitres.
   // places : repère du vaisseau, et la taille ; tourne : radians par seconde ; salve, repos : tirs d'affilée, secondes entre deux.
-  auto: { places: [[-3.3, 1.0, -2.5, 0.34], [3.3, 1.0, -2.5, 0.34], [-5.4, 0.95, -1.7, 0.4]], tourne: 2.6, cadence: 7, salve: [5, 10], repos: [0.35, 0.9], precision: 0.4, portee: 190 },
+  auto: { places: [[-3.3, 1.0, -2.5, 0.34], [3.3, 1.0, -2.5, 0.34], [-5.4, 0.95, -1.7, 0.4], [5.4, 0.95, -1.7, 0.4], [-5.4, 1.7, -4.6, 0.32], [5.4, 1.7, -4.6, 0.32]], nombre: 3, tourne: 2.6, cadence: 7, salve: [5, 10], repos: [0.35, 0.9], precision: 0.4, portee: 190 },
 };
 
 // Remonter un signal : trois échos, un seul appelle. Distances des échos, angle entre eux, tôle récupérée sur les faux.

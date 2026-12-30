@@ -1,7 +1,7 @@
 // Chantier (étape E7a) : améliorations du vaisseau et armement. Aucune logique ici : on
 // équilibre en changeant ces valeurs (src/statsVaisseau.js les lit).
 //
-// MODULES_VAISSEAU : six modules, 5 niveaux chacun. niveaux[k] décrit le niveau k + 1 :
+// MODULES_VAISSEAU : sept modules, 5 niveaux chacun. niveaux[k] décrit le niveau k + 1 :
 // - valeurs : les chiffres de statsVaisseau(etat) que ce niveau fixe ;
 // - cout : ce que coûte l'achat de ce niveau (absent au niveau 1, déjà là).
 // Au niveau 1, chaque valeur reprend la constante du jeu d'avant le Chantier (radar,
@@ -110,6 +110,22 @@ export const MODULES_VAISSEAU = [
       { valeurs: { vitesse: 330 }, cout: { ferraille: 55, minerai: 20 } },
       { valeurs: { vitesse: 350 }, cout: { ferraille: 100, minerai: 40, donnees: 1 } },
       { valeurs: { vitesse: 375 }, cout: { ferraille: 120, minerai: 65, donnees: 2 } },
+    ],
+  },
+  { // onglet : sa carte est dans l'onglet Armement. Elles servent quand on est à bord (src/cockpitTourelle.js).
+    id: 'tourelles', nom: 'Tourelles', piece: null, onglet: 'armement',
+    description: 'Elles se défendent seules quand un essaim vous suit au retour d’une épave. Rien à piloter.',
+    effets: [
+      { cle: 'tourelles', nom: 'Tourelles', unite: '' },
+      { cle: 'tourellesPrecision', nom: 'Coups au but', unite: ' %' },
+      { cle: 'tourellesCadence', nom: 'Cadence', unite: '/s' },
+    ],
+    niveaux: [
+      { valeurs: { tourelles: 3, tourellesPrecision: 40, tourellesCadence: 7 } },
+      { valeurs: { tourelles: 4, tourellesPrecision: 40, tourellesCadence: 7 }, cout: { ferraille: 25, minerai: 10 } },
+      { valeurs: { tourelles: 4, tourellesPrecision: 48, tourellesCadence: 9 }, cout: { ferraille: 60, minerai: 25 } },
+      { valeurs: { tourelles: 5, tourellesPrecision: 48, tourellesCadence: 9 }, cout: { ferraille: 95, minerai: 45, donnees: 1 } },
+      { valeurs: { tourelles: 6, tourellesPrecision: 56, tourellesCadence: 11 }, cout: { ferraille: 120, minerai: 70, donnees: 2 } },
     ],
   },
 ];

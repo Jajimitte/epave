@@ -139,6 +139,7 @@
 /* La Régie : une plaque sous les réserves (son ordre en cours), et sa fiche dans le panneau de droite. */
 .regie-plaque { position: absolute; z-index: 500; top: 72px; left: 18px; display: flex; align-items: center; gap: .7rem; min-height: 46px; padding: 0 1rem 0 .8rem; border: 0; border-left: 4px solid #59645f; color: #cfd3c6; background: rgba(12, 14, 13, .78); font: 600 1.1rem/1.1 var(--police-ui); cursor: pointer; }
 .regie-plaque[hidden] { display: none; }
+.phare-base:has(.suivi-crise-phare:not([hidden])) .regie-plaque { top: 134px; } /* sous la crise en cours */
 .regie-plaque:is(:hover, :focus-visible) { color: #fff2dc; background: #20282a; outline: none; }
 .regie-plaque:focus-visible { box-shadow: 0 0 0 2px #ffc07a; }
 .regie-signe { width: 1.6rem; height: 1.6rem; flex: none; fill: #d9d2bd; }

@@ -57,6 +57,7 @@ import { TEXTES_ABORDAGE as TA, JOURNAUX } from '../data/textesAbordage.js';
 import { TEXTES } from '../data/textes.js';
 import { TAILLES_TEXTE } from '../data/regles.js';
 import { TEXTES_VISIERE as TV, TEMPS_EXPEDITION } from '../data/visiere.js';
+import { statsVaisseau } from './statsVaisseau.js';
 
 const moinsAnim = matchMedia('(prefers-reduced-motion: reduce)');
 const fenetreOuverte = () => Boolean(document.querySelector('dialog[open]'));
@@ -199,6 +200,7 @@ export function creerEcranAbordage({ retour }) {
       prime: (n) => partie.modifier((etat) => { const c = etat.expedition.cargaison; c.ferraille = (c.ferraille || 0) + n; }), // la tôle arrachée à ceux qui nous suivaient
       trouve: (n, i) => partie.modifier((etat) => { const x = etat.expedition, e = x.epaves[String(graineVol)]; x.cargaison.ferraille = (x.cargaison.ferraille || 0) + n; e.o = [e.o, `c99${i}`].filter(Boolean).join(';'); }),
       entrer: () => { stop?.(); stop = null; hotePoste.classList.add('dedans'); demarrer(); },
+      tourelles: () => { const v = statsVaisseau(partie.etat); return { nombre: v.tourelles, precision: v.tourellesPrecision / 100, cadence: v.tourellesCadence }; },
       examiner: () => examiner(), lot: (i) => lot(i),
       passer: () => { // le saut est payé et fait au retour, par la carte
         const a = ex?.abordage; if (!a?.j) return; partie.modifier((etat) => { const x = etat.expedition; x.signalFait = { i: a.poi, s: 0, k: 0, j: 1 }; x.abordage = null; }); partie.sauverMaintenant(); },

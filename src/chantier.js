@@ -178,7 +178,7 @@ export function creerChantier({ retour }) {
     carte.addEventListener('pointerleave', () => { if (!carte.contains(document.activeElement)) designer(null); });
     carte.addEventListener('focusout', (e) => { if (!carte.contains(e.relatedTarget)) designer(null); });
     cartes.set(m.id, carte);
-    panneaux.modules.append(carte);
+    if (!m.onglet) panneaux.modules.append(carte); // les tourelles sont dans l'onglet Armement
   }
 
   function designer(m) {
@@ -293,7 +293,7 @@ export function creerChantier({ retour }) {
             etatArme,
             el('p', { class: 'ch-refus', role: 'status' })));
       }));
-    panneaux.armement.replaceChildren(montage, armes);
+    panneaux.armement.replaceChildren(montage, armes, ...MODULES_VAISSEAU.filter((m) => m.onglet === 'armement').map((m) => cartes.get(m.id)));
     vue.armes(v.armes);
   }
 

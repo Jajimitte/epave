@@ -11,6 +11,7 @@
 // { signal: 'debris', sorte, lots: n } : un champ de débris, fouillé dehors au grappin ; o.lot(i) à l'hôte de verser la caisse (rend ce qu'on en dit).
 // { signal: 'passage', passage: type } : un trou noir, une faille, une porte ; o.passer() à l'hôte de noter le saut, puis fin('route').
 // { signal: 'nid' } : on attaque un nid à la tourelle ; o.nidCreve() à l'hôte de le noter.
+// o.tourelles() : { nombre, precision, cadence } des tourelles automatiques (sans elle, celles d'origine).
 // P.commencer('essai' | 'partie' | 'signal', { contamination }) ; P.image(dt) ; P.dedans = true pendant la fouille ;
 // await P.revenir(caisses) : de retour au sas ; P.arreter() : tout se tait, P.actif devient faux.
 
@@ -511,7 +512,7 @@ function commencerSignal(calme, pris) {
 }
 // Une partie : on arrive en vue de l'épave, face à elle. Après la fouille, il peut arriver quelque chose (tiré de sa graine).
 function commencer(quoi, { contamination = 0, calme = false, pris = null } = {}) {
-  A.racine.getElementById('app').classList.add('nu'); partie = quoi !== 'essai'; neuf(); R.oublier(); bord.hidden = false; sansSouris = 0; if (quoi === 'signal') { commencerSignal(calme, pris); return; }
+  A.racine.getElementById('app').classList.add('nu'); partie = quoi !== 'essai'; neuf(); Tr.armer(o.tourelles?.()); R.oublier(); bord.hidden = false; sansSouris = 0; if (quoi === 'signal') { commencerSignal(calme, pris); return; }
   if (!partie) { etat.tordu = true; etat.sort = 'chasse'; for (const c of E.vide.butins) c.pris = false; dire('debut'); return; }
   const s = etat, h = creerAlea(deriver(Number(cleEspace.split(',')[0]) || 0, 91)), d = E.arrivee; s.p.copy(d.pos); s.yaw = d.yaw + (h() - 0.5) * 0.5; s.tang = d.tang; s.visee = [s.yaw, s.tang]; poser(0);
   E.prendre(); s.etape = 'epave'; tache('epave'); s.vue.epave = 1; dire('arrivee'); const n = h(), pa = PARTIE.avarie, po = PARTIE.passage + PARTIE.passageContamine * contamination / 100; s.tordu = !calme && h() < VIDE.chance; for (const [i, c] of E.vide.butins.entries()) c.pris = Boolean(pris?.(i)); s.sort = calme ? '' : n < pa ? 'panne' : n < pa + po ? 'ombre' : n < pa + po + PARTIE.chasse ? 'chasse' : '';

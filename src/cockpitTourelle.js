@@ -5,6 +5,7 @@
 //   { tir, touche, tue, recu, fin } (yaw, tang : le regard dans le repère du vaisseau) ; T.placer(camera, yaw, tang) ;
 // T.vivants : [{ pos }] ; T.chaleur (0 à 1), T.bloque ; T.arreter() ; T.liberer().
 // commencer({ calme, nid }) : on attaque un nid (Sg.nid, src/cockpitSignal.js) ; r.poche : celle qui vient de crever ; fin quand il n'en reste plus.
+// T.armer({ nombre, precision, cadence }) : ce que le Chantier a monté.
 // T.defendre(oui) : les tourelles automatiques tirent (r.tirs : [position] de chaque coup) ; T.veiller(dt, t, vues) : au repos ; T.fuir() : ils abandonnent.
 // Ils passent en rase-mottes, crachent en approchant, puis s'éloignent. Les chiffres : data/cockpit.js (CHASSE).
 
@@ -40,18 +41,18 @@ export function creerTourelle(A, E, { espece = 'essaim' }) {
       const e = lueur(0xffc070, 1, 0), h = lueur(0xff8a40, 4.5, 0); e.material.map = tFeu; pivot.add(e, h); E.vaisseau.add(g); autos.push({ g, pivot, tb, e, h, x, yaw: 0, tang: 0.1, phase: autos.length * 2.1, salve: 0, repos: 0, delai: 0, cote: 0, recul: [0, 0] });
     }
   }
-  let defend = false, fuite = 0;
-  function veiller(dt, t, vues = true) { for (const u of autos) { u.g.visible = vues; if (!vues) continue; const c = u.cible, y = Math.sin(t * 0.21 + u.phase) * 0.9 - Math.sign(u.x) * 0.35, h = 0.1 + Math.sin(t * 0.33 + u.phase) * 0.08; if (!c) tourner(u, y, h, dt, 0.5); u.e.material.opacity *= Math.exp(-dt * 28); u.h.material.opacity *= Math.exp(-dt * 16); u.tb.forEach((m, i) => { u.recul[i] = Math.max(0, u.recul[i] - dt * 8); m.position.z = 0.3 * u.recul[i]; }); } }
+  let defend = false, fuite = 0; const force = { nombre: D.auto.nombre, precision: D.auto.precision, cadence: D.auto.cadence };
+  function veiller(dt, t, vues = true) { for (const [i, u] of autos.entries()) { u.g.visible = vues && i < force.nombre; if (!u.g.visible) continue; const c = u.cible, y = Math.sin(t * 0.21 + u.phase) * 0.9 - Math.sign(u.x) * 0.35, h = 0.1 + Math.sin(t * 0.33 + u.phase) * 0.08; if (!c) tourner(u, y, h, dt, 0.5); u.e.material.opacity *= Math.exp(-dt * 28); u.h.material.opacity *= Math.exp(-dt * 16); u.tb.forEach((m, i) => { u.recul[i] = Math.max(0, u.recul[i] - dt * 8); m.position.z = 0.3 * u.recul[i]; }); } }
   function tourner(u, yaw, tang, dt, v = 1) { const m = D.auto.tourne * v * dt, dy = Math.atan2(Math.sin(yaw - u.yaw), Math.cos(yaw - u.yaw)), dt2 = Math.max(-0.35, Math.min(1.3, tang)) - u.tang; u.yaw += Math.max(-m, Math.min(m, dy)); u.tang += Math.max(-m, Math.min(m, dt2)); u.pivot.rotation.set(u.tang, u.yaw, 0); return Math.hypot(dy, dt2); }
   function defense(dt, r, vq) {
     const O = D.auto; r.tirs = [];
-    for (const u of autos) {
+    for (const u of autos.slice(0, force.nombre)) {
       if (u.cible && (u.cible.pv <= 0 || !ennemis.includes(u.cible))) u.cible = null; const o = u.g.getWorldPosition(oeil);
       if (!u.cible || Math.random() < dt * 0.8) { let n = O.portee; u.cible = null; for (const e of ennemis) { const d = e.p.distanceTo(o) * (autos.some((w) => w !== u && w.cible === e) ? 1.35 : 1); a.copy(e.p).sub(o).applyQuaternion(q.copy(vq).invert()); if (d < n && a.y > -0.3 * a.length()) { n = d; u.cible = e; } } }
       const c = u.cible; if (!c) continue; const d = c.p.distanceTo(o); a.copy(c.p).addScaledVector(c.v, d / 640).sub(o).applyQuaternion(q.copy(vq).invert()); const ecart = tourner(u, Math.atan2(-a.x, -a.z), Math.atan2(a.y, Math.hypot(a.x, a.z)), dt);
       u.delai -= dt; if (u.salve <= 0) { u.repos -= dt; if (u.repos <= 0) u.salve = Math.round(hasard(...O.salve)); continue; } if (ecart > 0.09 || u.delai > 0 || d > O.portee) continue;
-      u.delai = 1 / O.cadence; u.cote ^= 1; u.recul[u.cote] = 1; if (--u.salve <= 0) u.repos = hasard(...O.repos); const bx = u.cote ? 0.6 : -0.6; u.e.position.set(bx, -0.3, -3.7); u.h.position.copy(u.e.position); u.e.material.opacity = 1; u.e.material.color.setRGB(2.6, 1.4, 0.43); u.e.material.rotation = Math.random() * 6; u.e.scale.setScalar(hasard(1.6, 2.8)); u.h.material.opacity = 0.5;
-      const tr = traits[ie = (ie + 1) % NT], bien = Math.random() < O.precision * (calme ? 1.4 : 1); u.g.updateWorldMatrix(true, true); u.pivot.localToWorld(tr.p.set(bx, -0.3, -3.6)); tr.d.copy(c.p); if (!bien) tr.d.add(b.set(hasard(-1, 1), hasard(-1, 1), hasard(-1, 1)).normalize().multiplyScalar(c.r * 1.5 + 3)); tr.d.sub(tr.p); tr.reste = tr.d.length() * (bien ? 1 : 1.8); tr.d.normalize(); tr.m.visible = true; tr.m.position.copy(tr.p); tr.m.lookAt(b.copy(tr.p).add(tr.d)); r.tirs.push(tr.p);
+      u.delai = 1 / force.cadence; u.cote ^= 1; u.recul[u.cote] = 1; if (--u.salve <= 0) u.repos = hasard(...O.repos); const bx = u.cote ? 0.6 : -0.6; u.e.position.set(bx, -0.3, -3.7); u.h.position.copy(u.e.position); u.e.material.opacity = 1; u.e.material.color.setRGB(2.6, 1.4, 0.43); u.e.material.rotation = Math.random() * 6; u.e.scale.setScalar(hasard(1.6, 2.8)); u.h.material.opacity = 0.5;
+      const tr = traits[ie = (ie + 1) % NT], bien = Math.random() < force.precision * (calme ? 1.4 : 1); u.g.updateWorldMatrix(true, true); u.pivot.localToWorld(tr.p.set(bx, -0.3, -3.6)); tr.d.copy(c.p); if (!bien) tr.d.add(b.set(hasard(-1, 1), hasard(-1, 1), hasard(-1, 1)).normalize().multiplyScalar(c.r * 1.5 + 3)); tr.d.sub(tr.p); tr.reste = tr.d.length() * (bien ? 1 : 1.8); tr.d.normalize(); tr.m.visible = true; tr.m.position.copy(tr.p); tr.m.lookAt(b.copy(tr.p).add(tr.d)); r.tirs.push(tr.p);
       if (bien) { c.pv--; c.flash = 1; r.touche = 1; a.copy(c.p); flamme(a, 3.6, 0.28); gerbe(a, c.v, 5, 12); if (c.pv <= 0) { mourir(c); r.tue++; r.ou = c.p.clone(); ennemis.splice(ennemis.indexOf(c), 1); u.cible = null; if (!ennemis.length) attente = D.repos; } }
     }
   }
@@ -120,6 +121,7 @@ export function creerTourelle(A, E, { espece = 'essaim' }) {
     nuee.fin(dt); crachats.forEach((c, i) => (c.la ? feu.crachat(i, c.p, c.v) : feu.sans(i))); feu.avancer(dt, t);
   }
   return {
+    armer(f) { for (const k in force) if (f?.[k]) force[k] = f[k]; },
     async pret() { await Promise.all([(A.KP.tourelle_corps ? Promise.resolve() : A.pieces('tourelle')).then(() => { if (!tubes.length) { monter(); monterAutos(); } }), nuee.pret()]); },
     commencer(o = {}) { calme = Boolean(o.calme); nid = o.nid || null; agonie = 0; ennemis = []; vague = -1; fuite = 0; defend = false; for (const u of autos) u.cible = null; attente = nid ? NID.debut : 0.1; actif = true; nuee.vider(); feu.vider(); S.chaleur = 0; S.bloque = false; racine.visible = true; for (const c of crachats) c.la = false; },
     avancer,

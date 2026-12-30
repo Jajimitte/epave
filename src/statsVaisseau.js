@@ -68,7 +68,7 @@ function statsNiveaux(etat) {
     if (n !== derniers[i]) { pareil = false; derniers[i] = n; }
   }
   if (pareil) return cache;
-  const s = { coqueMax: 0, bouclierMax: 0, bouclierRecharge: 0, radarPortee: 0, scannerPortee: 0, soute: 0, vitesse: 0, emplacements: EMPLACEMENTS };
+  const s = { coqueMax: 0, bouclierMax: 0, bouclierRecharge: 0, radarPortee: 0, scannerPortee: 0, soute: 0, vitesse: 0, tourelles: 0, tourellesPrecision: 0, tourellesCadence: 0, emplacements: EMPLACEMENTS };
   MODULES_VAISSEAU.forEach((m, i) => Object.assign(s, m.niveaux[derniers[i] - 1].valeurs));
   cache = Object.freeze(s);
   return cache;
