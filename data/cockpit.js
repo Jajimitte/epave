@@ -169,7 +169,7 @@ export const TEXTES = {
   },
   gestes: {
     moteurs: 'Tenir pour pousser les moteurs', tasse: 'Boire un coup', hublot: 'Regarder dehors', machines: 'Regarder',
-    aller: 'Aller',
+    aller: 'Aller', changer: 'Z S : changer', scanner: 'Scanner',
     passer: 'Passer', examiner: 'Examiner', grappin: 'Lancer le grappin', sortir: 'Sortir dans le vide', tole: 'Hisser la caisse', dehors: 'Sortir sur la coque',
     asseoir: 'S\'asseoir aux commandes', lever: 'Se lever', caisse: 'Hisser la caisse à bord', accoster: 'Accoster', sas: 'Entrer dans l\'épave', partir: 'Décrocher',
     eteindre: 'Tenir pour étouffer le feu', vanne: 'Tenir pour fermer la vanne', butin: 'Regarder', couchette: 'Regarder', porte: 'Ouvrir le sas', route: 'Reprendre la route', tourelle: 'Prendre la tourelle', vide: 'Sortir dans le vide', caissevide: 'Accrocher la caisse', rentrer: 'Rentrer à bord',
@@ -179,7 +179,7 @@ export const TEXTES = {
     tasse: ['Froid. Et trop fort.', 'Le fond est amer. Vous en gardez pour le retour.', 'La tasse tremble avec les moteurs.'],
     hublot: ['De la tôle, des pierres, et rien qui appelle.', 'Les tourelles balaient le noir. Vous dormez mieux depuis qu\'elles sont là.', 'Quelqu\'un vivait là-dessous, avant.'],
     hublotepave: ['Elle grossit. Pas une lampe allumée à bord.', 'Son flanc est ouvert. Quelque chose est sorti par là, ou entré.'],
-    route: ['Tout droit. Rien sur la route.', 'La coque travaille. C\'est normal, elle est vieille.', 'Encore un peu. Profitez-en pour souffler.'] },
+    route: ['Le cap est bon. Vous pouvez lâcher la vitre des yeux.', 'La coque travaille. C\'est normal, elle est vieille.', 'Encore un peu. Profitez-en pour souffler.'] },
   ecrans: { ou: 'OÙ ALLER', echo: 'ÉCHO', nid: 'LE NID', passage: 'LE PASSAGE', oreille: 'OREILLE', coque: 'COQUE', air: 'AIR', gaz: 'GAZ', vitesse: 'm/s', projecteur: 'PROJECTEUR', moteurs: 'MOTEURS', coupe: 'COUPÉ', marche: 'MARCHE', balise: 'BALISE', epave: 'ÉPAVE', inconnu: '???', caisse: 'CAISSE', bat: 'ÇA BAT', mort: 'TÔLE', poche: 'POCHE' },
   fin: ['Fin de l\'essai', 'Vous êtes sorti de la ceinture en un seul morceau. Dites ce qui vous a plu, ce qui vous a gêné, et ce qui manque.'],
   tombe: ['Vous êtes tombé dans l\'épave', 'Le vaisseau est toujours arrimé dehors. Recommencez depuis le début.'],

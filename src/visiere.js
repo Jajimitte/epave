@@ -608,7 +608,8 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
         if (ray.intersectObjects(blockers, false, occHits).length) return; score = n; mieux = o;
       };
       if (S.mt >= 1 && !fige() && !gele() && !S.parle) {
-        for (const h of HOT) if (utile(h)) voir(hotCenter(h), 3.3, { h });
+        const pris = CB.direct && direct.presse && S.munitions > 14; // une créature sur les bras : on ne propose de fouiller qu'à court de balles
+        for (const h of HOT) if (utile(h) && !(pris && ouvrable(h))) voir(hotCenter(h), 3.3, { h });
         if (!mieux && direct.actif) for (const k in DOORS) { const D = DOORS[k]; if (D.pl && !D.verrou && !D.casse) voir(tmpV.copy(D.mid).setY(1.4), 2.7, { d: k, ferme: D.shut }); }
         if (!mieux && !direct.actif) for (const m of MOBS) if (m.state === 'dort') voir(tmpV.copy(m.pos).setY(0.8), 7, { m });
       }
