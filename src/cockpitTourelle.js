@@ -75,8 +75,8 @@ export function creerTourelle(A, E, { espece = 'essaim' }) {
   }
   function lever(n) {
     if (nid) { pondre(n); return; }
-    const L = D.vagues[n], cap = (defend ? -Math.PI / 2 : Math.PI / 2) + hasard(-0.9, 0.9); // ils arrivent par l'arrière ; quand les tourelles se défendent seules, de face : on voit tout
-    for (let i = 0; i < L.essaim + L.garde; i++) { const garde = i >= L.essaim, d = hasard(260, 330), u = cap + hasard(-0.35, 0.35); ennemis.push({ garde, p: V(Math.cos(u) * d, hasard(30, 110), Math.sin(u) * d).applyQuaternion(E.vaisseau.quaternion).add(E.vaisseau.position), v: V(), pv: garde ? D.pvGarde : D.pv, r: garde ? 11 : 8, etat: 'passe', but: V(hasard(-9, 9), hasard(5, 13), hasard(-4, 20)), delai: hasard(0.5, 2.5), phase: Math.random(), flash: 0, t: 0, roulis: 0 }); }
+    const L = D.vagues[n], cap = (defend ? -Math.PI / 2 : Math.PI / 2) + hasard(-0.9, 0.9), pince = defend && n % 2 === 1; // une vague sur deux : en tenaille, des deux côtés à la fois. ils arrivent par l'arrière ; quand les tourelles se défendent seules, de face : on voit tout
+    for (let i = 0; i < L.essaim + L.garde; i++) { const garde = i >= L.essaim, d = hasard(260, 330), u = (pince ? -Math.PI / 2 + (i % 2 ? 1 : -1) * 1.15 : cap) + hasard(-0.35, 0.35); ennemis.push({ garde, p: V(Math.cos(u) * d, hasard(30, 110), Math.sin(u) * d).applyQuaternion(E.vaisseau.quaternion).add(E.vaisseau.position), v: V(), pv: garde ? D.pvGarde : D.pv, r: garde ? 11 : 8, etat: 'passe', but: V(hasard(-9, 9), hasard(5, 13), hasard(-4, 20)), delai: hasard(0.5, 2.5), phase: Math.random(), flash: 0, t: 0, roulis: 0 }); }
   }
   function mourir(e) { nuee.mourir(e); const k = e.garde ? 1.6 : 1, v = e.v.clone().multiplyScalar(0.4); flamme(e.p, 9 * k, 0.45, v, 0.1); for (let i = 0; i < 4; i++) flamme(e.p.clone().add(V(hasard(-4, 4), hasard(-4, 4), hasard(-4, 4))), hasard(7, 13) * k, hasard(1.6, 3.2), v.clone().add(V(hasard(-4, 4), hasard(-3, 5), hasard(-4, 4))), hasard(0.6, 1)); gerbe(e.p, e.v.clone().multiplyScalar(0.5), e.garde ? 50 : 28, 26); }
 

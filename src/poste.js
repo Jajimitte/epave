@@ -88,6 +88,12 @@ function neuf() {
   I.butin(0); I.sasExterieur(0); I.panne.on = false; for (const f of I.panne.feux) f.force = 0; E.balise.visible = E.contacts.balise.la = !Sg; E.ombre.t = -1; E.ombre.G.visible = false; tache('ecouter'); file.length = 0; tParole = 0;
 }
 
+// Pendant un trajet, quelqu'un nous double au large.
+function croiser(dt) {
+  const s = etat, C = E.croiseurs; if (!C) return; if (s.croise > 0) { s.croise -= dt; if (s.croise <= 0 && s.auto && !s.vus) { s.vus = true; C.lancer(s.auto.p2.clone().sub(s.p)); } }
+  const mot = C.avancer(dt, temps, s.p); if (mot && s.etape !== 'chasse') dire(mot);
+}
+
 // Tout dessiner une fois avant d'entrer, même ce qui est caché ou derrière : sinon la première fois qu'on tourne la
 // tête, ou que l'essaim arrive, l'image se fige le temps de préparer une matière. Les lampes ne bougent pas : leur nombre compte.
 function prechauffer() {
@@ -163,7 +169,7 @@ function approcher(c) {
 // --- Choisir où aller : on scanne, on choisit à l'écran, le vaisseau s'y rend. On peut se lever en route. ---
 const cap = (u) => new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.atan2(u.y, Math.hypot(u.x, u.z)), Math.atan2(-u.x, -u.z), 0, 'YXZ'));
 function voyager(pos, p2, q1, fin) {
-  const s = etat, d = s.p.distanceTo(p2); s.recentre = 1; s.auto = { nez: true, rot: 0, pre: 6, t: 0, duree: Math.max(7, 6 + d / VOL.voyage), p0: s.p.clone(), p1: s.p.clone().lerp(p2, 0.5), p2, q1, pos, fin() { reprendre(); fin?.(); } }; jouerSon('courant', { hauteur: -4, volume: 0.6 });
+  const s = etat, d = s.p.distanceTo(p2); s.recentre = 1; s.auto = { nez: true, rot: 0, pre: 6, t: 0, duree: Math.max(7, 6 + d / VOL.voyage), p0: s.p.clone(), p1: s.p.clone().lerp(p2, 0.5), p2, q1, pos, fin() { reprendre(); fin?.(); } }; jouerSon('courant', { hauteur: -4, volume: 0.6 }); if (d > 200 && s.etape !== 'chasse') s.croise = 3;
 }
 function versBalise() { const s = etat, B = E.contacts.balise.pos, u = s.p.clone().sub(B).normalize(), p2 = B.clone().addScaledVector(u, 21).add(new THREE.Vector3(0, 2, 0)); voyager(B, p2, cap(B.clone().sub(p2)), () => dire('arrive')); }
 function versEpave() {
@@ -456,7 +462,7 @@ function image(dt) {
 }
 function avancer(dt) {
   const s = etat; sansSouris = document.pointerLockElement ? 0 : sansSouris + dt; if (clic.hidden !== sansSouris < 0.8) clic.hidden = sansSouris < 0.8; temps += dt; s.delai -= dt; if (s.onde >= 0) { s.onde += dt / 1.6; if (s.onde > 1) s.onde = -1; }
-  voler(dt); if (Sg?.passage) attirer(dt); E.passer(dt, temps); Sg?.image(dt, temps); if (!s.assis && s.siege < 0.02) { if (s.vide) flotter(dt); else marcher(dt); } if (Tr.actif || s.tour) chasser(dt); else Tr.veiller(dt, temps, !s.vide); if (etat !== s) return; suite(dt); if (etat !== s) return; poser(dt); paroles(dt);
+  voler(dt); if (Sg?.passage) attirer(dt); E.passer(dt, temps); croiser(dt); Sg?.image(dt, temps); if (!s.assis && s.siege < 0.02) { if (s.vide) flotter(dt); else marcher(dt); } if (Tr.actif || s.tour) chasser(dt); else Tr.veiller(dt, temps, !s.vide); if (etat !== s) return; suite(dt); if (etat !== s) return; poser(dt); paroles(dt);
   s.pk += ((s.projecteur && !s.coupe ? 1 : 0) - s.pk) * Math.min(1, dt * 9); s.dest = destinations(); const G = s.geste = gestes(); elGeste.classList.toggle('on', Boolean(G && !G.muet)); if (G && !G.muet) { const t = 'E'; elGeste.children[0].textContent = t; if (elGeste.children[1].textContent !== G.t) elGeste.children[1].textContent = G.t; elGeste.children[2].style.width = G.k ? `${G.k() * 100}%` : '0'; }
   s.tenir = G?.tenir && tenu('agir') ? 1 : 0; if (s.tenir) G.tenir(dt); elTache.classList.toggle('on', !s.assis || Boolean(s.tour)); if (q('chaleur').hidden === Boolean(s.tour)) q('chaleur').hidden = !s.tour;
   const echos = reperes(dt), but = s.auto?.pos ? s.auto.pos : s.etape === 'balise' ? E.contacts.balise.pos : s.etape === 'epave' ? E.quai.approche : s.etape === 'passage' ? Sg.passage.pos : (s.etape === 'suivre' || s.etape === 'nid') && s.sur ? Sg.vrai.pos : null; s.liste = echos; s.but = but && relatif(but); s.dt = dt;

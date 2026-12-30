@@ -6,7 +6,7 @@
 // E.scene, E.camera ; E.reflet : le ciel tel que le métal du poste le reflète ; E.soleil : direction (vers lui) ;
 // E.vaisseau : Group à placer (le poste de pilotage est à son origine, nez vers -z) ;
 // E.image(dt, t, { projecteur, px, pres : distance de ce qu'on éclaire, vers : où, large : son rayon }) : après avoir placé vaisseau et camera ;
-// E.passer(dt, t) : fait avancer le grand passage ;
+// E.passer(dt, t) : fait avancer le grand passage ; E.croiseurs : ceux qui croisent notre route (src/cockpitCroiseurs.js), ou null ;
 // E.contacts : { balise, epave } -> { pos, r } ; E.obstacle(p, d, portee) -> distance devant, ou Infinity ;
 // E.prendre() : la balise n'est plus là ; E.quai : { pos, quat } du vaisseau arrimé, { approche } juste avant ;
 // signal : l'espace d'un signal (src/cockpitSignal.js) : ni épave ni balise ; E.outils, E.degager(u, v, large, bout), E.bancs.
@@ -14,6 +14,7 @@
 
 import { piece, matiere, pret, LUEUR } from './coques3d.js';
 import { creerLieux } from './lieux3d.js';
+import { creerCroiseurs } from './cockpitCroiseurs.js';
 import { creerAlea, deriver } from './alea.js';
 import { LIEUX, PASSAGE, PARTIE, VIDE } from '../data/cockpit.js';
 
@@ -228,6 +229,7 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
   const ombre = { t: -1, regard: 0, de: V(), vers: V(), face: V(), cap: 0, G: geant,
     lancer(p, q) { const av = V(0, 0, -1).applyQuaternion(q).setY(0).normalize(), dr = V(-av.z, 0, av.x); this.de.copy(p).addScaledVector(av, 60).addScaledVector(dr, -760).add(V(0, 60, 0)); this.vers.copy(p).addScaledVector(av, 420).addScaledVector(dr, 900).add(V(0, 130, 0)); this.t = 0; this.regard = 0; geant.visible = true; } };
 
+  const croiseurs = signal ? null : await creerCroiseurs({ THREE, scene, glow, detail, graine });
   const contacts = { balise: { nom: 'balise', pos: B, r: 3, la: true }, epave: { nom: 'epave', pos: W, r: 60, la: true } };
   const rc = new THREE.Raycaster(), a = V(), b = V(), ax = V(), sphere = new THREE.Sphere(); let tr = 0, dCoque = Infinity;
   // Ce qu'il y a devant : la sphère d'un rocher, ou la coque de l'épave (un rayon, une image sur trois).
@@ -281,7 +283,7 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
   }
   // Une autre épave prend la place : ce qui n'appartient qu'à cet espace est rendu (les modèles restent en cache).
   function liberer() {
-    ciel.dispose(); cibleReflet.dispose(); scene.userData.rochers.dispose(); cg.dispose(); scene.userData.etoiles.geometry.dispose(); scene.userData.etoiles.material.dispose(); pg.dispose(); pou.dispose(); cone.geometry.dispose(); cone.material.dispose(); bancs[0].material.map.dispose(); semis.forEach((m, i) => { m.dispose(); if (i < 3) { m.geometry.dispose(); m.material.dispose(); } }); cookie.dispose(); for (const b of bancs) b.material.dispose(); proj.dispose(); scene.clear();
+    croiseurs?.liberer(); ciel.dispose(); cibleReflet.dispose(); scene.userData.rochers.dispose(); cg.dispose(); scene.userData.etoiles.geometry.dispose(); scene.userData.etoiles.material.dispose(); pg.dispose(); pou.dispose(); cone.geometry.dispose(); cone.material.dispose(); bancs[0].material.map.dispose(); semis.forEach((m, i) => { m.dispose(); if (i < 3) { m.geometry.dispose(); m.material.dispose(); } }); cookie.dispose(); for (const b of bancs) b.material.dispose(); proj.dispose(); scene.clear();
   }
-  return { scene, camera, reflet, soleil, vaisseau, contacts, quai, ombre, vide, obstacle, repousser, rochers, balise, epave, coque, arrivee, bancs, degager, outils: { glow, detail }, image, passer, liberer, prendre() { balise.visible = false; contacts.balise.la = false; } };
+  return { scene, camera, reflet, soleil, vaisseau, contacts, quai, ombre, croiseurs, vide, obstacle, repousser, rochers, balise, epave, coque, arrivee, bancs, degager, outils: { glow, detail }, image, passer, liberer, prendre() { balise.visible = false; contacts.balise.la = false; } };
 }

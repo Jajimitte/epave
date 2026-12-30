@@ -8,6 +8,7 @@
 import { CELL, HT } from './visiereMonde.js';
 import { creerAlea } from './alea.js';
 import { creerGrain } from './visiereGrain.js';
+import { ALLURES } from '../data/combatDirect.js';
 import { creerArticule } from './visiereArticule.js';
 
 // L'équipage perdu : la chair a tissé les scaphandres au plafond. Tant qu'elle dort, une Carcasse
@@ -18,10 +19,15 @@ const PENDU = 0.52; // les bottes, au-dessus du sol (mètres)
 export function creerCreatures(X) {
   const { THREE, KM, M, kit, mesh, emit, mergeGeometries } = X;
   const articuler = creerArticule(THREE);
-  const DEAD = new Map(), grain = creerGrain(THREE); grain(KM.essaim, { lisere: 0.22 }); if (KM.nid?.map) grain(KM.nid);
+  const DEAD = new Map(), grain = creerGrain(THREE); grain(KM.essaim, { lisere: 0.4 }); if (KM.nid?.map) grain(KM.nid);
   { const d = KM.essaim.clone(); d.color.set(0x6a6460); DEAD.set(KM.essaim, grain(d)); const e = KM.oeil.clone(); e.emissiveIntensity = 0.03; DEAD.set(KM.oeil, e); }
   // Les pattes du Rejeton : plus claires que son corps, c'est à elles qu'on lit son élan.
   const patteS = KM.essaim.clone(); patteS.color.setRGB(2.8, 2.3, 1.9); grain(patteS, { lisere: 0.5 }); DEAD.set(patteS, DEAD.get(KM.essaim));
+  // Les peaux : la même matière, d'autres teintes. Chacune a sa version de patte et sa version éteinte.
+  const PEAUX = Object.fromEntries(Object.entries(ALLURES).map(([type, A]) => [type, A.peaux.map((c) => {
+    if (!c) return new Map(); const t = new Map();
+    for (const [base, lisere] of [[KM.essaim, 0.4], [patteS, 0.5]]) { const v = base.clone(), d = DEAD.get(base).clone(); v.color.r *= c[0]; v.color.g *= c[1]; v.color.b *= c[2]; d.color.r *= c[0] ** 0.6; d.color.g *= c[1] ** 0.6; d.color.b *= c[2] ** 0.6; grain(v, { lisere }); DEAD.set(v, grain(d)); t.set(base, v); }
+    return t; })]));
   // Sentinelle : l'œil et le phare rouges, éteints à sa mort.
   const oeilS = KM.oeil.clone(); oeilS.emissive.set(0xff3a18); oeilS.emissiveIntensity = 5; { const d = oeilS.clone(); d.emissiveIntensity = 0; DEAD.set(oeilS, d); }
   const gBox = new THREE.BoxGeometry(1, 1, 1);
@@ -90,10 +96,20 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
   function ajouter(world, { e, zone, x, z, ox, oz }, n, nom) {
     const pos = new THREE.Vector3(x * CELL + ox, 0, z * CELL + oz);
     const m = { e, id: e.id, n, nom, type: e.type, zone, x, z, home: pos.clone(), pos, tpos: pos.clone(), state: 'dort', hitT: 0, dieT: 0, lunge: 0, lettre: '', get pv() { return e.pv; }, mk: FAIRE[e.type](), world };
-    m.mk.g.position.copy(pos); m.mk.g.rotation.y = Math.random() * 6; m.rang = new THREE.Group(); m.rang.matrixAutoUpdate = false; m.rang.add(m.mk.g); world.add(m.rang); // rang : caché derrière une porte close (visiere.js)
+    singulariser(m, n); m.mk.g.position.copy(pos); m.mk.g.rotation.y = Math.random() * 6; m.rang = new THREE.Group(); m.rang.matrixAutoUpdate = false; m.rang.add(m.mk.g); world.add(m.rang); // rang : caché derrière une porte close (visiere.js)
     if (e.type === 'carcasse') { m.liens = liens(n); m.liens.position.x = pos.x; m.liens.position.z = pos.z; m.rang.add(m.liens); m.temoin = temoin(m.mk.tor); m.haut = PENDU; m.vy = 0; m.yaw = m.mk.g.rotation.y; }
     m.mk.g.traverse((o) => { if (o.isMesh) { o.userData.mob = m; o.castShadow = true; } });
     return m;
+  }
+
+  // Pas deux pareilles : la peau, la taille, une tête ou un bras plus gros, et parfois ce qui a poussé en trop.
+  function singulariser(m, n) {
+    const A = ALLURES[m.type], al = creerAlea(907 + n * 131 + m.type.length), k = m.mk, entre = ([a, b]) => a + al() * (b - a), peau = PEAUX[m.type][(n + (al() < 0.3 ? 1 : 0)) % A.peaux.length];
+    k.g.scale.multiplyScalar(entre(A.taille)); k.hd?.scale.multiplyScalar(entre(A.tete)); for (const a of k.arms || []) a.sh.scale.multiplyScalar(entre(A.bras));
+    if (n % 2 && m.type !== 'rejeton') k.g.scale.x *= -1; // une sur deux en miroir : le gros bras, la chair qui déborde changent de côté
+    for (const [ou, nom, p, r, t] of A.excroissances[(n * 2 + 1) % A.excroissances.length]) { const o = kit(nom, 0.4); o.position.set(...p); o.rotation.set(...r); o.scale.setScalar(t); (ou === 'dos0' ? k.dos[1] : k[ou]).add(o); }
+    if (m.type === 'rejeton' && A.excroissances[(n * 2 + 1) % A.excroissances.length][0]?.[0] === 'dos0') m.bosse = 0.08; // mort, il repose sur ses lames
+    k.g.traverse((o) => { if (o.isMesh && peau.has(o.material)) o.material = peau.get(o.material); });
   }
 
   const _md = new THREE.Vector3(), _ml = new THREE.Vector3();
@@ -216,7 +232,7 @@ function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
       return;
     }
   if(m.type==='rejeton'){// sursaut, il se retourne, les pattes se recroquevillent en tressautant
-    const j=Math.sin(Math.min(1,m.dieT/.45)*Math.PI)*.55;g.position.set(m.pos.x,j+e1*.86-rebond*.06,m.pos.z);g.rotation.x=0;g.rotation.z=(m.chute>0?1:-1)*(e1*Math.PI*.95+rebond*.1);
+    const j=Math.sin(Math.min(1,m.dieT/.45)*Math.PI)*.55;g.position.set(m.pos.x,j+e1*(.86*g.scale.y/1.25+(m.bosse||0))-rebond*.06,m.pos.z);g.rotation.x=0;g.rotation.z=(m.chute>0?1:-1)*(e1*Math.PI*.95+rebond*.1);
     const tw=Math.max(0,1-m.dieT/1.8);k.legs.forEach(l=>{l.hip.rotation.z=l.s*e1*(.55+.2*Math.sin(l.ph*5))+Math.sin(t*34+l.ph)*.16*tw;l.hip.rotation.y=l.base*(1-e1*.5);l.ge.rotation.z=-e1*(1.25+.25*Math.sin(l.ph*7))+Math.sin(t*41+l.ph*2)*.2*tw;l.ch.rotation.z=-e1*.55});k.dos.forEach(o=>{o.rotation.x=-e1*.4;o.rotation.y*=.9});
     k.arms.forEach(a=>{a.fa.rotation.x=1.15+e1*1.2;a.sh.rotation.x=e1*.4});k.mand.forEach(q=>q.mg.rotation.y=-q.s*.9)}
   else{// les genoux lâchent, puis il bascule en avant

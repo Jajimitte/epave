@@ -85,3 +85,15 @@ export const TEXTES_DIRECT = {
   calme: 'Plus rien ne bouge', semes: 'Ils ont perdu ta trace',
   sas: 'Rejoins le sas pour t\'enfuir', critique: 'Point faible', membre: { patte: 'Patte arrachée', jambes: 'Jambes brisées', bras: 'Bras arraché', canon: 'Canon détruit' },
 };
+
+// L'allure de chaque créature (src/visiereCreatures.js) : jamais deux pareilles dans une épave.
+// peaux : teintes multipliées (null : celle d'origine) ; taille, tete, bras : de tant à tant ;
+// excroissances : une liste tirée au sort, [où, pièce du décor, position, rotation, taille].
+export const ALLURES = {
+  rejeton: { peaux: [null, [2.1, 1.75, 1.4], [1.7, 0.85, 0.6]], taille: [0.86, 1.18], tete: [0.9, 1.25], bras: [0.85, 1.3],
+    excroissances: [[], [['dos0', 'rj_faux', [0.05, 0.12, 0.1], [-2.2, 0.4, 0], 0.55], ['dos0', 'rj_faux', [-0.06, 0.1, 0.25], [-2.4, -0.5, 0], 0.45]], [['hd', 'rj_mandibule', [0.09, 0.08, 0.02], [-1.2, 0.5, 0.4], 0.8]]] },
+  carcasse: { peaux: [null, [1.55, 1.4, 1.2], [1.35, 0.85, 0.68]], taille: [0.93, 1.1], tete: [0.92, 1.12], bras: [0.94, 1.14],
+    excroissances: [[], [['tor', 'rj_faux', [-0.22, 0.72, -0.12], [-0.9, -0.5, 0.3], 0.95], ['tor', 'rj_faux', [0.1, 0.6, -0.2], [-1.3, 0.5, 0], 0.7]], [['tor', 'rj_abdomen', [0.02, 0.42, -0.16], [0.5, 0, 0.15], 0.62]]] },
+  sentinelle: { peaux: [null, [1.5, 1.45, 1.3], [1.6, 1.0, 0.6]], taille: [0.95, 1.12], tete: [1, 1], bras: [1, 1],
+    excroissances: [[], [['b', 'rj_faux', [0.12, 0.2, -0.12], [-1.4, 0.4, 0.2], 0.6], ['b', 'rj_faux', [-0.14, 0.18, -0.1], [-1.5, -0.5, 0], 0.5]], [['b', 'rj_abdomen', [0, 0.1, -0.2], [0.3, 0, 0], 0.4]]] },
+};

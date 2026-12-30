@@ -439,7 +439,17 @@ function wave(c,k){const g=c.getContext('2d'),w=c.width,h=c.height;g.strokeStyle
   const mc = $('map'), mg = mc.getContext('2d'); let MS = 36, MX = 10, MZ = 10;
   const ROOMCOL = { orga: '#c3cf86', meca: '#6fd6e0', humain: '#ffcf8a', vide: '#7a6e5c' };
   function cadrerCarte() { MS = Math.min(48, Math.floor(360 / Math.max(N.L, N.H))); MX = (380 - MS * N.L) / 2; MZ = (380 - MS * N.H) / 2; }
-function drawMap(){mg.clearRect(0,0,380,380);
+  // Le plan ne se redessine que s'il a changé ; à chaque passage, on ne pose dessus que l'onde et la flèche.
+  const plan = document.createElement('canvas'); plan.width = plan.height = 380; const pg = plan.getContext('2d'); let clePlan = '';
+  const fleche = document.createElement('canvas'); fleche.width = fleche.height = 48; { const f = fleche.getContext('2d'); f.translate(24, 24); f.fillStyle = '#fff3dc'; f.shadowColor = '#ffb347'; f.shadowBlur = 8; f.beginPath(); f.moveTo(0, -11); f.lineTo(8, 8); f.lineTo(0, 4); f.lineTo(-8, 8); f.fill(); }
+  function drawMap() {
+    let c = `${N.L},${N.H},${MS},${S.seenRooms.size},${S.visited.size}`; for (const k in S.scanned) c += k + S.scanned[k].k; for (const k in DOORS) if (DOORS[k].verrou) c += k; for (const h of HOT) c += h.done ? 1 : h.hidden ? 2 : 0;
+    if (c !== clePlan) { clePlan = c; dessinerPlan(pg); }
+    mg.clearRect(0, 0, 380, 380); mg.drawImage(plan, 0, 0); const px = MX + (S.pos.x / CELL + 0.5) * MS, pz = MZ + (S.pos.z / CELL + 0.5) * MS;
+    if (scanT >= 0 && scanT < 1) { mg.strokeStyle = `rgba(255,179,71,${1 - scanT})`; mg.lineWidth = 2; mg.beginPath(); mg.arc(px, pz, scanT * 3.2 * MS, 0, 7); mg.stroke(); }
+    mg.save(); mg.translate(px, pz); mg.rotate(-S.yaw); mg.drawImage(fleche, -24, -24); mg.restore();
+  }
+function dessinerPlan(mg){mg.clearRect(0,0,380,380);
   for(let z=0;z<N.H;z++)for(let x=0;x<N.L;x++){const id=lab(x,z),L=id;if(L==='.')continue;const seen=S.seenRooms.has(L),vis=S.visited.has(x+','+z),sc=S.scanned[L];if(!seen&&!sc)continue;
     const X=MX+x*MS,Z=MZ+z*MS;mg.fillStyle=seen?(vis?'rgba(255,179,71,.28)':'rgba(255,179,71,.12)'):'rgba(0,0,0,0)';mg.fillRect(X+1,Z+1,MS-2,MS-2);
     if(sc){mg.strokeStyle=ROOMCOL[sc.k];mg.lineWidth=seen?1:2;mg.setLineDash(seen?[]:[4,3]);mg.strokeRect(X+3,Z+3,MS-6,MS-6);mg.setLineDash([])}
@@ -451,9 +461,7 @@ function drawMap(){mg.clearRect(0,0,380,380);
   for(const L in S.scanned){if(S.seenRooms.has(L)&&S.scanned[L].k==='vide')continue;const cs=monde.roomCells[L],c=cs.reduce((a,v)=>[a[0]+v[0]/cs.length,a[1]+v[1]/cs.length],[0,0]);
     mg.fillStyle=ROOMCOL[S.scanned[L].k];mg.font='bold 22px "Chakra Petch",sans-serif';mg.textAlign='center';mg.textBaseline='middle';mg.fillText(S.scanned[L].k==='orga'?'≋':S.scanned[L].k==='meca'?'⚙':S.scanned[L].k==='humain'?'♥':'·',MX+c[0]*MS+MS/2,MZ+c[1]*MS+MS/2)}
   for(const h of HOT){if(h.done||h.hidden||!S.seenRooms.has(lab(...h.cell)))continue;mg.fillStyle='rgba(255,207,138,.9)';const p=h.o.position;mg.fillRect(MX+(p.x/CELL+.5)*MS-2,MZ+(p.z/CELL+.5)*MS-2,4,4)}
-  if(scanT>=0&&scanT<1){mg.strokeStyle=`rgba(255,179,71,${1-scanT})`;mg.lineWidth=2;mg.beginPath();mg.arc(MX+(S.pos.x/CELL+.5)*MS,MZ+(S.pos.z/CELL+.5)*MS,scanT*3.2*MS,0,7);mg.stroke()}
-  for(const h of HOT){if(!h.secretCell||h.hidden||h.done)continue;mg.fillStyle='#6fd6e0';mg.font='bold 22px "Chakra Petch",sans-serif';mg.textAlign='center';mg.textBaseline='middle';mg.fillText('?',MX+h.secretCell[0]*MS+MS/2,MZ+h.secretCell[1]*MS+MS/2)}
-  const px=MX+(S.pos.x/CELL+.5)*MS,pz=MZ+(S.pos.z/CELL+.5)*MS;mg.save();mg.translate(px,pz);mg.rotate(-S.yaw);mg.fillStyle='#fff3dc';mg.shadowColor='#ffb347';mg.shadowBlur=8;mg.beginPath();mg.moveTo(0,-11);mg.lineTo(8,8);mg.lineTo(0,4);mg.lineTo(-8,8);mg.fill();mg.restore()}
+  for(const h of HOT){if(!h.secretCell||h.hidden||h.done)continue;mg.fillStyle='#6fd6e0';mg.font='bold 22px "Chakra Petch",sans-serif';mg.textAlign='center';mg.textBaseline='middle';mg.fillText('?',MX+h.secretCell[0]*MS+MS/2,MZ+h.secretCell[1]*MS+MS/2)}}
   mc.addEventListener('click', (e) => {
     if (gele() || CB.on) return;
     const r = mc.getBoundingClientRect(), x = Math.floor(((e.clientX - r.left) / r.width * 380 - MX) / MS), z = Math.floor(((e.clientY - r.top) / r.height * 380 - MZ) / MS), id = lab(x, z);
@@ -963,7 +971,10 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
   });
 
   // --- Boucle ------------------------------------------------------------------------------------------
+  // Mesurer la page oblige le navigateur à tout recalculer : seulement quand sa taille change, et deux fois par seconde au cas où.
+  let mesure = 0; new ResizeObserver(() => { mesure = 0; }).observe(hote);
   function resize() {
+    const quand = performance.now(); if (mesure && quand - mesure < 500 && !S.redim) return; mesure = quand;
     const r = hote.getBoundingClientRect(), w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height)); L.x = r.left; L.y = r.top;
     if (w === L.w && h === L.h && !S.redim) return; L.w = w; L.h = h; L.comp = 0; S.redim = false;
     renderer.setSize(w, h, false); composer.setSize(w, h); const pr = renderer.getPixelRatio(); VU.uRes.value.set(w * pr, h * pr); dustMat.uniforms.uPx.value = pr; camera.aspect = w / h; camera.updateProjectionMatrix(); drawCracks();
@@ -1109,7 +1120,7 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
       RQ.length = 0; RC = null; $('radio').style.display = 'none'; cracks = []; for (let k = 0; k < Math.floor((100 - visor()) / 22); k++) addCrack(Math.random() * 2 - 1);
       scanT = -1; FL.t = -1; PURGE.t = 0; flareL.intensity = 0; fzV = 0; bagH = ''; mapT = hudT = 0; pLife.fill(0); for (let i = 0; i < PN; i++) pPos[i * 3 + 1] = -50; pCol.fill(0); eclatsT.changer(); ichor.vider();
       scene.fog.color.copy(monde.FOGC[N.zones[S.zone].t]); lumiereCommune(); cadrerCarte(); monde.lotsMaj(x, z, true); setObj(); $('room').textContent = zoneDe(S.zone).nom; sons.salle(SALLES[zoneDe(S.zone).t]?.retour); updInv();
-      camera.position.set(pos.x, 1.62, pos.z); resize(); hud(); boussole();
+      camera.position.set(pos.x, 1.62, pos.z); mesure = 0; resize(); hud(); boussole();
       dialogue.fermer(); PQ.h = null; gun.visible = !habite; direct.charger(habite ? 'tour' : reglages.valeurs.combatEpave, CB); $('app').classList.remove('parle'); $('app').classList.toggle('habite', habite); $('help').textContent = habite ? TQ.touches : direct.actif ? TD.aide : TV.aide;
       if (habite) { if (!reprise) say(...N.habite.accueil); } else if (!reprise) { say(K, TV.salles.S[0]); plusTard(function ecoute() { if (CB.direct || direct.conseille) { plusTard(ecoute, 1500); return; } if (!CB.on) toast('Avant d\'ouvrir une porte, écoute : Résonance (R)'); }, 2500); }
       prechauffer(); cmd.changement(); $('app').focus({ preventScroll: true });
@@ -1145,7 +1156,7 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
   };
   function avancer(dt) {
     const t = temps; if (!gele()) update(dt, t); else { radioTick(dt); if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').style.opacity = 0; } }
-    mapT -= dt; if (mapT <= 0) { drawMap(); mapT = 0.08; } if (lootT > 0) { lootT -= dt; if (lootT <= 0) $('loot').classList.remove('on'); }
+    mapT -= dt; if (mapT <= 0) { drawMap(); mapT = 0.033; } if (lootT > 0) { lootT -= dt; if (lootT <= 0) $('loot').classList.remove('on'); }
     fzV += ((direct.actif ? direct.ralenti * 0.8 : CB.on ? (CB.phase === 'plan' ? 1 : CB.phase === 'intro' ? 0.5 : 0) : 0) - fzV) * Math.min(1, dt * 4); VU.uFreeze.value = fzV;
     if (VU.uRipple.value >= 0) { VU.uRipple.value += dt / 0.9; if (VU.uRipple.value > 1) VU.uRipple.value = -1; }
     const fov = 72 - fzV * 5 - direct.zoom * 24 - (S.zoom || 0) * 24; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }

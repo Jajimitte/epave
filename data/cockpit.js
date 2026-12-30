@@ -185,3 +185,16 @@ export const TEXTES = {
   tombe: ['Vous êtes tombé dans l\'épave', 'Le vaisseau est toujours arrimé dehors. Recommencez depuis le début.'],
   erreur: ['La vue 3D n\'a pas pu démarrer', 'Rechargez la page. Si ça recommence, envoyez une capture de cet écran.'],
 };
+
+// Ceux qui croisent notre route pendant un trajet (src/cockpitCroiseurs.js) : un convoi par lieu, tiré au sort.
+// debut, bout : [devant nous, de côté], en mètres ; allure : la nôtre, pour son cap ; duree : combien de temps on le voit ;
+// loin : plus ou moins au large ; haut : au-dessus de nous ; long : mètres ; moteurs : où, en travers de la coque.
+export const CROISEMENTS = {
+  debut: [150, -300], bout: [235, 400], allure: 40, duree: 30,
+  convois: [
+    { loin: 1, haut: 42, dire: 'Un cargo de la Régie, sur la route haute. Il ne répond pas. Ils ne répondent jamais.', nefs: [{ id: 'cargo', long: 95, pos: [0, 0, 0], moteurs: [-0.09, 0.09] }] },
+    { loin: 0.85, haut: 34, dire: 'Un marchand et son escorte. Ils passent au large, tous feux allumés.', nefs: [{ id: 'marchand', long: 62, pos: [0, 0, 0], moteurs: [-0.07, 0.07] }, { id: 'intercepteur', long: 17, pos: [26, 9, 44], moteurs: [0] }, { id: 'intercepteur', long: 17, pos: [6, -7, -46], moteurs: [0] }] },
+    { loin: 0.55, haut: 20, dire: 'Trois intercepteurs, serrés. Ils cherchent quelque chose. Pas nous.', nefs: [{ id: 'intercepteur', long: 21, pos: [22, 0, 0], moteurs: [0] }, { id: 'intercepteur', long: 21, pos: [-8, 5, 27], moteurs: [0] }, { id: 'intercepteur', long: 21, pos: [-10, -3, -27], moteurs: [0] }] },
+    { loin: 0.9, haut: 38, dire: 'Un mineur qui rentre, la soute pleine. Il a eu plus de chance que nous.', nefs: [{ id: 'minier', long: 70, pos: [0, 0, 0], moteurs: [0.1] }] },
+  ],
+};
