@@ -104,8 +104,9 @@ export async function creerInterieur(A, E, graine) {
   const police = (n, gras = 600) => `${gras} ${n}px "Chakra Petch",sans-serif`;
   function fondEcran(e) { const { x, c } = e, w = c.width, h = c.height; const gr = x.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * 0.7); gr.addColorStop(0, '#1c1007'); gr.addColorStop(1, '#070403'); x.fillStyle = gr; x.fillRect(0, 0, w, h); x.textBaseline = 'alphabetic'; x.lineWidth = 2; return [x, w, h]; }
   function lignes(e) { const { x, c } = e; x.fillStyle = 'rgba(0,0,0,.20)'; for (let y = 0; y < c.height; y += 4) x.fillRect(0, y, c.width, 2); e.t.needsUpdate = true; }
-  function ecrans(s) {
-    { // l'oreille : vue du dessus, le nez en haut
+  // Un seul écran redessiné à la fois : les trois d'un coup faisaient un à-coup dix fois par seconde. quoi : 0, 1, 2, ou tous.
+  function ecrans(s, quoi = -1) {
+    if (quoi < 1) { // l'oreille : vue du dessus, le nez en haut
       const [x, w, h] = fondEcran(EC.milieu), cx = w / 2, cy = h * 0.93, R = h * 0.82; x.strokeStyle = SOMBRE;
       for (const k of [0.33, 0.66, 1]) { x.beginPath(); x.arc(cx, cy, R * k, Math.PI * 1.03, Math.PI * 1.97); x.stroke(); } for (let i = 0; i <= 6; i++) { const a = Math.PI * (1.03 + 0.94 * i / 6); x.beginPath(); x.moveTo(cx + Math.cos(a) * R * 0.1, cy + Math.sin(a) * R * 0.1); x.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); x.globalAlpha = 0.45; x.stroke(); x.globalAlpha = 1; }
       if (s.coupe) { x.fillStyle = R2; x.font = police(46, 700); x.textAlign = 'center'; x.fillText(TE.coupe, cx, h * 0.55); lignes(EC.milieu); } else {
@@ -114,12 +115,12 @@ export async function creerInterieur(A, E, graine) {
         x.fillStyle = AMB; x.beginPath(); x.moveTo(cx, cy - 20); x.lineTo(cx + 13, cy + 8); x.lineTo(cx - 13, cy + 8); x.fill();
         x.font = police(24, 700); x.textAlign = 'left'; x.fillText(TE.oreille, 18, 34); x.textAlign = 'right'; x.fillText(s.pretEcoute ? 'R' : '···', w - 18, 34); lignes(EC.milieu); }
     }
-    { // à gauche : le vaisseau
+    if (quoi < 0 || quoi === 1) { // à gauche : le vaisseau
       const [x, w, h] = fondEcran(EC.gauche); x.textAlign = 'left'; const barre = (y, nom, v, alerte) => { x.fillStyle = alerte ? R2 : AMB; x.font = police(24); x.fillText(nom, 22, y); x.strokeStyle = SOMBRE; x.strokeRect(150, y - 19, w - 176, 22); x.fillRect(154, y - 15, (w - 184) * Math.max(0, Math.min(1, v)), 14); };
       x.fillStyle = PALE; x.font = police(92, 700); x.textAlign = 'right'; x.fillText(String(Math.round(Math.abs(s.vitesse))), 210, 104); x.textAlign = 'left'; x.font = police(26); x.fillStyle = AMB; x.fillText(TE.vitesse, 222, 104); barre(160, TE.gaz, s.gaz); barre(200, TE.coque, s.coque, s.coque < 0.4); barre(240, TE.air, s.air, s.air < 0.5);
       x.font = police(22); x.fillStyle = s.projecteur ? PALE : SOMBRE; x.fillText(TE.projecteur, 22, 288); x.textAlign = 'right'; x.fillStyle = s.coupe ? R2 : AMB; x.fillText(s.coupe ? TE.coupe : TE.marche, w - 22, 288); lignes(EC.gauche);
     }
-    { // à droite : quoi faire
+    if (quoi < 0 || quoi === 2) { // à droite : quoi faire
       const [x, w, h] = fondEcran(EC.droite); x.textAlign = 'left'; if (s.dest?.length) { // où aller : la ligne claire est celle qu'on prendra
         x.fillStyle = AMB; x.font = police(30, 700); x.fillText(TE.ou, 24, 48); s.dest.slice(0, 4).forEach((c, i) => { const y = 66 + i * 56, oui = i === s.choix; if (oui) { x.fillStyle = 'rgba(255,170,80,.24)'; x.fillRect(14, y, w - 28, 50); x.fillStyle = PALE; x.fillRect(14, y, 6, 50); } x.fillStyle = oui ? PALE : AMB; x.font = police(36, oui ? 700 : 500); x.textAlign = 'left'; x.fillText(c.nom, 34, y + 37); x.font = police(28); x.textAlign = 'right'; x.fillText(c.d > 999 ? `${(c.d / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(c.d)} m`, w - 26, y + 36); }); x.textAlign = 'left'; lignes(EC.droite); return; }
       x.fillStyle = s.alerte ? R2 : AMB; x.fillRect(22, 26, 8, 44); x.font = police(s.tache[0].length > 12 ? 38 : 48, 700); x.fillStyle = s.alerte ? R2 : PALE; x.fillText(s.tache[0], 44, 66); x.font = police(29, 500); x.fillStyle = AMB; x.fillText(s.tache[1] || '', 24, 126);
@@ -131,7 +132,7 @@ export async function creerInterieur(A, E, graine) {
   habiller(THREE, scene, KM, ['murs', 'sols', 'portes', 'equipement', 'baies']); // notre peau, pas celle des épaves
 
   // --- Chaque image ------------------------------------------------------------------------------------------
-  const inv = new THREE.Quaternion(), sl = V(), slOmbre = V(), D = Object.values(portes), dehors = D.find((d) => d.dehors), P = monde.plafonniers; let tE = 0, tO = 0, nS = 99, sasK = 0, alim = 1;
+  const inv = new THREE.Quaternion(), sl = V(), slOmbre = V(), D = Object.values(portes), dehors = D.find((d) => d.dehors), P = monde.plafonniers; let tE = 0, nE = 0, tO = 0, nS = 99, sasK = 0, alim = 1;
   function image(dt, t, s) {
     alim += ((s.coupe ? 0 : 1) - alim) * Math.min(1, dt * (s.coupe ? 7 : 2.2)); const vac = alim * (s.alerte && Math.sin(t * 31) > 0.86 ? 0.55 : 1), p = camera.position;
     sl.copy(E.soleil).applyQuaternion(inv.copy(E.vaisseau.quaternion).invert()); sol.position.copy(sol.target.position).addScaledVector(sl, 17);
@@ -150,7 +151,7 @@ export async function creerInterieur(A, E, graine) {
     for (const f of monde.anim) f(t, dt, p);
     let chaud = 0; for (const f of foyers) { f.G.visible = f.force > 0.02; if (!f.G.visible) continue; f.G.rotation.y = Math.atan2(p.x - f.G.position.x, p.z - f.G.position.z); for (const m of f.pl) { m.material.uniforms.uT.value = t; m.material.uniforms.uK.value = f.force; } if (f.sorte === 'feu') { const k = f.force / (0.6 + f.pos.distanceTo(p)); if (k > chaud) { chaud = k; brasier.position.copy(f.pos).setY(1.1); } } }
     brasier.intensity = chaud ? 14 * (0.75 + 0.25 * Math.sin(t * 17) * Math.sin(t * 7.3)) * Math.min(1, foyers.reduce((n, f) => n + (f.sorte === 'feu' ? f.force : 0), 0)) : 0;
-    tE -= dt; if (tE <= 0) { tE = 0.1; ecrans(s); }
+    tE -= dt; if (tE <= 0) { tE = 0.034; ecrans(s, nE = (nE + 1) % 3); }
   }
   ecrans({ echos: [], onde: -1, vitesse: 0, gaz: 0, coque: 1, air: 1, tache: ['', ''], pretEcoute: true });
   return { espace(n) { E = n; scene.environment = E.reflet; }, scene, camera, monde, regles, lab, zones, portes, dehors, obstacles: monde.obstacles, zone: (x, z) => zones[lab(x, z)] || null, image, ecrans, panne, EC, butin(n) { caisses.forEach((c, i) => { c.visible = i < n; }); }, get nButin() { return caisses.filter((c) => c.visible).length; }, sasExterieur(k) { sasK = k; }, DIRS };

@@ -965,7 +965,7 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
   // --- Boucle ------------------------------------------------------------------------------------------
   function resize() {
     const r = hote.getBoundingClientRect(), w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height)); L.x = r.left; L.y = r.top;
-    if (w === L.w && h === L.h && !S.redim) return; L.w = w; L.h = h; S.redim = false;
+    if (w === L.w && h === L.h && !S.redim) return; L.w = w; L.h = h; L.comp = 0; S.redim = false;
     renderer.setSize(w, h, false); composer.setSize(w, h); const pr = renderer.getPixelRatio(); VU.uRes.value.set(w * pr, h * pr); dustMat.uniforms.uPx.value = pr; camera.aspect = w / h; camera.updateProjectionMatrix(); drawCracks();
   }
   let mapT = 0, hudT = 0, lampK = 1, temps = 0; const tmpV = new THREE.Vector3(), tmpC = new THREE.Vector3(), tmpD = new THREE.Vector3(), tmpBox = new THREE.Box3();
@@ -1041,8 +1041,10 @@ function update(dt,t){
   function hud() {
     const set = (id, pc, txt, low) => { $(`v${id}`).textContent = txt; $(`b${id}`).style.width = `${pc}%`; $(`s${id}`).classList.toggle('low', low); $(`s${id}`).classList.toggle('calme', id !== 'o' ? pc > 99 : pc < 1); }, h = ab.heros, c = cmd.contamination(), pb = h.batterie / h.batterieMax * 100;
     set('v', visor(), `${Math.round(visor())} %`, visor() < 35); set('b', pb, `${Math.round(pb)} %`, pb < 20); set('o', c, `${Math.floor(c)} %`, c >= 67); updBag(); updInv();
-    const deg = ((-S.yaw * 180 / Math.PI) % 360 + 360) % 360; $('cstrip').style.transform = `translateX(${-(deg / 22.5) * 60 - 16 * 60 + $('compass').clientWidth / 2 - 30}px)`;
   }
+  // La boussole suit le regard à chaque image : dix fois par seconde, elle sautait quand on tournait. Sa largeur n'est relue que si la fenêtre change.
+  let capVu = 9e9;
+  function boussole() { if (Math.abs(S.yaw - capVu) < 5e-4 && L.comp) return; capVu = S.yaw; L.comp ||= $('compass').clientWidth; const deg = ((-S.yaw * 180 / Math.PI) % 360 + 360) % 360; $('cstrip').style.transform = `translate3d(${(-(deg / 22.5) * 60 - 16 * 60 + L.comp / 2 - 30).toFixed(1)}px,0,0)`; }
   // Qualité automatique : sous 38 images/s pendant 2 s, la définition baisse d'un cran.
 const CRANS=[1.5,1.3,1.1,.95,.8,.65];let cran=0,qT=0,qN=0,qP=0,qAvant=0,qFin=false;
 function definir(){const d=Math.min(devicePixelRatio,CRANS[cran]);renderer.setPixelRatio(d);composer.setPixelRatio(d);S.redim=true;
@@ -1107,7 +1109,7 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
       RQ.length = 0; RC = null; $('radio').style.display = 'none'; cracks = []; for (let k = 0; k < Math.floor((100 - visor()) / 22); k++) addCrack(Math.random() * 2 - 1);
       scanT = -1; FL.t = -1; PURGE.t = 0; flareL.intensity = 0; fzV = 0; bagH = ''; mapT = hudT = 0; pLife.fill(0); for (let i = 0; i < PN; i++) pPos[i * 3 + 1] = -50; pCol.fill(0); eclatsT.changer(); ichor.vider();
       scene.fog.color.copy(monde.FOGC[N.zones[S.zone].t]); lumiereCommune(); cadrerCarte(); monde.lotsMaj(x, z, true); setObj(); $('room').textContent = zoneDe(S.zone).nom; sons.salle(SALLES[zoneDe(S.zone).t]?.retour); updInv();
-      camera.position.set(pos.x, 1.62, pos.z); resize(); hud();
+      camera.position.set(pos.x, 1.62, pos.z); resize(); hud(); boussole();
       dialogue.fermer(); PQ.h = null; gun.visible = !habite; direct.charger(habite ? 'tour' : reglages.valeurs.combatEpave, CB); $('app').classList.remove('parle'); $('app').classList.toggle('habite', habite); $('help').textContent = habite ? TQ.touches : direct.actif ? TD.aide : TV.aide;
       if (habite) { if (!reprise) say(...N.habite.accueil); } else if (!reprise) { say(K, TV.salles.S[0]); plusTard(function ecoute() { if (CB.direct || direct.conseille) { plusTard(ecoute, 1500); return; } if (!CB.on) toast('Avant d\'ouvrir une porte, écoute : Résonance (R)'); }, 2500); }
       prechauffer(); cmd.changement(); $('app').focus({ preventScroll: true });
@@ -1148,7 +1150,7 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
     if (VU.uRipple.value >= 0) { VU.uRipple.value += dt / 0.9; if (VU.uRipple.value > 1) VU.uRipple.value = -1; }
     const fov = 72 - fzV * 5 - direct.zoom * 24 - (S.zoom || 0) * 24; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     flareL.intensity *= 0.25 ** dt; fxTick(dt, t); VU.uT.value = t; VU.uFlash.value *= 0.012 ** dt; VU.uYaw.value = S.yaw; dustMat.uniforms.uT.value = t; dustMat.uniforms.uCam.value.copy(camera.position);
-    hudT -= dt; if (hudT <= 0 && ab) { hud(); hudT = 0.1; }
+    boussole(); hudT -= dt; if (hudT <= 0 && ab) { hud(); hudT = 0.1; }
   }
   return visiere;
 }

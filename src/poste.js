@@ -60,7 +60,7 @@ async function preparer(v, progres = () => {}, lieu = {}) {
   if (!visiere) { visiere = v; A = v.atelier; THREE = A.THREE; const style = document.createElement('style'); style.textContent = '#app.nu>:not(canvas#gl){display:none!important}'; A.racine.append(style); }
   const [{ creerEspace }, { creerInterieur }] = await Promise.all([import('./cockpitEspace.js'), import('./cockpitDecor.js')]), { creerTourelle } = await import('./cockpitTourelle.js'); progres(0.1);
   const neufE = await creerEspace(A, lieu); progres(0.6); Tr?.liberer(); E?.liberer(); E = neufE; Sg = lieu.signal === 'passage' ? { id: 'passage', sites: [], passage: await (await import('./cockpitPassage.js')).creerPassage(A, E, { type: lieu.passage, graine: lieu.graine }), image(dt, t) { this.passage.image(dt, t); } } : lieu.signal ? await (await import('./cockpitSignal.js')).creerSignal(A, E, { id: lieu.signal, graine: lieu.graine, sorte: lieu.sorte, n: lieu.lots }) : null; Tr = creerTourelle(A, E, { espece: lieu.espece }); await Tr.pret(); if (I) I.espace(E); else I = await creerInterieur(A, E, 77); progres(0.8);
-  if (R) R.espace(); else R = creerRendu(); cleEspace = cle; neuf(); R.taille(); poser(0); await A.renderer.compileAsync(I.scene, I.camera); await A.renderer.compileAsync(E.scene, E.camera); R.dessiner(true); etat = null; progres(1);
+  if (R) R.espace(); else R = creerRendu(); cleEspace = cle; neuf(); R.taille(); poser(0); await A.renderer.compileAsync(I.scene, I.camera); await A.renderer.compileAsync(E.scene, E.camera); prechauffer(); etat = null; progres(1);
 }
 // Deux scènes dans la même image : l'espace d'abord, puis le poste par-dessus (profondeur remise à zéro).
 function creerRendu() {
@@ -85,6 +85,14 @@ function neuf() {
   etat = { etape: 'ecouter', tache: 'ecouter', p: new THREE.Vector3(), v: new THREE.Vector3(), yaw: -0.25, tang: 0.02, roulis: 0, vy: 0, vt: 0, visee: [-0.25, 0.02], tete: [0, 0], gaz: 0, boost: 0, assis: true, siege: 1, x: 0, z: 2.9, regard: [Math.PI, 0], pied: 0, marche: 0,
     amarre: false, auto: null, projecteur: false, pk: 0, coupe: false, coque: 1, air: 1, onde: -1, delai: 0, echos: {}, secousse: 0, alerte: false, minute: 0, chocT: 0, bruit: 0, tenir: 0, geste: null, vue: {}, lampe: 0, main: false, choix: 0, allure: 0, connus: false };
   I.butin(0); I.sasExterieur(0); I.panne.on = false; for (const f of I.panne.feux) f.force = 0; E.balise.visible = E.contacts.balise.la = !Sg; E.ombre.t = -1; E.ombre.G.visible = false; tache('ecouter'); file.length = 0; tParole = 0;
+}
+
+// Tout dessiner une fois avant d'entrer, même ce qui est caché ou derrière : sinon la première fois qu'on tourne la
+// tête, ou que l'essaim arrive, l'image se fige le temps de préparer une matière. Les lampes ne bougent pas : leur nombre compte.
+function prechauffer() {
+  const remis = [];
+  for (const sc of [I.scene, E.scene]) { const eteintes = []; sc.traverse((o) => { if (!o.isLight) return; for (let q = o; q; q = q.parent) if (!q.visible) { eteintes.push(o); break; } }); sc.traverse((o) => { remis.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); for (const l of eteintes) l.visible = false; }
+  R.dessiner(true); for (const [o, v, f] of remis) { o.visible = v; o.frustumCulled = f; } R.dessiner(true);
 }
 
 // --- Piloter --------------------------------------------------------------------------------------------------------
