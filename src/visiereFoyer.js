@@ -8,13 +8,23 @@
 import { FOYER, AFFICHES } from '../data/foyer.js';
 import { creerAlea, deriver } from './alea.js';
 
-export function creerFoyer({ THREE, KP, M, N, graine, dm, jeter, peindre, WALLS, occ, free, wp, obstacles, anim, HOT, CELL, deco }) {
+export function creerFoyer({ THREE, KP, M, N, graine, dm, jeter, peindre, WALLS, occ, free, wp, obstacles, anim, HOT, BRANCARDS, CELL, deco }) {
   const F = FOYER[N.habite.id]; if (!F) return null;
   const R = creerAlea(deriver(graine, 91)), entre = (a, b) => a + R() * (b - a), un = (l) => l[Math.floor(R() * l.length)];
 
   // --- Matières : peintes une fois, partagées par tout le vaisseau.
   const toile = (l, h, f) => { const c = document.createElement('canvas'); c.width = l; c.height = h; f(c.getContext('2d'), l, h); const t = jeter(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
-  const std = (o) => jeter(new THREE.MeshStandardMaterial(o)), fait = {}, m = (n) => fait[n] ||= MATIERES[n]();
+  // Les couleurs unies : [couleur, rugosité, métal, lueur]. Une seule matière pour toutes, chacune dans sa case d'une petite image :
+  // le décor fondu ne fait qu'un maillage, au lieu d'un par couleur.
+  const UNIS = {
+    metal: ['#3a3d38', 0.55, 0.6], sombre: ['#191a18', 0.7, 0.3], laiton: ['#8f6c30', 0.38, 0.85], ivoire: ['#9a9079', 0.5, 0.1], vert: ['#44574a', 0.5, 0.1], rouille: ['#74381d', 0.55, 0.15], bleu: ['#2f4552', 0.5, 0.1],
+    ambre: ['#6a3a10', 0.12, 0, '#241000'], bocal: ['#5f7a68', 0.1, 0.05], papier: ['#b9ad90', 0.95, 0], cire: ['#8f7d58', 0.6, 0, '#502606'], terre: ['#241a12', 1, 0], drap: ['#a39a83', 0.97, 0],
+  }, NOMS = Object.keys(UNIS);
+  const nuancier = () => {
+    const n = NOMS.length, peint = (f, srgb) => { const c = document.createElement('canvas'); c.width = n * 4; c.height = 4; const g = c.getContext('2d'); NOMS.forEach((k, i) => { g.fillStyle = f(UNIS[k]); g.fillRect(i * 4, 0, 4, 4); }); const t = jeter(new THREE.CanvasTexture(c)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; };
+    const orm = peint((u) => `rgb(255,${Math.round(u[1] * 255)},${Math.round(u[2] * 255)})`, false); return std({ map: peint((u) => u[0], true), roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1, emissiveMap: peint((u) => u[3] || '#000000', true), emissive: 0xffffff, emissiveIntensity: 1 });
+  };
+  const std = (o) => jeter(new THREE.MeshStandardMaterial(o)), fait = {}, m = (n) => (UNIS[n] ? fait.unis ||= nuancier() : fait[n] ||= MATIERES[n]());
   const veines = (g, l, h, base) => {
     for (let i = 0; i < 4; i++) { const x = i * l / 4; g.fillStyle = base[i % base.length]; g.fillRect(x, 0, l / 4, h); for (let k = 0; k < 26; k++) { const v = x + R() * l / 4; g.strokeStyle = `rgba(${R() < 0.6 ? '20,12,6' : '150,110,70'},${0.05 + R() * 0.16})`; g.lineWidth = 0.6 + R() * 1.8; g.beginPath(); g.moveTo(v, 0); g.bezierCurveTo(v + (R() - 0.5) * 10, h / 3, v + (R() - 0.5) * 10, h * 0.66, v, h); g.stroke(); } g.fillStyle = 'rgba(8,5,3,.85)'; g.fillRect(x, 0, 2.5, h); }
     for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(12,8,5,${R() * 0.3})`; g.beginPath(); g.ellipse(R() * l, R() * h, 2 + R() * 14, 1 + R() * 5, R() * 3, 0, 7); g.fill(); }
@@ -22,10 +32,7 @@ export function creerFoyer({ THREE, KP, M, N, graine, dm, jeter, peindre, WALLS,
   const tisse = (g, l, h, fond, bandes) => { g.fillStyle = fond; g.fillRect(0, 0, l, h); for (const [y, e, c] of bandes) { g.fillStyle = c; g.fillRect(0, y * h, l, e * h); } for (let y = 0; y < h; y += 2) { g.fillStyle = `rgba(0,0,0,${0.05 + R() * 0.1})`; g.fillRect(0, y, l, 1); } for (let x = 0; x < l; x += 3) { g.fillStyle = `rgba(255,240,210,${R() * 0.05})`; g.fillRect(x, 0, 1, h); } for (let k = 0; k < 30; k++) { g.fillStyle = `rgba(20,14,8,${R() * 0.16})`; g.beginPath(); g.ellipse(R() * l, R() * h, 4 + R() * 26, 3 + R() * 18, 0, 0, 7); g.fill(); } };
   const MATIERES = {
     bois: () => std({ map: toile(256, 256, (g, l, h) => veines(g, l, h, ['#4e3826', '#59412c', '#463222', '#533c29'])), roughness: 0.78 }),
-    metal: () => std({ color: 0x3a3d38, roughness: 0.55, metalness: 0.6 }), sombre: () => std({ color: 0x191a18, roughness: 0.7, metalness: 0.3 }), laiton: () => std({ color: 0x8f6c30, roughness: 0.38, metalness: 0.85 }),
-    ivoire: () => std({ color: 0x9a9079, roughness: 0.5, metalness: 0.1 }), vert: () => std({ color: 0x44574a, roughness: 0.5, metalness: 0.1 }), rouille: () => std({ color: 0x74381d, roughness: 0.55, metalness: 0.15 }), bleu: () => std({ color: 0x2f4552, roughness: 0.5, metalness: 0.1 }),
-    ambre: () => std({ color: 0x6a3a10, roughness: 0.12, emissive: 0x2a1000, emissiveIntensity: 0.7 }), bocal: () => std({ color: 0x5f7a68, roughness: 0.1, metalness: 0.05 }),
-    papier: () => std({ color: 0xb9ad90, roughness: 0.95 }), cire: () => std({ color: 0x8f7d58, roughness: 0.6, emissive: 0x5a2a08, emissiveIntensity: 0.8 }), feuille: () => std({ color: 0x3f5a2c, roughness: 0.7, side: THREE.DoubleSide }), terre: () => std({ color: 0x241a12, roughness: 1 }),
+    feuille: () => std({ color: 0x3f5a2c, roughness: 0.7, side: THREE.DoubleSide }),
     ampoule: () => std({ color: 0x1a1208, emissive: 0xffbe72, emissiveIntensity: 2.1 }), flamme: () => std({ color: 0x140a04, emissive: 0xffa845, emissiveIntensity: 2.6 }), braise: () => std({ color: 0x140502, emissive: 0xff5a18, emissiveIntensity: 1.5 }),
     lin: () => std({ map: toile(256, 256, (g, l, h) => tisse(g, l, h, '#8d8267', [[0.1, 0.05, '#6d3420'], [0.18, 0.02, '#6d3420'], [0.82, 0.05, '#6d3420']])), roughness: 0.96, side: THREE.DoubleSide }),
     laine: () => std({ map: toile(256, 256, (g, l, h) => tisse(g, l, h, '#3d5055', [[0.0, 0.1, '#8d8267'], [0.3, 0.08, '#5b3a22'], [0.62, 0.08, '#8d8267'], [0.86, 0.04, '#5b3a22']])), roughness: 0.98, side: THREE.DoubleSide }),
@@ -37,6 +44,8 @@ export function creerFoyer({ THREE, KP, M, N, graine, dm, jeter, peindre, WALLS,
   };
   // --- Formes : une boîte aux arêtes rabattues (rien n'est coupé au couteau), un tour de potier, un drap.
   const geo = new Map(), garder = (k, f) => { if (!geo.has(k)) geo.set(k, jeter(f())); return geo.get(k); };
+  // Poser une forme d'une matière : une couleur unie n'a besoin que de sa case.
+  const D = (g, mat, x, y, z, p, ...r) => { if (UNIS[mat]) { const g0 = g, u = (NOMS.indexOf(mat) + 0.5) / NOMS.length; g = garder(`${g0.uuid}${mat}`, () => { const c = g0.clone(), U = c.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, u, 0.5); return c; }); } return dm(g, m(mat), x, y, z, p, ...r); };
   const boite = (l, h, p, uv = 1) => garder(`b${l},${h},${p},${uv}`, () => {
     const g = new THREE.BoxGeometry(l, h, p, 3, 3, 3), P = g.attributes.position, Q = g.attributes.normal, U = g.attributes.uv, b = Math.min(0.012, Math.min(l, h, p) * 0.3), D = [l / 2, h / 2, p / 2], v = new THREE.Vector3(), c = new THREE.Vector3();
     for (let i = 0; i < P.count; i++) {
@@ -45,7 +54,7 @@ export function creerFoyer({ THREE, KP, M, N, graine, dm, jeter, peindre, WALLS,
     }
     return g;
   });
-  const B = (p, mat, l, h, e, x, y, z, ry = 0, rz = 0, uv = 1, rx = 0) => dm(boite(l, h, e, uv), m(mat), x, y, z, p, 1, 1, 1, rx, ry, rz);
+  const B = (p, mat, l, h, e, x, y, z, ry = 0, rz = 0, uv = 1, rx = 0) => D(boite(l, h, e, uv), mat, x, y, z, p, 1, 1, 1, rx, ry, rz);
   const tour = (nom, pts, n = 16) => garder(`t${nom}`, () => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n));
   const TOUR = {
     bocal: [[0, 0], [0.045, 0], [0.052, 0.008], [0.052, 0.09], [0.04, 0.106], [0.036, 0.112], [0, 0.112]], bouteille: [[0, 0], [0.034, 0], [0.038, 0.01], [0.038, 0.12], [0.014, 0.16], [0.013, 0.2], [0.018, 0.202], [0.018, 0.212], [0, 0.212]],
@@ -53,12 +62,13 @@ export function creerFoyer({ THREE, KP, M, N, graine, dm, jeter, peindre, WALLS,
     marmite: [[0, 0], [0.17, 0], [0.2, 0.03], [0.21, 0.2], [0.225, 0.21], [0.225, 0.23], [0.2, 0.23], [0.19, 0.2], [0.18, 0.17], [0, 0.17]], pot: [[0, 0], [0.07, 0], [0.1, 0.15], [0.112, 0.15], [0.112, 0.18], [0.095, 0.18], [0.09, 0.15], [0, 0.15]],
     bougie: [[0, 0], [0.034, 0], [0.036, 0.004], [0.026, 0.012], [0.025, 0.1], [0.021, 0.106], [0, 0.098]], flamme: [[0, 0], [0.007, 0.008], [0.009, 0.018], [0.005, 0.034], [0, 0.048]], globe: [[0, -0.034], [0.018, -0.03], [0.028, -0.014], [0.026, 0.008], [0.013, 0.026], [0.011, 0.038], [0, 0.038]], abat: [[0.022, 0.09], [0.034, 0.085], [0.11, 0.006], [0.116, 0], [0.108, 0.002], [0.03, 0.078]],
   };
-  const P = (p, mat, nom, x, y, z, s = 1, sy = s) => dm(tour(nom, TOUR[nom]), m(mat), x, y, z, p, s, sy, s, 0, R() * 6, 0);
-  const rond = (r, h, n = 14) => garder(`c${r},${h},${n}`, () => new THREE.CylinderGeometry(r, r, h, n)), C = (p, mat, r, h, x, y, z, rx = 0, rz = 0) => dm(rond(r, h), m(mat), x, y, z, p, 1, 1, 1, rx, 0, rz);
+  const P = (p, mat, nom, x, y, z, s = 1, sy = s) => D(tour(nom, TOUR[nom]), mat, x, y, z, p, s, sy, s, 0, R() * 6, 0);
+  const rond = (r, h, n = 14) => garder(`c${r},${h},${n}`, () => new THREE.CylinderGeometry(r, r, h, n)), C = (p, mat, r, h, x, y, z, rx = 0, rz = 0) => D(rond(r, h), mat, x, y, z, p, 1, 1, 1, rx, 0, rz);
   // Un drap pendu à un fil : il fait des plis, et son bas n'est pas droit.
   const drap = (l, h, k) => jeter((() => { const g = new THREE.PlaneGeometry(l, h, 22, 10), Q = g.attributes.position; for (let i = 0; i < Q.count; i++) { const u = Q.getX(i) / l, v = 0.5 - Q.getY(i) / h; Q.setXYZ(i, Q.getX(i) * (1 - v * 0.06), Q.getY(i) - 0.03 * Math.sin(u * 6.28) ** 2 * (1 - v) + 0.02 * Math.sin(u * 9 + k) * v, (Math.sin(u * 19 + k) * 0.03 + Math.sin(u * 7.3 + k * 2) * 0.045) * (0.25 + v)); } g.computeVertexNormals(); return g; })());
   // Une couverture jetée sur un lit : elle fait des bosses et retombe sur les bords.
-  const couverture = (p, mat, l, e, x, y, chute) => { const k = R() * 9, g = jeter(new THREE.PlaneGeometry(l, e, 30, 20).rotateX(-Math.PI / 2)), Q = g.attributes.position; for (let i = 0; i < Q.count; i++) { const u = Q.getX(i), v = Q.getZ(i), bz = Math.max(0, Math.abs(v) / (e / 2) - 0.8) / 0.2, bx = Math.max(0, u / (l / 2) - 0.88) / 0.12, pli = 0.016 * Math.sin(u * 9 + v * 5 + k) + 0.012 * Math.sin(u * 17 - v * 11 + k * 2) + 0.02 * Math.sin(v * 7 + k); Q.setXYZ(i, u + 0.012 * Math.sin(v * 13 + k), 0.03 + pli * (1 - bz * 0.5) - chute * Math.max(bz * bz, bx * bx * 0.6), v * (1 - 0.06 * bz) + 0.014 * Math.sin(u * 15 + k) * bz); } g.computeVertexNormals(); return dm(g, m(mat), x, y, 0, p, 1, 1, 1, 0, (R() - 0.5) * 0.1); };
+  const couverture = (p, mat, l, e, x, y, chute) => { const k = R() * 9, g = jeter(new THREE.PlaneGeometry(l, e, 30, 20).rotateX(-Math.PI / 2)), Q = g.attributes.position; for (let i = 0; i < Q.count; i++) { const u = Q.getX(i), v = Q.getZ(i), bz = Math.max(0, Math.abs(v) / (e / 2) - 0.8) / 0.2, bx = Math.max(0, u / (l / 2) - 0.88) / 0.12, pli = 0.016 * Math.sin(u * 9 + v * 5 + k) + 0.012 * Math.sin(u * 17 - v * 11 + k * 2) + 0.02 * Math.sin(v * 7 + k); Q.setXYZ(i, u + 0.012 * Math.sin(v * 13 + k), 0.055 + pli * (1 - bz * 0.5) - chute * Math.max(bz * bz, bx * bx * 0.6), v * (1 - 0.06 * bz) + 0.014 * Math.sin(u * 15 + k) * bz); } g.computeVertexNormals(); return dm(g, m(mat), x, y, 0, p, 1, 1, 1, 0, (R() - 0.5) * 0.1); };
+  const oreiller = (p, x, y, r = 0) => D(garder('oreiller', () => { const g = new THREE.SphereGeometry(1, 20, 12), Q = g.attributes.position, c = (v, e) => Math.sign(v) * Math.abs(v) ** e; for (let i = 0; i < Q.count; i++) { const a = c(Q.getX(i), 0.45), b = c(Q.getZ(i), 0.45); Q.setXYZ(i, a * 0.17, Q.getY(i) * 0.055 * (1 - 0.3 * Math.max(a * a, b * b)) + 0.006 * Math.sin(b * 6 + a * 3), b * 0.26); } g.computeVertexNormals(); return g; }), 'drap', x, y, 0, p, 1, 1, 1, 0, r, 0.05);
   const fil = (a, b, creux, mat = M.cable, r = 0.006) => { const c = a.clone().lerp(b, 0.5); c.y -= creux * 2; const q = new THREE.QuadraticBezierCurve3(a, c, b); dm(jeter(new THREE.TubeGeometry(q, 18, r, 5)), mat, 0, 0, 0, null); return q; };
 
   // --- Affiches et dessins : peints, scotchés, un peu de travers.
@@ -99,7 +109,7 @@ export function creerFoyer({ THREE, KP, M, N, graine, dm, jeter, peindre, WALLS,
     marmite: { l: 1.1, p: 0.5, f(p) { B(p, 'metal', 0.62, 0.6, 0.44, -0.12, 0.34, 0); B(p, 'braise', 0.3, 0.13, 0.01, -0.12, 0.27, 0.222); for (let i = 0; i < 4; i++) B(p, 'sombre', 0.32, 0.012, 0.016, -0.12, 0.222 + i * 0.033, 0.228); for (const x of [-0.38, 0.14]) for (const z of [-0.17, 0.17]) B(p, 'sombre', 0.05, 0.05, 0.05, x, 0.025, z); C(p, 'sombre', 0.17, 0.02, -0.12, 0.65, 0); P(p, 'rouille', 'marmite', -0.12, 0.66, 0); C(p, 'ambre', 0.185, 0.01, -0.12, 0.845, 0); C(p, 'ivoire', 0.009, 0.4, -0.05, 0.98, 0.05, 0.3, -0.35); C(p, 'metal', 0.05, 2.2, -0.12, 1.75, -0.17); B(p, 'bois', 0.36, 0.035, 0.4, 0.4, 0.62, 0, 0, 0, 2); for (const z of [-0.16, 0.16]) B(p, 'metal', 0.03, 0.6, 0.03, 0.55, 0.3, z); for (let i = 0; i < 4; i++) P(p, un(['ivoire', 'vert']), 'bol', 0.33, 0.64 + i * 0.022, -0.06); P(p, 'ivoire', 'bol', 0.47, 0.64, 0.08); } },
     etabli: { l: 1.9, p: 0.55, f(p) { B(p, 'bois', 1.9, 0.06, 0.56, 0, 0.88, 0, 0, 0, 1.1); for (const x of [-0.85, 0.85]) for (const z of [-0.2, 0.2]) B(p, 'metal', 0.06, 0.86, 0.06, x, 0.43, z); B(p, 'metal', 1.7, 0.03, 0.44, 0, 0.24, 0); contenus.boites(p, 0.256, 1.5, 0); B(p, 'bleu', 0.16, 0.1, 0.12, -0.66, 0.96, 0.14); B(p, 'bleu', 0.05, 0.09, 0.14, -0.5, 0.98, 0.14); C(p, 'metal', 0.012, 0.24, -0.58, 0.97, 0.14, 0, Math.PI / 2); C(p, 'metal', 0.075, 0.09, 0.02, 0.955, 0.03); C(p, 'laiton', 0.05, 0.12, 0.02, 0.97, 0.03); for (let i = 0; i < 6; i++) C(p, 'sombre', 0.012, 0.016, 0.02 + Math.cos(i) * 0.062, 1.005, 0.03 + Math.sin(i) * 0.062); for (let i = 0; i < 4; i++) { const x = 0.24 + i * 0.1; C(p, un(['rouille', 'vert', 'laiton']), 0.013, 0.12, x, 0.923, 0.13, Math.PI / 2); C(p, 'metal', 0.006, 0.12, x, 0.923, 0.01, Math.PI / 2); } C(p, 'laiton', 0.012, 0.4, 0.78, 1.1, -0.14, 0.25); P(p, 'ampoule', 'globe', 0.78, 1.27, -0.02, 1.1); P(p, 'rouille', 'abat', 0.78, 1.28, -0.02, 1.2); B(p, 'papier', 0.3, 0.004, 0.22, 0.42, 0.914, -0.1, 0.2); } },
     outils: { l: 1.5, p: 0, f(p) { B(p, 'bois', 1.45, 0.78, 0.03, 0, 1.82, 0, 0, 0, 1.2); for (let i = 0; i < 8; i++) { const x = -0.6 + i * 0.17, h = entre(0.2, 0.42); C(p, 'laiton', 0.006, 0.05, x, 2.1, 0.03, Math.PI / 2); B(p, 'metal', 0.028, h, 0.012, x, 2.08 - h / 2, 0.035); if (i % 3 === 0) { B(p, 'metal', 0.09, 0.05, 0.02, x, 2.08, 0.036); B(p, 'metal', 0.08, 0.045, 0.02, x, 2.08 - h, 0.036); } else if (i % 3 === 1) B(p, un(['rouille', 'vert']), 0.036, 0.14, 0.03, x, 2.08 - h, 0.036); else { B(p, 'bois', 0.03, 0.2, 0.025, x, 2.06 - h, 0.036); B(p, 'metal', 0.13, 0.05, 0.04, x, 2.08, 0.038); } } } },
-    couchage: { l: 2, p: 0.72, f(p) { B(p, 'metal', 1.96, 0.05, 0.72, 0, 0.36, 0); for (const x of [-0.92, 0.92]) for (const z of [-0.3, 0.3]) B(p, 'metal', 0.05, 0.36, 0.05, x, 0.18, z); B(p, 'lin', 1.9, 0.13, 0.68, 0, 0.45, 0, 0, 0, 0.8); couverture(p, 'laine', 1.3, 0.96, 0.32, 0.52, 0.2); B(p, 'ivoire', 0.34, 0.1, 0.5, -0.74, 0.55, 0, 0, 0.12); } },
+    couchage: { l: 2, p: 0.72, f(p) { B(p, 'metal', 1.96, 0.05, 0.72, 0, 0.36, 0); for (const x of [-0.92, 0.92]) for (const z of [-0.3, 0.3]) B(p, 'metal', 0.05, 0.36, 0.05, x, 0.18, z); B(p, 'lin', 1.9, 0.13, 0.68, 0, 0.45, 0, 0, 0, 0.8); couverture(p, 'laine', 1.3, 0.96, 0.32, 0.52, 0.2); oreiller(p, -0.74, 0.56, 0.08); } },
     paillasse: { l: 1.95, p: 0.7, f(p) { B(p, 'lin', 1.9, 0.09, 0.68, 0, 0.05, 0, 0.03, 0, 0.8); couverture(p, un(['pieces', 'laine']), 1.25, 0.86, 0.33, 0.1, 0.1); C(p, un(['laine', 'pieces']), 0.1, 0.5, -0.76, 0.17, 0, Math.PI / 2); B(p, 'papier', 0.16, 0.03, 0.12, -0.5, 0.11, 0.24, 0.5); } },
     linge: { l: 2.9, p: 0, libre: true, f(p, v, w) { const y = 2.28, z = 0.42; for (const x of [-1.45, 1.45]) B(p, 'metal', 0.03, 0.03, 0.34, x, y, z - 0.16); C(p, 'laiton', 0.006, 2.9, 0, y, z, 0, Math.PI / 2); let x = -1.3; for (const [q, l, h] of un([[['pieces', 1.15, 1.1], ['lin', 0.6, 0.72], ['laine', 0.62, 0.95]], [['laine', 0.95, 1.02], ['pieces', 0.95, 1.15], ['lin', 0.5, 0.62]]])) { dm(drap(l, h, R() * 9), m(q), x + l / 2, y - h / 2 + 0.01, z, p); for (const k of [0.12, 0.88]) B(p, 'bois', 0.014, 0.06, 0.02, x + l * k, y, z); x += l + 0.07; } } },
     jouets: { l: 0.9, p: 0.5, f(p) { for (const [x, y, z, r, c] of [[-0.3, 0.05, 0.1, 0.2, 'rouille'], [-0.18, 0.05, 0.14, 0.7, 'vert'], [-0.245, 0.15, 0.12, 0.4, 'ivoire'], [-0.05, 0.05, -0.04, 1.1, 'bleu']]) B(p, c, 0.1, 0.1, 0.1, x, y, z, r); C(p, 'ivoire', 0.045, 0.24, 0.24, 0.08, 0.06, 0, Math.PI / 2); C(p, 'rouille', 0.03, 0.08, 0.4, 0.08, 0.06, 0, Math.PI / 2); B(p, 'bleu', 0.1, 0.012, 0.26, 0.2, 0.08, 0.06); B(p, 'rouille', 0.06, 0.08, 0.012, 0.14, 0.13, 0.06); B(p, 'pieces', 0.14, 0.17, 0.09, 0.02, 0.11, -0.16, 0.1, 0, 1, -0.2); B(p, 'pieces', 0.12, 0.11, 0.1, 0.02, 0.25, -0.18, 0.1, 0.1); for (const s of [-1, 1]) { B(p, 'laine', 0.04, 0.1, 0.03, 0.02 + s * 0.045, 0.34, -0.18, 0, s * -0.12); B(p, 'laine', 0.045, 0.05, 0.13, 0.02 + s * 0.05, 0.03, -0.07); } } },
@@ -107,7 +117,7 @@ export function creerFoyer({ THREE, KP, M, N, graine, dm, jeter, peindre, WALLS,
     pharmacie: { l: 1.1, p: 0, f(p) { B(p, 'ivoire', 1.06, 0.78, 0.18, 0, 1.78, 0.05); B(p, 'sombre', 0.96, 0.68, 0.02, 0, 1.78, 0.135); for (const y of [1.48, 1.72, 1.94]) { B(p, 'ivoire', 0.94, 0.014, 0.1, 0, y, 0.17); contenus.bocaux(p, y + 0.008, 0.92, 0.17); } B(p, 'rouille', 0.12, 0.034, 0.012, 0.38, 2.13, 0.145); B(p, 'rouille', 0.034, 0.12, 0.012, 0.38, 2.13, 0.145); } },
     ratelier: { l: 1.5, p: 0.3, f(p) { B(p, 'metal', 1.5, 0.1, 0.32, 0, 0.05, 0); B(p, 'sombre', 1.5, 1.5, 0.04, 0, 0.85, -0.13); for (const y of [0.62, 1.28]) { B(p, 'metal', 1.5, 0.06, 0.08, 0, y, -0.07); for (let i = 0; i <= 4; i++) B(p, 'sombre', 0.03, 0.07, 0.14, -0.7 + i * 0.35, y, -0.02); } const b = new THREE.Box3(), c = new THREE.Vector3(), t = new THREE.Vector3(); for (const q of KP.arme) { q.g.computeBoundingBox(); b.union(q.g.boundingBox); } b.getCenter(c); b.getSize(t); const s = 1.06 / t.z; for (let i = 0; i < 4; i++) { if (i === 2 && R() < 0.6) continue; const g = new THREE.Group(), h = new THREE.Group(); g.position.set(-0.525 + i * 0.35, 0.68, 0.02); g.rotation.set(Math.PI / 2 - 0.05, 0, 0); g.scale.setScalar(s); h.position.copy(c).negate(); g.add(h); p.add(g); for (const q of KP.arme) dm(q.g, q.m, 0, 0, 0, h); } } },
     fanion: { l: 1.0, p: 0, libre: true, f(p) { C(p, 'laiton', 0.014, 1.0, 0, 2.3, 0.16, 0, Math.PI / 2); dm(drap(0.8, 1.25, 1), m('fanion'), 0, 1.67, 0.17, p); } },
-    autel: { l: 1.5, p: 0.5, f(p) { B(p, 'bois', 1.5, 0.05, 0.5, 0, 0.45, 0, 0, 0, 1.2); for (const x of [-0.6, 0.6]) B(p, 'bois', 0.12, 0.44, 0.4, x, 0.22, 0, 0, 0, 2); B(p, 'lin', 0.62, 0.012, 0.53, 0, 0.48, 0.005); B(p, 'lin', 0.62, 0.26, 0.012, 0, 0.35, 0.262); P(p, 'laiton', 'marmite', 0, 0.485, -0.05, 0.62); bougies(p, 11, 0.48, 0.62, 0.17, 0.17); C(p, 'laiton', 0.012, 0.7, 0, 1.2, -0.16); for (const y of [0.72, 0.9, 1.08]) dm(garder('anneau', () => new THREE.TorusGeometry(0.075, 0.009, 8, 28)), m('laiton'), 0, y + 0.22, -0.16, p); } },
+    autel: { l: 1.5, p: 0.5, f(p) { B(p, 'bois', 1.5, 0.05, 0.5, 0, 0.45, 0, 0, 0, 1.2); for (const x of [-0.6, 0.6]) B(p, 'bois', 0.12, 0.44, 0.4, x, 0.22, 0, 0, 0, 2); B(p, 'lin', 0.62, 0.012, 0.53, 0, 0.48, 0.005); B(p, 'lin', 0.62, 0.26, 0.012, 0, 0.35, 0.262); P(p, 'laiton', 'marmite', 0, 0.485, -0.05, 0.62); bougies(p, 11, 0.48, 0.62, 0.17, 0.17); C(p, 'laiton', 0.012, 0.7, 0, 1.2, -0.16); for (const y of [0.72, 0.9, 1.08]) D(garder('anneau', () => new THREE.TorusGeometry(0.075, 0.009, 8, 28)), 'laiton', 0, y + 0.22, -0.16, p); } },
     bougies: { l: 0.8, p: 0.34, f(p) { bougies(p, 9, 0, 0.34, 0.13); } },
     affiche: { l: 0.62, p: 0, plat: true, f(p, v) { const s = AFFICHES[v].fond ? 1 : 1.9, r = (R() - 0.5) * 0.07; dm(garder('feuillet', () => new THREE.PlaneGeometry(0.54, 0.72)), matiereAffiche(v), 0, 1.86, 0, p, s, AFFICHES[v].fond ? 1 : 1.05, 1, 0, 0, r, 1); if (AFFICHES[v].fond) for (const k of [-1, 1]) B(p, 'papier', 0.08, 0.026, 0.002, k * 0.23, 2.2 + k * r * 0.24, 0.002, 0, k * -0.5); } },
   };
@@ -120,15 +130,15 @@ export function creerFoyer({ THREE, KP, M, N, graine, dm, jeter, peindre, WALLS,
   function poser(id, liste) {
     const murs = rangees(id);
     for (const nom of liste) {
-      const [n, v] = nom.split(':'), D = MEUBLES[n]; let fait1 = false;
-      for (const w of [...murs].sort((a, b) => (pris.get(a)?.length || 0) - (pris.get(b)?.length || 0) + (D.plat ? 3 * ((a.mur === 'mur_a') - (b.mur === 'mur_a')) : 0))) {
-        if (D.plat && !/mur_[ad]/.test(w.mur)) continue; const place = Math.max(0, 3.5 - D.l) / 2, deja = pris.get(w) || [];
+      const [n, v] = nom.split(':'), U = MEUBLES[n]; let fait1 = false;
+      for (const w of [...murs].sort((a, b) => (pris.get(a)?.length || 0) - (pris.get(b)?.length || 0) + (U.plat ? 3 * ((a.mur === 'mur_a') - (b.mur === 'mur_a')) : 0))) {
+        if (U.plat && !/mur_[ad]/.test(w.mur)) continue; const place = Math.max(0, 3.5 - U.l) / 2, deja = pris.get(w) || [];
         for (const k of [0, -0.7, 0.7, -1, 1]) {
-          const lx = place * k, au = D.p || D.libre; if (deja.some(([x, l, sol]) => (au === sol || !D.p) && Math.abs(x - lx) < (l + D.l) / 2 + 0.05)) continue;
-          const dp = D.p / 2 + 0.3, [wx, wz] = wp(w, lx, dp), bouts = D.p ? [-1, 0, 1].map((s) => wp(w, lx + s * Math.max(0, D.l / 2 - 0.3), dp)) : [];
+          const lx = place * k, au = U.p || U.libre; if (deja.some(([x, l, sol]) => (au === sol || !U.p) && Math.abs(x - lx) < (l + U.l) / 2 + 0.05)) continue;
+          const dp = U.p / 2 + 0.3, [wx, wz] = wp(w, lx, dp), bouts = U.p ? [-1, 0, 1].map((s) => wp(w, lx + s * Math.max(0, U.l / 2 - 0.3), dp)) : [];
           if (bouts.some(([x, z]) => !free(x, z, 0.32))) continue;
-          const p = new THREE.Group(); p.position.set(lx, 0, D.p ? dp : D.plat ? (w.mur === 'mur_a' ? 0.172 : 0.166) : 0.18); w.dg.add(p); D.f(p, v, w); pris.set(w, [...deja, [lx, D.l, au]]); pose.meubles++; pose.noms.push(nom); fait1 = true;
-          for (const [x, z] of bouts) { occ.push([x, z, 0.42]); obstacles.push({ x, z, r: Math.max(0.3, D.p / 2 + 0.06) }); } break;
+          const p = new THREE.Group(); p.position.set(lx, 0, U.p ? dp : U.plat ? (w.mur === 'mur_a' ? 0.172 : 0.166) : 0.18); w.dg.add(p); U.f(p, v, w); pris.set(w, [...deja, [lx, U.l, au]]); pose.meubles++; pose.noms.push(nom); fait1 = true;
+          for (const [x, z] of bouts) { occ.push([x, z, 0.42]); obstacles.push({ x, z, r: Math.max(0.3, U.p / 2 + 0.06) }); } break;
         }
         if (fait1) break;
       }
@@ -141,10 +151,27 @@ export function creerFoyer({ THREE, KP, M, N, graine, dm, jeter, peindre, WALLS,
   }
   function tapis(id, v) { const c = N.zones[id].cases, x = c.reduce((a, q) => a + q[0], 0) / c.length * CELL, z = c.reduce((a, q) => a + q[1], 0) / c.length * CELL; const o = v === 'rond' ? dm(garder('tr', () => new THREE.CircleGeometry(1.5, 48).rotateX(-Math.PI / 2)), m('rond'), x, 0.016, z, null, 1, 1, 1, 0, R(), 0, 1) : dm(garder('ta', () => new THREE.PlaneGeometry(3, 1.9).rotateX(-Math.PI / 2)), m(v === 'raye' ? 'raye' : 'pieces'), x, 0.016, z, null, 1, 1, 1, 0, 0.04, 0, 1); return o; }
 
+  // Les lits des épaves ont des draps en lambeaux : ici, quelqu'un les fait. On ôte la literie du modèle (des morceaux d'un seul tenant, reconnus à leur nombre de triangles) et on en remet une.
+  const LITERIE = { couchette: [252, 224, 108], brancard: [324, 108] };
+  const sansLiterie = (g, tailles) => garder(`nu${g.uuid}`, () => {
+    const n = g.index ? g.toNonIndexed() : g.clone(), Q = n.attributes.position, ids = new Map(), par = [], de = [], r = (a) => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; };
+    for (let i = 0; i < Q.count; i++) { const k = `${Math.round(Q.getX(i) * 2000)},${Math.round(Q.getY(i) * 2000)},${Math.round(Q.getZ(i) * 2000)}`; if (!ids.has(k)) { ids.set(k, par.length); par.push(par.length); } de.push(ids.get(k)); }
+    for (let i = 0; i < Q.count; i += 3) { par[r(de[i])] = r(de[i + 1]); par[r(de[i + 1])] = r(de[i + 2]); } const nb = new Map(); for (let i = 0; i < Q.count; i += 3) nb.set(r(de[i]), (nb.get(r(de[i])) || 0) + 1);
+    const garde = []; for (let i = 0; i < Q.count; i += 3) if (!tailles.includes(nb.get(r(de[i])))) garde.push(i, i + 1, i + 2); pose.literie = (pose.literie || 0) + (Q.count - garde.length) / 3; n.setIndex(garde); return n;
+  });
+  // Le brancard n'est que du décor : src/visiereMonde.js le demande au moment de le poser.
+  const faire = (p) => { B(p, 'drap', 1.86, 0.06, 0.72, 0, 0.63, 0); couverture(p, 'laine', 1.15, 0.8, 0.3, 0.655, 0.09); oreiller(p, -0.68, 0.705); };
+  pose.brancard = (p) => { for (const q of KP.brancard) dm(sansLiterie(q.g, LITERIE.brancard), q.m, 0, 0, 0, p); faire(p); };
+  for (const { o } of BRANCARDS) { o.traverse((q) => { if (q.isMesh) q.geometry = sansLiterie(q.geometry, LITERIE.brancard); }); const p = new THREE.Group(); p.position.copy(o.position); p.rotation.copy(o.rotation); deco.add(p); faire(p); }
+  for (const h of HOT) {
+    const T = h.pose.genre === 'couchette' && LITERIE.couchette; if (!T) continue; h.o.traverse((o) => { if (o.isMesh) o.geometry = sansLiterie(o.geometry, T); });
+    const p = new THREE.Group(); p.position.copy(h.o.position); p.rotation.copy(h.o.rotation); deco.add(p);
+    for (const y of [0.535, 1.435]) { B(p, 'drap', 1.84, 0.1, 0.72, 0, y + 0.05, 0); couverture(p, un(['laine', 'pieces', 'laine']), 1.3, 0.74, 0.25, y + 0.1, 0.05); oreiller(p, -0.72, y + 0.15, (R() - 0.5) * 0.2); }
+  }
   salles.forEach((id, k) => {
     const S = F.salles[k]; if (!S) return;
     // Ce qui est devant quelqu'un : il se tient derrière son comptoir.
-    for (const [qui, n] of Object.entries(S.devant || {})) { const h = HOT.find((q) => q.pose.qui === qui); if (!h) continue; const f = h.pose.face, D = MEUBLES[n], p = new THREE.Group(), x = h.o.position.x + Math.sin(f) * 0.62, z = h.o.position.z + Math.cos(f) * 0.62; p.position.set(x, 0, z); p.rotation.y = f; deco.add(p); D.f(p); pose.meubles++; pose.noms.push(n); for (const s of [-0.7, 0, 0.7]) { const a = x + Math.cos(f) * s, b = z - Math.sin(f) * s; occ.push([a, b, 0.5]); obstacles.push({ x: a, z: b, r: 0.34 }); } }
+    for (const [qui, n] of Object.entries(S.devant || {})) { const h = HOT.find((q) => q.pose.qui === qui); if (!h) continue; const f = h.pose.face, U = MEUBLES[n], p = new THREE.Group(), x = h.o.position.x + Math.sin(f) * 0.62, z = h.o.position.z + Math.cos(f) * 0.62; p.position.set(x, 0, z); p.rotation.y = f; deco.add(p); U.f(p); pose.meubles++; pose.noms.push(n); for (const s of [-0.7, 0, 0.7]) { const a = x + Math.cos(f) * s, b = z - Math.sin(f) * s; occ.push([a, b, 0.5]); obstacles.push({ x: a, z: b, r: 0.34 }); } }
     if (S.tapis) tapis(id, S.tapis); if (S.fils) guirlande(id, S.fils); poser(id, S.murs);
   });
   for (const id of Object.keys(N.zones)) if (N.zones[id].t === 'c') { poser(id, F.coursive.murs); if (F.coursive.fils) guirlande(id, F.coursive.fils); }

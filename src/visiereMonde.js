@@ -243,6 +243,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   // Le sas : sa commande, sur un mur libre.
   { const [sx, sz] = zones.S.cases[0], dir = [3, 0, 2, 1].find((d) => edge(sx, sz, sx + DIRS[d][0], sz + DIRS[d][1]) === 'mur');
     if (dir !== undefined) N.poses.push({ genre: 'sas', id: 'sas', x: sx, z: sz, dir, dl: 0 }); }
+  const BRANCARDS = []; // rien à y fouiller, mais on ne passe pas au travers
   for (const p of N.poses) {
     if (p.genre === 'personne') { personne(p); continue; }
     const D = OBJETS[p.genre];
@@ -259,6 +260,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     const off = p.dir === undefined ? p.libre : p.modele === 'casier' ? 1.52 : D.off;
     poser(o, p.x, p.z, p.dir, off, p.dl || 0, D.y || (p.genre === 'cacheTrappe' ? 0.005 : 0));
     if (p.genre === 'fauteuil') o.rotation.y = Math.PI;
+    if (p.genre === 'brancard') { const a = o.rotation.y; BRANCARDS.push({ o, bouts: [-0.6, 0, 0.6].map((k) => [o.position.x + Math.cos(a) * k, o.position.z - Math.sin(a) * k]) }); }
     if (!nom) continue;
     const h = hot(p, o, nom, verbe);
     if (D.cache) { h.hidden = true; h.secretCell = [p.x, p.z]; h.what = D.cache; }
@@ -317,6 +319,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
 
   // Ce qu'on contourne en marchant : { x, z, r, h? }. Le mur derrière un meuble arrête déjà le reste.
   const obstacles = [];
+  for (const b of BRANCARDS) for (const [x, z] of b.bouts) obstacles.push({ x, z, r: 0.36 });
   for (const h of HOT) {
     const g = h.pose.genre; if (h.dyn || g.startsWith('cache')) continue;
     obstacles.push({ x: h.o.position.x, z: h.o.position.z, r: g === 'personne' ? 0.5 : g === 'generateur' ? 0.95 : g === 'caisse' ? (h.pose.modele === 'casier' ? 0.3 : 0.45) : 0.35, h });
@@ -325,6 +328,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   // --- Décor au hasard, loin de ce qui se fouille et de ce qui dort ---
   {
     const V = (x, y, z) => new THREE.Vector3(x, y, z), occ = [];
+    for (const b of BRANCARDS) for (const [x, z] of b.bouts) occ.push([x, z, 0.5]);
     for (const h of HOT) occ.push([h.o.position.x, h.o.position.z, h.pose.genre === 'generateur' ? 1.3 : 1]);
     // Habité : ni racines, ni œufs, ni débris ; des caisses fermées, un sol tenu.
     const propre = Boolean(N.habite), VIVANT = /tendrils|eggs|cocoon/;
@@ -338,13 +342,15 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
       for (const q of KP.caisse) if (q.m.name !== 'temoin') dm(q.g, q.m, 0, 0, 0, g);
       if (ouvre && !propre) couvercle(g, true);
     };
+    // Chez quelqu'un : d'abord ses affaires (data/foyer.js), le reste au hasard dans ce qui reste de place.
+    const foyer = N.habite?.id ? creerFoyer({ THREE, KP, M, N, graine, dm, deco, jeter, peindre, WALLS, occ, free, wp, obstacles, anim, HOT, BRANCARDS, CELL }) : null; if (foyer) { world.userData.foyer = foyer; penombre = foyer.penombre; }
     const P = {
       crate(p) { vide(p, 0, 0, 0, 0.9 + R() * 0.2); },
       case(p) { const deux = R() < 0.5; vide(p, 0, 0, 0, 0.72, 0, !deux); if (deux) vide(p, 0.05, 0.525, 0, 0.55, 0.35); },
       barrel(p) { const n = R() < 0.5 ? 1 : 2; for (let i = 0; i < n; i++) dk3('fut', p, i * 0.66 - 0.33 * (n - 1), 0, i * 0.05, 1, R() * 6); },
       stack(p) { vide(p, 0, 0, 0, 1, 0, false); vide(p, 0.06, 0.735, 0, 0.8, (R() - 0.5) * 0.5); },
       cabinet(p) { dk3('casier', p); plaque(p); if (R() < 0.5) vide(p, 0.75, 0, 0.05, 0.6, 0.3); },
-      bed(p) { dk3('brancard', p); },
+      bed(p) { if (foyer) foyer.brancard(p); else dk3('brancard', p); },
       curtain(p) { dk3('paravent', p, 0, 0, 0.45); },
       console(p) { dk3('console', p); dm(gPlaneV, M.screen, 0, 1.08, 0.045, p, 0.85, 0.53, 1, -0.5, 0, 0, 1); },
       lockers(p) { for (const x of [-0.34, 0.34]) { dk3('casier', p, x); plaque(p, x); } },
@@ -353,8 +359,6 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
       eggs(p) { dk3('grappe', p, 0, 0, 0, 1); },
       cocoon(p) { dk3('cocon', p, 0, 0, 0, 0.9 + R() * 0.25, R() * 6); },
     };
-    // Chez quelqu'un : d'abord ses affaires (data/foyer.js), le reste au hasard dans ce qui reste de place.
-    const foyer = N.habite?.id ? creerFoyer({ THREE, KP, M, N, graine, dm, deco, jeter, peindre, WALLS, occ, free, wp, obstacles, anim, HOT, CELL }) : null; if (foyer) { world.userData.foyer = foyer; penombre = foyer.penombre; }
     for (const w of WALLS) {
       if (R() > CH[w.L] * (foyer ? 0.4 : 1)) continue;
       const pool = propre ? POOL[w.L].filter((k) => !VIVANT.test(k)) : POOL[w.L], kind = pool[Math.floor(R() * pool.length)], wd = WID[kind], dp = DEP[kind] || 0;
@@ -405,7 +409,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   bakeDeco(); lotsInit(); eclairage(courant || Boolean(N.habite));
 
   return {
-    world, blockers, HOT, MOBS, anim, roomCells, roomLights, boites, centres, NEON, FOGC, plafonniers, lotsMaj, ranger, atteint, eclairage, ouvrirVisuel, obstacles,
+    world, blockers, HOT, MOBS, anim, roomCells, roomLights, boites, centres, NEON, FOGC, plafonniers, lotsMaj, ranger, atteint, eclairage, ouvrirVisuel, obstacles, brancards: BRANCARDS,
     retablir() { for (const k in DOORS) if (DOORS[k].verrou) { DOORS[k].verrou = false; DOORS[k].frame.material = M.amberLed; } eclairage(true); },
     liberer() { world.removeFromParent(); for (const o of corbeille) o.dispose?.(); world.clear(); },
   };
