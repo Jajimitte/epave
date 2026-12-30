@@ -8,6 +8,7 @@
 
 import { TEXTES_VISIERE } from '../data/visiere.js';
 import { creerAlea, deriver } from './alea.js';
+import { creerFoyer } from './visiereFoyer.js';
 import { peindre } from './visiereMatieres.js';
 import { DIRS, cleArete } from './visiereNiveau.js';
 import { ENNEMIS_ABORDAGE } from '../data/ennemisAbordage.js';
@@ -179,7 +180,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
           const map = jeter(decalTex(ecrit.texte));
           const o = new THREE.Mesh(X.G.decal, jeter(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false })));
           o.position.set(0, 1.86, 0.16); grp.add(o);
-        } else WALLS.push({ L, x, z, d, dg });
+        } else WALLS.push({ L, x, z, d, dg, mur: pl[(x * 7 + z * 5 + d * 3) % pl.length] });
       } else {
         const D = DOORS[cleArete(x, z, x + dx, z + dz)];
         if (D.a[0] !== x || D.a[1] !== z) continue;
@@ -206,12 +207,13 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     boites[id] = { x0: Math.min(...xs) * CELL - 2, x1: Math.max(...xs) * CELL + 2, z0: Math.min(...zs) * CELL - 2, z1: Math.max(...zs) * CELL + 2 };
     roomLights[id] = paquets.map((l) => { const [x, z] = moy(l); return { position: new THREE.Vector3(x * CELL, 2.15, z * CELL), color: new THREE.Color(0xd0c4a4), intensity: 3, distance: 11, base: 5 }; });
   }
+  let penombre = 1; // un équipage qui vit à la bougie baisse ses plafonniers
   function eclairage(power) {
     for (const id in roomLights) {
       const t = zones[id].t, th = TH[t];
-      for (const l of roomLights[id]) { l.color.set(power ? th.on : th.off); l.base = power ? (t === 'c' ? 4 : 7) : t === 'c' ? 1.6 : t === 'A' ? 4.5 : t === 'S' || t === 'd' ? 2.2 : 3.6; l.distance = power ? 15 : 13; }
-      for (const p of plafonniers) if (p.zone === id) { p.color.set(power ? th.on : th.neon); if (power) p.vif = 1; }
-      NEON[id].emissive.set(power ? th.on : th.neon); NEON[id].userData.base = power ? 2.4 : 1.6;
+      for (const l of roomLights[id]) { l.color.set(power ? th.on : th.off); l.base = power ? (t === 'c' ? 4 : 7) : t === 'c' ? 1.6 : t === 'A' ? 4.5 : t === 'S' || t === 'd' ? 2.2 : 3.6; l.distance = power ? 15 : 13; l.base *= 0.35 + 0.65 * penombre; }
+      for (const p of plafonniers) if (p.zone === id) { p.color.set(power ? th.on : th.neon); if (power) p.vif = penombre; }
+      NEON[id].emissive.set(power ? th.on : th.neon); NEON[id].userData.base = (power ? 2.4 : 1.6) * (0.3 + 0.7 * penombre);
     }
   }
 
@@ -351,8 +353,10 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
       eggs(p) { dk3('grappe', p, 0, 0, 0, 1); },
       cocoon(p) { dk3('cocon', p, 0, 0, 0, 0.9 + R() * 0.25, R() * 6); },
     };
+    // Chez quelqu'un : d'abord ses affaires (data/foyer.js), le reste au hasard dans ce qui reste de place.
+    const foyer = N.habite?.id ? creerFoyer({ THREE, KP, M, N, graine, dm, deco, jeter, peindre, WALLS, occ, free, wp, obstacles, anim, HOT, CELL }) : null; if (foyer) { world.userData.foyer = foyer; penombre = foyer.penombre; }
     for (const w of WALLS) {
-      if (R() > CH[w.L]) continue;
+      if (R() > CH[w.L] * (foyer ? 0.4 : 1)) continue;
       const pool = propre ? POOL[w.L].filter((k) => !VIVANT.test(k)) : POOL[w.L], kind = pool[Math.floor(R() * pool.length)], wd = WID[kind], dp = DEP[kind] || 0;
       const lx = (R() - 0.5) * Math.max(0, 3.4 - wd), [wx, wz] = wp(w, lx, dp + 0.2);
       if (!free(wx, wz, Math.max(0.45, wd / 2))) continue;
