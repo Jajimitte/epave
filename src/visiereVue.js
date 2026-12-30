@@ -83,7 +83,8 @@ button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
 #wl{left:12%}#wr{right:12%}#wb{top:auto;bottom:22%;left:50%;transform:translateX(-50%)}
 #toast{position:absolute;top:20%;left:50%;transform:translateX(-50%);font-size:calc(16px*var(--tx));font-weight:600;color:var(--amb2);opacity:0;transition:opacity .3s;text-align:center}
 #ips{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:30;pointer-events:none;font:600 13px 'Chakra Petch',sans-serif;color:#e8dcc4;background:rgba(6,5,4,.6);padding:2px 9px;border-radius:3px}#ips[hidden]{display:none}
-#help{position:absolute;bottom:3.2%;left:50%;transform:translateX(-50%);font:calc(12px*var(--tx)) 'IBM Plex Sans',sans-serif;color:var(--mute);white-space:nowrap;text-shadow:none}
+#help{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);font-size:calc(13px*var(--tx));color:var(--ivo);opacity:.75;white-space:nowrap}#help kbd{font:600 calc(12px*var(--tx)) 'Chakra Petch',sans-serif;color:var(--amb);border:1px solid rgba(255,179,71,.45);border-radius:3px;padding:1px 7px;margin-right:8px;background:rgba(14,9,4,.8)}
+.touches{display:grid;grid-template-columns:max-content 1fr max-content 1fr;gap:9px 14px;margin:0;align-items:baseline;font-size:calc(16px*var(--tx))}.touches dt{font:600 calc(15px*var(--tx)) 'Chakra Petch',sans-serif;color:var(--amb);border:1px solid rgba(255,179,71,.4);border-radius:3px;padding:2px 9px;text-align:center}.touches dd{margin:0;color:var(--ivo)}@media (max-width:760px){.touches{grid-template-columns:max-content 1fr}}
 .ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(3,2,1,.72);z-index:5}
 .ov.on{display:flex;animation:ovIn .3s ease-out}.ov.on .doc{animation:docIn .35s cubic-bezier(.2,.8,.2,1)}
 @keyframes ovIn{from{opacity:0}}@keyframes docIn{from{transform:translateY(12px) scale(.98);opacity:0}}
@@ -211,7 +212,7 @@ export const HTML = `<div id="app" tabindex="0" role="application" aria-label="A
       <div class="row"><button id="if" title="S'utilise pendant une embuscade">Fusée ×<span id="nf">0</span></button><button id="il" title="S'utilise pendant une embuscade">Leurre ×<span id="nl">0</span></button></div>
       <div class="row"><button id="bExit" class="sortie">Retour au vaisseau<small>X</small></button></div>
     </div>
-    <div id="help">ZQSD marcher · souris ou ←/→ regarder · clic ou E : fouiller, attaquer · R résonance · L lampe · 1 stimpak · 2 batterie · X retour au vaisseau · Échap rendre la souris</div>
+    <div id="help"><kbd>H</kbd>Les touches</div>
   </div>
 
   <div class="ov" id="docov"><div class="doc" role="dialog" aria-modal="true" aria-labelledby="dt"><h2 id="dt"></h2><div class="meta" id="dm"></div><div id="dx"></div><div class="act"><button id="dclose">Fermer · Échap</button></div></div></div>

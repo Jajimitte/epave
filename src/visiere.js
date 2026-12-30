@@ -348,6 +348,12 @@ $('radio').addEventListener('click',()=>{if(!RC)return;if(rTyped<RC.text.length)
 
   // --- Interface -----------------------------------------------------------------------------
   function openDoc(t, m, ps) { S.doc = true; $('dt').textContent = t; $('dm').textContent = m; $('dx').replaceChildren(...ps.map((p) => { const e = document.createElement('p'); e.textContent = p; return e; })); $('docov').classList.add('on'); $('dclose').focus(); SFX.blip(); }
+  // H : toutes les touches, lisibles, sur un panneau qui arrête le temps.
+  function touches() {
+    if (S.doc) { closeDoc(); return; } if (S.dead || S.fini) return;
+    const l = document.createElement('dl'); l.className = 'touches'; for (const [k, quoi] of N.habite ? TQ.touches : direct.actif ? TD.touches : TV.touches) { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = quoi; l.append(a, b); }
+    openDoc(TV.aideTitre, TV.aideNote, []); $('dx').replaceChildren(l); tenues.clear(); direct.lacher();
+  }
   function closeDoc() { if (!S.doc) return; $('docov').classList.remove('on'); S.doc = false; $('app').focus({ preventScroll: true }); }
   $('dclose').onclick = closeDoc;
   let toastT = 0; function toast(t) { const e = $('toast'); e.textContent = t; e.style.opacity = 1; toastT = 2.8; }
@@ -516,7 +522,8 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
     if (!ab || e.ctrlKey || e.metaKey || e.altKey || fenetreOuverte()) return;
     const c = e.code;
     if (S.parle) { if (dialogue.touche(c)) e.preventDefault(); return; }
-    if (S.doc) { if (['Escape', 'Enter', 'Space'].includes(c)) { e.preventDefault(); closeDoc(); } return; }
+    if (S.doc) { if (['Escape', 'Enter', 'Space', 'KeyH'].includes(c)) { e.preventDefault(); closeDoc(); } return; }
+    if (c === 'KeyH' && !e.repeat) { e.preventDefault(); touches(); return; }
     if (direct.actif && direct.touche(c, true)) { e.preventDefault(); return; }
     if (fige()) {
       if (CB.phase !== 'plan') return;
@@ -1131,7 +1138,7 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
       scanT = -1; FL.t = -1; PURGE.t = 0; flareL.intensity = 0; fzV = 0; bagH = ''; mapT = hudT = 0; pLife.fill(0); for (let i = 0; i < PN; i++) pPos[i * 3 + 1] = -50; pCol.fill(0); eclatsT.changer(); ichor.vider();
       scene.fog.color.copy(monde.FOGC[N.zones[S.zone].t]); lumiereCommune(); cadrerCarte(); monde.lotsMaj(x, z, true); setObj(); $('room').textContent = zoneDe(S.zone).nom; sons.salle(SALLES[zoneDe(S.zone).t]?.retour); updInv();
       camera.position.set(pos.x, 1.62, pos.z); mesure = 0; resize(); hud(); boussole();
-      dialogue.fermer(); PQ.h = null; gun.visible = !habite; direct.charger(habite ? 'tour' : reglages.valeurs.combatEpave, CB); $('app').classList.remove('parle'); $('app').classList.toggle('habite', habite); $('help').textContent = habite ? TQ.touches : direct.actif ? TD.aide : TV.aide;
+      dialogue.fermer(); PQ.h = null; gun.visible = !habite; direct.charger(habite ? 'tour' : reglages.valeurs.combatEpave, CB); $('app').classList.remove('parle'); $('app').classList.toggle('habite', habite);
       if (habite) { if (!reprise) say(...N.habite.accueil); } else if (!reprise) { say(K, TV.salles.S[0]); plusTard(function ecoute() { if (CB.direct || direct.conseille) { plusTard(ecoute, 1500); return; } if (!CB.on) toast('Avant d\'ouvrir une porte, écoute : Résonance (R)'); }, 2500); }
       prechauffer(); cmd.changement(); $('app').focus({ preventScroll: true });
       // La souris a été prise dès le clic sur « Aborder » (ecranAbordage.js) : la visière la garde, on regarde tout de suite librement.

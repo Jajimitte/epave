@@ -69,7 +69,8 @@ export const OUTILS = {
 };
 
 export const TEXTES_DIRECT = {
-  aide: 'ZQSD marcher · clic tirer · clic droit viser · Maj ralentir · Espace esquiver · C pas doux · R recharger, écouter · V crosse · L lampe · X sortir',
+  touches: [['Z Q S D', 'marcher'], ['Clic', 'tirer'], ['Clic droit', 'viser'], ['R', 'écouter, recharger'], ['E', 'fouiller, fermer une porte'], ['Espace', 'esquiver'], ['Maj', 'ralentir le temps'], ['C', 'marcher sans bruit'],
+    ['V', 'coup de crosse'], ['L', 'lampe'], ['1 2', 'stimpak, batterie'], ['3 4', 'fusée, leurre'], ['X', 'rentrer au vaisseau'], ['Échap', 'rendre la souris']],
   lecons: {
     depart: 'Clic : tirer · E : fouiller · C : marcher sans bruit',
     eveil: 'Clic droit pour viser · Maj ralentit le temps · Espace esquive',

@@ -26,7 +26,7 @@ export const TEXTES_EQUIPAGES = {
   impossible: 'Il te manque : {quoi}',
   plein: 'Tu n\'as plus de place pour ça',
   cale: 'En cale',
-  touches: 'ZQSD marcher · souris regarder · clic ou E : parler · X retour au vaisseau',
+  touches: [['Z Q S D', 'marcher'], ['Souris', 'regarder'], ['Clic ou E', 'parler'], ['X', 'rentrer au vaisseau'], ['Échap', 'rendre la souris']],
   noms: { ferraille: 'ferraille', echantillons: 'échantillons', donnees: 'données', stimpak: 'stimpak', batterie: 'batterie' },
   contamination: 'contamination',
   soin: 'soins',
