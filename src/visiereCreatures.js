@@ -224,7 +224,8 @@ function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
     }
     const sol = m.type === 'carcasse' ? CHUTE : m.type === 'rejeton' ? 0.62 : 0.55, apres = m.dieT - sol; // l'instant du choc
     if (apres >= 0 && !m.tombe) { // tout le poids d'un coup : la poussière se lève, le plancher répond
-      m.tombe = true; const lourd = m.type === 'carcasse' ? 1 : 0.5, d = X.S?.pos ? Math.hypot(m.pos.x - X.S.pos.x, m.pos.z - X.S.pos.z) : 9;
+      m.tombe = true; if (m.type !== 'sentinelle') for (let i = 0; i < 3; i++) emit(m.pos.x, 0.25, m.pos.z, m.type === 'carcasse' ? 12 : 9, [0x5a1410, 0x3a0c0a, 0x7a2a1c][i], 2.2, 0.7, -8, 0.8, 0, 1.1, 0);
+      const lourd = m.type === 'carcasse' ? 1 : 0.5, d = X.S?.pos ? Math.hypot(m.pos.x - X.S.pos.x, m.pos.z - X.S.pos.z) : 9;
       for (let i = 0; i < 5; i++) { const a = i * 1.257 + m.n; emit(m.pos.x + Math.cos(a) * 0.4, 0.05, m.pos.z + Math.sin(a) * 0.4, Math.round(6 * lourd), 0x6a5a44, 0.5, 0.75, -0.6, 3.2, Math.cos(a) * 1.7 * lourd, 0.35, Math.sin(a) * 1.7 * lourd); }
       if (X.S) X.S.shake = Math.max(X.S.shake || 0, 0.16 * lourd * Math.max(0, 1 - d / 7));
     }
@@ -246,9 +247,10 @@ function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
     // Chacune à sa façon : une épaule part la première, le corps pivote en tombant, accélère, cogne, rebondit à peine.
     const c=m.chute,k1=Math.min(1,m.dieT/.5)**1.6,q=Math.max(0,Math.min(1,(m.dieT-.42)/(CHUTE-.42))),k2=q*q*(.35+.65*q),v=1-Math.min(1,Math.max(0,apres)/.5);decrocher(m,dt);m.temoin.visible=false;
     if(m.capMort===undefined)m.capMort=g.rotation.y;g.rotation.y=m.capMort+c*.55*k2;
-    g.position.set(m.pos.x,m.haut-k1*.42*(1-k2)+k2*.2+rebond*.05,m.pos.z);marcher(k,0,0,k1*(1-k2));g.rotation.x=0;g.rotation.z=0;
+    g.position.set(m.pos.x,m.haut-k1*.42*(1-k2)+k2*(m.dos?.07:.2)+rebond*.05,m.pos.z);marcher(k,0,0,k1*(1-k2));g.rotation.x=0;g.rotation.z=0;
     k.b.rotation.x=k2*1.5-rebond*.07;k.b.rotation.z=c*(.16*k1*(1-k2)+.13*k2);k.tor.rotation.x=.45+k1*.35-k2*.72+rebond*.1;k.tor.rotation.z=c*(k1*.22-k2*.12);
-    k.arms.forEach(a=>{const p=a.s*c>0?1:.55;a.sh.rotation.x=-k2*(a.s>0?1.5:.9)*(.7+.3*p)-(1-k2)*k1*.35*p+rebond*.22;a.sh.rotation.z=-a.s*(k2*.35+k1*(1-k2)*.18*p)});coudes(k,dt,a=>-.15-k1*(1-k2)*.5-k2*(a.s>0?.25:.7),7);
+    if(m.dos){k.b.rotation.x=-k2*1.5+rebond*.07;k.tor.rotation.x=.45-k1*.75+k2*.25}
+    k.arms.forEach(a=>{const p=a.s*c>0?1:.55;a.sh.rotation.x=m.dos?-k1*1.25*(1-k2)-k2*(p===1?3.3:-.12)+rebond*.25:-k2*(a.s>0?1.5:.9)*(.7+.3*p)-(1-k2)*k1*.35*p+rebond*.22;a.sh.rotation.z=-a.s*(k2*.35+k1*(1-k2)*.18*p)});coudes(k,dt,a=>-.15-k1*(1-k2)*.5-k2*(m.dos?.1:a.s>0?.25:.7),7);
     k.hd.rotation.x=k1*(1-k2)*.5-k2*.25+rebond*.3;k.hd.rotation.z=k2*.5*(c>0?1:-1)+c*.2*k1*(1-k2);k.jaw.rotation.x=.7}}
   return { ajouter, animer, hauteur, liberer() { articuler.liberer(); tenues.liberer(); } };
 }

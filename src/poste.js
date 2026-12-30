@@ -114,7 +114,8 @@ function voler(dt) {
   if (s.amarre) { s.v.set(0, 0, 0); s.gaz = 0; return; }
   // Le nez suit le regard, avec du poids ; il s'incline dans le virage.
   const lib = !pilote || D('libre'); let ry = 0, rt = 0; if (!lib) { ry = borne(angle(s.visee[0] - s.yaw) * VOL.reponse, -VOL.tourne, VOL.tourne); rt = borne((s.visee[1] - s.tang) * VOL.reponse, -VOL.tourne, VOL.tourne); }
-  const k = 1 - Math.exp(-dt * 3.4); s.vy += (ry - s.vy) * k; s.vt += (rt - s.vt) * k; s.yaw += s.vy * dt; s.tang = borne(s.tang + s.vt * dt, -VOL.assiette, VOL.assiette); s.roulis += ((s.vy * VOL.roulis - c * 0.10) - s.roulis) * Math.min(1, dt * 2.2);
+  const guet = !s.main && !s.coupe && s.etape === 'chasse' && !s.tour && Tr.vivants.length; if (guet) [ry, rt] = menace();
+  const k = 1 - Math.exp(-dt * (guet || (s.etape === 'chasse' && !s.main) ? 1.1 : 3.4)); s.vy += (ry - s.vy) * k; s.vt += (rt - s.vt) * k; s.yaw += s.vy * dt; s.tang = borne(s.tang + s.vt * dt, -VOL.assiette, VOL.assiette); s.roulis += ((s.vy * VOL.roulis - c * 0.10) - s.roulis) * Math.min(1, dt * 2.2);
   qs().setFromEuler(new THREE.Euler(s.tang, s.yaw, s.roulis, 'YXZ'));
   // Poussée ; rien de tenu : le vaisseau s'arrête tout doucement. Coupé : il glisse.
   const vmax = VOL.croisiere + (VOL.pousse - VOL.croisiere) * s.boost, but = av.clone().multiplyScalar(f > 0 ? vmax : f < 0 ? VOL.recul : 0).addScaledVector(dr, c * VOL.lateral);
@@ -125,6 +126,12 @@ function voler(dt) {
   const v = s.v.length(); s.chocT -= dt;
   if (v > 0.5) { const d = s.v.clone().divideScalar(v), o = E.obstacle(s.p, d, v * 2 + VOL.garde); if (o < Infinity) { const lim = Math.max(0, o - 3) * 0.95; if (v > lim) s.v.multiplyScalar(Math.max(lim / v, Math.exp(-dt * 5))); if (o < 2.5 && v > VOL.choc && s.chocT <= 0) cogner(0.08, d); } }
   s.p.addScaledVector(s.v, dt); if (E.repousser(s.p) && s.v.length() > VOL.choc && s.chocT <= 0) cogner(0.05);
+}
+// Le côté d'où ça vient : la moyenne des assaillants, les plus proches d'abord. Rend la rotation voulue du nez.
+function menace() {
+  const s = etat, F = CHASSE.face, m = new THREE.Vector3(); for (const e of Tr.vivants) { const u = e.p.clone().sub(s.p), d = u.length(); m.addScaledVector(u, 1 / (d * (d + 60))); }
+  if (m.lengthSq() < 1e-12) return [0, 0]; const y = angle(Math.atan2(-m.x, -m.z) - s.yaw), t = borne(Math.atan2(m.y, Math.hypot(m.x, m.z)), -F.haut, F.haut) - s.tang, v = (x, max) => (Math.abs(x) < F.seuil ? 0 : borne((x - Math.sign(x) * F.seuil) * 0.6, -max, max));
+  return [v(y, F.tourne), v(t, F.assiette)];
 }
 // Autour d'un nid : le vaisseau glisse sur son cercle sans tourner, la visée ne dérive pas toute seule.
 function orbiter(dt) {
@@ -324,7 +331,7 @@ function chasser(dt) {
   const pan = (p) => { const v = p.clone().sub(s.p).applyQuaternion(E.camera.quaternion.clone().invert()); return borne(v.x / Math.max(1, v.length()), -0.9, 0.9); };
   if (r.tir) { jouerSon('tourelle-tir'); s.secousse = Math.max(s.secousse, 0.11); } if (r.touche) { crier('touche', { volume: T ? r.tue || r.poche ? 0.4 : 0.8 : 0.3 }); if (T) T.pose = 1; } for (const p of r.tirs) { jouerSon('tourelle-tir', { pan: pan(p), volume: 0.5, etouffe: 0.35, hauteur: -1 }); s.secousse = Math.max(s.secousse, 0.035); } if (r.crache) crier('crache', { pan: pan(r.crache) }); if (r.passe) crier('passe', { pan: pan(r.passe) });
   if (r.tue) { const d = r.ou.distanceTo(s.p); crier('meurt', { pan: pan(r.ou), volume: borne(150 / d, 0.45, 1.15), etouffe: borne((d - 60) / 400, 0, 0.6) }); } if (r.bloque) { bref('chauffe'); jouerSon('tourelle-chauffe'); }
-  if (r.recu) { s.coque = Math.max(0.12, s.coque - r.recu * (calme ? CHASSE.degatsCalme : CHASSE.degats)); s.secousse = 0.7; jouerSon('impact-coque', { hauteur: -5 }); if (s.coque < 0.6 && s.coque > 0.16) jouerSon('coque-plie', { retard: 0.25 }); if (s.coque < 0.16 && s.etape === 'chasse') { if (s.nid) reculer(); else quitterTourelle('lachent'); return; } }
+  if (r.recu) { s.coque = Math.max(0.12, s.coque - r.recu * (calme ? CHASSE.degatsCalme : CHASSE.degats) * (T ? 1 : CHASSE.face.degats)); s.secousse = 0.7; jouerSon('impact-coque', { hauteur: -5 }); if (s.coque < 0.6 && s.coque > 0.16) jouerSon('coque-plie', { retard: 0.25 }); if (s.coque < 0.16 && s.etape === 'chasse') { if (s.nid) reculer(); else quitterTourelle('lachent'); return; } }
   if (s.nid) { chasserNid(r); if (etat !== s || s.etape !== 'chasse') return; }
   if (r.tue) s.abattus = (s.abattus || 0) + r.tue;
   if (r.fin && s.etape === 'chasse' && !s.nid) { const n = CHASSE.prime * (s.abattus || 0); if (partie && n) o.prime?.(n); quitterTourelle(partie && n ? 'chasseprime' : 'chassefin', n); return; }
