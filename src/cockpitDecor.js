@@ -145,7 +145,7 @@ export async function creerInterieur(A, E, graine) {
     const bouge = D.some((d) => d.open > 0.01 && d.open < 0.99);
     for (const l of P) l.d = Math.hypot(l.x - p.x, l.z - p.z); P.sort((a, b) => a.d - b.d); const l2 = P[2].d; tO ^= 1;
     salles.forEach((v, i) => { const l = P[i]; v.position.set(l.x, 2.72, l.z); v.target.position.set(l.x, 0, l.z); v.color.copy(l.color); v.intensity = 24 * vac * (s.alerte ? 0.35 : 1) * Math.min(1, (l2 - l.d) / 1.4); const la = l.x * 100 + l.z; if (v.la !== la || (tO === i && (!s.assis || bouge))) { v.la = la; v.shadow.needsUpdate = true; } });
-    douce.position.set(p.x * 0.5, 2.1, Math.max(3.4, p.z)); douce.intensity = p.z > 1.8 ? 9 * vac * (s.alerte ? 0.3 : 1) : 0.7 * vac; for (const id in monde.NEON) monde.NEON[id].emissiveIntensity = 2.2 * vac * (s.alerte ? 0.3 : 1);
+    douce.position.set(p.x * 0.85, 2.1, Math.max(3.4, p.z)); douce.intensity = p.z > 1.8 ? 9 * vac * (s.alerte ? 0.3 : 1) : 0.7 * vac; for (const id in monde.NEON) monde.NEON[id].emissiveIntensity = 2.2 * vac * (s.alerte ? 0.3 : 1);
     KM.neon.emissive.set(0xffb060); KM.neon.emissiveIntensity = 1.3 * vac;
     for (const d of D) { const pres = d.dehors ? sasK : Math.hypot(d.mid.x - p.x, d.mid.z - p.z) < 2.1 || (d.b[1] === 0 && s.assis) ? 1 : 0, a = d.open; d.open += (pres - d.open) * Math.min(1, dt * 6); d.pl.position.x = -0.4 - 0.78 * d.open; d.pr.position.x = 0.4 + 0.78 * d.open; d.frame.material = d.dehors && !s.amarre ? M.redLed : M.amberLed; if (!d.dehors && pres && a < 0.05 && dt > 0 && s.jouer) s.jouer('porte', d.mid); }
     for (const f of monde.anim) f(t, dt, p);

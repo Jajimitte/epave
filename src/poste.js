@@ -83,7 +83,7 @@ let sceneVide = null; const vide = () => { if (!sceneVide) { sceneVide = new THR
 const SIEGE = [0, 1.56, 1.0]; // assez haut pour voir par-dessus le pupitre ce que vise le nez
 function neuf() {
   etat = { etape: 'ecouter', tache: 'ecouter', p: new THREE.Vector3(), v: new THREE.Vector3(), yaw: -0.25, tang: 0.02, roulis: 0, vy: 0, vt: 0, visee: [-0.25, 0.02], tete: [0, 0], gaz: 0, boost: 0, assis: true, siege: 1, x: 0, z: 2.9, regard: [Math.PI, 0], pied: 0, marche: 0,
-    amarre: false, auto: null, projecteur: false, pk: 0, coupe: false, coque: 1, air: 1, onde: -1, delai: 0, echos: {}, secousse: 0, alerte: false, minute: 0, chocT: 0, bruit: 0, tenir: 0, geste: null, vue: {}, lampe: 0, main: false, choix: 0, allure: 0, connus: false };
+    amarre: false, auto: null, projecteur: false, pk: 0, coupe: false, coque: 1, air: 1, onde: -1, delai: 0, echos: {}, secousse: 0, alerte: false, minute: 0, chocT: 0, bruit: 0, tenir: 0, geste: null, vue: {}, lampe: 0, main: false, choix: 0, allure: 0, connus: false, dits: {} };
   I.butin(0); I.sasExterieur(0); I.panne.on = false; for (const f of I.panne.feux) f.force = 0; E.balise.visible = E.contacts.balise.la = !Sg; E.ombre.t = -1; E.ombre.G.visible = false; tache('ecouter'); file.length = 0; tParole = 0;
 }
 
@@ -128,7 +128,7 @@ function cogner(n, d) { const s = etat; s.chocT = 1.5; s.coque = Math.max(0.12, 
 function manoeuvre(dt) {
   const s = etat, m = s.auto; if (m.nez) { // il tourne d'abord le nez, puis part ; jamais plus vite qu'on ne le supporte
     const k = Math.min(1, m.t), u = m.p1.clone().sub(m.p0).multiplyScalar(1 - doux(k)).addScaledVector(m.p2.clone().sub(m.p1), doux(k)), but = k < 0.74 ? cap(u) : m.q1, a = qs().angleTo(but); m.rot += (Math.min(VOL.virage, a * 0.7) - m.rot) * Math.min(1, dt * 1.4); qs().rotateTowards(but, m.rot * dt);
-    if (m.pre > 0 && a > 0.25) { m.pre -= dt; s.allure *= Math.exp(-dt); s.gaz += (0.12 - s.gaz) * Math.min(1, dt); return; } const av0 = s.p.clone(); m.t += dt / m.duree; const e = doux(Math.min(1, m.t)), b = 1 - e; s.v.set(0, 0, 0); s.p.copy(m.p0).multiplyScalar(b * b).addScaledVector(m.p1, 2 * b * e).addScaledVector(m.p2, e * e);
+    if (m.pre > 0 && a > 0.25) { m.pre -= dt; s.allure *= Math.exp(-dt); s.gaz += (0.12 - s.gaz) * Math.min(1, dt); return; } const av0 = s.p.clone(); m.vite = (m.vite || 1) + ((m.pousse ? 1.7 : 1) - (m.vite || 1)) * Math.min(1, dt * 0.8); if (!s.assis && !m.dit && m.t > 0.4 && m.duree > 14) { m.dit = true; const L = TX.lignes.route; dire(L[s.dits.route = ((s.dits.route ?? -1) + 1) % L.length]); } m.t += dt * m.vite / m.duree; const e = doux(Math.min(1, m.t)), b = 1 - e; s.v.set(0, 0, 0); s.p.copy(m.p0).multiplyScalar(b * b).addScaledVector(m.p1, 2 * b * e).addScaledVector(m.p2, e * e);
     if (dt > 0) s.allure = av0.distanceTo(s.p) / dt; s.gaz += (0.75 * Math.sin(Math.PI * Math.min(1, m.t)) - s.gaz) * Math.min(1, dt * 1.5); if (m.t >= 1) { s.auto = null; s.allure = 0; m.fin(); } return;
   }
   m.t += dt / m.duree; const k = Math.min(1, m.t), e = m.plonge ? k ** 2.4 : doux(k), a = 1 - e; s.gaz = m.plonge ? 0.4 + 0.6 * k : 0.25 * (1 - k); m.suit?.(k); s.v.set(0, 0, 0);
@@ -349,7 +349,7 @@ function poserTour(dt) {
 
 // --- Ce que la touche E ferait -----------------------------------------------------------------------------------------
 function gestes() {
-  const s = etat, G = TX.gestes; if (s.vide) return gestesVide(s.vide, G); if (s.tour) return null; if (s.etape === 'chasse' && s.assis && s.siege > 0.98) return { t: G.tourelle, fn: tourelle }; const pres = (x, z, d) => Math.hypot(s.x - x, s.z - z) < d; if (s.siege > 0.02 && s.siege < 0.98) return null; if (s.auto) { if (s.assis) return seLever() ? { t: G.lever, fn: lever } : null; if (!pres(0, 1.9, 0.95) && !pres(-4, 12.6, 1.5) && !pres(-5.3, 4, 1.1)) return null; }
+  const s = etat, G = TX.gestes; if (s.vide) return gestesVide(s.vide, G); if (s.tour) return null; if (s.etape === 'chasse' && s.assis && s.siege > 0.98) return { t: G.tourelle, fn: tourelle }; const pres = (x, z, d) => Math.hypot(s.x - x, s.z - z) < d; if (s.siege > 0.02 && s.siege < 0.98) return null; if (s.auto) { if (s.assis) return seLever() ? { t: G.lever, fn: lever } : null; if (!pres(0, 1.9, 0.95) && !pres(-4, 12.6, 1.5) && !pres(-5.3, 4, 1.1) && !pres(-0.9, 2.8, 1.15) && !pres(-3.7, 3, 1.2) && !pres(4.3, 12, 1.7)) return null; }
   if (s.assis) {
     if (s.etape === 'balise') { const d = s.p.distanceTo(E.contacts.balise.pos); if (d < LIEUX.balise.portee) { if (s.v.length() > LIEUX.balise.lent) bref('lent'); else return { t: G.caisse, fn: hisser }; } }
     if (s.etape === 'epave' && s.main) { const d = s.p.distanceTo(E.quai.approche); if (d < LIEUX.epave.portee) { if (s.v.length() > LIEUX.epave.lent) bref('lent'); else return { t: G.accoster, fn: accoster }; } }
@@ -367,6 +367,12 @@ function gestes() {
   if (s.etape === 'dehors' && pres(5.3, 8, 1.1)) return { t: Sg.debris ? G.sortir : G.dehors, fn: () => sortirVide() };
   if (pres(5.3, 8, 1.1)) return s.amarre && s.etape === 'sas' ? s.tordu ? { t: G.vide, fn: () => sortirVide() } : { t: G.sas, fn: entrer } : { t: G.porte, fn: () => { bref('verrou'); jouerSon('refus'); } };
   if (pres(-4, 12.6, 1.5)) return { t: G.butin, fn: () => { tParole = 0; dire(I.nButin ? TX.lignes.butin : TX.lignes.vide); } };
+  // À bord, pendant qu'il se conduit : pousser les moteurs, regarder dehors, souffler.
+  const face = (x, z) => { const d = Math.hypot(x - s.x, z - s.z) || 1; return ((x - s.x) * -Math.sin(s.regard[0]) + (z - s.z) * -Math.cos(s.regard[0])) / d > 0.6; };
+  const une = (nom) => () => { const L = TX.lignes[nom], n = s.dits[nom] = (s.dits[nom] ?? -1) + 1; tParole = 0; dire(L[n % L.length]); };
+  if (pres(4.3, 12, 1.7) && face(4.3, 12)) return s.auto?.nez && !s.auto.pousse ? { t: G.moteurs, tenir: (dt) => { const m = s.auto; if (!m) return; m.main = (m.main || 0) + dt / 1.4; s.secousse = Math.max(s.secousse, 0.05 * m.main); s.bruitE = (s.bruitE || 0) - dt; if (s.bruitE <= 0) { s.bruitE = 0.45; jouerSon('courant', { hauteur: -8 + m.main * 6, volume: 0.6 }); } if (m.main >= 1) { m.pousse = true; s.secousse = 0.25; tParole = 0; dire(TX.lignes.pousse); jouerSon('coque-plie', { volume: 0.5 }); } }, k: () => s.auto?.main || 0 } : { t: G.machines, fn: () => { tParole = 0; dire(TX.lignes.machines); } };
+  if (pres(-0.9, 2.8, 1.15) && face(-0.9, 2.8)) return { t: G.tasse, fn: () => { jouerSon('ramasse', { volume: 0.4 }); une('tasse')(); } };
+  if (pres(-3.7, 3, 1.2) && face(s.x, 0)) return { t: G.hublot, fn: une(s.etape === 'epave' ? 'hublotepave' : 'hublot') };
   if (pres(-5.3, 4, 1.1)) return { t: G.couchette, fn: () => { tParole = 0; dire(TX.lignes.couchette); } };
   return null;
 }

@@ -98,7 +98,7 @@ export function creerDirect(K) {
     son(n, m) {
       if (n === 'prepare') { conseil(m.type); SFX.voix(m, 'menace'); }
       if (n === 'attaque') { if (m.type === 'sentinelle') jouerSon('tir-sentinelle', ou(m.pos)); else SFX.voix(m, 'coup'); } if (n === 'chute') { SFX.hit(m.pos); emit(m.pos.x, 0.1, m.pos.z, 24, 0x9a8a70, 2, 0.6, -2, 3); S.shake = Math.max(S.shake, 0.2); }
-      if (n === 'cri') { jouerSon(m.type === 'carcasse' ? 'cc-eveil' : 'rj-eveil', ou(m.pos)); S.shake = Math.max(S.shake, 0.1); }
+      if (n === 'cri') { const h = Math.random() * 5 - 2; jouerSon(m.type === 'carcasse' ? 'cc-eveil' : 'rj-eveil', { ...ou(m.pos), hauteur: h }); vivants().filter((w) => w !== m && w.type !== 'sentinelle').slice(0, 2).forEach((w, i) => plusTard(0.45 + i * 0.35 + Math.random() * 0.2, () => { if (w.state === 'combat') SFX.voix(w, 'menace'); })); /* les autres répondent */ S.shake = Math.max(S.shake, 0.1); }
       if (n === 'charge') { SFX.voix(m, 'menace'); if (((m.pos.x - S.pos.x) * -Math.sin(S.yaw) + (m.pos.z - S.pos.z) * -Math.cos(S.yaw)) < 0) arc(m, '', 0.8); }
       if (n === 'ecart') { if (m.type !== 'sentinelle') SFX.pasMob(m.pos); emit(m.pos.x, 0.06, m.pos.z, 7, 0x9a8a70, 1.1, 0.5, -2, 1.6); }
       if (n === 'eveil' && Math.random() < 0.5) SFX.pasMob(m.pos);
@@ -260,6 +260,7 @@ export function creerDirect(K) {
     for (const m of mob) {
       if (m.state === 'mort') continue; const a = m.ia; a.d0 = Math.hypot(m.pos.x - S.pos.x, m.pos.z - S.pos.z);
       if (m.poussiere > 0) { m.poussiere -= dt; if (Math.random() < dt * 40) emit(m.pos.x + (Math.random() - 0.5) * 0.5, HT - 0.1, m.pos.z + (Math.random() - 0.5) * 0.5, 2, 0x9a8a70, 0.4, 0.8, -4, 1); arc(m); }
+      if (m.type === 'sentinelle' && m.state === 'combat' && m.e.pv < m.e.pvMax * 0.45 && Math.random() < dt * 3.5) { const h = m.mk.b.position.y; emit(m.pos.x, h, m.pos.z, 9, 0xffc880, 1.6, 0.5, -8, 1.1); m.hoquet = 0.25; if (Math.random() < 0.3) jouerSon('arc', { ...ou(m.pos), volume: 0.5 }); } // blessée, elle crache des étincelles et hoquette
       if (a.mode === 'prepare') {
         // Hors de vue : un arc rouge dit d'où ça vient.
         if (((m.pos.x - S.pos.x) * H.dx + (m.pos.z - S.pos.z) * H.dz) / (a.d0 || 1) < 0.72) arc(m); if (nl < lueurs.length) { const o = lueurs[nl++], k = a.k; o.position.copy(m.mk.g.position); o.position.x += Math.sin(a.cap) * 0.35; o.position.z += Math.cos(a.cap) * 0.35; o.position.y += m.type === 'carcasse' ? 1.75 : m.type === 'sentinelle' ? m.mk.b.position.y : 0.75; o.material.opacity = k * k * (m.type === 'carcasse' ? 0.35 : 0.7); o.scale.setScalar(0.25 + k * 0.55); }

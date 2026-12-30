@@ -731,8 +731,8 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
   let bagH = '';
   function updBag() {
     if (N.habite) { const c = cmd.etat().expedition.cargaison, h = `<div><span>${TQ.cale}</span></div><div class="col">${['ferraille', 'echantillons', 'donnees'].map((id) => `<span>${TQ.noms[id]} <b>${Math.floor(c[id] || 0)}</b></span>`).join('')}</div>`; if (h !== bagH) { bagH = h; $('bag').innerHTML = h; } return; }
-    const b = ab.butin, lignes = [['Ferraille', b.ferraille], ['Échantillons', b.echantillons], ['Données', b.donnees], ['Stimpaks', b.stimpak], ['Journaux', b.journaux.length], ['Plans', b.plans.length]].filter(([, n]) => n);
-    const tot = HOT.filter((h) => h.pose.objet && !h.pose.genre.startsWith('cache')), h = `<div>${lignes.map(([n, v]) => `<span>${n} <b>${v}</b></span>`).join('') || '<span>Rien ramassé</span>'}</div><div class="col"><span>Fouillé <b>${tot.filter((o) => o.done).length}/${tot.length}</b></span></div>`;
+    const b = ab.butin, lignes = [['Ferraille', b.ferraille], ['Échantillons', b.echantillons], ['Données', b.donnees], ['Stimpaks', b.stimpak], ['Journaux', b.journaux.length], ['Plans', b.plans.length]].filter(([, n]) => n); if (direct.actif) lignes.push(['Munitions', S.munitions]);
+    const tot = HOT.filter((h) => h.pose.objet && !h.pose.genre.startsWith('cache')), h = `<div>${lignes.length === (direct.actif ? 1 : 0) ? '<span>Rien ramassé</span>' : ''}${lignes.map(([n, v]) => `<span>${n} <b>${v}</b></span>`).join('')}</div><div class="col"><span>Fouillé <b>${tot.filter((o) => o.done).length}/${tot.length}</b></span></div>`;
     if (h !== bagH) { bagH = h; $('bag').innerHTML = h; }
   }
   function raise(zone, txt) { if (fige() || !dormeurs(zone).length) return; plusTard(() => { if (fige() || S.dead || S.fini) return; const l = dormeurs(zone); if (!l.length) return; say(K, txt); startCombat('reveil', l); }, 1200); }

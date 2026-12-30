@@ -68,7 +68,7 @@ export const OUTILS = {
 };
 
 export const TEXTES_DIRECT = {
-  aide: 'ZQSD marcher · clic tirer · clic droit viser · Maj retenir son souffle · Espace esquiver · C pas doux · R recharger ou écouter · V coup de crosse · E fouiller, fermer une porte · X retour au vaisseau',
+  aide: 'ZQSD marcher · clic tirer · clic droit viser · Maj ralentir · Espace esquiver · C pas doux · R recharger, écouter · V crosse · X sortir',
   lecons: {
     depart: 'Clic : tirer · E : fouiller · C : marcher sans bruit',
     eveil: 'Clic droit pour viser · Maj ralentit le temps · Espace esquive',
