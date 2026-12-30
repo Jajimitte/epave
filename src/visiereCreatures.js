@@ -7,6 +7,7 @@
 
 import { CELL, HT } from './visiereMonde.js';
 import { creerAlea } from './alea.js';
+import { creerTenues } from './visiereTenues.js';
 import { creerGrain } from './visiereGrain.js';
 import { ALLURES } from '../data/combatDirect.js';
 import { creerArticule } from './visiereArticule.js';
@@ -18,7 +19,7 @@ const PENDU = 0.52; // les bottes, au-dessus du sol (mètres)
 
 export function creerCreatures(X) {
   const { THREE, KM, M, kit, mesh, emit, mergeGeometries } = X;
-  const articuler = creerArticule(THREE);
+  const articuler = creerArticule(THREE), tenues = creerTenues(THREE);
   const DEAD = new Map(), grain = creerGrain(THREE); grain(KM.essaim, { lisere: 0.4 }); if (KM.nid?.map) grain(KM.nid);
   { const d = KM.essaim.clone(); d.color.set(0x6a6460); DEAD.set(KM.essaim, grain(d)); const e = KM.oeil.clone(); e.emissiveIntensity = 0.03; DEAD.set(KM.oeil, e); }
   // Les pattes du Rejeton : plus claires que son corps, c'est à elles qu'on lit son élan.
@@ -40,7 +41,7 @@ function makeRejeton(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);co
     [.16,0,-.18].forEach((z,i)=>{const hip=Gr(b,s*.17,.5,z,s),base=(1-i)*-s*.42;const[ge,ch]=articuler(clair(E('rj_patte',hip)),[[0,0,0],[.318,0,.312],[.585,0,.1],[.8,0,-.5]],{flou:.035});hip.rotation.y=base;legs.push({hip,ge,ch,ph:i*2.1+(s>0?Math.PI:0),base,s})});
     const sh=Gr(b,s*.15,.6,.2,s);E('rj_bras',sh);const fa=Gr(sh,.1,.2,.12);E('rj_faux',fa);fa.rotation.x=1.15;arms.push({sh,fa,s})}
   g.scale.setScalar(1.25);return{g,b,legs,arms,mand,hd,ab,dos}}
-function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const E=(n,p)=>{const o=kit(n,.4);p.add(o);return o},Gr=(p,x,y,z,sx=1)=>{const o=new THREE.Group();o.position.set(x,y,z);o.scale.x=sx;p.add(o);return o};
+function makeCarcasse(n0=0){const g=new THREE.Group(),b=new THREE.Group(),porte=ALLURES.carcasse.tenues[n0%ALLURES.carcasse.tenues.length];g.add(b);const E=(n,p)=>{const o=tenues.porter(kit(n,.4),porte[n]);p.add(o);return o},Gr=(p,x,y,z,sx=1)=>{const o=new THREE.Group();o.position.set(x,y,z);o.scale.x=sx;p.add(o);return o};
   // V4 : un membre d'équipage, dans ce qui reste de son scaphandre
   const bas=new THREE.Group();b.add(bas);E('cc_bassin',bas);const jambes=[[-1,'g'],[1,'d']].map(([s,c])=>{const h=Gr(bas,s*.1,.93,0);E('cc_cuisse_'+c,h);const ge=Gr(h,s*.04,-.4,.075);E('cc_tibia_'+c,ge);return{h,ge,s}});const tor=Gr(b,0,1,0);tor.rotation.x=.45;E('cc_torse',tor);const hd=Gr(tor,0,.84,.05);hd.rotation.x=-.3;E('cc_tete',hd);const jaw=Gr(hd,0,-.08,.08);E('cc_machoire',jaw);
   const arms=[];for(const s of[-1,1]){const sh=Gr(tor,s*.3,.65,0,s);const[co,po]=articuler(E(s>0?'cc_bras_g':'cc_bras',sh),s>0?[[.03,0,0],[.085,-.09,-.4],[.04,-.41,-.86],[.04,-.5,-1.05]]:[[.02,0,-.02],[.065,-.09,-.4],[.03,-.36,-.76],[.04,-.47,-1]],{flou:s>0?.09:.06});arms.push({sh,co,po,s,plie:-.12})}
@@ -95,7 +96,7 @@ function makeCarcasse(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);c
 
   function ajouter(world, { e, zone, x, z, ox, oz }, n, nom) {
     const pos = new THREE.Vector3(x * CELL + ox, 0, z * CELL + oz);
-    const m = { e, id: e.id, n, nom, type: e.type, zone, x, z, home: pos.clone(), pos, tpos: pos.clone(), state: 'dort', hitT: 0, dieT: 0, lunge: 0, lettre: '', get pv() { return e.pv; }, mk: FAIRE[e.type](), world };
+    const m = { e, id: e.id, n, nom, type: e.type, zone, x, z, home: pos.clone(), pos, tpos: pos.clone(), state: 'dort', hitT: 0, dieT: 0, lunge: 0, lettre: '', get pv() { return e.pv; }, mk: FAIRE[e.type](n), world };
     singulariser(m, n); m.mk.g.position.copy(pos); m.mk.g.rotation.y = Math.random() * 6; m.rang = new THREE.Group(); m.rang.matrixAutoUpdate = false; m.rang.add(m.mk.g); world.add(m.rang); // rang : caché derrière une porte close (visiere.js)
     if (e.type === 'carcasse') { m.liens = liens(n); m.liens.position.x = pos.x; m.liens.position.z = pos.z; m.rang.add(m.liens); m.temoin = temoin(m.mk.tor); m.haut = PENDU; m.vy = 0; m.yaw = m.mk.g.rotation.y; }
     m.mk.g.traverse((o) => { if (o.isMesh) { o.userData.mob = m; o.castShadow = true; } });
@@ -243,5 +244,5 @@ function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
     k.b.rotation.x=k2*1.5-rebond*.07;k.b.rotation.z=c*(.16*k1*(1-k2)+.13*k2);k.tor.rotation.x=.45+k1*.35-k2*.72+rebond*.1;k.tor.rotation.z=c*(k1*.22-k2*.12);
     k.arms.forEach(a=>{const p=a.s*c>0?1:.55;a.sh.rotation.x=-k2*(a.s>0?1.5:.9)*(.7+.3*p)-(1-k2)*k1*.35*p+rebond*.22;a.sh.rotation.z=-a.s*(k2*.35+k1*(1-k2)*.18*p)});coudes(k,dt,a=>-.15-k1*(1-k2)*.5-k2*(a.s>0?.25:.7),7);
     k.hd.rotation.x=k1*(1-k2)*.5-k2*.25+rebond*.3;k.hd.rotation.z=k2*.5*(c>0?1:-1)+c*.2*k1*(1-k2);k.jaw.rotation.x=.7}}
-  return { ajouter, animer, hauteur, liberer: articuler.liberer };
+  return { ajouter, animer, hauteur, liberer() { articuler.liberer(); tenues.liberer(); } };
 }

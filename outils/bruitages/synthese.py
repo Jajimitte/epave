@@ -137,3 +137,9 @@ def pattes(v=0):
 def grouillement(d=2.6):
     """la nichée se réveille"""
     e = courbe(d, [(0, 0), (.25, .7), (.6, 1), (1, 0)]); y = sum(cliquetis(d, courbe(d, [(0, 14 + 5 * k), (.6, 44 + 9 * k), (1, 20)]), 1300 + 420 * k, .004, 420 + 90 * k, e) * (.9 - .12 * k) for k in range(5)); return salle(norme(norme(y) * .8 + gorge(d, courbe(d, [(0, 44), (.6, 68), (1, 40)]), [(360, .18, 1), (820, .2, .4)], .4, .6, e) * .8), 1.4, 3000, .3)
+
+
+def sourd(haut=150, bas=52, tombe=.075, dur=.4):
+    """le coup de poing sous un tir : une note grave qui part tout de suite et tombe aussitôt"""
+    t = np.arange(int(dur * SR)) / SR; f = bas + (haut - bas) * np.exp(-t / .028)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR + .9) * np.exp(-t / tombe)
