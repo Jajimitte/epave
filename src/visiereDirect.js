@@ -9,6 +9,7 @@
 
 import { creerCerveaux } from './cerveaux.js';
 import { ENNEMIS_ABORDAGE } from '../data/ennemisAbordage.js';
+import { TEXTES_ABORDAGE } from '../data/textesAbordage.js';
 import { ARME, SOUFFLE, CALME, CORPS, SENS, OUTILS, CREATURES, TEXTES_DIRECT as T } from '../data/combatDirect.js';
 import { CELL, HT } from './visiereMonde.js';
 
@@ -37,7 +38,7 @@ const CSS = `#direct{position:absolute;inset:0;pointer-events:none;display:none}
 #poche{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);display:none;gap:8px;white-space:nowrap}#app.direct.combat #poche{display:flex}
 #poche span{padding:6px 12px;background:rgba(14,9,4,.8);border:1px solid rgba(255,179,71,.35);border-radius:3px;color:var(--ivo);font-size:calc(15px*var(--tx));text-shadow:none}#poche span.zero{opacity:.35}#poche kbd{font:600 calc(14px*var(--tx)) 'Chakra Petch',sans-serif;color:var(--amb);margin-right:7px}
 #poche span.piege{background:rgba(120,40,12,.95);border-color:#ff9a5a}
-#conseil{position:absolute;left:50%;bottom:27%;transform:translateX(-50%);max-width:min(620px,80vw);padding:8px 18px;background:rgba(14,9,4,.86);border-left:3px solid var(--amb);color:#fff6e6;font-size:calc(17px*var(--tx));text-align:center;text-shadow:none;opacity:0;transition:opacity .3s}#conseil.on{opacity:1}
+#conseil{position:absolute;left:50%;top:12%;transform:translateX(-50%);max-width:min(620px,80vw);padding:8px 18px;background:rgba(14,9,4,.86);border-left:3px solid var(--amb);color:#fff6e6;font-size:calc(17px*var(--tx));text-align:center;text-shadow:none;opacity:0;transition:opacity .3s}#conseil.on{opacity:1}
 #arcs{position:absolute;left:50%;top:50%;width:0;height:0}#arcs i{position:absolute;left:-150px;top:-150px;width:300px;height:300px;border-radius:50%;opacity:0;background:conic-gradient(from -22deg,transparent,#ff4a2a 22deg,transparent 44deg);-webkit-mask:radial-gradient(closest-side,transparent 91%,#000 92%);mask:radial-gradient(closest-side,transparent 91%,#000 92%)}
 #arcs i.coup{left:-190px;top:-190px;width:380px;height:380px;-webkit-mask:radial-gradient(closest-side,transparent 82%,#000 84%);mask:radial-gradient(closest-side,transparent 82%,#000 84%)}
 #evl{position:absolute;left:50%;top:27%;transform:translateX(-50%);width:190px;text-align:center;font-size:calc(14px*var(--tx));color:#e8dcc4;opacity:0;transition:opacity .3s;text-shadow:0 1px 3px #000}#evl.on{opacity:1}#evl div{height:5px;margin-top:4px;background:rgba(0,0,0,.55)}#evl div i{display:block;height:100%;background:linear-gradient(90deg,#ffcf8a,#ff4a2a)}
@@ -113,7 +114,7 @@ export function creerDirect(K) {
     },
     calme(m) { m.tpos.copy(m.pos); m.home?.copy(m.pos); },
   };
-  function conseil(id) { if (P.vu[`c${id}`] || (P.conseilT > 0 && id === 'eveil')) return; P.vu[`c${id}`] = 1; const e = $('conseil'); e.textContent = T.lecons[id]; e.classList.add('on'); P.conseilT = 6; }
+  function conseil(id) { if (id === 'depart' && jeu?.direct) { plusTard(4, () => conseil('depart')); return; } if (P.vu[`c${id}`] || (P.conseilT > 0 && id === 'eveil')) return; P.vu[`c${id}`] = 1; const e = $('conseil'); e.textContent = T.lecons[id]; e.classList.add('on'); P.conseilT = jeu?.direct ? 4.5 : 6; }
 
   // --- L'arme ---
   const enPrise = () => K.prise();
@@ -159,7 +160,7 @@ export function creerDirect(K) {
     const dormait = m.state === 'dort', r = C.blesser(m, part, K.stats().degats * force * (dormait ? 2 : 1)), dx = ray.ray.direction.x, dz = ray.ray.direction.z;
     // La machine fait des étincelles ; la chair gicle vers nous, et goutte.
     if (m.type === 'sentinelle') { emit(ici.x, ici.y, ici.z, r.critique ? 22 : 13, 0xffc880, 2.6, 0.3, -5, 1.1, -dx * 2.6, 0.6, -dz * 2.6); emit(ici.x, ici.y, ici.z, r.critique ? 12 : 6, 0xff9a40, 1.8, 0.9, -9, 1.1, -dx * 1.6, 0.8, -dz * 1.6); }
-    else ichor.gicler(v2.copy(ici).addScaledVector(ray.ray.direction, -0.12), r.membre ? 0.62 : r.critique ? 0.5 : 0.34, ray.ray.direction);
+    else ichor.gicler(v2.copy(ici).addScaledVector(ray.ray.direction, -0.12), (r.membre ? 0.62 : r.critique ? 0.5 : 0.34) * Math.min(1, Math.max(0.35, ici.distanceTo(camera.position) / 2.8)), ray.ray.direction);
     m.hitT = 0.15; jouerSon(m.type === 'sentinelle' ? 'impact-tole' : r.critique ? 'impact-os' : 'impact-chair', ou(m.pos)); if (r.membre) jouerSon('membre', ou(m.pos));
     if (dormait) C.reveillerSalle(m, mob);
     ab.main.tirer(m.e, r.n); const mort = m.e.mort; if (!mort && !dormait && (r.critique || r.membre || Math.random() < 0.4)) SFX.voix(m, 'mal');
@@ -297,7 +298,7 @@ export function creerDirect(K) {
     presPorte(D) { return mob.some((m) => m.state === 'combat' && m.ia.mode !== 'gaine' && Math.hypot(m.pos.x - D.mid.x, m.pos.z - D.mid.z) < 1.9); },
     trouver() { const [a, b] = ARME.caisse, n = Math.random() < 0.35 ? b : a; S.munitions += n; jouerSon('chargeur-entre'); K.noter(); return n / ARME.chargeur; }, // une caisse fouillée
     lacher() { P.gachette = P.vise = P.retient = false; },
-    maj, rythme, touche, souris, basculerPorte, piege, get actif() { return actif; }, get calme() { return calme; }, get pas() { return pas; }, get conseille() { return P.conseilT > 0; }, get zoom() { return zoom; }, get ralenti() { return ralenti; }, get yeux() { return P.bas * CORPS.bas; }, get sens() { return 1 - zoom * 0.45; },
+    maj, rythme, touche, souris, basculerPorte, piege, get actif() { return actif; }, get calme() { return calme; }, get pas() { return pas; }, blesse(t) { if (t !== TEXTES_ABORDAGE.journal.pvBas) return false; P.vu.cblesse = P.vu.cblesseSec = 0; conseil(K.cmd().stimpaks() > 0 ? 'blesse' : 'blesseSec'); return true; }, get presse() { return mob.some((m) => m.state === 'combat' && m.ia.d < 6); }, get conseille() { return P.conseilT > 0; }, get zoom() { return zoom; }, get ralenti() { return ralenti; }, get yeux() { return P.bas * CORPS.bas; }, get sens() { return 1 - zoom * 0.45; },
     get essai() { return { P, C, crosse, reserve, tirer, recharger, esquiver, fusee, leurre, piege, vivants, conseil }; },
   };
 }

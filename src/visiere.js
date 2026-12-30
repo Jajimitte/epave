@@ -321,7 +321,7 @@ function fxTick(dt,t){
   let lab = () => '.';
   const L = { w: 0, h: 0, x: 0, y: 0 }; // zone d'affichage
   const S = {};
-  const X = { THREE, M, T, G, KP, KM, kit, mesh, props, screenTex, decalTex, starMat, mergeGeometries, emit, SFX, S, gicle: (x, y, z) => { const p = new THREE.Vector3(x, y, z), d = camera.getWorldDirection(new THREE.Vector3()); ichor.gicler(p.addScaledVector(d, -0.25), 0.8, d); } };
+  const X = { THREE, M, T, G, KP, KM, kit, mesh, props, screenTex, decalTex, starMat, mergeGeometries, emit, SFX, S, gicle: (x, y, z) => { const p = new THREE.Vector3(x, y, z), d = camera.getWorldDirection(new THREE.Vector3()); ichor.gicler(p.addScaledVector(d, -0.25), 0.8 * Math.min(1, Math.max(0.3, camera.position.distanceTo(p) / 3.2)), d); } };
   const creatures = X.creatures = creerCreatures(X);
   const CB = { on: false, round: 0, pa: 0, plan: [], fermees: new Set(), aveugles: new Set(), phase: '', mode: null, hover: null, hk: null, hc: null, resiste: {}, mobs: [], heros: [0, 0] };
   const zoneDe = (id) => N.zones[id];
@@ -1029,7 +1029,7 @@ function update(dt,t){
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
   // survol
   const p=pick(),hv=$('hov'),tp=$('tip');
-  if(p&&!S.parle&&(p.hot||(p.mob&&!direct.actif))&&!(CB.on&&(p.hot||CB.phase!=='plan'))){const o=p.hot?p.hot.o:p.mob.mk.g;const bx=tmpBox.setFromObject(o);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  if(p&&!S.parle&&!(p.hot&&CB.direct&&direct.presse)&&(p.hot||(p.mob&&!direct.actif))&&!(CB.on&&(p.hot||CB.phase!=='plan'))){const o=p.hot?p.hot.o:p.mob.mk.g;const bx=tmpBox.setFromObject(o);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
     for(let i=0;i<8;i++){tmpV.set(i&1?bx.max.x:bx.min.x,i&2?bx.max.y:bx.min.y,i&4?bx.max.z:bx.min.z).project(camera);const sx=(tmpV.x+1)/2*L.w,sy=(1-tmpV.y)/2*L.h;x0=Math.min(x0,sx);y0=Math.min(y0,sy);x1=Math.max(x1,sx);y1=Math.max(y1,sy)}
     x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(L.w,x1);y1=Math.min(L.h,y1);
     hv.style.display='block';hv.style.left=x0-6+'px';hv.style.top=y0-6+'px';hv.style.width=x1-x0+12+'px';hv.style.height=y1-y0+12+'px';hv.style.borderColor=p.mob?'#ff4a3a':'#ffb347';
@@ -1140,7 +1140,7 @@ function qualite(){const n=performance.now();if(document.hidden||n-qP>1500){qP=n
     position: () => `${S.x},${S.z},${S.dir},${S.fusees},${S.leurres}${S.munitions == null ? '' : `,${Math.min(999, S.munitions)}`}`,
     memoire() { const eveil = new Set(CB.on ? alive().map((m) => m.zone) : []); return `${eveil.size ? CB.zone : ''}|${Object.keys(S.scanned).filter((id) => !eveil.has(id)).join(',')}|${[...S.grilles].join(',')}|${S.purge ? 1 : 0}`; },
     fin() { S.dead = true; $('hud').classList.add('dead'); $('app').classList.remove('combat', 'eux'); },
-    journal(texte, genre) { if (genre === 'alerte' && ab) toast(texte); },
+    journal(texte, genre) { if (genre !== 'alerte' || !ab) return; if (CB.direct && direct.blesse(texte)) return; toast(texte); },
     liberer(garderSouris) { sons.salle(); dialogue.fermer(); direct.liberer(); if (!garderSouris) rendre(); voulue = false; tenues.clear(); vit.set(0, 0); jeton++; for (const h of HOT) h.tex?.dispose(); cible = null; penche = 0; monde?.liberer(); creatures.liberer(); monde = null; ab = null; HOT = []; MOBS = []; blockers = []; TOUTES = []; closeDoc(); },
     essai: {
       get S() { return S; }, get CB() { return CB; }, get N() { return N; }, get R() { return R; }, get mobs() { return MOBS; }, get objets() { return HOT; }, get memoire() { return renderer.info.memory; }, racine,

@@ -36,11 +36,12 @@ export const CREATURES = {
   rejeton: {
     rayon: 0.38, distanceMin: 1.75, vitesse: 4.3, tourne: 3.1, orbite: [3.6, 5.2], coup: 3,
     elan: [2.2, 4.6], prepare: 0.7, bond: 0.42, vitesseBond: 9.5, touche: 0.85, repos: 1.1,
+    serre: [0.35, 0.9],                     // trop près pour bondir : il saute de côté, puis mord sur place
     pattes: 2, boite: 0.45,                 // pattes perdues avant de se traîner
   },
   carcasse: {
     rayon: 0.42, distanceMin: 1.35, vitesse: 1.35, enrage: 2.5, seuilRage: 0.45, coup: 2.8,
-    elan: [0, 1.9], prepare: 0.85, frappe: 0.3, touche: 2.35, repos: 1.0, boite: 0.4,
+    elan: [0, 1.9], prepare: 0.9, frappe: 0.3, touche: 2.25, repos: 1.7, boite: 0.4,
   },
   sentinelle: {
     rayon: 0.42, distanceMin: 1.6, vitesse: 1.7, distance: [4.5, 7.5], coup: 2.2,
@@ -48,7 +49,7 @@ export const CREATURES = {
   },
 };
 export const ENSEMBLE = {
-  attaquants: 2, ecart: 0.55,               // au plus deux coups en préparation, espacés
+  attaquants: 2, ecart: 0.75,               // au plus deux coups en préparation, espacés
   titube: 0.4, dureeTitube: 0.55,           // part de la vie perdue d'un coup qui la fait vaciller
   porte: 4, cogne: 0.8,                     // coups qu'une porte fermée encaisse, cadence des coups
   gaine: { attente: 3.5, trajet: [2.2, 3.6], annonce: 0.95 }, // un Rejeton qu'on ne voit pas passe par le plafond
@@ -75,6 +76,7 @@ export const TEXTES_DIRECT = {
     rejeton: 'Il se ramasse avant de bondir : tire, ou esquive sur le côté',
     carcasse: 'Lente, mais elle frappe fort. Vise la tête, ou coupe-lui les jambes',
     sentinelle: 'Le trait rouge te vise : bouge ou mets-toi derrière un mur',
+    blesse: 'Tu es gravement blessé · 1 : stimpak', blesseSec: 'Tu es gravement blessé · recule, ou rejoins le sas',
     vide: 'Chargeur vide · R pour recharger', plus: 'Plus de munitions · V : coup de crosse · les caisses en contiennent',
   },
   etats: { sec: 'à sec', recharge: 'Recharge', vide: 'Vide', souffle: 'Souffle' },

@@ -191,9 +191,13 @@ export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.rand
     if (m.type !== 'carcasse' && H.feu && vue && a.reposEcart <= 0 && d > 2 && ((m.pos.x - H.x) * H.dx + (m.pos.z - H.z) * H.dz) / (d || 1) > 0.97) { if (alea() < VIE.ecart.chance * (H.calme ? 0.4 : 1)) { sauter(m); if (a.mode === 'ecart') return; } else a.reposEcart = 0.5; }
     if (m.type === 'carcasse' && vue && !a.jambes && a.reposCharge <= 0 && d > VIE.charge.des && d < 9) { a.reposCharge = entre(VIE.charge.repos); a.charge = VIE.charge.duree; dire('son', 'charge', m); }
 
+    // Collé à vos pieds, il n'y reste pas : un bond de côté, et s'il est coincé, il mord d'où il est.
+    if (C.serre) { a.serre = vue && d < C.elan[0] ? (a.serre || 0) + dt : 0; if (a.serre > C.serre[0] && !a.ote) { a.ote = true; sauter(m, 0.9); if (a.mode === 'ecart') return; } if (!a.serre) a.ote = false; }
+    const colle = C.serre && a.serre > C.serre[1];
+
     // Le coup : en vue, à la bonne distance, et pas plus de deux à la fois.
     const prets = mobs.filter((o) => o !== m && o.state === 'combat' && (o.ia.mode === 'prepare' || o.ia.mode === 'attaque')).length;
-    if (vue && a.attente <= 0 && d >= C.elan[0] && d <= C.elan[1] && prets < ENSEMBLE.attaquants && horloge - dernierCoup > ENSEMBLE.ecart && (m.type !== 'sentinelle' || a.canons > 0)) { if (m.type === 'rejeton' && !a.feinte && alea() < VIE.feinte) { a.feinte = true; passer(m, 'feinte'); return; } a.feinte = false; a.charge = 0; dernierCoup = horloge; passer(m, 'prepare'); a.visee = { x: H.x, z: H.z }; dire('son', 'prepare', m); return; }
+    if (vue && a.attente <= 0 && (d >= C.elan[0] || colle) && d <= C.elan[1] && prets < ENSEMBLE.attaquants && horloge - dernierCoup > ENSEMBLE.ecart && (m.type !== 'sentinelle' || a.canons > 0)) { if (m.type === 'rejeton' && !a.feinte && alea() < VIE.feinte) { a.feinte = true; passer(m, 'feinte'); return; } a.feinte = false; a.charge = 0; dernierCoup = horloge; passer(m, 'prepare'); a.visee = { x: H.x, z: H.z }; dire('son', 'prepare', m); return; }
 
     const v = vitesse(m), but = a.vu || H;
     if (vue && m.type === 'rejeton' && d < C.orbite[1] + 0.6) {
