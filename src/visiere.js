@@ -1003,6 +1003,7 @@ function portrait(){const z=S.zoom,k=z*z*(3-2*z);if(k<=0){if(lampL.userData.p){l
   lampL.userData.p=true;lampL.position.lerpVectors(LP,vK.set(-.78,.62,-.12),k);lampT.position.lerpVectors(LT,vK.set(0,.06,-.8),k);lampL.angle=.54+.12*k;lampL.intensity+=(REGLAGE.cle-lampL.intensity)*k;fill.intensity=1.5+(REGLAGE.appoint-1.5)*k;
   if(PQ.h){const o=PQ.h.o.position;flareL.position.set(o.x-Math.sin(PQ.yaw)*.75+Math.cos(PQ.yaw)*.7,PQ.h.ctr.y+.45,o.z-Math.cos(PQ.yaw)*.75-Math.sin(PQ.yaw)*.7);flareL.color.set(0xa9c8ff);flareL.distance=2.6;flareL.intensity=REGLAGE.contre*k}}
 const REGLAGE={cle:2.5,appoint:.22,contre:2.6};
+let procheK=1; // les lumières du casque baissent devant ce qui est collé
 function update(dt,t){
   if(S.mt<1){S.mt=Math.min(1,S.mt+dt/.5);const k=S.mt<.5?2*S.mt*S.mt:1-(-2*S.mt+2)**2/2;S.pos.lerpVectors(S.from,S.to,k);if(S.mt>=1)arrive()}
   S.yaw+=((S.look??S.yawT)-S.yaw)*Math.min(1,dt*(S.look!=null?6:9));if(S.look==null&&!CB.on&&Math.abs(S.yawT-S.yaw)>Math.PI){S.yaw=S.yawT}
@@ -1022,8 +1023,11 @@ function update(dt,t){
   scene.fog.color.lerp(monde.FOGC[zoneDe(curL).t],Math.min(1,dt*1.5));
   camera.updateMatrixWorld();ray.set(camera.position,camera.getWorldDirection(tmpC));ray.far=9;occHits.length=0;ray.intersectObjects(blockers,false,occHits);
   {let d=occHits.length?occHits[0].distance:9;const pres=c=>{tmpD.copy(c).sub(camera.position);const q=tmpD.length();if(q<d&&tmpD.dot(tmpC)>q*.86)d=q};
-   for(const h of HOT)if(!h.hidden)pres(hotCenter(h));for(const m of MOBS)if(m.state!=='mort')pres(m.mk.g.position);
-   const k=Math.min(1,Math.max(.07,(d-1)/4.4));lampK+=(k-lampK)*Math.min(1,dt*7)}
+   for(const h of HOT)if(!h.hidden)pres(hotCenter(h));
+   // Une créature debout : à hauteur des yeux, et toujours prise en compte quand elle est collée. Visées aux pieds, les lumières du casque ne la voyaient plus de près et la brûlaient de blanc.
+   let colle=9;for(const m of MOBS)if(m.state!=='mort'){const g=m.mk.g.position;if(m.type==='rejeton'){pres(g);continue}const dx=g.x-camera.position.x,dz=g.z-camera.position.z,q=Math.max(.2,Math.hypot(dx,dz)-.45);if(dx*tmpC.x+dz*tmpC.z>q*.4){colle=Math.min(colle,q);d=Math.min(d,q)}}
+   procheK+=(Math.max(.05,Math.min(1,(colle/1.1)**2))-procheK)*Math.min(1,dt*14);fill.intensity=1.5*procheK;
+   const k=Math.min(1,Math.max(.07,(d-1)/4.4));lampK+=(k-lampK)*Math.min(1,dt*(k<lampK?20:7))}
   lampL.intensity=S.lamp?(ab.heros.batterie/ab.heros.batterieMax<.1?10*(Math.random()<.1?.2:1):10)*lampK:0;lumieres();plafonniers();portrait();brume.densite(.045*(1-S.zoom*.65));brume.maj(camera,VRAIES,monde.plafonniers,(S.lamp?.5*Math.max(.3,lampK):0)*(1-S.zoom),scene.fog.color,t);
   if(S.lamp&&!fige()){ab.main.user(dt*LAMPE_ALLUMEE);if(ab.heros.batterie<=0){if(cmd.batteries()>0&&cmd.batterie())toast('Batterie changée');else{S.lamp=false;$('bLamp').classList.remove('on');toast('Batterie vide · dans le noir, ils frappent plus fort')}updInv()}}
   muzzle.intensity*=.75;flashSprite.material.opacity*=.7;gun.position.z+=(-.5-gun.position.z)*Math.min(1,dt*12);

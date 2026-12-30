@@ -7,6 +7,11 @@
 
 import { CELL, HT } from './visiereMonde.js';
 
+// Une toile est peinte une fois : si la police n'est pas encore arrivée, on la repeint quand elle l'est.
+export function peindre(t, polices, dessin) {
+  dessin(); if (!document.fonts?.load || polices.every((f) => document.fonts.check(f))) return t;
+  Promise.all(polices.map((f) => document.fonts.load(f))).then(() => { dessin(); t.needsUpdate = true; }).catch(() => {}); return t;
+}
 export function creerMatieres(THREE) {
 function cv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]}
 function noise(g,w,h,n,a,col){for(let i=0;i<n;i++){g.fillStyle=`rgba(${col},${Math.random()*a})`;const s=Math.random()*3+1;g.fillRect(Math.random()*w,Math.random()*h,s,s)}}
@@ -16,9 +21,9 @@ function crateTex(){const[c,g]=cv(256,256);g.fillStyle='#4a3a26';g.fillRect(0,0,
   g.font='bold 18px sans-serif';g.fillText('LOT 9',128,225);noise(g,256,256,5000,.3,'0,0,0');return c}
 function screenTex(lines,col='#ffb347',bg='#0b0703'){const[c,g]=cv(256,160);g.fillStyle=bg;g.fillRect(0,0,256,160);g.fillStyle=col;g.font='bold 15px monospace';
   lines.forEach((l,i)=>g.fillText(l,12,26+i*20));for(let y=0;y<160;y+=3){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,y,256,1)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
-function decalTex(text,col='rgba(150,30,20,.85)'){const[c,g]=cv(1024,256);g.font='bold 74px "Saira Stencil One",Impact,sans-serif';g.textAlign='center';g.fillStyle=col;
+function decalTex(text,col='rgba(150,30,20,.85)'){const[c,g]=cv(1024,256),t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return peindre(t,['74px "Saira Stencil One"'],()=>{g.clearRect(0,0,1024,256);g.font='74px "Saira Stencil One",Impact,sans-serif';g.textAlign='center';g.fillStyle=col;
   text.split('\n').forEach((l,i,a)=>{for(let k=0;k<3;k++){g.globalAlpha=.4;g.fillText(l,512+(Math.random()-.5)*4,128+(i-(a.length-1)/2)*84+20+(Math.random()-.5)*4)}});g.globalAlpha=1;
-  for(let i=0;i<40;i++){g.fillStyle=col;g.fillRect(200+Math.random()*620,60+Math.random()*160,2,10+Math.random()*30)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+  for(let i=0;i<40;i++){g.fillStyle=col;g.fillRect(200+Math.random()*620,60+Math.random()*160,2,10+Math.random()*30)}})}
 function starTex(){const[c,g]=cv(2048,1024);g.fillStyle='#000';g.fillRect(0,0,2048,1024);
   // nébuleuses en couches : violet de Vael-Cendre, braise d'Arkhal
   const neb=(x,y,r,stops)=>{const n=g.createRadialGradient(x,y,0,x,y,r);stops.forEach(([o,c])=>n.addColorStop(o,c));g.fillStyle=n;g.fillRect(x-r,y-r,r*2,r*2)};

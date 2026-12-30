@@ -96,5 +96,7 @@ export const TEXTES_VISIERE = {
     drone: ['Un drone de maintenance. Il refait la même ronde, sans fin.'],
     baie: ['Des étoiles. Aucune ne clignote.'],
   },
+  // Les plaques des casiers : numéro, nom.
+  casiers: [['07', 'T. ORN'], ['12', 'M. VARGA'], ['03', 'S. ILUNE'], ['21', 'P. DRESK'], ['09', 'A. KOVEN'], ['16', 'J. SARRO'], ['04', 'L. HADEC'], ['18', 'N. TOLLIS']],
   ecrits: ['NE LES RÉVEILLEZ PAS', 'ILS CONNAISSENT\nNOS NOMS', 'ON EST UN DE PLUS', 'GARDEZ LA LUMIÈRE', 'ÇA CHANTE\nDANS LES CLOISONS', 'NE RÉPONDEZ PAS'],
 };

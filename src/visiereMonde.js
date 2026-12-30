@@ -6,7 +6,9 @@
 // Tout ce qui est propre à cette épave est rangé dans world et rendu par liberer().
 // Le hasard du décor suit la graine de l'épave : le même vaisseau à chaque visite.
 
+import { TEXTES_VISIERE } from '../data/visiere.js';
 import { creerAlea, deriver } from './alea.js';
+import { peindre } from './visiereMatieres.js';
 import { DIRS, cleArete } from './visiereNiveau.js';
 import { ENNEMIS_ABORDAGE } from '../data/ennemisAbordage.js';
 import { GENS, COUS, AGRANDISSEMENT_TETE, TEXTES_EQUIPAGES } from '../data/equipages.js';
@@ -146,15 +148,17 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   const baies = new Set(N.baies.map((b) => b.join(',')));
   const milieuBaie = {};
   for (const [x, z] of N.baies) (milieuBaie[lab(x, z)] ||= []).push(x);
+  // Le plafond, un peu plus haut que son modèle : ses goussets et ses tuyaux perçaient les plaques inclinées des murs.
+  const LEVE = N.habite === 'vaisseau' ? 0 : 0.18;
   const cadreGeo = { cote: X.G.cote, lint: X.G.lint, barre: X.G.barre, feuille: X.G.feuille };
   for (const id in zones) for (const [x, z] of zones[id].cases) {
     const L = zones[id].t, cx = x * CELL, cz = z * CELL;
     const alongX = (lab(x - 1, z) !== '.' || lab(x + 1, z) !== '.') && L === 'c', ry = alongX ? Math.PI / 2 : 0;
     kitIn(L === 'c' || L === 'd' || L === 'S' || (L === 'M' && (x + z) % 2) ? 'sol_grille' : 'sol_tole', cx, 0, cz, ry, x, z, TEINTE[L]);
-    kitIn('plafond', cx, 0, cz, ry, x, z, TEINTE[L], 'neon');
+    kitIn('plafond', cx, LEVE, cz, ry, x, z, TEINTE[L], 'neon');
     // Sans le courant, un plafonnier sur trois est mort.
     { const vit = courant || N.habite || (x * 13 + z * 7) % 3 !== 0; plafonniers.push({ x: cx, z: cz, zone: id, color: new THREE.Color(), vif: vit ? 1 : 0.06, d: 0, force: 0 }); }
-    for (const k of [-0.12, 0.12]) dm(gTube, NEON[id], cx + (alongX ? 0 : k), 2.785, cz + (alongX ? k : 0), null, 1, 1, 1, 0, ry, 0, 1);
+    for (const k of [-0.12, 0.12]) dm(gTube, NEON[id], cx + (alongX ? 0 : k), 2.785 + LEVE, cz + (alongX ? k : 0), null, 1, 1, 1, 0, ry, 0, 1);
     for (let d = 0; d < 4; d++) {
       const [dx, dz] = DIRS[d], e = edge(x, z, x + dx, z + dz);
       if (e === 'ouvert') continue;
@@ -217,6 +221,22 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     else { const a = WROT[dir]; o.position.set(x * CELL + DIRS[dir][0] * off + dl * Math.cos(a), y, z * CELL + DIRS[dir][1] * off - dl * Math.sin(a)); o.rotation.y = a; }
     ranger(o, [x, z]); return o;
   };
+  // Une plaque par casier : la même porte, mais jamais deux fois le même nom côte à côte.
+  const CASIERS = TEXTES_VISIERE.casiers; let nCasier = graine % CASIERS.length, plaques = null;
+  function plaque(p, x = 0) {
+    if (!plaques) {
+      const n = CASIERS.length, c = document.createElement('canvas'); c.width = 256; c.height = 208 * n; const g = c.getContext('2d');
+      const map = jeter(new THREE.CanvasTexture(c)); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+      peindre(map, ['112px "Saira Stencil One"', '600 32px "Chakra Petch"'], () => CASIERS.forEach(([num, nom], i) => {
+        const y = i * 208; g.fillStyle = '#23241f'; g.fillRect(0, y, 256, 208); g.strokeStyle = '#8d8268'; g.lineWidth = 5; g.strokeRect(9, y + 9, 238, 190);
+        g.fillStyle = '#cfc4a6'; g.textAlign = 'center'; g.font = '112px "Saira Stencil One",Impact,sans-serif'; g.fillText(num, 128, y + 122); g.font = '600 32px "Chakra Petch",sans-serif'; g.fillText(nom, 128, y + 172, 220);
+        for (let k = 0; k < 70; k++) { const a = ((k * 73 + i * 41) % 97) / 97, b = ((k * 57 + i * 29) % 89) / 89; g.fillStyle = k % 3 ? 'rgba(20,18,14,.55)' : 'rgba(150,140,115,.35)'; g.fillRect(a * 250, y + b * 204, 2 + (k * 7) % 13, 1 + k % 3); }
+      }));
+      const m = jeter(new THREE.MeshStandardMaterial({ map, roughness: 0.62, metalness: 0.25 }));
+      plaques = CASIERS.map((_, i) => { const q = jeter(new THREE.PlaneGeometry(0.4, 0.33)), uv = q.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setY(k, 1 - (i + 1 - uv.getY(k)) / n); return new THREE.Mesh(q, m); });
+    }
+    const q = plaques[nCasier++ % CASIERS.length].clone(); q.position.set(x - 0.06, 1.385, 0.286); q.receiveShadow = true; p.add(q);
+  }
   const hot = (pose, o, label, verb) => { o.traverse((m) => { if (m.isMesh) { m.userData.hot = pose.id; m.castShadow = m.receiveShadow = true; } }); const h = { id: pose.id, o, cell: [pose.x, pose.z], zone: lab(pose.x, pose.z), label, verb, done: false, pose }; HOT.push(h); return h; };
   // Le sas : sa commande, sur un mur libre.
   { const [sx, sz] = zones.S.cases[0], dir = [3, 0, 2, 1].find((d) => edge(sx, sz, sx + DIRS[d][0], sz + DIRS[d][1]) === 'mur');
@@ -226,7 +246,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     const D = OBJETS[p.genre];
     let o, nom = D.nom, verbe = D.verbe;
     if (p.genre === 'sas' && N.habite) verbe = TEXTES_EQUIPAGES.sas;
-    if (p.genre === 'caisse') { o = kit(p.modele); if (p.modele === 'casier') { nom = 'Casier'; verbe = 'Ouvrir'; } if (p.scellee) { nom = 'Caisse scellée'; verbe = 'Forcer (bruyant)'; } }
+    if (p.genre === 'caisse') { o = kit(p.modele); if (p.modele === 'casier') { nom = 'Casier'; verbe = 'Ouvrir'; plaque(o); } if (p.scellee) { nom = 'Caisse scellée'; verbe = 'Forcer (bruyant)'; } }
     else if (D.ecran) o = props.console(jeter(screenTex(...D.ecran)), jeter);
     else if (p.genre === 'cachePanneau') { o = kit('panneau'); o.rotation.order = 'YXZ'; }
     else if (p.genre === 'cacheTrappe') o = kit('trappe');
@@ -321,11 +341,11 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
       case(p) { const deux = R() < 0.5; vide(p, 0, 0, 0, 0.72, 0, !deux); if (deux) vide(p, 0.05, 0.525, 0, 0.55, 0.35); },
       barrel(p) { const n = R() < 0.5 ? 1 : 2; for (let i = 0; i < n; i++) dk3('fut', p, i * 0.66 - 0.33 * (n - 1), 0, i * 0.05, 1, R() * 6); },
       stack(p) { vide(p, 0, 0, 0, 1, 0, false); vide(p, 0.06, 0.735, 0, 0.8, (R() - 0.5) * 0.5); },
-      cabinet(p) { dk3('casier', p); if (R() < 0.5) vide(p, 0.75, 0, 0.05, 0.6, 0.3); },
+      cabinet(p) { dk3('casier', p); plaque(p); if (R() < 0.5) vide(p, 0.75, 0, 0.05, 0.6, 0.3); },
       bed(p) { dk3('brancard', p); },
       curtain(p) { dk3('paravent', p, 0, 0, 0.45); },
       console(p) { dk3('console', p); dm(gPlaneV, M.screen, 0, 1.08, 0.045, p, 0.85, 0.53, 1, -0.5, 0, 0, 1); },
-      lockers(p) { for (const x of [-0.34, 0.34]) dk3('casier', p, x); },
+      lockers(p) { for (const x of [-0.34, 0.34]) { dk3('casier', p, x); plaque(p, x); } },
       rack(p) { for (const y of [0.5, 1.1, 1.7]) dm(gBox, M.dark, 0, y, 0, p, 1.4, 0.05, 0.4); for (const x of [-0.68, 0.68]) dm(gBox, M.metal, x, 1, 0, p, 0.04, 2, 0.4); for (let k = 0; k < 5; k++) vide(p, -0.45 + R() * 0.9, [0.525, 1.125, 1.725][k % 3], 0, 0.3 + R() * 0.12, (R() - 0.5) * 0.6, false); },
       tendrils(p) { dk3('racines', p, 0, 0, -0.3); },
       eggs(p) { dk3('grappe', p, 0, 0, 0, 1); },
@@ -362,11 +382,11 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
         const pts = [V(0, 0, 0), V((R() - 0.5) * 0.15, -len * 0.4, (R() - 0.5) * 0.15), V((R() - 0.5) * 0.3, -len * 0.8, (R() - 0.5) * 0.3), V((R() - 0.5) * 0.35, -len, (R() - 0.5) * 0.35)];
         const g = jeter(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, L === 'A' ? 0.03 : 0.02, 5, false));
         if (L !== 'A' && swing.length < 6) {
-          const sg = new THREE.Group(); sg.position.set(cx + ox, HT - 0.05, cz + oz); ranger(sg, [x, z]);
+          const sg = new THREE.Group(); sg.position.set(cx + ox, HT - 0.05 + LEVE, cz + oz); ranger(sg, [x, z]);
           const m1 = new THREE.Mesh(g, M.cable); m1.castShadow = true; sg.add(m1);
           const tip = new THREE.Mesh(gCylU, M.copper); tip.scale.set(0.014, 0.09, 0.014); tip.position.copy(pts[3]); sg.add(tip);
           swing.push({ sg, ph: R() * 6, tip, cd: R() * 4 });
-        } else dm(g, L === 'A' ? M.org : M.cable, cx + ox, HT - 0.05, cz + oz, null, 1, 1, 1, 0, 0, 0, 1);
+        } else dm(g, L === 'A' ? M.org : M.cable, cx + ox, HT - 0.05 + LEVE, cz + oz, null, 1, 1, 1, 0, 0, 0, 1);
       }
     }
   }
