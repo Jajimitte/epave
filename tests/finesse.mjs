@@ -1,5 +1,5 @@
 // La finesse d'image trouvée dans l'épave est gardée d'une visite à l'autre, et le compteur
-// d'images se voit : node tests/finesse.mjs [dossier-captures]
+// d'images se voit (la règle elle-même : tests/fluidite.mjs) : node tests/finesse.mjs [dossier-captures]
 import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
 

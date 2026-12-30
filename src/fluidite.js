@@ -59,6 +59,36 @@ export const finesse = {
   garder(cran) { try { localStorage.setItem(CLE, JSON.stringify({ cran, le: Date.now() })); } catch { /* sans stockage : retrouvée à chaque visite */ } },
 };
 
+// La finesse dans l'épave et le vaisseau : quel cran convient à cet ordinateur. Rien que des
+// nombres (tests/fluidite.mjs la fait tourner sur des ordinateurs simulés).
+// const r = creerReglage({ crans, cran, densite }) ; r.image(ms) à chaque image : rend le cran à
+// prendre quand il change, sinon null ; r.ips : images par seconde, null tant que rien n'est mesuré.
+// - Deux raisons de baisser : une moyenne sous 58, ou des images en retard (plus de 25 ms) deux
+//   mesures de suite. 55 images par seconde de moyenne, c'est cinq accrocs par seconde quand on tourne.
+// - On ne juge qu'après avoir retiré au moins 30 % des pixels : un petit cran ne prouve rien.
+// - Si ça n'a rien gagné (écran à 30 images, processeur trop lent), on rend toute la netteté.
+export function creerReglage({ crans, cran = 0, densite = () => 1, mesure = 1500, tard = 25 }) {
+  let temps = 0, n = 0, retards = 0, pire = 0, suite = 0, depart = null, fini = false;
+  const finesse = (c) => Math.min(densite(), crans[c]), r = { get cran() { return cran; }, ips: null, retards: 0, image };
+  function baisser() { const avant = finesse(cran); while (cran < crans.length - 1 && finesse(++cran) >= avant); return finesse(cran) < avant; }
+  function image(ms) {
+    if (!(ms > 0) || ms > 1500) { temps = n = retards = pire = suite = 0; return null; }
+    temps += ms; n++; if (ms > tard) retards++; if (ms > pire) pire = ms;
+    if (temps < mesure) return null;
+    const f = n > 4 ? (n - 1) / (temps - pire) * 1000 : n / temps * 1000, part = retards / n; r.ips = n / temps * 1000; r.retards = part; temps = n = retards = pire = 0; // sans la pire image : un seul blocage (chargement) ne juge pas l'ordinateur
+    suite = part > 0.02 ? suite + 1 : 0; const mal = f < 58 || suite >= 2;
+    if (!mal) { if (!suite) depart = null; return null; }
+    if (fini && f >= 24) return null;
+    if (depart && f >= 24 && (finesse(cran) / finesse(depart.cran)) ** 2 <= 0.7) {
+      if (f < depart.f * 1.04 && part > depart.part * 0.6) { fini = true; cran = depart.cran; depart = null; return cran; }
+      depart = null; // la baisse sert : on repart de là
+    }
+    const d = depart || { f, part, cran }; if (!baisser()) return null;
+    depart = d; suite = 0; return cran;
+  }
+  return r;
+}
+
 export function creerFluidite() {
   let attente = FLUIDITE.attenteDepart; // secondes ignorées après un départ ou un changement
   let tFenetre = 0, nFenetre = 0;        // fenêtre de mesure de l'allègement

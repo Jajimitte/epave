@@ -411,3 +411,4 @@ Page à part (`?essai=cockpit`), rien n'est remplacé tant que l'essai n'est pas
 - Fichiers : `src/essaiCockpit.js` (vol, marche, suite), `src/cockpitEspace.js` (dehors), `src/cockpitDecor.js` (dedans), `data/cockpit.js` (chiffres, textes), `art/blender/decor/poste.py` (verrière et pupitre).
 - Mesuré à 960 × 540 en rendu logiciel : 430 ms au siège, 840 à 900 ms dans les pièces, contre 880 à 915 ms dans une épave.
 - **Les trophées du carré sont dans la sauvegarde** (`partie.etat.palmares`) : volants, Sentinelles, nids. Absent d'une vieille partie, on part de zéro. Dans l'essai, ils ne durent que la visite.
+- **Finesse automatique** (`creerReglage`, src/fluidite.js) : elle regarde aussi les images en retard, pas que la moyenne ; elle ne juge qu'après 30 % de pixels en moins ; si ça ne sert à rien, elle rend tout (netteté, lissage, ombres).
