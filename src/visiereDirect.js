@@ -35,7 +35,7 @@ const CSS = `#direct{position:absolute;inset:0;pointer-events:none;display:none}
 #chg div{height:4px;width:130px;margin:6px 0 0 auto;background:rgba(0,0,0,.55);opacity:0}#chg div i{display:block;height:100%;background:var(--amb)}#chg.rc div{opacity:1}
 #sfl{position:absolute;left:50%;top:calc(50% + 88px);transform:translateX(-50%);width:210px;text-align:center;font-size:calc(13px*var(--tx));color:#bfe4f5;opacity:0;transition:opacity .25s;text-shadow:0 1px 3px #000}
 #sfl.on{opacity:1}#sfl div{height:4px;margin-top:4px;background:rgba(0,0,0,.55)}#sfl div i{display:block;height:100%;margin:0 auto;background:#9fdcff;box-shadow:0 0 8px #6fc4ee}
-#poche{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);display:none;gap:8px;white-space:nowrap}#app.direct.combat #poche{display:flex}
+#poche{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);display:none;gap:8px;white-space:nowrap}#app.direct.combat #poche,#app.direct.prise #poche{display:flex}#app.direct.prise :is(#acts,#maphint){display:none!important}#app.direct.prise #radio{bottom:15%}
 #poche span{padding:6px 12px;background:rgba(14,9,4,.8);border:1px solid rgba(255,179,71,.35);border-radius:3px;color:var(--ivo);font-size:calc(15px*var(--tx));text-shadow:none}#poche span.zero{opacity:.35}#poche kbd{font:600 calc(14px*var(--tx)) 'Chakra Petch',sans-serif;color:var(--amb);margin-right:7px}
 #poche span.piege{background:rgba(120,40,12,.95);border-color:#ff9a5a}
 #conseil{position:absolute;left:50%;top:12%;transform:translateX(-50%);max-width:min(620px,80vw);padding:8px 18px;background:rgba(14,9,4,.86);border-left:3px solid var(--amb);color:#fff6e6;font-size:calc(17px*var(--tx));text-align:center;text-shadow:none;opacity:0;transition:opacity .3s}#conseil.on{opacity:1}
@@ -224,8 +224,8 @@ export function creerDirect(K) {
     const c = $('chg'); mettre('b', P.balles, (v) => { c.children[0].textContent = v; c.classList.toggle('bas', v <= 4); }); mettre('res', reserve(), (v) => { c.children[1].textContent = v ? `/ ${v}` : T.etats.sec; c.classList.toggle('sec', v < ARME.chargeur); const n = Math.min(10, Math.ceil(v / ARME.chargeur)); c.lastElementChild.replaceChildren(...Array.from({ length: n }, (_, i) => { const e = document.createElement('i'); if (i === n - 1 && v % ARME.chargeur) e.style.opacity = 0.45; return e; })); }); mettre('rc', P.recharge > 0, (v) => c.classList.toggle('rc', v)); if (P.recharge > 0) c.children[2].firstChild.style.width = `${(1 - P.recharge / ARME.recharge) * 100}%`;
     mettre('sf', ralenti > 0.1 || (!calme && P.souffle < SOUFFLE.reserve - 0.05), (v) => $('sfl').classList.toggle('on', v)); $('sfl').lastElementChild.firstChild.style.width = `${(calme ? 1 : P.souffle / SOUFFLE.reserve) * 100}%`;
     P.quiT -= dt; const q = P.quiT > 0 ? P.qui : null; mettre('qon', Boolean(q), (v) => $('qui').classList.toggle('on', v)); if (q) { mettre('qn', q.nom, (v) => { $('qui').firstElementChild.textContent = v; }); $('qui').lastElementChild.firstChild.style.width = `${Math.max(0, q.pv / q.e.pvMax) * 100}%`; }
-    const l = pieges()[0], po = [['1', 'Stimpak', K.cmd().stimpaks()], ['3', 'Fusée', S.fusees], ['4', 'Leurre', S.leurres]];
-    mettre('po', `${po.map((v) => v[2])}|${l ? l.id + l.d.length : ''}`, () => { $('poche').replaceChildren(...[...(l ? [['F', `${T.piege[l.id]} · ${T.piege.dedans.replace('{n}', l.d.length)}`]] : []), ...po].map(([k, n, x]) => { const d = document.createElement('span'), b = document.createElement('kbd'); b.textContent = k; d.append(b, x === undefined ? n : `${n} ×${x}`); d.className = x === undefined ? 'piege' : x ? '' : 'zero'; return d; })); });
+    const l = pieges()[0], po = [['1', 'Stimpak', K.cmd().stimpaks()], ['3', 'Fusée', S.fusees], ['4', 'Leurre', S.leurres]]; if (!jeu.on) po.splice(1, 0, ['2', 'Batterie', K.cmd().batteries()]);
+    mettre('po', `${po.map((v) => v[0] + v[2])}|${l ? l.id + l.d.length : ''}`, () => { $('poche').replaceChildren(...[...(l ? [['F', `${T.piege[l.id]} · ${T.piege.dedans.replace('{n}', l.d.length)}`]] : []), ...po].map(([k, n, x]) => { const d = document.createElement('span'), b = document.createElement('kbd'); b.textContent = k; d.append(b, x === undefined ? n : `${n} ×${x}`); d.className = x === undefined ? 'piege' : x ? '' : 'zero'; return d; })); });
     const ev = Math.max(0, ...mob.filter((m) => m.state === 'dort' && m.ia.d0 < 9).map((m) => m.ia.eveil)); mettre('ev', ev > 0.12, (v) => $('evl').classList.toggle('on', v)); if (ev > 0.12) $('evl').lastElementChild.firstChild.style.width = `${Math.min(1, ev) * 100}%`;
     for (const a of nArc) { a.t -= dt; if (a.t > 0) { const an = Math.atan2(a.m.pos.x - S.pos.x, -(a.m.pos.z - S.pos.z)) + S.yaw; a.e.style.transform = `rotate(${an}rad)`; a.e.style.opacity = Math.min(1, a.t / a.t0 * 1.6) * 0.9; } else if (a.e.style.opacity !== '0') a.e.style.opacity = 0; }
     if (P.conseilT > 0) { P.conseilT -= dt; if (P.conseilT <= 0) $('conseil').classList.remove('on'); }
@@ -243,9 +243,28 @@ export function creerDirect(K) {
     const R = calme ? CALME : SOUFFLE, km = 1 + (R.monde - 1) * ralenti, kj = 1 + (R.joueur - 1) * ralenti; pas = kj / km; return km;
   }
 
+  // La Sentinelle abattue touche le sol : son cœur saute, un canon part en l'air.
+  function eclater(m) {
+    m.eclate = true; const h = 0.35, d = Math.hypot(m.pos.x - S.pos.x, m.pos.z - S.pos.z), pres = Math.max(0, 1 - d / 9), an = Math.random() * 6.28;
+    emit(m.pos.x, h, m.pos.z, 90, 0xffc070, 5.4, 0.9, -8, 1.2, 0, 1.6, 0); emit(m.pos.x, h, m.pos.z, 20, 0xff6a24, 2.6, 0.55, -2, 2); emit(m.pos.x, h, m.pos.z, 26, 0x3c342c, 1.1, 1.9, 0.7, 1.9);
+    const c = m.mk.canons.pop(); if (c) arracher(c, Math.sin(an), Math.cos(an)); boum.position.set(m.pos.x, 0.75, m.pos.z); tBoum = C.voit(S.pos, m.pos) ? 1 : 0; K.eclat(m.pos.x, m.pos.z);
+    jouerSon('explosion', { ...ou(m.pos), volume: 0.35 + pres * 0.5, hauteur: 5 }); jouerSon('arc', ou(m.pos)); S.shake = Math.max(S.shake, 0.12 + pres * 0.3); if (d < 3) flash(0.1, 0xffa050);
+  }
+  const boum = new THREE.Sprite(new THREE.SpriteMaterial({ map: X.T.glow, color: 0xffa050, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true, opacity: 0, fog: false })); boum.visible = false; scene.add(boum); let tBoum = 0;
+  // On l'entend voler, tourner, et monter en régime quand elle vise.
+  const vol = K.sonContinu('vol'); let tVol = 0;
+  function voler() {
+    let q = null, dq = 13; for (const m of mob) if (m.type === 'sentinelle' && (m.state === 'combat' || m.ia.rode)) { const d = Math.hypot(m.pos.x - S.pos.x, m.pos.z - S.pos.z); if (d < dq) { dq = d; q = m; } }
+    clearTimeout(tVol); if (!q) { vol.regler({ niveau: 0 }); return; } const o = ou(q.pos), a = q.ia;
+    vol.regler({ niveau: (1 - dq / 13) ** 1.4 * (q.state === 'combat' ? 1 : 0.45) * (1 - 0.6 * (o.etouffe || 0)), pan: o.pan, etouffe: o.etouffe || 0, vitesse: Math.min(1, a.allure / 3), vise: a.mode === 'prepare' ? a.k : 0 });
+    tVol = setTimeout(() => vol.regler({ niveau: 0 }), 500); // jeu en pause : elle se tait
+  }
+
   function maj(dt) {
     if (!actif) return; const dj = dt * pas, enCours = jeu.on;
     mob = K.mobs(); for (const m of mob) if (!m.ia) adopter(m);
+    for (const m of mob) if (m.type === 'sentinelle' && m.state === 'mort' && m.tombe && !m.eclate) eclater(m); voler();
+    if (tBoum > 0 || boum.visible) { tBoum = Math.max(0, tBoum - dt * 2.6); boum.visible = tBoum > 0; boum.material.opacity = tBoum * tBoum; boum.scale.setScalar(1.4 + (1 - tBoum) * 2.6); }
     // Leurs pas : on les entend venir, de la gauche ou de la droite, avant de les voir.
     for (const m of mob) if ((m.state === 'combat' || m.ia.rode) && m.type !== 'sentinelle' && m.ia.mode !== 'gaine' && m.ia.mode !== 'surgit') { const a = m.ia, q = Math.hypot(m.pos.x - (a.px ?? m.pos.x), m.pos.z - (a.pz ?? m.pos.z)); a.px = m.pos.x; a.pz = m.pos.z; a.foulee = (a.foulee || 0) + Math.min(q, 0.5); if (a.foulee > (m.type === 'carcasse' ? 0.8 : 1.3)) { a.foulee = 0; if (m.type === 'carcasse') jouerSon('cc-pas', ou(m.pos)); else SFX.pasMob(m.pos); } }
     if (P.crosse > 0) P.crosse -= dj; P.tir -= dj; P.reposEsq -= dj; P.invul -= dj; P.tir0 -= dj; P.disp = Math.max(0, P.disp - dj * 3.4); P.recul = Math.max(0, P.recul - dj * 7); if (P.esquive > 0) P.esquive -= dj;
@@ -282,7 +301,7 @@ export function creerDirect(K) {
     gun.position.set(0.235 - 0.235 * z + bx, -0.215 + 0.112 * z - by - rc * 0.13 + cr * 0.12, -0.5 + 0.02 * z + P.recul * 0.065 - cr * 0.24); gun.position.x -= cr * 0.2; gun.rotation.set(0.03 - 0.03 * z + P.recul * 0.07 - rc * 0.5 + cr * 0.35, 0.1 * (1 - z) + cr * 1.15, rc * 0.55 - cr * 0.5 + (P.esquive > 0 ? 0.12 : 0));
     ecran(dj);
   }
-  function finir() { const semes = mob.some((m) => m.state === 'dort' && m.ia.crie === false && m.ia.eveil > 0); Object.assign(jeu, { on: false, direct: false, phase: '' }); app.classList.remove('combat'); K.finCombat(semes ? T.semes : T.calme); P.vu.dit = 0; }
+  function finir() { P.conseilT = 0; $('conseil').classList.remove('on'); const semes = mob.some((m) => m.state === 'dort' && m.ia.crie === false && m.ia.eveil > 0); Object.assign(jeu, { on: false, direct: false, phase: '' }); app.classList.remove('combat'); K.finCombat(semes ? T.semes : T.calme); P.vu.dit = 0; }
 
   return {
     charger(mode, CB) {
@@ -291,7 +310,7 @@ export function creerDirect(K) {
       if (!actif) { C = null; mob = []; return; }
       C = creerCerveaux({ R: K.R(), lab: K.lab, portes: K.portes(), obstacles: K.monde().obstacles, hote }); mob = K.mobs(); for (const m of mob) adopter(m); poserBouches(); plusTard(6.5, () => conseil('depart'));
     },
-    liberer() { actif = false; C = null; mob = []; membres = []; bouches = []; app.classList.remove('direct'); },
+    liberer() { actif = false; clearTimeout(tVol); vol.regler({ niveau: 0 }); C = null; mob = []; membres = []; bouches = []; app.classList.remove('direct'); },
     reveiller(l) { l.forEach((m, i) => { if (!m.ia) adopter(m); C.eveiller(m, 0.2 + i * SENS.voisin * 0.6); }); if (l[0]) hote.eveil(l[0]); },
     entrer(zone, ecoutee) { if (!ecoutee) for (const m of mob) if (m.state === 'dort' && m.zone === zone) m.ia.eveil = Math.max(m.ia.eveil, SENS.surprise); },
     mouvement(vx, vz) { if (P.esquive > 0) { K.vit.set(P.dx * CORPS.esquive.vitesse, P.dz * CORPS.esquive.vitesse); return null; } const k = P.doux ? CORPS.doux : P.vise ? CORPS.visee : P.recharge > 0 ? CORPS.recharge : 1; return [vx * k, vz * k]; },

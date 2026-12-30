@@ -651,6 +651,17 @@ export function creerMoteurSons(ctx, sorties, { cache = null, apres = null } = {
       lp.connect(g).connect(n.sortie);
       return () => {};
     },
+    vol(n, D) {
+      const air = n.boucle('boucle-poussee') || n.bruit(), mot = n.boucle('boucle-tracteur'), bp = n.filtre('bandpass', D.bande[0], 1.1), ga = n.gain(1.1), gm = n.gain(0.8), lp = n.filtre('lowpass', 900, 0.6);
+      air.connect(bp).connect(ga).connect(n.sortie); const o = mot || n.osc('sawtooth', D.grave); o.connect(lp).connect(gm).connect(n.sortie);
+      const lfo = n.osc('sine', 13), prof = n.gain(0.22); lfo.connect(prof).connect(ga.gain); // les pales battent
+      return (c, t, tau) => {
+        const v = borne(c.vitesse ?? 0, 0, 1), x = borne(c.vise ?? 0, 0, 1);
+        bp.frequency.setTargetAtTime(D.bande[0] + (D.bande[1] - D.bande[0]) * (0.35 * v + 0.65 * x), t, tau); lfo.frequency.setTargetAtTime(11 + 6 * v + 12 * x, t, tau);
+        if (mot) mot.playbackRate.setTargetAtTime(1.15 + 0.25 * v + 0.75 * x, t, tau); else o.frequency.setTargetAtTime(D.grave * (1 + 0.3 * v + 0.8 * x), t, tau);
+        lp.frequency.setTargetAtTime(borne(1 - (c.etouffe ?? 0), 0.15, 1) * (900 + 1100 * x), t, tau);
+      };
+    },
     'dehors-nid': dehors, 'dehors-troudenoir': dehors, 'dehors-faille': dehors, 'dehors-porte': dehors,
     station: (n, D) => ambianceTenue(n, D),
     epave: (n, D) => ambianceTenue(n, D),

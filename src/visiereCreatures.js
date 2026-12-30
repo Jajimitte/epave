@@ -234,8 +234,8 @@ function idleAnim(m,t,mv,lu=0,hop=0){const k=m.mk,aw=m.state!=='dort';
     if (m.mk.lueur) m.mk.lueur.material.opacity *= Math.exp(-dt * 9);
     if (m.type === 'sentinelle') { // il décroche, tombe et finit couché sur un canon
       const k1 = Math.min(1, m.dieT / 0.55), y = 1.45 - 1.2 * k1 * k1 + (k1 >= 1 ? Math.max(0, Math.sin((m.dieT - 0.55) * 9)) * 0.12 * Math.max(0, 1 - (m.dieT - 0.55) * 1.5) : 0);
-      g.position.set(m.pos.x, 0, m.pos.z); k.b.position.y = y; k.b.rotation.set(k1 * 0.5, 0, k1 * 1.1); k.queue.rotation.set(k1 * 0.7, 0, k1 * 0.75); onduler(k.anneaux, t, m.n, k1 * 0.25, 0.3 * Math.max(0, 1 - m.dieT / 1.2), 14);
-      if (m.dieT < 1.6 && Math.random() < 0.3) emit(m.pos.x, y, m.pos.z, 3, 0xffb050, 1.6, 0.4, -6, 1.2);
+      g.position.set(m.pos.x, 0, m.pos.z); k.b.position.y = y; if (m.ia && k1 < 1) g.rotation.y += dt * 13 * (1 - k1 * 0.5) * (m.chute > 0 ? 1 : -1); /* en vrille */ k.b.rotation.set(k1 * 0.5, 0, k1 * 1.1); k.queue.rotation.set(k1 * 0.7, 0, k1 * 0.75); onduler(k.anneaux, t, m.n, k1 * 0.25, 0.3 * Math.max(0, 1 - m.dieT / 1.2), 14);
+      if (k1 < 1) emit(m.pos.x, y, m.pos.z, 2, 0x4a4038, 0.5, 1.1, 0.6, 1.5); if (m.dieT < 2.6 && Math.random() < dt * (m.dieT < 1.6 ? 9 : 3)) emit(m.pos.x, y, m.pos.z, 4, 0xffb050, 1.6, 0.4, -6, 1.2);
       return;
     }
   if(m.type==='rejeton'){// sursaut, il se retourne, les pattes se recroquevillent en tressautant

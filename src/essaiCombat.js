@@ -8,7 +8,7 @@ import { jouerSon, sonContinu } from './sons.js';
 import { genererEpave } from './abordageGen.js';
 import { creerAbordage } from './abordage.js';
 import { menace } from './combat.js';
-import { creerPorte } from './essaiPorte.js';
+import { creerPorte, compter } from './essaiPorte.js';
 
 const ESSAI = {
   epaves: [255, 5933, 5678], profondeur: 3, contamination: 25, stimpak: 3, batterie: 2,
@@ -24,11 +24,10 @@ let visiere = null, ab = null, n = 0, avant = 0, tues = 0, debut = 0;
 function lancer(mode) {
   const epave = genererEpave(ESSAI.epaves[n % ESSAI.epaves.length], ESSAI.profondeur), sac = { stimpak: ESSAI.stimpak, batterie: ESSAI.batterie }; tues = 0; debut = performance.now();
   reglages.valeurs.combatEpave = mode; // pour cette page seulement : rien n'est enregistré
-  const fin = (t, p) => { n++; annoncer(t, p); };
-  const bilan = () => `${tues} créature${tues > 1 ? 's' : ''} abattue${tues > 1 ? 's' : ''} en ${Math.max(1, Math.round((performance.now() - debut) / 60000))} min. Une autre épave vous attend.`;
+  const fin = (t, p) => { n++; annoncer(t, p, compter({ creatures: tues, temps: (performance.now() - debut) / 1000 }, ab)); };
   ab = creerAbordage({ epave, etat: {}, persistant: { c: ESSAI.contamination }, stats: ESSAI.stats, menace: menace(ESSAI.profondeur, ESSAI.contamination), multButin: 1, hote: {
     journal: (t, g) => visiere.journal(t, g), chiffre() {}, tir() {}, mort() { tues++; }, entree() {}, ouvert() {}, changement() {},
-    chute() { visiere.fin(); setTimeout(() => fin('Vous êtes tombé', bilan()), 1800); }, sas() { setTimeout(() => fin('Rentré vivant', bilan()), 500); },
+    chute() { visiere.fin(); setTimeout(() => fin('Vous êtes tombé', 'Une autre épave vous attend.'), 1800); }, sas() { setTimeout(() => fin('Rentré vivant', 'Une autre épave vous attend.'), 500); },
   } });
   visiere.charger({ epave, ab, stats: ESSAI.stats, reprise: null, memo: null, commandes: {
     contamination: () => ESSAI.contamination, stimpaks: () => sac.stimpak, batteries: () => sac.batterie, changement() {}, etat: () => ({}), echange: () => null,

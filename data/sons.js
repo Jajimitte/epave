@@ -174,6 +174,8 @@ export const CONTINUS = {
   'dehors-troudenoir': { bus: 'ambiance', gain: -11, boucle: 'boucle-trounoir', lissage: 0.6, repos: 3, sourd: [140, 1100] },
   'dehors-faille': { bus: 'ambiance', gain: -15, boucle: 'boucle-faille', lissage: 0.6, repos: 3, sourd: [300, 3200] },
   'dehors-porte': { bus: 'ambiance', gain: -14, boucle: 'boucle-porte', lissage: 0.8, repos: 3, sourd: [220, 1700] },
+  // Une Sentinelle qui vole : souffle de turbine et moteur ; vise (0 à 1) fait monter le régime, on l'entend viser.
+  vol: { bus: 'effets', gain: -17, lissage: 0.12, repos: 1.5, bande: [420, 1500], grave: 62 },
   epave: { bus: 'ambiance', gain: -20, boucle: 'boucle-epave', respire: true, lissage: 1.2, repos: 3, bourdon: 37, vent: 380, souffle: 0.05 },
 };
 

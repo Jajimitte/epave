@@ -21,7 +21,7 @@
 
 import { creerCompresseur } from './compresser.js';
 import { tirer } from './pellicule.js';
-import { jouerSon, sons } from './sons.js';
+import { jouerSon, sonContinu, sons } from './sons.js';
 import { AMBIANCE, SALLES, VIE_A_BORD, DERRIERE } from '../data/sons.js';
 import { entree } from './entree.js';
 import { surveillerContexte } from './contexte3d.js';
@@ -961,9 +961,10 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
   }
 
   // --- Combat en direct (src/visiereDirect.js) : tout ce qu'il emprunte à la visière -----------------
-  const direct = creerDirect({ THREE, S, SFX, camera, gun, muzzle, flashSprite, trPool, emit, ichor, flash, scene, racine, jouerSon, ou, toast, X, vit, souris: mouse,
+  const direct = creerDirect({ THREE, S, SFX, camera, gun, muzzle, flashSprite, trPool, emit, ichor, flash, scene, racine, jouerSon, sonContinu, ou, toast, X, vit, souris: mouse,
     N: () => N, R: () => R, lab: (x, z) => lab(x, z), ab: () => ab, mobs: () => MOBS, monde: () => monde, portes: () => DOORS, murs: () => blockers, stats: () => stats, cmd: () => cmd, gele: () => !ab || gele() || fenetreOuverte(), prise: () => prise, radio: () => RC, trace: () => trN++,
     dire: (t) => say(K, t), blessure: hurt, chiffre, tomber, noter: () => { if (ab) { updInv(); cmd.changement(); } }, purgerRenforts, souffle: soufflePurge,
+    eclat(x, z) { if (flareL.intensity > 2) return; flareL.color.set(0xff8a3c); flareL.position.set(x, 0.9, z); flareL.intensity = 26; }, // une explosion éclaire la salle
     lancerFusee() { flareL.color.set(0xfff4d0); flareL.intensity = 24; throwFlare(); SFX.fusee(); },
     eclairs(l, zone) { const B = monde.boites[zone]; flareL.color.set(0x88ccff); flareL.position.set((B.x0 + B.x1) / 2, 0.5, (B.z0 + B.z1) / 2); flareL.intensity = 24; boltGen(l, B); bolts.material.opacity = 1; flash(0.3, 0x8ccfff); for (const m of l) emit(m.pos.x, 0.4, m.pos.z, 8, 0x9fdcff, 2.4, 0.4, 0, 2); },
     // Une salle très peuplée : le suivant arrive quand il y a de la place, jamais sous vos yeux.
@@ -1034,7 +1035,7 @@ function update(dt,t){
     for(let i=0;i<8;i++){tmpV.set(i&1?bx.max.x:bx.min.x,i&2?bx.max.y:bx.min.y,i&4?bx.max.z:bx.min.z).project(camera);const sx=(tmpV.x+1)/2*L.w,sy=(1-tmpV.y)/2*L.h;x0=Math.min(x0,sx);y0=Math.min(y0,sy);x1=Math.max(x1,sx);y1=Math.max(y1,sy)}
     x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(L.w,x1);y1=Math.min(L.h,y1);
     hv.style.display='block';hv.style.left=x0-6+'px';hv.style.top=y0-6+'px';hv.style.width=x1-x0+12+'px';hv.style.height=y1-y0+12+'px';hv.style.borderColor=p.mob?'#ff4a3a':'#ffb347';
-    tp.style.display='block';tp.style.left=Math.min(L.w-240,mx*L.w+16)+'px';tp.style.top=my*L.h+16+'px';
+    tp.style.display=direct.actif&&p.hot&&p.hot===cible?.h?'none':'block';/* le bouton du bas le dit déjà */tp.style.left=Math.min(L.w-240,mx*L.w+16)+'px';tp.style.top=my*L.h+16+'px';
     if(p.mob)tp.innerHTML=CB.on?`Tirer sur ${p.mob.nom} ${p.mob.lettre}`:`${p.mob.nom}${p.mob.state==='dort'?(p.mob.type==='sentinelle'?' en veille':' · dort'):''}<small>${p.mob.state==='dort'?'clic : attaquer par surprise':''}</small>`;
     else{const h=p.hot;tp.textContent='';tp.append(h.label);const s=document.createElement('small');s.textContent=h.done&&ouvrable(h)?'déjà fouillé, vide':p.dist>3.4?'approche-toi':(direct.actif?'E : ':'clic ou E : ')+h.verb;tp.append(s)}canvas.style.cursor='pointer'}
   else{hv.style.display='none';tp.style.display='none';canvas.style.cursor='crosshair'}

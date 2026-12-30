@@ -420,7 +420,7 @@ function suite(dt) {
     if (E.ombre.regard > 0.35 && s.vus < 1) { s.vus = 1; bref('vus'); jouerSon('boss-expose', { hauteur: -6 }); } if (E.ombre.regard >= 1 && s.vus < 2) { s.vus = 2; cogner(0.3); dire('choc'); jouerSon('cc-coup', { hauteur: -9, volume: 1.6 }); s.v.add(new THREE.Vector3(18, -6, 4)); }
     if (E.ombre.t < 0) { delete s.echos.ombre; dire('parti'); if (partie) route(); else { s.etape = 'fin'; tache('fin'); s.minute = 9; } }
   }
-  if (s.etape === 'fin' && reste()) { arreter(); o.fin('fin'); }
+  if (s.etape === 'fin' && reste()) { const n = s.abattus || 0; arreter(); o.fin('fin', n); }
 }
 
 // --- La caméra, puis l'image ---------------------------------------------------------------------------------------------
