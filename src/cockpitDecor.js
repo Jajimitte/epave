@@ -13,6 +13,7 @@ import { DIRS, cleArete } from './visiereNiveau.js';
 import { habiller } from './cockpitMatieres.js';
 import { creerCarre } from './cockpitCarre.js';
 
+const D_MOTEUR = { r: 0.754 / Math.cos(Math.PI / 8), h: 1.6, y: 1.22 }; // la braise du moteur, entre le fond de sa cage (0,739 m de l'axe) et les lames (0,78 m)
 const Z0 = 2; // la cloison arrière du poste
 // Coins des vitres, repère du modèle (art/blender/decor/poste.py) : x, y (avant), z (haut).
 const S0 = [1.62, 0.1, 0.98], S1 = [1.5, 1.9, 0.96], S2 = [0.82, 3.25, 0.92], T0 = [1.18, 0.1, 2.52], T1 = [0.96, 1.55, 2.52], T2 = [0.52, 2.42, 2.4];
@@ -87,6 +88,12 @@ export async function creerInterieur(A, E, graine) {
   { const t = kit('table'); t.userData.garde = true; t.position.set(-0.9, 0, 4 - 1.2); t.rotation.y = 0.05; scene.add(t); monde.obstacles.push({ x: -0.9, z: 2.8, r: 0.55 }); }
   const carre = await creerCarre(A, scene, monde);
 
+  // --- Le coeur du moteur : derrière les ailettes, un tambour de braise qui tourne ; il s'emballe avec les gaz.
+  const braise = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uK: { value: 0.3 } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `varying vec2 vUv;uniform float uT,uK;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+ void main(){float a=vUv.x*24.+uT*3.,l=smoothstep(.30,.5,abs(fract(a)-.5));float b=n(vec2(vUv.x*30.+uT*3.,vUv.y*9.-uT*1.4))*.6+n(vec2(vUv.x*70.,vUv.y*22.-uT*3.))*.4;float e=smoothstep(0.,.18,vUv.y)*(1.-smoothstep(.82,1.,vUv.y));float f=(.25+.75*l)*(.35+b)*e*(.25+uK*1.5);gl_FragColor=vec4(mix(vec3(.55,.07,.01),vec3(1.,.55,.18),clamp(f,0.,1.))*f*1.9,1.);}` });
+  const tambour = new THREE.Mesh(new THREE.CylinderGeometry(D_MOTEUR.r, D_MOTEUR.r, D_MOTEUR.h, 8, 1, true).rotateY(Math.PI / 8), braise); { const v = monde.HOT.find((h) => h.id === 'v3').o.position; tambour.position.set(v.x, D_MOTEUR.y, v.z); } scene.add(tambour); let tourM = 0, regime = 0.3;
+
   // --- L'avarie : deux foyers et une conduite qui fuit. La flamme est un plan qui fait face, creusé par du bruit.
   const flammeM = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uK: { value: 0 }, uG: { value: Math.random() * 9 }, uF: { value: 0 } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `varying vec2 vUv;uniform float uT,uK,uG,uF;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -147,13 +154,15 @@ export async function creerInterieur(A, E, graine) {
     const bouge = D.some((d) => d.open > 0.01 && d.open < 0.99);
     for (const l of P) l.d = Math.hypot(l.x - p.x, l.z - p.z); P.sort((a, b) => a.d - b.d); const l2 = P[2].d; tO ^= 1;
     salles.forEach((v, i) => { const l = P[i]; v.position.set(l.x, 2.72, l.z); v.target.position.set(l.x, 0, l.z); v.color.copy(l.color); v.intensity = 24 * vac * (s.alerte ? 0.35 : 1) * Math.min(1, (l2 - l.d) / 1.4); const la = l.x * 100 + l.z; if (v.la !== la || (tO === i && (!s.assis || bouge))) { v.la = la; v.shadow.needsUpdate = true; } });
-    douce.position.set(p.x * 0.85, 2.1, Math.max(3.4, p.z)); douce.intensity = p.z > 1.8 ? 9 * vac * (s.alerte ? 0.3 : 1) : 0.7 * vac; for (const id in monde.NEON) monde.NEON[id].emissiveIntensity = 2.2 * vac * (s.alerte ? 0.3 : 1);
+    douce.position.set(p.x * 0.85, 2.1, Math.max(3.4, p.z)); douce.intensity = p.z > 1.8 ? (p.x < -2 && p.z > 6 ? 17 : 9) * vac * (s.alerte ? 0.3 : 1) : 0.7 * vac; for (const id in monde.NEON) monde.NEON[id].emissiveIntensity = 2.2 * vac * (s.alerte ? 0.3 : 1);
     KM.neon.emissive.set(0xffb060); KM.neon.emissiveIntensity = 1.3 * vac;
     for (const d of D) { const pres = d.dehors ? sasK : Math.hypot(d.mid.x - p.x, d.mid.z - p.z) < 2.1 || (d.b[1] === 0 && s.assis) ? 1 : 0, a = d.open; d.open += (pres - d.open) * Math.min(1, dt * 6); d.pl.position.x = -0.4 - 0.78 * d.open; d.pr.position.x = 0.4 + 0.78 * d.open; d.frame.material = d.dehors && !s.amarre ? M.redLed : M.amberLed; if (!d.dehors && pres && a < 0.05 && dt > 0 && s.jouer) s.jouer('porte', d.mid); }
+    regime += ((s.coupe ? 0 : 0.28 + 0.72 * Math.min(1, s.gaz || 0)) - regime) * Math.min(1, dt * 1.2); tourM += dt * (0.1 + regime * 1.5); braise.uniforms.uT.value = tourM; braise.uniforms.uK.value = regime * (0.9 + 0.1 * Math.sin(t * 6.3));
     for (const f of monde.anim) f(t, dt, p); carre.image(dt, t, E.vaisseau.quaternion, s.secousse || 0, vac);
     let chaud = 0; for (const f of foyers) { f.G.visible = f.force > 0.02; if (!f.G.visible) continue; f.G.rotation.y = Math.atan2(p.x - f.G.position.x, p.z - f.G.position.z); for (const m of f.pl) { m.material.uniforms.uT.value = t; m.material.uniforms.uK.value = f.force; } if (f.sorte === 'feu') { const k = f.force / (0.6 + f.pos.distanceTo(p)); if (k > chaud) { chaud = k; brasier.position.copy(f.pos).setY(1.1); } } }
     brasier.intensity = chaud ? 14 * (0.75 + 0.25 * Math.sin(t * 17) * Math.sin(t * 7.3)) * Math.min(1, foyers.reduce((n, f) => n + (f.sorte === 'feu' ? f.force : 0), 0)) : 0;
-    tE -= dt; if (tE <= 0) { tE = 0.034; ecrans(s, nE = (nE + 1) % 3); }
+    // Les écrans : l'un après l'autre, jamais l'image où l'ombre du soleil se refait, et pas du tout quand on est loin derrière.
+    tE -= dt; if (tE <= 0 && p.z < 3.4 && !(nS === 0 && tE > -0.05)) { tE = 0.05; ecrans(s, nE = (nE + 1) % 3); }
   }
   ecrans({ echos: [], onde: -1, vitesse: 0, gaz: 0, coque: 1, air: 1, tache: ['', ''], pretEcoute: true });
   return { carre, espace(n) { E = n; scene.environment = E.reflet; }, scene, camera, monde, regles, lab, zones, portes, dehors, obstacles: monde.obstacles, zone: (x, z) => zones[lab(x, z)] || null, image, ecrans, panne, EC, butin(n) { caisses.forEach((c, i) => { c.visible = i < n; }); }, get nButin() { return caisses.filter((c) => c.visible).length; }, sasExterieur(k) { sasK = k; }, DIRS };

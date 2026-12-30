@@ -200,6 +200,7 @@ export function creerEcranAbordage({ retour }) {
       prime: (n) => partie.modifier((etat) => { const c = etat.expedition.cargaison; c.ferraille = (c.ferraille || 0) + n; }), // la tôle arrachée à ceux qui nous suivaient
       trouve: (n, i) => partie.modifier((etat) => { const x = etat.expedition, e = x.epaves[String(graineVol)]; x.cargaison.ferraille = (x.cargaison.ferraille || 0) + n; e.o = [e.o, `c99${i}`].filter(Boolean).join(';'); }),
       entrer: () => { stop?.(); stop = null; hotePoste.classList.add('dedans'); demarrer(); },
+      palmares: () => partie.etat.palmares, abattu: (sorte, n) => partie.modifier((etat) => { etat.palmares[sorte] += n; }),
       tourelles: () => { const v = statsVaisseau(partie.etat); return { nombre: v.tourelles, precision: v.tourellesPrecision / 100, cadence: v.tourellesCadence }; },
       examiner: () => examiner(), lot: (i) => lot(i),
       passer: () => { // le saut est payé et fait au retour, par la carte
@@ -299,7 +300,7 @@ export function creerEcranAbordage({ retour }) {
         journal: (t, g) => ligneJournal(t, g),
         chiffre: (x, y, n, genre, o) => rendu3D && rendu.chiffre(genre === 'ennemi' ? x : x - 0.6, y, n, genre, genre === 'ennemi' && o ? (o.type === 'rejeton' ? 1.2 : o.type === 'carcasse' ? 2.1 : 2) : 2.5),
         tir: (de, vers, genre) => rendu3D && rendu.tir(de, vers, genre),
-        mort: (e) => rendu3D && rendu.mort(e),
+        mort: (e) => { if (e.type === 'sentinelle') { partie.etat.palmares.sentinelles++; aSauver = true; } if (rendu3D) rendu.mort(e); },
         entree: () => { aSauver = true; },
         ouvert: (objet) => rendu3D && rendu.ouvert(objet),
         chute: () => chute(),

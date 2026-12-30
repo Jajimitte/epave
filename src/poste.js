@@ -70,10 +70,10 @@ function creerRendu() {
   const c = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })); c.renderTarget1.samples = 0;
   const p1 = new RenderPass(E.scene, E.camera), p2 = new RenderPass(I.scene, I.camera); p2.clear = false; p2.clearDepth = true; c.addPass(p1); c.addPass(p2);
   c.addPass(new UnrealBloomPass(new THREE.Vector2(512, 512), 0.42, 0.45, 0.92)); c.addPass(new OutputPass()); const v = new ShaderPass(VISOR); c.addPass(v);
-  let L = 0, H = 0, pr = 0;
+  let L = 0, H = 0, pr = 0, vu = 0;
   return {
     U: v.uniforms, get pr() { return pr; },
-    taille() { const w = racine.clientWidth || innerWidth, h = racine.clientHeight || innerHeight, d = renderer.getPixelRatio(); if (w === L && h === H && d === pr) return; L = w; H = h; pr = d; renderer.setSize(w, h, false); c.setPixelRatio(d); c.setSize(w, h); v.uniforms.uRes.value.set(w * d, h * d); for (const k of [E.camera, I.camera]) { k.aspect = w / h; k.updateProjectionMatrix(); } },
+    taille() { if (L && ++vu < 20 && renderer.getPixelRatio() === pr) return; vu = 0; /* relire la fenêtre à chaque image forçait le navigateur à tout remesurer */ const w = racine.clientWidth || innerWidth, h = racine.clientHeight || innerHeight, d = renderer.getPixelRatio(); if (w === L && h === H && d === pr) return; L = w; H = h; pr = d; renderer.setSize(w, h, false); c.setPixelRatio(d); c.setSize(w, h); v.uniforms.uRes.value.set(w * d, h * d); for (const k of [E.camera, I.camera]) { k.aspect = w / h; k.updateProjectionMatrix(); } },
     oublier() { L = 0; },
     espace() { p1.camera = E.camera; L = 0; },
     // Depuis une pièce sans fenêtre, l'espace ne se dessine pas.
@@ -399,7 +399,8 @@ function gestes() {
   if (pres(-5.3, 4, 1.1)) return { t: G.couchette, fn: () => { tParole = 0; dire(TX.lignes.couchette); } };
   return null;
 }
-function abattu(sorte, n = 1) { palmares[sorte] += n; I?.carre.trophees(palmares); }
+function abattu(sorte, n = 1) { if (o.abattu) o.abattu(sorte, n); else palmares[sorte] += n; accrocher(); }
+function accrocher() { Object.assign(palmares, o.palmares?.()); I?.carre.trophees(palmares); } // dans une partie, c'est la sauvegarde qui compte
 // Dormir pendant le trajet : le noir, et l'on se réveille presque arrivé.
 async function dormir() {
   const s = etat, m = s.auto; if (!m?.nez) return; noir.classList.add('on'); jouerSon('pas', { hauteur: -4 }); s.dort = true; await attendre(1300); if (etat !== s) return;
@@ -418,7 +419,7 @@ async function entrer() {
 }
 function sortir() { dedans = false; visiere.liberer(true); A.racine.getElementById('app').classList.add('nu'); R.oublier(); }
 async function revenir(caisses) {
-  const s = etat; noir.classList.add('on'); jouerSon('porte'); await attendre(420); if (!s || etat !== s) return; sortir(); prendre(); bord.hidden = false; I.butin(borne(caisses + (s.mains || 0), 0, 6)); if (s.vide) { const v = s.vide, b = porteV().sub(E.quai.porte); s.mains = (s.mains || 0) + caisses; v.p.copy(devant()); v.v.set(0, 0, 0); v.yaw = Math.atan2(-b.x, -b.z); v.tang = Math.atan2(b.y, Math.hypot(b.x, b.z)); s.etape = 'vide'; cable(true, 'cable'); noir.classList.remove('on'); return; } s.x = 5.2; s.z = 8; s.regard = [Math.PI / 2, 0]; I.sasExterieur(0); noir.classList.remove('on'); s.etape = 'partir'; tache('partir'); dire(partie && !caisses ? 'bredouille' : 'revenu');
+  const s = etat; noir.classList.add('on'); jouerSon('porte'); await attendre(420); if (!s || etat !== s) return; sortir(); prendre(); accrocher(); bord.hidden = false; I.butin(borne(caisses + (s.mains || 0), 0, 6)); if (s.vide) { const v = s.vide, b = porteV().sub(E.quai.porte); s.mains = (s.mains || 0) + caisses; v.p.copy(devant()); v.v.set(0, 0, 0); v.yaw = Math.atan2(-b.x, -b.z); v.tang = Math.atan2(b.y, Math.hypot(b.x, b.z)); s.etape = 'vide'; cable(true, 'cable'); noir.classList.remove('on'); return; } s.x = 5.2; s.z = 8; s.regard = [Math.PI / 2, 0]; I.sasExterieur(0); noir.classList.remove('on'); s.etape = 'partir'; tache('partir'); dire(partie && !caisses ? 'bredouille' : 'revenu');
 }
 const attendre = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
@@ -540,7 +541,7 @@ function commencerSignal(calme, pris) {
 }
 // Une partie : on arrive en vue de l'épave, face à elle. Après la fouille, il peut arriver quelque chose (tiré de sa graine).
 function commencer(quoi, { contamination = 0, calme = false, pris = null } = {}) {
-  A.racine.getElementById('app').classList.add('nu'); partie = quoi !== 'essai'; neuf(); Tr.armer(o.tourelles?.()); R.oublier(); bord.hidden = false; sansSouris = 0; if (quoi === 'signal') { commencerSignal(calme, pris); return; }
+  A.racine.getElementById('app').classList.add('nu'); partie = quoi !== 'essai'; neuf(); accrocher(); Tr.armer(o.tourelles?.()); R.oublier(); bord.hidden = false; sansSouris = 0; if (quoi === 'signal') { commencerSignal(calme, pris); return; }
   if (!partie) { etat.tordu = true; etat.sort = 'chasse'; for (const c of E.vide.butins) c.pris = false; dire('debut'); return; }
   const s = etat, h = creerAlea(deriver(Number(cleEspace.split(',')[0]) || 0, 91)), d = E.arrivee; s.p.copy(d.pos); s.yaw = d.yaw + (h() - 0.5) * 0.5; s.tang = d.tang; s.visee = [s.yaw, s.tang]; poser(0);
   E.prendre(); s.etape = 'epave'; tache('epave'); s.vue.epave = 1; dire('arrivee'); const n = h(), pa = PARTIE.avarie, po = PARTIE.passage + PARTIE.passageContamine * contamination / 100; s.tordu = !calme && h() < VIDE.chance; for (const [i, c] of E.vide.butins.entries()) c.pris = Boolean(pris?.(i)); s.sort = calme ? '' : n < pa ? 'panne' : n < pa + po ? 'ombre' : n < pa + po + PARTIE.chasse ? 'chasse' : '';

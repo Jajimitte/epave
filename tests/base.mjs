@@ -66,8 +66,9 @@ await page.waitForTimeout(2000); await module('chantier').focus(); await page.ke
 await page.evaluate(() => window.EPAVE.partie.sauverMaintenant()); const avant = await etat(); await reprendre();
 ok(JSON.stringify(await etat().then((x) => x.base)) === JSON.stringify(avant.base), 'rechargement : niveaux et terrains gardés');
 // Vieille sauvegarde (avant la base) : tout ce qui était construit l'est toujours, à sa place.
-await page.evaluate(() => { const c = 'epave.partie', d = JSON.parse(localStorage.getItem(c)); d.version = 16; delete d.base; window.EPAVE.partie.sauverMaintenant = () => {}; window.addEventListener('pagehide', () => localStorage.setItem(c, JSON.stringify(d))); });
+await page.evaluate(() => { const c = 'epave.partie', d = JSON.parse(localStorage.getItem(c)); d.version = 16; delete d.base; d.palmares = { volants: 7, sentinelles: -2, nids: 'x' }; window.EPAVE.partie.sauverMaintenant = () => {}; window.addEventListener('pagehide', () => localStorage.setItem(c, JSON.stringify(d))); });
 await reprendre(); e = await etat(); ok(e.m.infirmerie.construit && Object.keys(e.base.niveaux).length === 0 && e.r.ferraille === avant.r.ferraille, 'sauvegarde d\'avant la base : bâtiments et réserves gardés');
+ok(await page.evaluate(() => JSON.stringify(window.EPAVE.partie.etat.palmares)) === '{"volants":7,"sentinelles":0,"nids":0}', 'trophées relus, valeurs abîmées remises à zéro');
 const vue = await page.evaluate(async () => { const m = await import('/src/base.js'); return Object.keys(m.places(window.EPAVE.partie.etat)).length; }); ok(vue === 6, `six bâtiments à leur place (${vue})`);
 
 // Un visiteur, puis le coeur : quatre verrous, le passage, et l'éclosion à la dernière boucle.

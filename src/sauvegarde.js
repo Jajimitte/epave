@@ -44,6 +44,8 @@ import { comptoirDepart, validerComptoir } from './comptoir.js'; // les visiteur
 import { regieDepart, validerRegie } from './regie.js'; // la Régie et ses ordres
 
 export const VERSION_SAUVEGARDE = 19;
+// Ce qu'on a abattu, montré dans le carré du vaisseau. Champ ajouté en 0.67 : absent, on part de zéro.
+const validerPalmares = (x) => Object.fromEntries(['volants', 'sentinelles', 'nids'].map((k) => [k, Number(x?.[k]) > 0 && Number.isFinite(Number(x[k])) ? Math.floor(Number(x[k])) : 0]));
 const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
 const CLE_COPIES = 'epave.partie.copies'; // EC : copies de secours
@@ -220,7 +222,7 @@ function nouvelEtat() {
     secteurs: secteursDepart(), // EC
     phare: phareDepart(), // Phare vivant
     base: baseDepart(),
-    coeur: coeurDepart(), comptoir: comptoirDepart(), regie: regieDepart(),
+    coeur: coeurDepart(), comptoir: comptoirDepart(), regie: regieDepart(), palmares: validerPalmares(),
   };
 }
 
@@ -262,7 +264,7 @@ function valider(d) {
     secteurs: validerSecteurs(d.secteurs), // EC : secteurs et chapitres
     phare: validerPhare(d.phare), // Phare vivant : survivants, plans, faisceaux, journal
     base: validerBase(d.base), // niveaux et terrains des bâtiments
-    coeur: validerCoeur(d.coeur), comptoir: validerComptoir(d.comptoir), regie: validerRegie(d.regie), // la boucle, les visiteurs, les ordres
+    coeur: validerCoeur(d.coeur), comptoir: validerComptoir(d.comptoir), regie: validerRegie(d.regie), palmares: validerPalmares(d.palmares), // la boucle, les visiteurs, les ordres, les trophées
   };
   vaisseauxHistoire(etat, tousObjectifs()); // 0.22 : l'épave relevée, si son objectif était déjà fait
   return etat;
