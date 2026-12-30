@@ -8,30 +8,16 @@ import { jouerSon, sonContinu } from './sons.js';
 import { genererEpave } from './abordageGen.js';
 import { creerAbordage } from './abordage.js';
 import { menace } from './combat.js';
+import { creerPorte } from './essaiPorte.js';
 
 const ESSAI = {
   epaves: [255, 5933, 5678], profondeur: 3, contamination: 25, stimpak: 3, batterie: 2,
   stats: { pvMax: 110, degats: 12, defense: 1, porteeLampe: 8, batteries: 200, vitesse: 100 },
 };
-const CSS = `#essai{position:fixed;inset:0;z-index:50;background:#050404}#essai .vue{position:absolute;inset:0}
-#essai .porte{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,rgba(30,20,12,.82),rgba(4,3,2,.96));color:#efe6d6;font:17px/1.5 'IBM Plex Sans',sans-serif}
-#essai .porte[hidden]{display:none}#essai .carte{width:min(780px,92vw);max-height:94vh;overflow:auto}
-#essai h1{font:700 34px/1.15 'Exo 2',sans-serif;margin:0 0 6px;color:#ffe2b8}#essai p{margin:0 0 18px;color:#d5c8b2;max-width:62ch}
-#essai .choix{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 22px}#essai button{font:inherit;text-align:left;cursor:pointer;padding:16px 18px;color:#efe6d6;background:#17130e;border:1px solid #6b5230}
-#essai button b{display:block;font:700 20px 'Exo 2',sans-serif;color:#ffcf8a;margin-bottom:2px}#essai button:hover,#essai button:focus-visible{background:#2a1e11;border-color:#ffb347;outline:none}#essai button:disabled{opacity:.5;cursor:wait}
-#essai dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px 16px;margin:0 0 18px;font-size:16px}#essai dt{color:#ffb347;font-weight:600}#essai dd{margin:0}#essai .note{color:#a2947d;font-size:15px;margin:0}
-@media(max-width:700px){#essai .choix{grid-template-columns:1fr}#essai dl{grid-template-columns:auto 1fr}}`;
 const TOUCHES = [['Souris', 'regarder'], ['Clic', 'tirer'], ['Z Q S D', 'marcher'], ['Clic droit', 'viser'], ['C', 'marcher sans bruit'], ['Maj', 'ralentir le temps'], ['E', 'fouiller, fermer une porte'], ['Espace', 'esquiver'], ['1', 'stimpak'], ['V', 'coup de crosse'], ['R', 'recharger, ou écouter au calme'], ['3 et 4', 'fusée, leurre'], ['F', 'déclencher un piège']];
 
-const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
-const racine = document.createElement('div'); racine.id = 'essai';
-racine.innerHTML = `<div class="vue"></div><div class="porte"><div class="carte"><h1></h1><p></p><div class="choix">
-<button data-mode="direct"><b>En direct</b>Vous visez, vous tirez. Maj ralentit le temps quelques secondes.</button>
-<button data-mode="calme"><b>En direct, calme</b>Le temps ralentit tout seul avant chaque coup. La visée est aidée.</button></div>
-<dl>${TOUCHES.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl><p class="note">Essai à part : votre sauvegarde n'est pas touchée. Échap rend la souris.</p></div></div>`;
-document.body.append(racine);
-const porte = racine.querySelector('.porte'), titre = racine.querySelector('h1'), texte = racine.querySelector('p'), boutons = [...racine.querySelectorAll('button')];
-const annoncer = (t, p) => { titre.textContent = t; texte.textContent = p; porte.hidden = false; document.exitPointerLock?.(); };
+const P = creerPorte({ nom: 'combat', touches: TOUCHES, direct: ['En direct', 'Vous visez, vous tirez. Maj ralentit le temps quelques secondes.'],
+  calme: ['En direct, calme', 'Le temps ralentit tout seul avant chaque coup. La visée est aidée.'] }), { racine, porte, boutons, annoncer } = P;
 
 let ambiance = null; // le fond sonore de l'épave et la respiration dans le casque
 let visiere = null, ab = null, n = 0, avant = 0, tues = 0, debut = 0;
@@ -56,7 +42,7 @@ for (const b of boutons) b.onclick = async () => {
   for (const x of boutons) x.disabled = true;
   try { const q = document.pointerLockElement ? null : racine.requestPointerLock?.(); q?.catch?.(() => {}); } catch { /* la souris se prendra au premier clic */ }
   try {
-    if (!visiere) { titre.textContent = 'Arrimage au sas…'; const { chargerVisiere } = await import('./visiere.js'); visiere = await chargerVisiere(racine.querySelector('.vue'), (p) => { titre.textContent = `Arrimage au sas… ${Math.round(p * 100)} %`; }); }
+    if (!visiere) { P.charger('Arrimage au sas…', 0); const { chargerVisiere } = await import('./visiere.js'); visiere = await chargerVisiere(P.vue, (p) => { P.charger('Arrimage au sas…', p); }); }
     lancer(b.dataset.mode);
   } catch (e) { console.error(e); annoncer('La vue 3D n\'a pas pu démarrer', 'Rechargez la page. Si ça recommence, envoyez une capture de cet écran.'); }
   for (const x of boutons) x.disabled = false;

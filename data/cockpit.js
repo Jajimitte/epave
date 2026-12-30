@@ -83,7 +83,6 @@ export const TEXTES = {
   touches: [['Souris', 'regarder autour'], ['R', 'scanner'], ['Z et S', 'choisir où aller'], ['E', 'y aller, agir'], ['Espace', 'se lever'], ['L', 'le projecteur'], ['F', 'tout couper'], ['M', 'piloter à la main']],
   direct: ['En direct', 'Dans l\'épave, vous visez et vous tirez.'],
   calme: ['En direct, calme', 'Dans l\'épave, le temps ralentit tout seul avant chaque coup.'],
-  note: 'Essai à part : votre sauvegarde n\'est pas touchée. Échap rend la souris.',
   aide: 'Souris regarder · Z S gaz · Q D côté · Maj pousser · R scanner · L projecteur · M le laisser faire',
   aideAuto: 'R scanner · Z S choisir où aller · E partir · Espace se lever · F tout couper · M piloter à la main',
   seul: 'Accoster tout seul', seulSignal: 'S\'approcher tout seul', sasSignal: { titre: 'En route', etapes: ['Réglage du cap', 'Dans la poussière', 'Moteurs au ralenti', 'Au poste'] }, seulNid: 'Y aller tout seul', carte: 'Retour à la carte', poches: 'Poches {n}',
@@ -169,7 +168,7 @@ export const TEXTES = {
   },
   gestes: {
     moteurs: 'Tenir pour pousser les moteurs', tasse: 'Boire un coup', hublot: 'Regarder dehors', machines: 'Regarder',
-    aller: 'Aller', changer: 'Z S : changer', scanner: 'Scanner',
+    aller: 'Aller', changer: 'Z S : changer', scanner: 'Scanner', couper: 'Tout couper', rallumer: 'Rallumer',
     passer: 'Passer', examiner: 'Examiner', grappin: 'Lancer le grappin', sortir: 'Sortir dans le vide', tole: 'Hisser la caisse', dehors: 'Sortir sur la coque',
     asseoir: 'S\'asseoir aux commandes', lever: 'Se lever', caisse: 'Hisser la caisse à bord', accoster: 'Accoster', sas: 'Entrer dans l\'épave', partir: 'Décrocher',
     eteindre: 'Tenir pour étouffer le feu', vanne: 'Tenir pour fermer la vanne', butin: 'Regarder', couchette: 'Regarder', porte: 'Ouvrir le sas', route: 'Reprendre la route', tourelle: 'Prendre la tourelle', vide: 'Sortir dans le vide', caissevide: 'Accrocher la caisse', rentrer: 'Rentrer à bord',

@@ -359,6 +359,8 @@ function poserTour(dt) {
 function gestes() {
   const s = etat, G = TX.gestes; if (s.vide) return gestesVide(s.vide, G); if (s.tour) return null; if (s.etape === 'chasse' && s.assis && s.siege > 0.98) return { t: G.tourelle, fn: tourelle }; const pres = (x, z, d) => Math.hypot(s.x - x, s.z - z) < d; if (s.siege > 0.02 && s.siege < 0.98) return null; if (s.auto) { if (s.assis) return seLever() ? { t: G.lever, fn: lever } : null; if (!pres(0, 1.9, 0.95) && !pres(-4, 12.6, 1.5) && !pres(-5.3, 4, 1.1) && !pres(-0.9, 2.8, 1.15) && !pres(-3.7, 3, 1.2) && !pres(4.3, 12, 1.7)) return null; }
   if (s.assis) {
+    if (s.etape === 'ombre') return s.coupe ? null : { t: G.couper, touche: 'F', fn: couper }; // quelque chose passe : une seule chose à faire, puis attendre
+    if (s.coupe && !s.amarre) return { t: G.rallumer, touche: 'F', fn: couper };
     if (s.etape === 'balise') { const d = s.p.distanceTo(E.contacts.balise.pos); if (d < LIEUX.balise.portee) { if (s.v.length() > LIEUX.balise.lent) bref('lent'); else return { t: G.caisse, fn: hisser }; } }
     if (s.etape === 'epave' && s.main) { const d = s.p.distanceTo(E.quai.approche); if (d < LIEUX.epave.portee) { if (s.v.length() > LIEUX.epave.lent) bref('lent'); else return { t: G.accoster, fn: accoster }; } }
     if (s.etape === 'passage' && s.p.distanceTo(Sg.passage.pos) < Sg.passage.D.portee + Sg.passage.r) return { t: G.passer, fn: passer };
