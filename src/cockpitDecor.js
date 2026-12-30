@@ -11,6 +11,7 @@
 import { PLAN, TEXTES } from '../data/cockpit.js';
 import { DIRS, cleArete } from './visiereNiveau.js';
 import { habiller } from './cockpitMatieres.js';
+import { creerCarre } from './cockpitCarre.js';
 
 const Z0 = 2; // la cloison arrière du poste
 // Coins des vitres, repère du modèle (art/blender/decor/poste.py) : x, y (avant), z (haut).
@@ -84,6 +85,7 @@ export async function creerInterieur(A, E, graine) {
   const caisses = [], places = [[-1.1, 0.35, 0.1], [-1.2, 1.35, -0.25], [-0.1, 1.5, 0.2], [-1.12, 0.4, 0.35, 0.74], [1.0, 1.35, 0.1], [-0.15, 1.45, -0.2, 0.74]];
   for (const [x, z, r, y = 0] of places) { const c = kit('coffre', 1); c.position.set(-4 + x, y, 12 + z); c.rotation.y = r; c.visible = false; scene.add(c); caisses.push(c); }
   { const t = kit('table'); t.userData.garde = true; t.position.set(-0.9, 0, 4 - 1.2); t.rotation.y = 0.05; scene.add(t); monde.obstacles.push({ x: -0.9, z: 2.8, r: 0.55 }); }
+  const carre = await creerCarre(A, scene, monde);
 
   // --- L'avarie : deux foyers et une conduite qui fuit. La flamme est un plan qui fait face, creusé par du bruit.
   const flammeM = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uK: { value: 0 }, uG: { value: Math.random() * 9 }, uF: { value: 0 } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -148,11 +150,11 @@ export async function creerInterieur(A, E, graine) {
     douce.position.set(p.x * 0.85, 2.1, Math.max(3.4, p.z)); douce.intensity = p.z > 1.8 ? 9 * vac * (s.alerte ? 0.3 : 1) : 0.7 * vac; for (const id in monde.NEON) monde.NEON[id].emissiveIntensity = 2.2 * vac * (s.alerte ? 0.3 : 1);
     KM.neon.emissive.set(0xffb060); KM.neon.emissiveIntensity = 1.3 * vac;
     for (const d of D) { const pres = d.dehors ? sasK : Math.hypot(d.mid.x - p.x, d.mid.z - p.z) < 2.1 || (d.b[1] === 0 && s.assis) ? 1 : 0, a = d.open; d.open += (pres - d.open) * Math.min(1, dt * 6); d.pl.position.x = -0.4 - 0.78 * d.open; d.pr.position.x = 0.4 + 0.78 * d.open; d.frame.material = d.dehors && !s.amarre ? M.redLed : M.amberLed; if (!d.dehors && pres && a < 0.05 && dt > 0 && s.jouer) s.jouer('porte', d.mid); }
-    for (const f of monde.anim) f(t, dt, p);
+    for (const f of monde.anim) f(t, dt, p); carre.image(dt, t, E.vaisseau.quaternion, s.secousse || 0, vac);
     let chaud = 0; for (const f of foyers) { f.G.visible = f.force > 0.02; if (!f.G.visible) continue; f.G.rotation.y = Math.atan2(p.x - f.G.position.x, p.z - f.G.position.z); for (const m of f.pl) { m.material.uniforms.uT.value = t; m.material.uniforms.uK.value = f.force; } if (f.sorte === 'feu') { const k = f.force / (0.6 + f.pos.distanceTo(p)); if (k > chaud) { chaud = k; brasier.position.copy(f.pos).setY(1.1); } } }
     brasier.intensity = chaud ? 14 * (0.75 + 0.25 * Math.sin(t * 17) * Math.sin(t * 7.3)) * Math.min(1, foyers.reduce((n, f) => n + (f.sorte === 'feu' ? f.force : 0), 0)) : 0;
     tE -= dt; if (tE <= 0) { tE = 0.034; ecrans(s, nE = (nE + 1) % 3); }
   }
   ecrans({ echos: [], onde: -1, vitesse: 0, gaz: 0, coque: 1, air: 1, tache: ['', ''], pretEcoute: true });
-  return { espace(n) { E = n; scene.environment = E.reflet; }, scene, camera, monde, regles, lab, zones, portes, dehors, obstacles: monde.obstacles, zone: (x, z) => zones[lab(x, z)] || null, image, ecrans, panne, EC, butin(n) { caisses.forEach((c, i) => { c.visible = i < n; }); }, get nButin() { return caisses.filter((c) => c.visible).length; }, sasExterieur(k) { sasK = k; }, DIRS };
+  return { carre, espace(n) { E = n; scene.environment = E.reflet; }, scene, camera, monde, regles, lab, zones, portes, dehors, obstacles: monde.obstacles, zone: (x, z) => zones[lab(x, z)] || null, image, ecrans, panne, EC, butin(n) { caisses.forEach((c, i) => { c.visible = i < n; }); }, get nButin() { return caisses.filter((c) => c.visible).length; }, sasExterieur(k) { sasK = k; }, DIRS };
 }

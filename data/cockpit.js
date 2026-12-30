@@ -79,6 +79,13 @@ export const PLAN = {
   portes: [[[0, 1], [0, 0]], [[0, 1], [0, 2]], [[-1, 2], [0, 2]], [[0, 2], [1, 2]], [[0, 2], [0, 3]], [[1, 2], [2, 2]]],
 };
 
+// Le carré, là où l'on vit (src/cockpitCarre.js). seuils : combien d'assaillants abattus pour chaque trophée.
+// photos : image, place sur le mur du fond (x, y), largeur, hauteur en mètres, travers en radians.
+export const CARRE = {
+  seuils: { queue: 1, aile: 10 },
+  photos: [['vues/quai', -2.72, 1.88, 0.3, 0.19, 0.04], ['visages/ilse', -2.55, 1.55, 0.15, 0.19, -0.06], ['visages/orvel', -2.76, 1.53, 0.15, 0.19, 0.05], ['visages/lise', -2.97, 1.56, 0.15, 0.19, -0.03]],
+};
+
 export const TEXTES = {
   titre: 'Essai : le poste de pilotage',
   intro: 'Vous êtes à bord, seul, dans la ceinture. Vous scannez, vous choisissez où aller à l\'écran, et le vaisseau s\'y rend pendant que vous vous levez, vous marchez jusqu\'au sas, vous entrez dans l\'épave. Aucune coupure.',
@@ -169,7 +176,7 @@ export const TEXTES = {
     convoi: 'Un seul écho. Trois coques. Elles ont poussé ensemble.', phare: 'La lumière s\'est éteinte. Elle nous a vus.', nid: 'Il respire. Ne traînons pas trop près.', ravitailleur: 'Un ravitailleur. Réservoirs pleins, personne aux commandes.', parasite: 'Là. Ça bat.',
   },
   gestes: {
-    moteurs: 'Tenir pour pousser les moteurs', tasse: 'Boire un coup', hublot: 'Regarder dehors', machines: 'Regarder',
+    moteurs: 'Tenir pour pousser les moteurs', tasse: 'Boire un coup', trophees: 'Regarder l\'étagère', radio: 'Écouter la radio', radio2: 'Changer de fréquence', dormir: 'Dormir jusqu\'à l\'arrivée', hublot: 'Regarder dehors', machines: 'Regarder',
     aller: 'Aller', changer: 'Z S : changer', scanner: 'Scanner', couper: 'Tout couper', rallumer: 'Rallumer',
     passer: 'Passer', examiner: 'Examiner', grappin: 'Lancer le grappin', sortir: 'Sortir dans le vide', tole: 'Hisser la caisse', dehors: 'Sortir sur la coque',
     asseoir: 'S\'asseoir aux commandes', lever: 'Se lever', caisse: 'Hisser la caisse à bord', accoster: 'Accoster', sas: 'Entrer dans l\'épave', partir: 'Décrocher',
@@ -178,6 +185,9 @@ export const TEXTES = {
   lignes: { butin: 'Ce que vous avez ramené. Rien n\'est encore trié.', vide: 'La soute est vide.', couchette: 'Un lit défait. Vous dormez mal depuis Arkhal.',
     machines: 'Il tourne rond. En route, on peut le pousser d\'ici.', pousse: 'Il monte dans les tours. On y sera plus vite.',
     tasse: ['Froid. Et trop fort.', 'Le fond est amer. Vous en gardez pour le retour.', 'La tasse tremble avec les moteurs.'],
+    trophees: ['L\'étagère est vide. Il y a de la place.', 'Un seul bâton à la craie. Il faut bien commencer.', '{n} bâtons à la craie. Vous n\'êtes pas sûr d\'avoir compté juste.', '{n} bâtons. Il va falloir un autre mur.'],
+    reveil: 'Vous avez dormi. Pour une fois, sans rêver.',
+    radio: ['« …quai trois, on a de la place pour deux. Apportez de la tôle, on n\'en a plus. »', '« …si quelqu\'un m\'entend. On est onze. On a de l\'air pour neuf. »', '« La Régie rappelle que toute épave est sa propriété. La Régie vous remercie. »', 'Rien. Puis une respiration, très lente. Vous changez de fréquence.', '« …il chantait, je vous dis. Le cargo chantait. On n\'est pas restés. »', '« Un, deux. Un, deux. Ici personne. Terminé. »'],
     hublot: ['De la tôle, des pierres, et rien qui appelle.', 'Les tourelles balaient le noir. Vous dormez mieux depuis qu\'elles sont là.', 'Quelqu\'un vivait là-dessous, avant.'],
     hublotepave: ['Elle grossit. Pas une lampe allumée à bord.', 'Son flanc est ouvert. Quelque chose est sorti par là, ou entré.'],
     route: ['Le cap est bon. Vous pouvez lâcher la vitre des yeux.', 'La coque travaille. C\'est normal, elle est vieille.', 'Encore un peu. Profitez-en pour souffler.'] },

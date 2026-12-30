@@ -45,6 +45,7 @@ racine.append(bord, noir);
 const q = (s) => bord.querySelector(`.poste-${s}`), elGeste = q('geste'), elParole = q('parole'), elTache = q('tache'), clic = q('clic'), bCarte = q('carte'), bSeul = q('seul');
 bCarte.onclick = () => o.fin('carte'); bSeul.onclick = () => { seul(); prendre(); };
 let visiere = null, A = null, E = null, I = null, R = null, THREE = null, dedans = false, temps = 0, Tr = null, Sg = null, sansSouris = 0, partie = false, cleEspace = '';
+const palmares = { volants: 0, sentinelles: 0, nids: 0 }; // ce qu'on a abattu depuis qu'on joue : l'étagère du carré
 let etat = null; // la sortie en cours (neuf())
 const tenues = new Set();
 
@@ -333,7 +334,7 @@ function chasser(dt) {
   if (r.tue) { const d = r.ou.distanceTo(s.p); crier('meurt', { pan: pan(r.ou), volume: borne(150 / d, 0.45, 1.15), etouffe: borne((d - 60) / 400, 0, 0.6) }); } if (r.bloque) { bref('chauffe'); jouerSon('tourelle-chauffe'); }
   if (r.recu) { s.coque = Math.max(0.12, s.coque - r.recu * (calme ? CHASSE.degatsCalme : CHASSE.degats) * (T ? 1 : CHASSE.face.degats)); s.secousse = 0.7; jouerSon('impact-coque', { hauteur: -5 }); if (s.coque < 0.6 && s.coque > 0.16) jouerSon('coque-plie', { retard: 0.25 }); if (s.coque < 0.16 && s.etape === 'chasse') { if (s.nid) reculer(); else quitterTourelle('lachent'); return; } }
   if (s.nid) { chasserNid(r); if (etat !== s || s.etape !== 'chasse') return; }
-  if (r.tue) s.abattus = (s.abattus || 0) + r.tue;
+  if (r.tue) { s.abattus = (s.abattus || 0) + r.tue; abattu('volants', r.tue); }
   if (r.fin && s.etape === 'chasse' && !s.nid) { const n = CHASSE.prime * (s.abattus || 0); if (partie && n) o.prime?.(n); quitterTourelle(partie && n ? 'chasseprime' : 'chassefin', n); return; }
   if (Tr.vague > (s.vagueVue ?? 0)) { s.vagueVue = Tr.vague; bref('vague'); crier('appel'); }
   for (const n in s.echos) if (n[0] === 'x') delete s.echos[n]; Tr.vivants.forEach((e, i) => { s.echos[`x${i}`] = { nom: `x${i}`, pos: e.p, vif: 1.2 }; }); if (s.nid) Sg.nid.poches.forEach((x, i) => { if (x.pv > 0) s.echos[`xp${i}`] = { nom: `xp${i}`, pos: x.p, vif: 1.2 }; });
@@ -348,7 +349,7 @@ async function attaquerNid() {
   s.etape = 'chasse'; tache('tourelle'); file.length = 0; tParole = 0; dire('nidtour'); jouerSon('alarme', { volume: 0.4 }); noir.classList.remove('on');
 }
 function chasserNid(r) {
-  const s = etat; if (r.poche) { s.secousse = 0.5; jouerSon('nid-poche'); const n = Sg.nid.reste; tParole = 0; file.length = 0; if (n) dire(TX.dire.poche.replace('{n}', n)); else { s.secousse = 1; o.nidCreve?.(); jouerSon('nid-meurt'); dire('nidmort'); } }
+  const s = etat; if (r.poche) { s.secousse = 0.5; jouerSon('nid-poche'); const n = Sg.nid.reste; tParole = 0; file.length = 0; if (n) dire(TX.dire.poche.replace('{n}', n)); else { s.secousse = 1; o.nidCreve?.(); abattu('nids'); jouerSon('nid-meurt'); dire('nidmort'); } }
   if (r.fin) quitterNid();
 }
 async function reculer() { const s = etat; s.etape = 'cycle'; tParole = 0; file.length = 0; dire('nidrecul'); await attendre(900); if (etat === s) quitterNid(true); }
@@ -364,7 +365,7 @@ function poserTour(dt) {
 
 // --- Ce que la touche E ferait -----------------------------------------------------------------------------------------
 function gestes() {
-  const s = etat, G = TX.gestes; if (s.vide) return gestesVide(s.vide, G); if (s.tour) return null; if (s.etape === 'chasse' && s.assis && s.siege > 0.98) return { t: G.tourelle, fn: tourelle }; const pres = (x, z, d) => Math.hypot(s.x - x, s.z - z) < d; if (s.siege > 0.02 && s.siege < 0.98) return null; if (s.auto) { if (s.assis) return seLever() ? { t: G.lever, fn: lever } : null; if (!pres(0, 1.9, 0.95) && !pres(-4, 12.6, 1.5) && !pres(-5.3, 4, 1.1) && !pres(-0.9, 2.8, 1.15) && !pres(-3.7, 3, 1.2) && !pres(4.3, 12, 1.7)) return null; }
+  const s = etat, G = TX.gestes; if (s.vide) return gestesVide(s.vide, G); if (s.tour) return null; if (s.etape === 'chasse' && s.assis && s.siege > 0.98) return { t: G.tourelle, fn: tourelle }; const pres = (x, z, d) => Math.hypot(s.x - x, s.z - z) < d; if (s.siege > 0.02 && s.siege < 0.98) return null; if (s.auto) { if (s.assis) return seLever() ? { t: G.lever, fn: lever } : null; if (!pres(0, 1.9, 0.95) && !pres(-4, 12.6, 1.5) && !pres(-5.3, 4, 1.1) && !pres(-0.9, 2.8, 1.15) && !pres(-3.7, 3, 1.2) && !pres(4.3, 12, 1.7) && !(s.z > 2.4 && s.z < 5.9 && s.x > 0.1)) return null; }
   if (s.assis) {
     if (s.etape === 'ombre') return s.coupe ? null : { t: G.couper, touche: 'F', fn: couper }; // quelque chose passe : une seule chose à faire, puis attendre
     if (s.coupe && !s.amarre) return { t: G.rallumer, touche: 'F', fn: couper };
@@ -391,8 +392,18 @@ function gestes() {
   if (pres(4.3, 12, 1.7) && face(4.3, 12)) return s.auto?.nez && !s.auto.pousse ? { t: G.moteurs, tenir: (dt) => { const m = s.auto; if (!m) return; m.main = (m.main || 0) + dt / 1.4; s.secousse = Math.max(s.secousse, 0.05 * m.main); s.bruitE = (s.bruitE || 0) - dt; if (s.bruitE <= 0) { s.bruitE = 0.45; jouerSon('courant', { hauteur: -8 + m.main * 6, volume: 0.6 }); } if (m.main >= 1) { m.pousse = true; s.secousse = 0.25; tParole = 0; dire(TX.lignes.pousse); jouerSon('coque-plie', { volume: 0.5 }); } }, k: () => s.auto?.main || 0 } : { t: G.machines, fn: () => { tParole = 0; dire(TX.lignes.machines); } };
   if (pres(-0.9, 2.8, 1.15) && face(-0.9, 2.8)) return { t: G.tasse, fn: () => { jouerSon('ramasse', { volume: 0.4 }); une('tasse')(); } };
   if (pres(-3.7, 3, 1.2) && face(s.x, 0)) return { t: G.hublot, fn: une(s.etape === 'epave' ? 'hublotepave' : 'hublot') };
+  { const e = I.carre.etagere, dz = Math.abs(s.z - e.z); if (e.x - s.x < 1.35 && dz < 1.5 && face(e.x, s.z)) { const n = palmares.volants + palmares.sentinelles + palmares.nids; // la radio est au bout, à droite
+    if (s.z - e.z > 0.5) return { t: I.carre.allumee ? G.radio2 : G.radio, fn: () => { I.carre.radio(true); jouerSon('radio'); une('radio')(); } };
+    return { t: G.trophees, fn: () => { const L = TX.lignes.trophees; tParole = 0; dire(L[n > 1 ? (n > 60 ? 3 : 2) : n].replace('{n}', n)); } }; } }
+  if (pres(-5.3, 4, 1.1) && s.auto?.nez && !s.dort && s.auto.t < 0.8) return { t: G.dormir, fn: dormir };
   if (pres(-5.3, 4, 1.1)) return { t: G.couchette, fn: () => { tParole = 0; dire(TX.lignes.couchette); } };
   return null;
+}
+function abattu(sorte, n = 1) { palmares[sorte] += n; I?.carre.trophees(palmares); }
+// Dormir pendant le trajet : le noir, et l'on se réveille presque arrivé.
+async function dormir() {
+  const s = etat, m = s.auto; if (!m?.nez) return; noir.classList.add('on'); jouerSon('pas', { hauteur: -4 }); s.dort = true; await attendre(1300); if (etat !== s) return;
+  if (s.auto === m && m.t < 0.88) { m.t = 0.88; m.pre = 0; m.dit = true; qs().copy(m.q1); s.croise = 0; } s.dort = false; noir.classList.remove('on'); tParole = 0; file.length = 0; dire(TX.lignes.reveil);
 }
 function hisser() { const s = etat; E.prendre(); I.butin(1); delete s.echos.balise; jouerSon('tracteur-clic') || jouerSon('porte', { hauteur: -4 }); jouerSon('ramasse'); s.secousse = 0.3; s.etape = s.connus && !s.main ? 'epave' : 'retour'; tache(s.etape); dire('prise'); s.delai = Math.min(s.delai, 1.5); }
 function lever() { const s = etat; s.assis = false; s.x = 0; s.z = 1.85; s.mx = s.mz = 0; s.regard = [s.tete[0], s.tete[1]]; jouerSon('pas', { hauteur: -2 }); }
@@ -483,7 +494,7 @@ function avancer(dt) {
 function eclairer() { if (!Sg) { const d = Math.min(E.quai.porte.distanceTo(etat.p), E.contacts.epave.pos.distanceTo(etat.p) * 0.8); return { pres: Math.max(12, d) }; } if (Sg.surNous || Sg.debris || Sg.passage) return {}; let m = null, dm = Infinity; for (const c of Sg.sites) { const d = c.pos.distanceTo(etat.p); if (d < dm) { dm = d; m = c; } } return { pres: Math.max(6, dm - m.r * 0.4), vers: m.pos, large: m.r }; }
 function dessiner() {
   const s = etat, dt = o.enPause() ? 0 : s.dt || 0, dehors = s.assis || s.siege > 0 || s.z < 6.5; R.taille(); if (s.vide || s.tour) { E.image(dt, temps, { projecteur: s.pk, px: R.pr }); R.U.uT.value = temps; R.U.uFrost.value = 0; R.dessiner(true, true); return; } E.image(dt, temps, { projecteur: s.pk, px: R.pr, ...eclairer() });
-  I.image(dt, temps, { coupe: s.coupe, alerte: s.alerte, assis: s.assis, amarre: s.amarre, vitesse: s.auto?.nez ? s.allure : s.v.length(), dest: s.assis ? s.dest || [] : [], choix: s.choix, gaz: s.gaz, coque: s.coque, air: s.air, projecteur: s.projecteur, onde: s.onde, echos: s.liste || [], pretEcoute: s.delai <= 0, tache: s.auto?.nez ? TX.taches.voyage : TX.taches[s.tache], but: s.but, jouer: (n) => jouerSon(n, { volume: 0.7 }) });
+  I.image(dt, temps, { secousse: s.secousse, coupe: s.coupe, alerte: s.alerte, assis: s.assis, amarre: s.amarre, vitesse: s.auto?.nez ? s.allure : s.v.length(), dest: s.assis ? s.dest || [] : [], choix: s.choix, gaz: s.gaz, coque: s.coque, air: s.air, projecteur: s.projecteur, onde: s.onde, echos: s.liste || [], pretEcoute: s.delai <= 0, tache: s.auto?.nez ? TX.taches.voyage : TX.taches[s.tache], but: s.but, jouer: (n) => jouerSon(n, { volume: 0.7 }) });
   R.U.uT.value = temps; R.U.uFrost.value = 0; R.dessiner(dehors);
 }
 
@@ -537,6 +548,6 @@ function commencer(quoi, { contamination = 0, calme = false, pris = null } = {})
 return {
   preparer, commencer, image, avancer, dessiner, regarder, ecouter, couper, revenir, arreter, prendre, son, seul, traite,
   tenir: (a, oui = true) => (oui ? tenues.add(a) : tenues.delete(a)), agir: () => etat?.geste?.fn?.(),
-  get tourelle() { return Tr; }, get actif() { return Boolean(etat); }, get etat() { return etat; }, get dedans() { return dedans; }, get E() { return E; }, get signal() { return Sg; }, get I() { return I; }, get R() { return R; }, get pret() { return Boolean(R); },
+  abattu, palmares, get tourelle() { return Tr; }, get actif() { return Boolean(etat); }, get etat() { return etat; }, get dedans() { return dedans; }, get E() { return E; }, get signal() { return Sg; }, get I() { return I; }, get R() { return R; }, get pret() { return Boolean(R); },
 };
 }
