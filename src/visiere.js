@@ -1062,7 +1062,9 @@ function update(dt,t){
 const CRANS=[1.5,1.3,1.1,.95,.8,.65];let cran=0,qP=0,qVu=null;
 function definir(){const d=Math.min(devicePixelRatio,CRANS[cran]);renderer.setPixelRatio(d);composer.setPixelRatio(d);S.redim=true;
   {const n=[4,4,4,2,2,0][cran];if(composer.renderTarget2.samples!==n){composer.renderTarget2.dispose();composer.renderTarget2.samples=n}} // dans les deux sens : rendre la netteté, c'est aussi rendre le lissage et les ombres
-  {const o=cran<4;if(ZENITH[0].castShadow!==o){ZENITH.forEach(l=>{l.castShadow=o;l.shadow.needsUpdate=o});lampL.shadow.mapSize.setScalar(o?1024:512);if(lampL.shadow.map){lampL.shadow.map.dispose();lampL.shadow.map=null}}}}
+  {const n=cran<4?1024:512;if(lampL.shadow.mapSize.x!==n){lampL.shadow.mapSize.setScalar(n);if(lampL.shadow.map){lampL.shadow.map.dispose();lampL.shadow.map=null}}}
+  // Couper les ombres du plafond change toutes les matières, et l'image se fige le temps de les refaire : au dernier cran seulement.
+  {const o=cran<5;if(ZENITH[0].castShadow!==o)ZENITH.forEach(l=>{l.castShadow=o;l.shadow.needsUpdate=o})}}
   // La finesse qui convient à cet ordinateur est gardée (src/fluidite.js) : on ne la recherche plus, par à-coups, à chaque visite.
   cran=Math.min(CRANS.length-1,finesse.lire());if(cran)definir();
 const reglage=creerReglage({crans:CRANS,cran,densite:()=>devicePixelRatio});
@@ -1071,9 +1073,17 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
   let compteur=null;function compter(f){const oui=Boolean(reglages.valeurs.ips);if(!oui&&!compteur)return;if(!compteur){compteur=document.createElement('div');compteur.id='ips';compteur.setAttribute('aria-hidden','true');racine.append(compteur)}
     compteur.hidden=!oui;compteur.textContent=TV.ips.replace('{n}',Math.round(f)).replace('{d}',Math.round(renderer.getPixelRatio()*100))}
   // Tout préparer avant d'entrer (matières, images des créatures) : sinon, la première rencontre faisait un à-coup.
+  // Les créatures et les pièces en série ont leur propre matière d'ombre : partagée avec les murs, elle changeait de version selon ce qui passait.
+  const [OMBRE_VIVANTS, OMBRE_SERIES] = [0, 1].map(() => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
   function prechauffer() {
-    const remis = []; monde.world.traverse((o) => { remis.push([o, o.visible, o.frustumCulled]); if (!blockers.includes(o)) o.visible = true; o.frustumCulled = false; });
-    for (const m of MOBS) m.mk.g.traverse((o) => { remis.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    // Toute la scène, impacts et éclats compris. Une lampe éteinte le reste : leur nombre fait partie des matières.
+    const remis = [], eteintes = []; scene.traverse((o) => { if (!o.isLight) return; for (let q = o; q; q = q.parent) if (!q.visible) { eteintes.push(o); break; } });
+    scene.traverse((o) => { if (o.isInstancedMesh) o.customDepthMaterial ||= OMBRE_SERIES; if (o.isSkinnedMesh) o.customDepthMaterial ||= OMBRE_VIVANTS; remis.push([o, o.visible, o.frustumCulled]); if (!blockers.includes(o)) o.visible = true; o.frustumCulled = false; });
+    for (const l of eteintes) l.visible = false;
+    // Deux images : Three prépare les ombres avec le compte de lumières de l'image d'avant. À la première, il est faux :
+    // la bonne version se compilait plus tard, en pleine partie. Celle-ci est minuscule, elle ne coûte presque rien.
+    const petite = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); for (const l of ZENITH) l.shadow.needsUpdate = true;
+    renderer.setRenderTarget(petite); renderer.render(scene, camera); renderer.setRenderTarget(null); petite.dispose(); for (const l of ZENITH) l.shadow.needsUpdate = true;
     composer.readBuffer = composer.renderTarget2; composer.writeBuffer = composer.renderTarget1; composer.render();
     for (const [o, v, f] of remis.reverse()) { o.visible = v; o.frustumCulled = f; }
   }

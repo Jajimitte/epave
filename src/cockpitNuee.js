@@ -52,7 +52,7 @@ const FAMILLES = {
 };
 
 export function creerNuee(A, racine, nombres, espece = 'essaim') {
-  const { THREE, KM } = A, F = FAMILLES[espece] || FAMILLES.essaim, articuler = creerArticule(THREE), betes = { essaim: [], garde: [] }, corps = new Map(); let peau = null, oeil = null, ampoule = null, tour = 0; const halos = [], eteints = new Map(), va = new THREE.Vector3(), hasard = (a, b) => a + Math.random() * (b - a);
+  const { THREE, KM } = A, F = FAMILLES[espece] || FAMILLES.essaim, articuler = creerArticule(THREE), betes = { essaim: [], garde: [] }, corps = new Map(); let peau = null, oeil = null, ampoule = null, tour = 0; const halos = [], eteints = new Map(); let temoin = null; const va = new THREE.Vector3(), hasard = (a, b) => a + Math.random() * (b - a);
   function matieres() {
     const base = KM[F.fichier]; peau = base.clone(); creerGrain(THREE)(peau, { maille: 11, force: 0.5 }); peau.envMapIntensity = F.env; if (F.teinte) peau.color.setRGB(...F.teinte); const avant = peau.onBeforeCompile;
     // Le soleil rasant brûlait en blanc sur les membranes mouillées : son reflet est plafonné.
@@ -96,7 +96,9 @@ export function creerNuee(A, racine, nombres, espece = 'essaim') {
     if (M.t > MORT - 0.8) b.g.scale.setScalar(b.g.userData.taille * Math.max(0.001, (MORT - M.t) / 0.8));
   }
   return {
-    async pret() { if (!A.KP[F.corps]) await A.pieces(F.fichier); if (!peau) matieres(); for (const s in betes) while (betes[s].length < nombres[s] + EN_PLUS[s]) { const b = faire(s); b.g.userData.taille = F.taille[s]; betes[s].push(b); } },
+    async pret() { if (!A.KP[F.corps]) await A.pieces(F.fichier); if (!peau) matieres(); for (const s in betes) while (betes[s].length < nombres[s] + EN_PLUS[s]) { const b = faire(s); b.g.userData.taille = F.taille[s]; betes[s].push(b); }
+      // Un mort caché, pour que sa peau soit prête avant le combat : sinon l'image se figeait à la première bête abattue.
+      if (!temoin) { temoin = faire('essaim'); for (const [o, m] of temoin.vives) o.material = eteints.get(m); } },
     debut() { tour++; },
     poser(e, quat, t, dt) {
       const sorte = e.garde ? 'garde' : 'essaim', b = corps.get(e) || prendre(e, sorte); if (!b) return; b.tour = tour; b.g.visible = true; b.g.position.copy(e.p); b.g.quaternion.copy(quat);
@@ -112,6 +114,6 @@ export function creerNuee(A, racine, nombres, espece = 'essaim') {
     },
     get morts() { return Object.values(betes).flat().filter((b) => b.mort).length; },
     vider() { for (const s in betes) for (const b of betes[s]) rendre(b); },
-    liberer() { articuler.liberer(); for (const s in betes) for (const b of betes[s]) b.g.removeFromParent(); peau?.dispose(); oeil?.dispose(); ampoule?.dispose(); for (const m of eteints.values()) m.dispose(); for (const m of halos) m.dispose(); },
+    liberer() { articuler.liberer(); for (const s in betes) for (const b of betes[s]) b.g.removeFromParent(); temoin?.g.removeFromParent(); peau?.dispose(); oeil?.dispose(); ampoule?.dispose(); for (const m of eteints.values()) m.dispose(); for (const m of halos) m.dispose(); },
   };
 }
