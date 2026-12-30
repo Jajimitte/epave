@@ -35,7 +35,7 @@ import { SIGNAUX, PLANETE_EVENEMENTS } from '../data/evenements.js';
 import { lieuParGraine } from './secteurs.js';
 import { ESPECES_PAR_SECTEUR } from '../data/especes.js';
 import { modeleVaisseau } from './vaisseau.js';
-import { TEXTES as TP } from '../data/cockpit.js';
+import { TEXTES as TP, SOUTE } from '../data/cockpit.js';
 import { horloge } from './horloge.js';
 import { partie } from './sauvegarde.js';
 import { fond } from './fond.js';
@@ -200,6 +200,7 @@ export function creerEcranAbordage({ retour }) {
       prime: (n) => partie.modifier((etat) => { const c = etat.expedition.cargaison; c.ferraille = (c.ferraille || 0) + n; }), // la tôle arrachée à ceux qui nous suivaient
       trouve: (n, i) => partie.modifier((etat) => { const x = etat.expedition, e = x.epaves[String(graineVol)]; x.cargaison.ferraille = (x.cargaison.ferraille || 0) + n; e.o = [e.o, `c99${i}`].filter(Boolean).join(';'); }),
       entrer: () => { stop?.(); stop = null; hotePoste.classList.add('dedans'); demarrer(); },
+      cale: () => { const c = partie.etat.expedition?.cargaison || {}, l = Object.entries(SOUTE.noms).map(([id, nom]) => [nom, Math.floor(c[id] || 0)]); return { lignes: l, total: l.reduce((n, [, q]) => n + q, 0) }; }, // pas de plein : la « soute » des modules est celle du carburant
       palmares: () => partie.etat.palmares, abattu: (sorte, n) => partie.modifier((etat) => { etat.palmares[sorte] += n; }),
       tourelles: () => { const v = statsVaisseau(partie.etat); return { nombre: v.tourelles, precision: v.tourellesPrecision / 100, cadence: v.tourellesCadence }; },
       examiner: () => examiner(), lot: (i) => lot(i),

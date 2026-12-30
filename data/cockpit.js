@@ -86,7 +86,11 @@ export const CARRE = {
   photos: [['vues/quai', -2.72, 1.88, 0.3, 0.19, 0.04], ['visages/ilse', -2.55, 1.55, 0.15, 0.19, -0.06], ['visages/orvel', -2.76, 1.53, 0.15, 0.19, 0.05], ['visages/lise', -2.97, 1.56, 0.15, 0.19, -0.03]],
 };
 
+// L'écran de cale, dans la soute.
+export const SOUTE = { titre: 'CALE', vide: 'Rien à bord', noms: { ferraille: 'Ferraille', minerai: 'Minerai', echantillons: 'Échantillons', donnees: 'Données' } };
+
 export const TEXTES = {
+  caisses: 'Caisses à bord',
   titre: 'Essai : le poste de pilotage',
   intro: 'Vous êtes à bord, seul, dans la ceinture. Vous scannez, vous choisissez où aller à l\'écran, et le vaisseau s\'y rend pendant que vous vous levez, vous marchez jusqu\'au sas, vous entrez dans l\'épave. Aucune coupure.',
   touches: [['Souris', 'regarder autour'], ['R', 'scanner'], ['Z et S', 'choisir où aller'], ['E', 'y aller, agir'], ['Espace', 'se lever'], ['L', 'le projecteur'], ['F', 'tout couper'], ['M', 'piloter à la main']],

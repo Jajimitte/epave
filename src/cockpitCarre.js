@@ -76,7 +76,7 @@ export async function creerCarre(A, scene, monde) {
 
   let allumee = false; const avant = new THREE.Quaternion(), dq = new THREE.Quaternion(); let pret = false, ox = 0, oz = 0, secAvant = 0; batons(0);
   return {
-    trophees, get nombre() { return Object.values(L).filter((o) => o.visible).length; }, etagere: V(XD, YE, ZE), radio(oui) { allumee = oui; cadran.emissiveIntensity = oui ? 1.8 : 0.12; }, get allumee() { return allumee; }, get balance() { return Math.hypot(balanciers[0].x, balanciers[0].z); },
+    trophees, pendre, get nombre() { return Object.values(L).filter((o) => o.visible).length; }, etagere: V(XD, YE, ZE), radio(oui) { allumee = oui; cadran.emissiveIntensity = oui ? 1.8 : 0.12; }, get allumee() { return allumee; }, get balance() { return Math.hypot(balanciers[0].x, balanciers[0].z); },
     image(dt, t, nez, secousse, courant = 1) {
       if (dt <= 0) return; const d = Math.min(dt, 0.05);
       if (!pret) { avant.copy(nez); pret = true; } dq.copy(avant).invert().multiply(nez); avant.copy(nez); const w = 2 * Math.sign(dq.w || 1) / dt, wy = Math.max(-1, Math.min(1, dq.y * w)), wx = Math.max(-1, Math.min(1, dq.x * w)); ox += (wx - ox) * Math.min(1, dt * 5); oz += (wy - oz) * Math.min(1, dt * 5);
