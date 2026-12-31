@@ -4,6 +4,7 @@
 // src/cockpitDecor.js ; chiffres et textes : data/cockpit.js. Rien n'est sauvegardé ici.
 //
 // const P = creerPoste({ racine, enPause(), entrer(), fin(raison), sonsDehors, touchesDehors }) ;
+//   indice() : ce que le vaisseau devine de l'épave, écrit sous les destinations (data/destins.js, releve).
 //   racine : l'élément qui porte la vue et reçoit la souris ; entrer() : le sas s'ouvre, à l'hôte de charger
 //   l'épave (promesse) ; fin('route' | 'carte' | 'fin') ; sonsDehors : les sons tenus sont réglés par l'hôte (P.son).
 // await P.preparer(visiere, progres, { graine, sorte }) : bâtit l'espace (refait si l'épave change) et le poste.
@@ -188,7 +189,7 @@ function versEpave() {
 }
 function destinations() {
   const s = etat, L = []; if (s.main || s.auto || s.coupe || s.amarre || s.vide || s.tour || s.nid || s.alerte) return L; const loin = (p) => p.distanceTo(s.p), T = TX.ecrans;
-  if (!Sg) { if (s.etape === 'balise') { if (loin(E.contacts.balise.pos) > LIEUX.balise.portee) L.push({ nom: T.balise, d: loin(E.contacts.balise.pos), go: versBalise }); if (s.connus) L.push({ nom: T.epave, d: loin(E.quai.approche), go: versEpave }); } else if (s.etape === 'epave') L.push({ nom: T.epave, d: loin(E.quai.approche), go: versEpave }); }
+  if (!Sg) { if (s.etape === 'balise') { if (loin(E.contacts.balise.pos) > LIEUX.balise.portee) L.push({ nom: T.balise, d: loin(E.contacts.balise.pos), go: versBalise }); if (s.connus) L.push({ nom: T.epave, d: loin(E.quai.approche), go: versEpave, note: o.indice?.() }); } else if (s.etape === 'epave') L.push({ nom: T.epave, d: loin(E.quai.approche), go: versEpave, note: o.indice?.() }); }
   else if (Sg.passage) { if (s.etape === 'passage') L.push({ nom: T.passage, d: loin(Sg.passage.pos), go: passer }); }
   else if (Sg.nid) { const c = viser(); if (c) L.push({ nom: T.nid, d: loin(c.pos), go: () => approcher(c) }); }
   else if (s.etape === 'suivre') Sg.sites.forEach((c, i) => { if (s.entendus.has(c.nom) && !s.morts.has(c.nom) && loin(c.pos) > c.r + SIGNAL.portee && !(s.sur && !c.vrai && !c.caisse)) L.push({ nom: c.vrai && s.sur ? T.bat : `${T.echo} ${i + 1}`, d: loin(c.pos), go: () => approcher(c) }); });

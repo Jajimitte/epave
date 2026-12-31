@@ -11,12 +11,13 @@ import { menace } from './combat.js';
 import { creerPoste } from './poste.js';
 import { creerPorte, compter } from './essaiPorte.js';
 import { TEXTES as TX } from '../data/cockpit.js';
+import { DESTINS } from '../data/destins.js';
 
 const SORTIE = { epave: 5933, destins: ['froid', 'lutte', 'feu', 'chair'], profondeur: 3, contamination: 25, stats: { pvMax: 110, degats: 12, defense: 1, porteeLampe: 8, batteries: 200, vitesse: 100 } };
 const P = creerPorte({ nom: 'cockpit', direct: TX.direct, calme: TX.calme, touches: TX.touches }), { racine, porte, boutons, annoncer } = P;
 
 let sorties = 0, visiere = null, ab = null, mode = 'calme', avant = 0, epaveSon = null;
-const poste = creerPoste({ racine, enPause: () => !porte.hidden, calme: () => mode === 'calme', entrer, trouve: (n) => { compte.ferraille = (compte.ferraille || 0) + n; }, fin: (quoi, essaim) => { compte.essaim = essaim; annoncer(...TX.fin, bilan()); } });
+const poste = creerPoste({ racine, indice: () => DESTINS[SORTIE.destins[sorties % SORTIE.destins.length]].releve, enPause: () => !porte.hidden, calme: () => mode === 'calme', entrer, trouve: (n) => { compte.ferraille = (compte.ferraille || 0) + n; }, fin: (quoi, essaim) => { compte.essaim = essaim; annoncer(...TX.fin, bilan()); } });
 let compte = {}, debut = 0; const bilan = () => ({ ...compte, temps: (performance.now() - debut) / 1000 });
 
 function entrer() {

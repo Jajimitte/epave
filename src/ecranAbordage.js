@@ -58,6 +58,8 @@ import { TEXTES } from '../data/textes.js';
 import { TAILLES_TEXTE } from '../data/regles.js';
 import { TEXTES_VISIERE as TV, TEMPS_EXPEDITION } from '../data/visiere.js';
 import { statsVaisseau } from './statsVaisseau.js';
+import { destinDe } from './visiereDestins.js';
+import { DESTINS } from '../data/destins.js';
 
 const moinsAnim = matchMedia('(prefers-reduced-motion: reduce)');
 const fenetreOuverte = () => Boolean(document.querySelector('dialog[open]'));
@@ -195,6 +197,7 @@ export function creerEcranAbordage({ retour }) {
   let poste = null, sorties = 0; // la première sortie est toujours tranquille
   function creerLePoste() {
     return poste ||= creerPoste({
+      indice: () => DESTINS[destinDe({ graine: graineVol })].releve,
       racine: hotePoste, sonsDehors: true, calme: () => reglages.valeurs.combatEpave !== 'direct', enPause: () => fenetreOuverte() || document.hidden || !message.hidden,
       // Une caisse accrochée dehors : dans la cargaison tout de suite, et notée pour cette épave (elle ne revient pas).
       prime: (n) => partie.modifier((etat) => { const c = etat.expedition.cargaison; c.ferraille = (c.ferraille || 0) + n; }), // la tôle arrachée à ceux qui nous suivaient
