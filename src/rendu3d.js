@@ -1364,7 +1364,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     // Étiquette du vaisseau : seulement sa barre de vie (en blocs).
     etiquetteVaisseau.visible = !sc.saut; // E3 : pas de barre de vie pendant le saut
     positionnerEtiquette(etiquetteVaisseau, v.x, v.y, ec * 9, 8);
-    placerEtiquettes(sc.obstacles || [], sc.limites);
+    if (!sc.nomsApres) placerEtiquettes(sc.obstacles || [], sc.limites);
 
     // Mise en évidence.
     crans.visible = Boolean(sc.survol);
@@ -1549,6 +1549,8 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       };
     },
     versEcran: (x, y) => versEcran(x, y, 0),
+    // Les noms de l'image en cours, une fois les repères posés (scène dessinée avec nomsApres) : sinon ils évitent les repères de l'image d'avant.
+    etiqueter: (obstacles, limites) => placerEtiquettes(obstacles, limites),
     versMonde,
     empreinte,
     galaxie(galaxie, b) {

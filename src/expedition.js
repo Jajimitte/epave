@@ -907,7 +907,7 @@ export function creerExpedition({ terminer }) {
       echos[garde++] = r;
     }
     echos.length = garde;
-    // Pour les noms des objets (image suivante) : panneaux, repères placés, bandeau.
+    // Pour les noms des objets (rendu.etiqueter, juste après) : panneaux, repères placés, bandeau.
     obstaclesEtiquettes.length = 0;
     for (let i = 2; i < nRects; i++) obstaclesEtiquettes.push(rects[i]);
   }
@@ -1850,11 +1850,11 @@ export function creerExpedition({ terminer }) {
     s.pois = scenePois; s.sorties = sceneSorties; s.lointain = lointain;
     if (ageImpulsion < 1 && !ma) { s.impulsion = impulsionRendu; impulsionRendu.age = ageImpulsion; impulsionRendu.rayon = radar().portee; } else s.impulsion = null;
     s.distorsion.charge = dist.etat === 'charge' ? dist.charge : 0; s.distorsion.intensite = dist.intensite; s.distorsion.eclair = dist.eclair;
-    s.obstacles = obstaclesEtiquettes; s.limites = zoneLibre;
+    s.nomsApres = true;
     s.tir.cible = chuteEnCours ? null : combat.cible;
     s.secousse = secousse;
     rendu.dessiner(s);
-    majReperes();
+    majReperes(); rendu.etiqueter(obstaclesEtiquettes, zoneLibre);
     // Combat : barres, hologramme, barre du vaisseau, repères des ennemis hors champ.
     const M = combat.max();
     hudCombat.majDefense(combat.coque, M.coque, combat.bouclier, M.bouclier);
