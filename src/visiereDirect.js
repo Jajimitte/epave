@@ -11,6 +11,7 @@ import { creerCerveaux } from './cerveaux.js';
 import { ENNEMIS_ABORDAGE } from '../data/ennemisAbordage.js';
 import { TEXTES_ABORDAGE } from '../data/textesAbordage.js';
 import { ARME, SOUFFLE, CALME, CORPS, SENS, OUTILS, CREATURES, TEXTES_DIRECT as T } from '../data/combatDirect.js';
+import { DESTINS } from '../data/destins.js';
 import { CELL, HT } from './visiereMonde.js';
 
 const CSS = `#direct{position:absolute;inset:0;pointer-events:none;display:none}
@@ -114,7 +115,8 @@ export function creerDirect(K) {
     },
     calme(m) { m.tpos.copy(m.pos); m.home?.copy(m.pos); },
   };
-  function conseil(id) { if (id === 'depart' && jeu?.direct) { plusTard(4, () => conseil('depart')); return; } if (P.vu[`c${id}`] || (P.conseilT > 0 && id === 'eveil')) return; P.vu[`c${id}`] = 1; const e = $('conseil'); e.textContent = T.lecons[id]; e.classList.add('on'); P.conseilT = jeu?.direct ? 4.5 : 6; }
+  const effet = () => DESTINS[K.N().destin]?.effet || {}; // ce qui est arrivé ici change la règle, un peu
+  function conseil(id) { if (id === 'destin' && (jeu?.direct || !DESTINS[K.N().destin]?.conseil)) return; if (id === 'depart' && jeu?.direct) { plusTard(4, () => conseil('depart')); return; } if (P.vu[`c${id}`] || (P.conseilT > 0 && id === 'eveil')) return; P.vu[`c${id}`] = 1; const e = $('conseil'); e.textContent = id === 'destin' ? DESTINS[K.N().destin].conseil : T.lecons[id]; e.classList.add('on'); P.conseilT = jeu?.direct ? 4.5 : 6; }
 
   // --- L'arme ---
   const enPrise = () => K.prise();
@@ -308,14 +310,14 @@ export function creerDirect(K) {
       actif = mode === 'direct' || mode === 'calme'; calme = mode === 'calme'; S.munitions ??= calme ? ARME.munitionsCalme : ARME.munitions; jeu = CB; app.classList.toggle('direct', actif); attentes = []; membres = []; ralenti = zoom = 0; pas = 1; CB.direct = false; zero(); P.balles = Math.min(ARME.chargeur, S.munitions); P.crosse = 0; for (const o of impacts) o.visible = false; for (const o of lueurs) o.material.opacity = 0; for (const o of traits) o.visible = false; for (const a of nArc) a.t = 0; $('conseil').classList.remove('on'); $('evl').classList.remove('on'); for (const k in cache) delete cache[k];
       gun.position.set(0.235, -0.215, -0.5); gun.rotation.set(0.03, 0.1, 0);
       if (!actif) { C = null; mob = []; return; }
-      C = creerCerveaux({ R: K.R(), lab: K.lab, portes: K.portes(), obstacles: K.monde().obstacles, hote }); mob = K.mobs(); for (const m of mob) adopter(m); poserBouches(); plusTard(6.5, () => conseil('depart'));
+      C = creerCerveaux({ R: K.R(), lab: K.lab, portes: K.portes(), obstacles: K.monde().obstacles, hote, effet: effet() }); mob = K.mobs(); for (const m of mob) adopter(m); poserBouches(); plusTard(6.5, () => conseil('depart')); plusTard(14, () => conseil('destin'));
     },
     liberer() { actif = false; clearTimeout(tVol); vol.regler({ niveau: 0 }); C = null; mob = []; membres = []; bouches = []; app.classList.remove('direct'); },
     reveiller(l) { l.forEach((m, i) => { if (!m.ia) adopter(m); C.eveiller(m, 0.2 + i * SENS.voisin * 0.6); }); if (l[0]) hote.eveil(l[0]); },
     entrer(zone, ecoutee) { if (!ecoutee) for (const m of mob) if (m.state === 'dort' && m.zone === zone) m.ia.eveil = Math.max(m.ia.eveil, SENS.surprise); },
     mouvement(vx, vz) { if (P.esquive > 0) { K.vit.set(P.dx * CORPS.esquive.vitesse, P.dz * CORPS.esquive.vitesse); return null; } const k = P.doux ? CORPS.doux : P.vise ? CORPS.visee : P.recharge > 0 ? CORPS.recharge : 1; return [vx * k, vz * k]; },
     presPorte(D) { return mob.some((m) => m.state === 'combat' && m.ia.mode !== 'gaine' && Math.hypot(m.pos.x - D.mid.x, m.pos.z - D.mid.z) < 1.9); },
-    trouver() { const [a, b] = ARME.caisse, n = Math.random() < 0.35 ? b : a; S.munitions += n; jouerSon('chargeur-entre'); K.noter(); return n / ARME.chargeur; }, // une caisse fouillée
+    trouver() { const [a, b] = ARME.caisse, n = Math.round((Math.random() < 0.35 ? b : a) * (effet().balles ?? 1)); S.munitions += n; jouerSon('chargeur-entre'); K.noter(); return n / ARME.chargeur; }, // une caisse fouillée
     lacher() { P.gachette = P.vise = P.retient = false; },
     maj, rythme, touche, souris, basculerPorte, piege, get actif() { return actif; }, get calme() { return calme; }, get pas() { return pas; }, blesse(t) { if (t !== TEXTES_ABORDAGE.journal.pvBas) return false; P.vu.cblesse = P.vu.cblesseSec = 0; conseil(K.cmd().stimpaks() > 0 ? 'blesse' : 'blesseSec'); return true; }, get presse() { return mob.some((m) => m.state === 'combat' && m.ia.d < 6); }, get conseille() { return P.conseilT > 0; }, get zoom() { return zoom; }, get ralenti() { return ralenti; }, get yeux() { return P.bas * CORPS.bas; }, get sens() { return 1 - zoom * 0.45; },
     get essai() { return { P, C, crosse, reserve, tirer, recharger, esquiver, fusee, leurre, piege, vivants, conseil }; },

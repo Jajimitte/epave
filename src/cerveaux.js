@@ -2,7 +2,7 @@
 // frappent. Module pur (aucun affichage), partagé par src/visiereDirect.js et l'essai d'équilibre
 // (tests/combat-direct.mjs). Chiffres : data/combatDirect.js.
 //
-// const C = creerCerveaux({ R, lab, portes, obstacles, alea, hote }) :
+// const C = creerCerveaux({ R, lab, portes, obstacles, alea, hote, effet }) : effet, ce que l'épave change (data/destins.js)
 //   C.adopter(m) donne à la créature m ({ type, zone, state, pos: {x, z}, e }) son état m.ia ;
 //   C.maj(dt, H, mobs) : H = { x, z, allure (0 immobile, 1 marche), doux, lampe, dx, dz (regard), intouchable } ;
 //   C.bruit(x, z, portee, mobs) ; C.eveiller(m, delai) ; C.blesser(m, endroit, base) -> { n, membre, critique } ;
@@ -17,7 +17,7 @@ import { CREATURES, SENS, ENSEMBLE, ENDROITS, OUTILS, VIE } from '../data/combat
 const CASE = 4;
 const cle = (v) => Math.round(v / CASE);
 
-export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.random, hote = {} }) {
+export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.random, hote = {}, effet = {} }) {
   const dire = (nom, ...a) => hote[nom]?.(...a);
   const entre = ([a, b]) => a + (b - a) * alea();
   let leurre = null, dernierCoup = 0, horloge = 0;
@@ -87,7 +87,7 @@ export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.rand
   function dormir(m, dt, H, mobs) {
     const a = m.ia, d = Math.hypot(m.pos.x - H.x, m.pos.z - H.z); let plus = 0;
     if (d < SENS.porteePas && (d < 2 || voit(m.pos, H))) {
-      plus += (H.doux ? SENS.doux : SENS.pas) * H.allure * (1 - Math.max(0, d - 1.5) / SENS.porteePas);
+      plus += (H.doux ? SENS.doux : SENS.pas) * (effet.pas ?? 1) * H.allure * (1 - Math.max(0, d - 1.5) / SENS.porteePas);
       if (d < 1.1) plus += 0.35;
     }
     if (H.lampe && d < SENS.porteeLampe && ((m.pos.x - H.x) * H.dx + (m.pos.z - H.z) * H.dz) / (d || 1) > 0.94 && voit(m.pos, H)) plus += SENS.lampe * (1 - d / SENS.porteeLampe) * (H.doux ? 0.6 : 1);
@@ -154,7 +154,7 @@ export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.rand
     m.x = cle(m.pos.x); m.z = cle(m.pos.z);
   }
   const viser = (m, x, z, dt, v = 7) => { const c = Math.atan2(x - m.pos.x, z - m.pos.z), e = Math.atan2(Math.sin(c - m.ia.cap), Math.cos(c - m.ia.cap)); m.ia.cap += e * Math.min(1, dt * v); return Math.abs(e); };
-  const vitesse = (m) => { const a = m.ia, C = CREATURES[m.type]; let v = C.vitesse; if (m.type === 'carcasse' && m.e.pv < m.e.pvMax * C.seuilRage) v = C.enrage; if ((m.type === 'rejeton' && a.pattes >= C.pattes) || a.jambes) v *= C.boite; else if (a.pattes) v *= 0.8; if (a.rage > 0) v *= VIE.enrage; if (a.charge > 0) v = Math.max(v, C.boite && a.jambes ? v : VIE.charge.vitesse); return v * (a.saccade ?? 1); };
+  const vitesse = (m) => { const a = m.ia, C = CREATURES[m.type]; let v = C.vitesse; if (m.type === 'carcasse' && m.e.pv < m.e.pvMax * C.seuilRage) v = C.enrage; if ((m.type === 'rejeton' && a.pattes >= C.pattes) || a.jambes) v *= C.boite; else if (a.pattes) v *= 0.8; if (a.rage > 0) v *= VIE.enrage; if (a.charge > 0) v = Math.max(v, C.boite && a.jambes ? v : VIE.charge.vitesse); return v * (a.saccade ?? 1) * (effet.vitesse ?? 1); };
   // Elles n'avancent pas à vitesse constante : l'insecte file puis se fige, la Carcasse tire sa jambe.
   function cadencer(m, dt) { const a = m.ia; a.elan -= dt; if (a.elan <= 0) { const stop = m.type === 'rejeton' && !a.stop && alea() < 0.45; a.stop = stop; a.elan = stop ? 0.12 + alea() * 0.22 : 0.45 + alea() * 0.8; a.but0 = stop ? 0.12 : m.type === 'rejeton' ? 1.05 + alea() * 0.35 : m.type === 'sentinelle' ? 0.6 + alea() * 1.1 : 1; } a.saccade = m.type === 'carcasse' && !a.jambes && !(a.charge > 0) ? 1 + Math.sin(horloge * 5 + a.orbite * 9) * 0.45 : a.but0; }
 
@@ -284,7 +284,7 @@ export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.rand
     for (const m of mobs) { if (m.state === 'mort') continue; if (m.ia.choc) m.ia.choc = Math.max(0, m.ia.choc - dt * 0.5); if (m.ia.frappe > 0) m.ia.frappe -= dt; if (m.state === 'dort') { dormir(m, dt, H, mobs); if (m.ia.rode) ecarter(m, dt, H); } else { penser(m, dt, H, mobs); ecarter(m, dt, H); } }
   }
   return {
-    adopter, maj, bruit, eveiller, reveillerSalle, deuil, blesser, degats, voit, contenir, fermee,
+    adopter, maj, bruit, eveiller, reveillerSalle, deuil, blesser, degats, vitesse, voit, contenir, fermee,
     aveugler(x, z, mobs) { let n = 0; for (const m of mobs) if (m.state === 'combat' && m.ia.mode !== 'gaine' && Math.hypot(m.pos.x - x, m.pos.z - z) < OUTILS.fusee.rayon && voit({ x, z }, m.pos)) { m.ia.duree = OUTILS.fusee.duree * (0.85 + alea() * 0.3); passer(m, 'aveugle'); n++; } return n; },
     leurrer(x, z) { leurre = { x, z, t: OUTILS.leurre.duree }; }, get leurre() { return leurre; },
   };
