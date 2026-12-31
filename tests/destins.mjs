@@ -4,6 +4,7 @@ import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
 import { marche } from './marche.mjs';
 import { DESTINS } from '../data/destins.js';
+import { SONS } from '../data/sons.js';
 import { TEXTES_VISIERE } from '../data/visiere.js';
 import { destinDe } from '../src/visiereDestins.js';
 import { genererEpave } from '../src/abordageGen.js';
@@ -17,6 +18,8 @@ ok(destinDe({ graine: 25 }) === 'froid' && destinDe({ graine: 25, habite: {} }) 
 const salles = Object.keys(TEXTES_VISIERE.salles).filter((t) => t !== 'S' && t !== 'd'); ok(ids.every((k) => k === 'abandon' || (DESTINS[k].arrivee.length > 1 && DESTINS[k].ecrits.length > 4 && salles.every((t) => DESTINS[k].salles[t]?.length))), 'chaque histoire a une phrase pour chaque salle, et ses inscriptions');
 ok([17, 20, 25, 11].every((g) => { const e = genererEpave(g, 1), n = creerNiveau(e, []); return n.ecrits.length && n.ecrits.every((q) => DESTINS[n.destin].ecrits.includes(q.texte)); }), 'les murs parlent de ce qui est arrivé ici');
 
+const niveaux = ids.flatMap((k) => (DESTINS[k].bruits || []).map(([n, , v]) => [n, SONS[n] ? SONS[n].gain + 20 * Math.log10(v) : 0, Boolean(SONS[n]?.esquive)]));
+ok(ids.every((k) => k === 'abandon' || DESTINS[k].bruits.length > 3) && niveaux.every(([, g, e]) => g < -19 && g > -28 && !e), `chaque histoire a ses bruits, au loin, et la musique ne baisse pas pour eux ${JSON.stringify(niveaux.map(([n, g]) => `${n} ${g.toFixed(0)}`))}`);
 const serveur = await demarrerServeur(PORT), nav = await lancerNavigateur(), erreurs = [];
 async function visiter(liste) {
   const p = await (await nav.newContext({ viewport: { width: 640, height: 360 } })).newPage(), R = []; p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()); });

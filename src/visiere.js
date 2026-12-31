@@ -304,7 +304,9 @@ function fxTick(dt,t){
     if (CB.on || S.parle || (salleT -= dt) > 0) return; salleT = AMBIANCE.salle[0] + Math.random() * (AMBIANCE.salle[1] - AMBIANCE.salle[0]);
     const cache = N.habite ? [] : MOBS.filter((m) => m.state === 'dort' && !monde.atteint.has(`${m.x},${m.z}`) && Math.hypot(m.pos.x - S.pos.x, m.pos.z - S.pos.z) < 11);
     if (cache.length && Math.random() < 0.55) { const m = unDe(cache), w = ou(m.pos); for (const [n, h, v, t] of DERRIERE[m.type]) jouerSon(n, { ...w, hauteur: h, volume: w.volume * v, retard: t }); return; }
-    const a = Math.random() * 6.28, [n, h, v] = unDe(N.habite ? VIE_A_BORD : (SALLES[N.zones[S.zone].t] || SALLES.c).bruits); jouerSon(n, { pan: Math.cos(a) * 0.8, volume: v, hauteur: h, etouffe: 0.45 + Math.random() * 0.35 });
+    // Six fois sur dix, c'est l'histoire de l'épave qu'on entend : la glace qui travaille, des douilles qui roulent…
+    const propres = DESTINS[N.destin].bruits, a = Math.random() * 6.28, [n, h, v, coups = [0]] = unDe(N.habite ? VIE_A_BORD : propres && Math.random() < 0.6 ? propres : (SALLES[N.zones[S.zone].t] || SALLES.c).bruits), loin = 0.45 + Math.random() * 0.35;
+    for (const retard of coups) jouerSon(n, { pan: Math.cos(a) * 0.8, volume: v * (retard ? 0.6 + Math.random() * 0.4 : 1), hauteur: h + (retard ? Math.random() * 2 - 1 : 0), etouffe: loin, retard });
   }
   const SFX = {
     step: () => jouerSon('pas'), pasMob: (v) => jouerSon('pas-creature', ou(v)), bump: () => jouerSon('heurt'), turn: () => {}, lampe: () => jouerSon('lampe'), blip: () => jouerSon('survol'),
