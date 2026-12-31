@@ -23,7 +23,7 @@ const e = await essai('combat', () => {
   const S = x.S, morts = [], pas = (n) => { for (let j = 0; j < n; j++, images++) v.image(1 / 30, true); }; for (const o of x.mobs) o.e.pv = Math.max(o.e.pv, 1);
   for (const type of ['rejeton', 'carcasse', 'sentinelle']) {
     const m = x.mobs.find((q) => q.type === type && q.state !== 'mort'); if (!m) continue; const cx = Math.round(m.pos.x / 4), cz = Math.round(m.pos.z / 4), z = x.N.lab(cx, cz), c = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [cx + a, cz + b]).find((q) => x.N.lab(...q) === z); x.regarder(...c, 0); x.combat('alerte', m.zone); pas(10); x.direct.essai.fusee?.(); pas(10); x.direct.essai.leurre?.(); pas(10);
-    for (let i = 0; i < 900 && m.state !== 'mort'; i++) { ESSAI.ab.heros.pv = ESSAI.ab.heros.pvMax; x.direct.essai.P.balles = 14; m.e.pv = Math.min(m.e.pv, 6); const dx = m.pos.x - S.pos.x, dz = m.pos.z - S.pos.z; S.yaw = S.yawT = Math.atan2(-dx, -dz); S.tang = Math.atan2((m.mk.b.getWorldPosition(m.pos.clone()).y) - 1.62 + x.direct.yeux, Math.hypot(dx, dz)); x.direct.souris(0, i % 8 < 4); pas(1); }
+    for (let i = 0; i < 900 && m.state !== 'mort'; i++) { ESSAI.ab.heros.pv = ESSAI.ab.heros.pvMax; x.direct.essai.P.balles = 14; m.e.pv = Math.min(m.e.pv, 6); const dx = m.pos.x - S.pos.x, dz = m.pos.z - S.pos.z; S.yaw = S.yawT = Math.atan2(-dx, -dz); S.tang = Math.atan2(m.mk.g.position.y + x.creatures.hauteur(m) - 1.62 + x.direct.yeux, Math.hypot(dx, dz)); x.direct.souris(0, i % 8 < 4); pas(1); }
     x.direct.souris(0, false); if (m.state === 'mort') morts.push(type); pas(80);
   }
   return { images, salles: vus.size, morts: morts.join(' ') };
