@@ -18,7 +18,7 @@ for (const type of ['rejeton', 'carcasse', 'sentinelle']) {
     for (let i = 0; i < 40; i++) { ESSAI.ab.heros.pv = ESSAI.ab.heros.pvMax; m.state = 'combat'; m.pos.x = m.tpos.x = L.x * 4 + L.dx * 12; m.pos.z = m.tpos.z = L.z * 4 + L.dz * 12; v.avancer1(1 / 30); S.pos.x = ici[0]; S.pos.z = ici[1]; S.yaw = S.yawT = ici[2]; S.tang = -0.05; }
     m.pos.x = L.x * 4 + L.dx * 12; m.pos.z = L.z * 4 + L.dz * 12; m.mk.g.position.x = m.pos.x; m.mk.g.position.z = m.pos.z;
     const toile = v.moteur.renderer.domElement, c = document.createElement('canvas'); c.width = 960; c.height = 540; const g = c.getContext('2d', { willReadFrequently: true });
-    const lire = () => { ESSAI.visiere.image0(0.0001, true); g.drawImage(toile, 0, 0, 960, 540); return g.getImageData(360, 170, 240, 200).data; };
+    const lire = () => { ESSAI.visiere.image0(0.0001, false); g.drawImage(toile, 0, 0, 960, 540); return g.getImageData(360, 170, 240, 200).data; };
     // Trois fois, et la valeur du milieu : un néon qui grésille entre les deux images change tout l'écran.
     const R = []; for (let k = 0; k < 3; k++) {
       m.mk.g.visible = true; const a = lire().slice(); m.mk.g.visible = false; const b = lire(); m.mk.g.visible = true;
