@@ -9,7 +9,7 @@ import { FOYER, AFFICHES } from '../data/foyer.js';
 import { creerAlea, deriver } from './alea.js';
 
 export function creerFoyer({ THREE, KP, M, N, graine, dm, jeter, peindre, WALLS, occ, free, wp, obstacles, anim, HOT, BRANCARDS, CELL, deco }) {
-  const F = FOYER[N.habite.id]; if (!F) return null;
+  const F = FOYER[N.habite.id || N.habite]; if (!F) return null;
   const R = creerAlea(deriver(graine, 91)), entre = (a, b) => a + R() * (b - a), un = (l) => l[Math.floor(R() * l.length)];
 
   // --- Matières : peintes une fois, partagées par tout le vaisseau.

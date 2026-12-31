@@ -174,13 +174,13 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
           kitIn('mur_baie', grp.position.x, 0, grp.position.z, WROT[d], x, z, TEINTE.P);
           continue;
         }
-        const ecrit = ecrits.get(`${x},${z},${d}`), pl = MURS[L];
-        kitIn(ecrit ? 'mur_d' : pl[(x * 7 + z * 5 + d * 3) % pl.length], grp.position.x, 0, grp.position.z, WROT[d], x, z, TEINTE[L]);
+        const ecrit = ecrits.get(`${x},${z},${d}`), choisi = N.murs?.[`${x},${z},${d}`], pl = N.habite && MURS[L].length > 1 ? MURS[L].filter((m) => m !== 'mur_c') : MURS[L]; // chez quelqu'un, pas de plaque arrachée
+        const mur = ecrit ? 'mur_d' : choisi || pl[(((x * 7 + z * 5 + d * 3) % pl.length) + pl.length) % pl.length]; kitIn(mur, grp.position.x, 0, grp.position.z, WROT[d], x, z, TEINTE[L]);
         if (ecrit) {
           const map = jeter(decalTex(ecrit.texte));
           const o = new THREE.Mesh(X.G.decal, jeter(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false })));
           o.position.set(0, 1.86, 0.16); grp.add(o);
-        } else WALLS.push({ L, x, z, d, dg, mur: pl[(x * 7 + z * 5 + d * 3) % pl.length] });
+        } else WALLS.push({ L, x, z, d, dg, mur });
       } else {
         const D = DOORS[cleArete(x, z, x + dx, z + dz)];
         if (D.a[0] !== x || D.a[1] !== z) continue;
@@ -343,7 +343,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
       if (ouvre && !propre) couvercle(g, true);
     };
     // Chez quelqu'un : d'abord ses affaires (data/foyer.js), le reste au hasard dans ce qui reste de place.
-    const foyer = N.habite?.id ? creerFoyer({ THREE, KP, M, N, graine, dm, deco, jeter, peindre, WALLS, occ, free, wp, obstacles, anim, HOT, BRANCARDS, CELL }) : null; if (foyer) { world.userData.foyer = foyer; penombre = foyer.penombre; }
+    const chez = N.habite ? creerFoyer({ THREE, KP, M, N, graine, dm, deco, jeter, peindre, WALLS, occ, free, wp, obstacles, anim, HOT, BRANCARDS, CELL }) : null, foyer = N.habite?.id ? chez : null; world.userData.chez = chez; if (foyer) { world.userData.foyer = foyer; penombre = foyer.penombre; }
     const P = {
       crate(p) { vide(p, 0, 0, 0, 0.9 + R() * 0.2); },
       case(p) { const deux = R() < 0.5; vide(p, 0, 0, 0, 0.72, 0, !deux); if (deux) vide(p, 0.05, 0.525, 0, 0.55, 0.35); },

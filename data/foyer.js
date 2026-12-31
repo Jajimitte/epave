@@ -49,6 +49,8 @@ export const FOYER = {
     ],
     coursive: { murs: ['bougies', 'affiche:eclats', 'bougies'], fils: 0 },
   },
+  // Votre vaisseau : ses meubles sont dans src/cockpitCarre.js ; ici, seulement un lit fait.
+  vaisseau: { salles: [], coursive: { murs: [] } },
 };
 
 // Ce qui est écrit aux murs.

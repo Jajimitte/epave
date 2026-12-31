@@ -49,7 +49,7 @@ export async function creerCarre(A, scene, monde) {
   await Promise.all(D.photos.map(async ([f, x, y, l, h, r]) => {
     const t = await ld.loadAsync(new URL(`../assets/${f}.webp`, import.meta.url).href).catch(() => null); if (!t) return; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     const im = t.image.width / t.image.height, but = l / h; if (im > but) { t.repeat.x = but / im; t.offset.x = (1 - t.repeat.x) / 2; } else { t.repeat.y = im / but; t.offset.y = 1 - t.repeat.y; } // cadrer sans étirer
-    const g = new THREE.Group(), p = new THREE.Mesh(new THREE.PlaneGeometry(l + 0.022, h + 0.05), papier), i = new THREE.Mesh(new THREE.PlaneGeometry(l, h), new THREE.MeshStandardMaterial({ map: t, color: 0xb8a78c, roughness: 0.5 })), s = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.022), scotch);
+    const g = new THREE.Group(), p = new THREE.Mesh(new THREE.PlaneGeometry(l + 0.022, h + 0.05), papier), i = new THREE.Mesh(new THREE.PlaneGeometry(l, h), new THREE.MeshStandardMaterial({ map: t, color: 0xb8a78c, roughness: 0.82 })), s = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.022), scotch);
     i.position.set(0, 0.012, 0.002); s.position.set(0.01, h / 2 + 0.022, 0.004); s.rotation.z = -r * 2; p.receiveShadow = i.receiveShadow = true; g.add(p, i, s); g.position.set(x, y, ZF - 0.014); g.rotation.set(0, Math.PI, r); G.add(g);
   }));
 

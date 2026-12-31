@@ -39,7 +39,7 @@ export function habiller(THREE, scene, KM, noms) {
         else if (nQd.y < -.6) { cQ = vec3(.30, .235, .155) * (.72 + .4 * tache) * mix(.5, 1., smoothstep(.004, .022, toileQ(pQ))); rgQ = .95; } // le plafond de toile
         else if (vWq.y < .98) { float fil = .9 + .2 * nQ(pQ * vec2(420., 420.)); float pli = smoothstep(.004, .022, toileQ(pQ)); cQ = mix(vec3(.105, .048, .024), vec3(.165, .080, .040), tache) * fil * mix(.45, 1., pli); rgQ = .62 + .2 * tache; if (uP > .5) { cQ = mix(vec3(.085, .105, .085), vec3(.12, .14, .11), tache); rgQ = .4; } if (vWq.y < .17) { cQ = vec3(.055, .062, .055); rgQ = .6; } cQ *= mix(.6, 1., smoothstep(0., .3, vWq.y)); }
         else if (vWq.y < 1.06) { cQ = vec3(.50, .33, .14) * (.7 + .5 * tache); mtQ = .9; rgQ = .30 + .25 * tache; } // la lisse de laiton, polie par les mains
-        else { cQ = mix(vec3(.385, .335, .245), vec3(.31, .262, .18), smoothstep(.35, .8, tache)); rgQ = .36 + .2 * tache; float jq = jointQ(pQ); cQ *= mix(1., .28, step(jq, -.003)); cQ *= mix(1., .8, smoothstep(2.2, 2.9, vWq.y)); }
+        else { cQ = mix(vec3(.385, .335, .245), vec3(.31, .262, .18), smoothstep(.35, .8, tache)); rgQ = .62 + .2 * tache; float jq = jointQ(pQ); cQ *= mix(1., .28, step(jq, -.003)); cQ *= mix(1., .8, smoothstep(2.2, 2.9, vWq.y)); }
         if (biais > .5) { cQ = vec3(.105, .115, .10) * (.8 + .4 * tache); rgQ = .5; mtQ = .4; } // les pièces rondes et les pans coupés : peinture vert sombre
         if (vWq.y > 1.06 && nQd.y < .6 && nQd.y > -.6) relief = clamp(pow(lQ / .2, .62), .16, 1.12); // les marquages au pochoir restent lisibles
         diffuseColor.rgb = cQ * relief;`)

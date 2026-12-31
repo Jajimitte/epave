@@ -38,7 +38,7 @@ export async function creerInterieur(A, E, graine) {
     { genre: 'generateur', id: 'v3', x: 1, z: 3, libre: [0.55, 0.35] },
     { genre: 'decorConsole', id: 'v4', x: 0, z: 3, dir: 3, dl: 0 },
   ];
-  const niveau = { habite: 'vaisseau', L: 4, H: 4, lab, zones, portes, poses, mobs: [], renforts: [], ecrits: [], baies: [[-1, 1]], verrou: null, purge: null, machines: null };
+  const niveau = { habite: 'vaisseau', L: 4, H: 4, lab, zones, portes, poses, mobs: [], renforts: [], ecrits: [], murs: { '-1,1,2': 'mur_d' } /* derrière les photos */, baies: [[-1, 1]], verrou: null, purge: null, machines: null };
   const regles = A.creerNiveauRegles(niveau), rien = new THREE.MeshBasicMaterial({ visible: false });
   const X = Object.assign(Object.create(A.X), { S: { yaw: 0, pos: V() }, starMat: rien, SFX: Object.assign(Object.create(A.X.SFX), { buzz() {} }), emit() {} });
   const monde = A.creerMonde(X, { niveau, regles, graine, ouverts: new Set(), courant: true }); scene.add(monde.world); monde.lotsMaj(0, 2); monde.eclairage(true);
@@ -77,7 +77,7 @@ export async function creerInterieur(A, E, graine) {
 
   // --- Les lumières. Le soleil entre par la verrière et ses ombres glissent quand le vaisseau tourne.
   scene.add(new THREE.HemisphereLight(0x8a918a, 0x3a2c20, 0.55));
-  const sol = new THREE.DirectionalLight(0xffd9ac, 5.2); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.012; Object.assign(sol.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 34 }); sol.shadow.autoUpdate = false; scene.add(sol, sol.target); sol.target.position.set(-1.2, 1.2, 2.4);
+  const sol = new THREE.DirectionalLight(0xffd9ac, 3.9); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.012; Object.assign(sol.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 34 }); sol.shadow.autoUpdate = false; scene.add(sol, sol.target); sol.target.position.set(-1.2, 1.2, 2.4);
   const lueur = new THREE.PointLight(0xffa858, 0.9, 3.4, 1.7); lueur.position.set(0, 1.25, Z0 - 2.05); const veille = new THREE.PointLight(0xff5a30, 0.5, 4.5, 1.6); veille.position.set(0, 2.32, Z0 - 0.7); scene.add(lueur, veille);
   const salles = [0, 1].map(() => { const l = new THREE.SpotLight(0xffffff, 0, 7, 1.02, 0.8, 0.9); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.02; l.shadow.camera.near = 0.15; l.shadow.autoUpdate = false; scene.add(l, l.target); return l; });
   const douce = new THREE.PointLight(0xffdcb4, 0, 11, 1.3); scene.add(douce);
