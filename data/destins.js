@@ -22,7 +22,7 @@ export const DESTINS = {
   },
 
   feu: {
-    poids: 19, patine: 'suie', part: 0.5, teinte: { lampe: 0xe08a48, neon: 0xff9a50, air: 0x1b0f07 }, mortes: 0.35,
+    poids: 19, patine: 'suie', part: 0.5, teinte: { lampe: 0xe08a48, neon: 0xff9a50, air: 0x1b0f07 }, mortes: 0.2,
     air: { couleur: [0.85, 0.72, 0.6], chute: -0.12, presence: 0.075 }, braises: true,
     arrivee: ['Ça sent encore le brûlé, même à travers les filtres.', 'Le feu est passé par ici. Il n\'a pas tout pris.'],
     salles: {
@@ -35,7 +35,7 @@ export const DESTINS = {
   },
 
   lutte: {
-    poids: 19, patine: null, part: 0.18, teinte: { lampe: 0xe8c08a, neon: 0xffc888, air: 0x16120b }, mortes: 0.25,
+    poids: 19, patine: 'souffle', part: 0.18, teinte: { lampe: 0xe8c08a, neon: 0xffc888, air: 0x16120b }, mortes: 0.25,
     air: { couleur: [1, 0.92, 0.8], chute: 0.03, presence: 0.04 }, combat: true,
     arrivee: ['Des douilles jusque dans le sas. Ils tiraient vers l\'intérieur.', 'Des barricades. Et elles sont tournées du mauvais côté.'],
     salles: {

@@ -31,11 +31,11 @@ async function visiter(liste) {
   }
   return R;
 }
-const tout = await visiter([25, 23, 34, 39, 17]), par = Object.fromEntries(tout.map(([g, r]) => [g, r])), couche = { froid: 0, feu: 1, chair: 2 };
+const tout = await visiter([25, 23, 34, 39, 17]), par = Object.fromEntries(tout.map(([g, r]) => [g, r])), couche = { froid: 0, feu: 1, chair: 2, lutte: 4 };
 for (const [g, r] of tout) {
-  ok(r.id === destinDe({ graine: g }) && (couche[r.id] === undefined ? r.patine.slice(0, 3).every((x) => !x) : r.patine[couche[r.id]] === 1), `épave ${g} : ${r.id}, sa couche sur les matières ${r.patine.slice(0, 3)}`);
+  ok(r.id === destinDe({ graine: g }) && (couche[r.id] === undefined ? r.patine.every((x, i) => i === 3 || !x) : r.patine[couche[r.id]] === 1), `épave ${g} : ${r.id}, sa couche sur les matières ${r.patine}`);
   ok(!r.loin.length && !r.fouille.length, `épave ${g} : on va partout (${r.n} cases) et on atteint tout ${JSON.stringify([r.loin, r.fouille])}`);
 }
-ok(par[25].poses.glacons > 100, `le gel a ses glaçons (${par[25].poses.glacons})`); ok(par[17].poses.impacts > 50 && par[17].poses.barricades > 0 && par[17].poses.douilles > 40, `la lutte a ses impacts, ses barricades et ses douilles ${JSON.stringify(par[17].poses)}`);
-ok(tout.every(([, r]) => r.apres.slice(0, 3).every((x) => !x)), 'en repartant, le décor redevient propre pour le vaisseau');
+ok(par[25].poses.glacons > 100, `le gel a ses glaçons (${par[25].poses.glacons})`); ok(par[17].poses.impacts > 50 && par[17].poses.barricades > 0 && par[17].poses.douilles > 40 && par[17].poses.casiers > 3, `la lutte a ses impacts, ses barricades et ses douilles ${JSON.stringify(par[17].poses)}`);
+ok(tout.every(([, r]) => r.apres.every((x, i) => i === 3 || !x)), 'en repartant, le décor redevient propre pour le vaisseau');
 ok(!erreurs.length, `aucune erreur ${erreurs.slice(0, 3).join(' | ')}`); await nav.close(); serveur.close?.(); process.exit(echecs ? 1 : 0);
