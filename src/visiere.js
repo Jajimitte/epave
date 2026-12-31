@@ -326,7 +326,7 @@ function fxTick(dt,t){
   let lab = () => '.';
   const L = { w: 0, h: 0, x: 0, y: 0 }; // zone d'affichage
   const S = {};
-  const X = { THREE, M, T, G, KP, KM, kit, mesh, props, screenTex, decalTex, starMat, mergeGeometries, emit, SFX, S, gicle: (x, y, z) => { const p = new THREE.Vector3(x, y, z), d = camera.getWorldDirection(new THREE.Vector3()); ichor.gicler(p.addScaledVector(d, -0.25), 0.8 * Math.min(1, Math.max(0.3, camera.position.distanceTo(p) / 3.2)), d); } };
+  const X = { THREE, patine, M, T, G, KP, KM, kit, mesh, props, screenTex, decalTex, starMat, mergeGeometries, emit, SFX, S, gicle: (x, y, z) => { const p = new THREE.Vector3(x, y, z), d = camera.getWorldDirection(new THREE.Vector3()); ichor.gicler(p.addScaledVector(d, -0.25), 0.8 * Math.min(1, Math.max(0.3, camera.position.distanceTo(p) / 3.2)), d); } };
   const creatures = X.creatures = creerCreatures(X);
   const CB = { on: false, round: 0, pa: 0, plan: [], fermees: new Set(), aveugles: new Set(), phase: '', mode: null, hover: null, hk: null, hc: null, resiste: {}, mobs: [], heros: [0, 0] };
   const zoneDe = (id) => N.zones[id];

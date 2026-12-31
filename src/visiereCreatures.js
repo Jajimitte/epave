@@ -20,7 +20,7 @@ const PENDU = 0.52; // les bottes, au-dessus du sol (mètres)
 export function creerCreatures(X) {
   const { THREE, KM, M, kit, mesh, emit, mergeGeometries } = X;
   const articuler = creerArticule(THREE), tenues = creerTenues(THREE);
-  const DEAD = new Map(), grain = creerGrain(THREE); grain(KM.essaim, { lisere: 0.4, loin: 1 }); if (KM.nid?.map) grain(KM.nid);
+  const DEAD = new Map(), grain0 = creerGrain(THREE), grain = (m, o) => grain0(m, { ...o, etat: X.patine?.etat }); grain(KM.essaim, { lisere: 0.4, loin: 1 }); if (KM.nid?.map) grain(KM.nid);
   { const d = KM.essaim.clone(); d.color.set(0x6a6460); DEAD.set(KM.essaim, grain(d)); const e = KM.oeil.clone(); e.emissiveIntensity = 0.03; DEAD.set(KM.oeil, e); }
   // Les pattes du Rejeton : plus claires que son corps, c'est à elles qu'on lit son élan.
   const patteS = KM.essaim.clone(); patteS.color.setRGB(2.8, 2.3, 1.9); grain(patteS, { lisere: 0.5, loin: 1 }); DEAD.set(patteS, DEAD.get(KM.essaim));

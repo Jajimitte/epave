@@ -5,6 +5,7 @@
 // Il sert aussi à casser la brillance : la chair à vif reste mouillée par plaques, la chitine sèche
 // dans ses creux, la toile et la peinture s'usent. Une seule petite image, calculée ici, pour toutes.
 // maille : répétitions du motif sur l'image du modèle ; force : profondeur du relief ; lisere : lumière accrochée par le contour (0 : aucune) ; loin : 1 pour rester visible au bout d'une coursive.
+// etat : { value: Vector4 } partagé, givre et suie de l'épave (uPat de src/visiereDestins.js) ; absent, la peau reste telle quelle.
 // Un clone de matériau n'emporte pas cette retouche : la redemander pour lui.
 
 import { creerAlea } from './alea.js';
@@ -33,11 +34,11 @@ const grille = [5, 11, 23, 47].map((n) => ({ n, v: Float32Array.from({ length: n
 
 export function creerGrain(THREE) {
   let t = null;
-  return function grain(mat, { maille = 14, force = 0.55, lisere = 0, loin = 0 } = {}) {
-    t ||= image(THREE); const gT = { value: t }, gP = { value: new THREE.Vector2(maille, force) }, gL = { value: lisere }, gN = { value: loin };
+  return function grain(mat, { maille = 14, force = 0.55, lisere = 0, loin = 0, etat = null } = {}) {
+    t ||= image(THREE); const gT = { value: t }, gP = { value: new THREE.Vector2(maille, force) }, gL = { value: lisere }, gN = { value: loin }, gE = etat || { value: new THREE.Vector4() };
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.gT = gT; sh.uniforms.gP = gP; sh.uniforms.gL = gL; sh.uniforms.gN = gN;
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D gT; uniform vec2 gP; uniform float gL, gN;')
+      sh.uniforms.gT = gT; sh.uniforms.gP = gP; sh.uniforms.gL = gL; sh.uniforms.gN = gN; sh.uniforms.gE = gE;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D gT; uniform vec2 gP; uniform float gL, gN; uniform vec4 gE;')
         .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
   // Vivant ou fabriqué ? À la cuisson, la chair et la chitine sont lisses ; la toile, la peinture et l'os, rugueux.
   float gM = metalnessFactor, gV = (1. - smoothstep(.42, .6, roughnessFactor)) * (1. - smoothstep(.1, .5, gM));
@@ -48,10 +49,19 @@ export function creerGrain(THREE) {
   roughnessFactor = clamp(roughnessFactor + gV * (mix(.22, -.02, gRouge) + gG.b * .3) + (gS - .45) * mix(.3, .5, gV), .16, 1.);
   diffuseColor.rgb *= (1. - gG.b * mix(.1, .5, gV)) * (.84 + gS * .32);
   // crasse et sang séché, par coulures irrégulières, sur le casque, la toile et la tôle
-  { float gA = texture2D(gT, vMapUv * gP.x * vec2(.55, .4) + .37).a, gB = texture2D(gT, vMapUv * gP.x * vec2(2.3, 1.7)).a, gU = (1. - gV) * smoothstep(.43, .66, gA * .7 + gB * .3); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.30, .19, .13) + vec3(.006, .003, .002), gU * .8); roughnessFactor = mix(roughnessFactor, .8, gU * .7); }`)
+  { float gA = texture2D(gT, vMapUv * gP.x * vec2(.55, .4) + .37).a, gB = texture2D(gT, vMapUv * gP.x * vec2(2.3, 1.7)).a, gU = (1. - gV) * smoothstep(.43, .66, gA * .7 + gB * .3); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.30, .19, .13) + vec3(.006, .003, .002), gU * .8); roughnessFactor = mix(roughnessFactor, .8, gU * .7); }
+  // Elles ont vécu ce que l'épave a vécu : le givre a pris sur leur dos ; le feu les a cuites, et couve encore dans les fissures.
+  float gBraise = 0.;
+  if (gE.x + gE.y > 0.) {
+    float gHaut = dot(normalize(vNormal), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)), gA = texture2D(gT, vMapUv * gP.x * .7 + .21).a, gB = texture2D(gT, vMapUv * gP.x * 3.7).a;
+    if (gE.x > 0.) { float gGel = smoothstep(.42, .70, gA * .5 + gB * .3 + gHaut * .30 + gG.b * .14) * gE.x; diffuseColor.rgb = mix(diffuseColor.rgb * vec3(.80, .92, 1.), vec3(.27, .335, .375) * (.45 + .8 * gB), gGel * .85); roughnessFactor = mix(roughnessFactor, .5 + .3 * gB, gGel); metalnessFactor *= 1. - gGel; }
+    if (gE.y > 0.) { float gCuit = smoothstep(.18, .52, gA * .7 + gB * .3) * gE.y; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.060, .052, .047) * (.35 + 1.4 * gB), gCuit * .9); roughnessFactor = mix(roughnessFactor, .88, gCuit); metalnessFactor *= 1. - gCuit * .8;
+      float gFoyer = texture2D(gT, vMapUv * gP.x * .33 + .63).a; // des braises rares, qui meurent en s'éloignant du foyer et respirent lentement
+      gBraise = smoothstep(.40, .95, gG.b) * smoothstep(.50, .78, gFoyer) * smoothstep(.25, .6, gB) * gCuit * (.6 + .4 * sin(gE.w * 1.1 + gFoyer * 30.)); }
+  }`)
         .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale; mapN.xy += (gG.xy * 2. - 1.) * gF;'))
         // le contour accroche un peu de lumière : une silhouette noire sur fond noir ne prévient de rien
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  float gD = length(vViewPosition), gLoin = smoothstep(4., 11., gD) * gN;\n  totalEmissiveRadiance += (diffuseColor.rgb + vec3(.05, .03, .02)) * gL * (1. + gLoin * 3.2) * pow(1. - abs(dot(normalize(vViewPosition), normalize(vNormal))), mix(2.2, 1.3, gLoin));')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vec3(.80, .125, .014) * gBraise * gL * 1.8;\n  float gD = length(vViewPosition), gLoin = smoothstep(4., 11., gD) * gN;\n  totalEmissiveRadiance += (diffuseColor.rgb + vec3(.05, .03, .02)) * gL * (1. + gLoin * 3.2) * pow(1. - abs(dot(normalize(vViewPosition), normalize(vNormal))), mix(2.2, 1.3, gLoin));')
         // l'air mange les formes avec la distance (src/visiereBrume.js) : une créature en vie lui résiste, pour qu'on la voie venir du bout d'une coursive
         .replace('#include <opaque_fragment>', 'outgoingLight *= 1. + gLoin * (exp(min(gD, 18.) * .06) - 1.);\n#include <opaque_fragment>');
     };

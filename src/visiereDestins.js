@@ -74,7 +74,8 @@ export function creerPatine(THREE, KM) {
   }
   return {
     regler(genre) { uPat.value.set(genre === 'gel' ? 1 : 0, genre === 'suie' ? 1 : 0, genre === 'chair' ? 1 : 0, 0); uSouffle.value = genre === 'souffle' ? 1 : 0; },
-    temps(t) { uPat.value.w = t % 6283; }, get valeur() { return [...uPat.value.toArray(), uSouffle.value]; },
+    temps(t) { uPat.value.w = t % 6283; }, etat: uPat, // etat : les créatures le portent aussi (src/visiereGrain.js)
+    get valeur() { return [...uPat.value.toArray(), uSouffle.value]; },
   };
 }
 
