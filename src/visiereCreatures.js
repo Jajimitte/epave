@@ -20,14 +20,14 @@ const PENDU = 0.52; // les bottes, au-dessus du sol (mètres)
 export function creerCreatures(X) {
   const { THREE, KM, M, kit, mesh, emit, mergeGeometries } = X;
   const articuler = creerArticule(THREE), tenues = creerTenues(THREE);
-  const DEAD = new Map(), grain = creerGrain(THREE); grain(KM.essaim, { lisere: 0.4 }); if (KM.nid?.map) grain(KM.nid);
+  const DEAD = new Map(), grain = creerGrain(THREE); grain(KM.essaim, { lisere: 0.4, loin: 1 }); if (KM.nid?.map) grain(KM.nid);
   { const d = KM.essaim.clone(); d.color.set(0x6a6460); DEAD.set(KM.essaim, grain(d)); const e = KM.oeil.clone(); e.emissiveIntensity = 0.03; DEAD.set(KM.oeil, e); }
   // Les pattes du Rejeton : plus claires que son corps, c'est à elles qu'on lit son élan.
-  const patteS = KM.essaim.clone(); patteS.color.setRGB(2.8, 2.3, 1.9); grain(patteS, { lisere: 0.5 }); DEAD.set(patteS, DEAD.get(KM.essaim));
+  const patteS = KM.essaim.clone(); patteS.color.setRGB(2.8, 2.3, 1.9); grain(patteS, { lisere: 0.5, loin: 1 }); DEAD.set(patteS, DEAD.get(KM.essaim));
   // Les peaux : la même matière, d'autres teintes. Chacune a sa version de patte et sa version éteinte.
   const PEAUX = Object.fromEntries(Object.entries(ALLURES).map(([type, A]) => [type, A.peaux.map((c) => {
     if (!c) return new Map(); const t = new Map();
-    for (const [base, lisere] of [[KM.essaim, 0.4], [patteS, 0.5]]) { const v = base.clone(), d = DEAD.get(base).clone(); v.color.r *= c[0]; v.color.g *= c[1]; v.color.b *= c[2]; d.color.r *= c[0] ** 0.6; d.color.g *= c[1] ** 0.6; d.color.b *= c[2] ** 0.6; grain(v, { lisere }); DEAD.set(v, grain(d)); t.set(base, v); }
+    for (const [base, lisere] of [[KM.essaim, 0.4], [patteS, 0.5]]) { const v = base.clone(), d = DEAD.get(base).clone(); v.color.r *= c[0]; v.color.g *= c[1]; v.color.b *= c[2]; d.color.r *= c[0] ** 0.6; d.color.g *= c[1] ** 0.6; d.color.b *= c[2] ** 0.6; grain(v, { lisere, loin: 1 }); DEAD.set(v, grain(d)); t.set(base, v); }
     return t; })]));
   // Sentinelle : l'œil et le phare rouges, éteints à sa mort.
   const oeilS = KM.oeil.clone(); oeilS.emissive.set(0xff3a18); oeilS.emissiveIntensity = 5; { const d = oeilS.clone(); d.emissiveIntensity = 0; DEAD.set(oeilS, d); }

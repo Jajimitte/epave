@@ -37,13 +37,18 @@ function starTex(){const[c,g]=cv(2048,1024);g.fillStyle='#000';g.fillRect(0,0,20
   g.globalCompositeOperation='source-over';
   neb(760,500,64,[[0,'rgba(255,250,230,1)'],[.12,'rgba(255,210,140,.8)'],[1,'rgba(255,170,60,0)']]);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
-function stainTex(){const W=512,[c,g]=cv(W,W);
-  const blob=(cx,cy,r,col,n)=>{for(let i=0;i<n;i++){const a=Math.random()*7,d=Math.random()*r*.6,x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d,rr=r*(.15+Math.random()*.4);const gr=g.createRadialGradient(x,y,0,x,y,rr);gr.addColorStop(0,col);gr.addColorStop(1,col.replace(/[\d.]+\)$/,'0)'));g.fillStyle=gr;g.fillRect(x-rr,y-rr,rr*2,rr*2)}};
-  blob(128,128,110,'rgba(12,9,6,.5)',40);                         // huile
-  blob(384,128,100,'rgba(52,30,16,.45)',30);blob(384,128,60,'rgba(14,8,5,.7)',20); // ichor
-  blob(128,384,70,'rgba(70,8,6,.6)',26);for(let i=0;i<16;i++){const a=Math.random()*7,d=60+Math.random()*50;blob(128+Math.cos(a)*d,384+Math.sin(a)*d,10,'rgba(70,8,6,.6)',3)} // sang séché
-  blob(384,384,115,'rgba(4,3,2,.6)',40);                          // brûlure
-  return tex(c)}
+// Taches au sol, calculées point par point : un bord net et irrégulier, un cerne là où ça a séché, des gouttes autour.
+function stainTex(){const W=768,M=W/2,[c,g]=cv(W,W),im=g.createImageData(W,W),d=im.data,TAU=Math.PI*2;
+  const H=Float32Array.from({length:65536},(_,i)=>{const n=Math.sin((i&255)*127.1+(i>>8)*311.7)*43758.5453;return n-Math.floor(n)}),h=(x,y)=>H[(x&255)|(y&255)<<8],S=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+  const b=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=S(0,1,x-i),v=S(0,1,y-j);return(h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v},f=(x,y)=>b(x,y)*.52+b(x*2.1+7,y*2.1)*.27+b(x*4.3,y*4.3+5)*.14+b(x*9,y*9)*.07;
+  // corps : couleur du centre, du cerne ; R : rayon ; v : à quel point le bord s'écarte du rond ; g : gouttes [nombre, taille] ; a : opacité
+  const Q=[{c:[13,10,7],e:[7,5,3],R:.60,v:1.1,g:[14,.05],a:.86},{c:[52,29,14],e:[20,10,5],R:.52,v:1.35,g:[20,.06],a:.93},{c:[58,9,7],e:[27,4,3],R:.46,v:1.3,g:[34,.045],a:.88},{c:[7,6,5],e:[7,6,5],R:.62,v:.8,g:[0,0],a:.86}];
+  Q.forEach((q,k)=>{const G0=Array.from({length:q.g[0]},(_,i)=>{const a=h(i,k+3)*TAU,r=q.R*(.9+h(i,k+9)*.75);return[Math.cos(a)*r,Math.sin(a)*r,q.g[1]*(.25+h(i,k+17)**2)]});
+    for(let y=0;y<M;y++)for(let x=0;x<M;x++){const X=x/M*2-1,Y=y/M*2-1,r=Math.hypot(X,Y),n=r>1.28?0:f(X*2.6+k*31,Y*2.6+k*17);if((q.R-r)+(n-.5)*q.v<-.32&&k<3&&!G0.some(([u,v,w])=>Math.abs(X-u)<w+.02&&Math.abs(Y-v)<w+.02))continue;const m=f(X*11+k*5,Y*11);let A,E;
+      if(k===3){const a=Math.atan2(Y,X),t=b(a*7+40,3)*.5+b(a*19+90,7)*.5;A=S(1,.15,(r+(n-.5)*.5)/(.5+(t-.5)*.55*S(.1,.6,r)))*(.55+.7*n)*(.6+.8*m);E=0} // brûlure : de la suie, en rayons
+      else{let z=(q.R-r)+(n-.5)*q.v+(m-.5)*.10;for(const[u,v,w]of G0){const l=w-Math.hypot(X-u,Y-v)+(m-.5)*.02;if(l>z)z=l}A=S(0,.022,z)*(.72+.28*S(0,.25,z));E=1-S(.0,.075,z);A*=.82+.36*m;if(k===2)A*=.55+.45*E+.35*n}
+      A*=S(1,.93,Math.max(Math.abs(X),Math.abs(Y)));const o=((k>>1)*M+y)*W*4+((k&1)*M+x)*4,t=.75+.5*m;for(let i=0;i<3;i++)d[o+i]=(q.c[i]*(1-E)+q.e[i]*E)*t;d[o+3]=Math.min(1,A*q.a)*255}});
+  g.putImageData(im,0,0);const t=tex(c);t.anisotropy=8;return t}
 function uiTex(){const[c,g]=cv(256,128);g.fillStyle='#040608';g.fillRect(0,0,256,128);
   for(let i=0;i<4;i++){const x=i*64;g.fillStyle=['#ffb347','#6fd6e0','#ff6a4a','#7fffa8'][i];g.globalAlpha=.9;for(let k=0;k<7;k++)g.fillRect(x+6,10+k*15,8+Math.random()*44,5);g.globalAlpha=.45;g.strokeStyle=g.fillStyle;g.strokeRect(x+3,4,58,120)}
   g.globalAlpha=1;for(let y=0;y<128;y+=3){g.fillStyle='rgba(0,0,0,.3)';g.fillRect(0,y,256,1)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}

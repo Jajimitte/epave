@@ -373,8 +373,9 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
       // Taches au sol : huile, résine, sang séché, brûlure.
       const ns = propre ? 0 : L === 'A' ? 2 : R() < 0.6 ? 1 : 0;
       for (let i = 0; i < ns; i++) {
-        const q = L === 'A' ? 1 : L === 'I' || L === 'L' ? (R() < 0.5 ? 2 : 0) : [0, 0, 3, 2][Math.floor(R() * 4)], s = 1 + R() * 1.6;
-        dm(X.G.taches[q], M.stain, cx + (R() - 0.5) * 2.4, 0.012 + i * 0.003, cz + (R() - 0.5) * 2.4, null, s, 1, s, 0, R() * 6, 0, 1);
+        const q = L === 'A' ? 1 : L === 'I' || L === 'L' ? (R() < 0.5 ? 2 : 0) : [0, 0, 3, 2][Math.floor(R() * 4)], long = corr && (lab(x + 1, z) === id || lab(x - 1, z) === id), s = corr ? 0.7 + R() * 0.35 : 1 + R() * 1.6, bord = (R() < 0.5 ? -1 : 1) * (1.28 + R() * 0.12), va = (R() - 0.5) * 2.4;
+        // Au milieu d'une coursive, c'est une grille : rien n'y tient, la tache reste sur le côté.
+        dm(X.G.taches[q], M.stain, cx + (corr && !long ? bord : va), 0.012 + i * 0.003, cz + (corr && long ? bord : corr ? va : (R() - 0.5) * 2.4), null, s, 1, s, 0, R() * 6, 0, 1);
       }
       const nd = propre ? 0 : Math.floor(R() * 3);
       for (let i = 0; i < nd; i++) { const a = R() * 6.28, rr = 1.25 + R() * 0.5, px = cx + Math.cos(a) * rr, pz = cz + Math.sin(a) * rr; if (!free(px, pz, 0.15)) continue; const s = 0.06 + R() * 0.16; dm(gBox, R() < 0.5 ? M.dark : M.metal, px, s * 0.3, pz, null, s * (1 + R()), s * 0.6, s, 0, R() * 6, R() * 0.4); }
