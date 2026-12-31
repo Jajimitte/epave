@@ -9,6 +9,7 @@ for (const destin of (process.argv[2] || 'abandon,froid,feu,chair').split(',')) 
 const p = await (await nav.newContext({ viewport: { width: 960, height: 540 } })).newPage(); p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()); });
 await p.goto(`http://localhost:${PORT}/?essai=combat&destin=${destin}`); await p.waitForFunction(() => window.ESSAI); await p.click('button[data-mode="direct"]'); await p.waitForFunction(() => window.ESSAI.visiere?.essai.S.pos, null, { timeout: 90000 });
 await p.evaluate(() => { ESSAI.visiere.image0 = ESSAI.visiere.image; ESSAI.visiere.image = () => {}; });
+// Sans l'éclaircissement (`loin`), on mesurait 466, 298 et 201 points ; la sentinelle est la plus mince.
 for (const type of ['rejeton', 'carcasse', 'sentinelle']) {
   const r = await p.evaluate((type) => {
     const v = ESSAI.visiere.essai, S = v.S, N = v.N, m = v.mobs.find((q) => q.type === type); let L = null;
@@ -26,7 +27,7 @@ for (const type of ['rejeton', 'carcasse', 'sentinelle']) {
     }
     return R.sort((p, q) => p.points - q.points)[1];
   }, type);
-  ok(r.points > 700 && r.ecart > 34, `${destin}, ${type} : on le voit venir à 12 m (${r.points} points, écart ${r.ecart.toFixed(0)})`);
+  ok(r.points > (type === 'sentinelle' ? 350 : 700) && r.ecart > 34, `${destin}, ${type} : on le voit venir à 12 m (${r.points} points, écart ${r.ecart.toFixed(0)})`);
 }
 await p.close();
 }
