@@ -19,9 +19,12 @@ for (const type of ['rejeton', 'carcasse', 'sentinelle']) {
     m.pos.x = L.x * 4 + L.dx * 12; m.pos.z = L.z * 4 + L.dz * 12; m.mk.g.position.x = m.pos.x; m.mk.g.position.z = m.pos.z;
     const toile = v.moteur.renderer.domElement, c = document.createElement('canvas'); c.width = 960; c.height = 540; const g = c.getContext('2d', { willReadFrequently: true });
     const lire = () => { ESSAI.visiere.image0(0.0001, true); g.drawImage(toile, 0, 0, 960, 540); return g.getImageData(360, 170, 240, 200).data; };
-    m.mk.g.visible = true; const a = lire().slice(); m.mk.g.visible = false; const b = lire(); m.mk.g.visible = true;
-    let n = 0, s = 0; for (let i = 0; i < a.length; i += 4) { const d = Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); if (d > 36) { n++; s += d / 3; } }
-    return { points: n, ecart: n ? s / n : 0, couloir: L.n * 4 };
+    // Trois fois, et la valeur du milieu : un néon qui grésille entre les deux images change tout l'écran.
+    const R = []; for (let k = 0; k < 3; k++) {
+      m.mk.g.visible = true; const a = lire().slice(); m.mk.g.visible = false; const b = lire(); m.mk.g.visible = true;
+      let n = 0, s = 0; for (let i = 0; i < a.length; i += 4) { const d = Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); if (d > 36) { n++; s += d / 3; } } R.push({ points: n, ecart: n ? s / n : 0 });
+    }
+    return R.sort((p, q) => p.points - q.points)[1];
   }, type);
   ok(r.points > 700 && r.ecart > 34, `${destin}, ${type} : on le voit venir à 12 m (${r.points} points, écart ${r.ecart.toFixed(0)})`);
 }
