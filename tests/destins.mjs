@@ -21,7 +21,7 @@ const serveur = await demarrerServeur(PORT), nav = await lancerNavigateur(), err
 async function visiter(liste) {
   const p = await (await nav.newContext({ viewport: { width: 640, height: 360 } })).newPage(), R = []; p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()); });
   for (const g of liste) {
-    await p.unroute('**/src/essaiCombat.js*'); await p.route('**/src/essaiCombat.js*', async (r) => { const q = await r.fetch(); await r.fulfill({ response: q, body: (await q.text()).replace(/epaves: \[[^\]]*\]/, `epaves: [${g}]`) }); });
+    await p.unroute('**/src/essaiCombat.js*'); await p.route('**/src/essaiCombat.js*', async (r) => { const q = await r.fetch(); await r.fulfill({ response: q, body: (await q.text()).replace(/epaves: \[[^\]]*\]/, `epaves: [${g}]`).replace(/destins: \[[^\]]*\]/, 'destins: [null]') }); });
     await p.goto(`http://localhost:${PORT}/?essai=combat`); await p.waitForFunction(() => window.ESSAI); await p.click('button[data-mode="direct"]'); await p.waitForFunction(() => window.ESSAI.visiere?.essai.S.pos, null, { timeout: 90000 });
     await p.evaluate(`window.marche = ${marche}`); R.push([g, await p.evaluate(() => {
       const vis = ESSAI.visiere; vis.image = () => {}; const v = vis.essai, D = v.monde.world.userData.destin, { P, loin, n } = marche(v), dist = (x, z) => Math.min(...P.map(([a, b]) => Math.hypot(a - x, b - z)));

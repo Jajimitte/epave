@@ -12,15 +12,15 @@ import { creerPoste } from './poste.js';
 import { creerPorte, compter } from './essaiPorte.js';
 import { TEXTES as TX } from '../data/cockpit.js';
 
-const SORTIE = { epave: 5933, profondeur: 3, contamination: 25, stats: { pvMax: 110, degats: 12, defense: 1, porteeLampe: 8, batteries: 200, vitesse: 100 } };
+const SORTIE = { epave: 5933, destins: ['froid', 'lutte', 'feu', 'chair'], profondeur: 3, contamination: 25, stats: { pvMax: 110, degats: 12, defense: 1, porteeLampe: 8, batteries: 200, vitesse: 100 } };
 const P = creerPorte({ nom: 'cockpit', direct: TX.direct, calme: TX.calme, touches: TX.touches }), { racine, porte, boutons, annoncer } = P;
 
-let visiere = null, ab = null, mode = 'calme', avant = 0, epaveSon = null;
+let sorties = 0, visiere = null, ab = null, mode = 'calme', avant = 0, epaveSon = null;
 const poste = creerPoste({ racine, enPause: () => !porte.hidden, calme: () => mode === 'calme', entrer, trouve: (n) => { compte.ferraille = (compte.ferraille || 0) + n; }, fin: (quoi, essaim) => { compte.essaim = essaim; annoncer(...TX.fin, bilan()); } });
 let compte = {}, debut = 0; const bilan = () => ({ ...compte, temps: (performance.now() - debut) / 1000 });
 
 function entrer() {
-  const epave = genererEpave(SORTIE.epave, SORTIE.profondeur), sac = { stimpak: 3, batterie: 2 }; reglages.valeurs.combatEpave = mode; // pour cette page seulement : rien n'est enregistré
+  const epave = genererEpave(SORTIE.epave, SORTIE.profondeur), sac = { stimpak: 3, batterie: 2 }; epave.destin = SORTIE.destins[sorties++ % SORTIE.destins.length]; reglages.valeurs.combatEpave = mode; // pour cette page seulement : rien n'est enregistré
   ab = creerAbordage({ epave, etat: {}, persistant: { c: SORTIE.contamination }, stats: SORTIE.stats, menace: menace(SORTIE.profondeur, SORTIE.contamination), multButin: 1, hote: { journal: (t, g) => visiere.journal(t, g), chiffre() {}, tir() {}, mort(e) { compte.creatures = (compte.creatures || 0) + 1; if (e?.type === 'sentinelle') poste.abattu('sentinelles'); }, entree() {}, ouvert() {}, changement() {},
     chute() { visiere.fin(); setTimeout(() => { compter(compte, ab); visiere.liberer(true); poste.arreter(); ab = null; annoncer(...TX.tombe, bilan()); }, 1800); }, sas() { setTimeout(revenir, 350); } } });
   visiere.charger({ epave, ab, stats: SORTIE.stats, reprise: null, memo: null, commandes: { contamination: () => SORTIE.contamination, stimpaks: () => sac.stimpak, batteries: () => sac.batterie, changement() {}, etat: () => ({}), echange: () => null,

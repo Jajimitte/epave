@@ -4,8 +4,10 @@ import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
 const PORT = Number(process.env.EPAVE_PORT || 8879), serveur = await demarrerServeur(PORT), nav = await lancerNavigateur(), erreurs = []; let echecs = 0;
 const ok = (c, t) => { console.log(`${c ? 'OK  ' : 'ÉCHEC'} ${t}`); if (!c) echecs++; };
+for (const destin of (process.argv[2] || 'abandon,froid,feu,chair').split(',')) {
+// Un navigateur neuf à chaque fois : la finesse baisse toute seule sur une machine lente, et le jeu s'en souvient.
 const p = await (await nav.newContext({ viewport: { width: 960, height: 540 } })).newPage(); p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()); });
-await p.goto(`http://localhost:${PORT}/?essai=combat`); await p.waitForFunction(() => window.ESSAI); await p.click('button[data-mode="direct"]'); await p.waitForFunction(() => window.ESSAI.visiere?.essai.S.pos, null, { timeout: 90000 });
+await p.goto(`http://localhost:${PORT}/?essai=combat&destin=${destin}`); await p.waitForFunction(() => window.ESSAI); await p.click('button[data-mode="direct"]'); await p.waitForFunction(() => window.ESSAI.visiere?.essai.S.pos, null, { timeout: 90000 });
 await p.evaluate(() => { ESSAI.visiere.image0 = ESSAI.visiere.image; ESSAI.visiere.image = () => {}; });
 for (const type of ['rejeton', 'carcasse', 'sentinelle']) {
   const r = await p.evaluate((type) => {
@@ -21,6 +23,8 @@ for (const type of ['rejeton', 'carcasse', 'sentinelle']) {
     let n = 0, s = 0; for (let i = 0; i < a.length; i += 4) { const d = Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); if (d > 36) { n++; s += d / 3; } }
     return { points: n, ecart: n ? s / n : 0, couloir: L.n * 4 };
   }, type);
-  ok(r.points > 700 && r.ecart > 34, `${type} : on le voit venir à 12 m (${r.points} points, écart ${r.ecart.toFixed(0)})`);
+  ok(r.points > 700 && r.ecart > 34, `${destin}, ${type} : on le voit venir à 12 m (${r.points} points, écart ${r.ecart.toFixed(0)})`);
+}
+await p.close();
 }
 ok(!erreurs.length, `aucune erreur ${erreurs.slice(0, 3).join(' | ')}`); await nav.close(); serveur.close?.(); process.exit(echecs ? 1 : 0);
