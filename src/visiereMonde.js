@@ -9,6 +9,8 @@
 import { TEXTES_VISIERE } from '../data/visiere.js';
 import { creerAlea, deriver } from './alea.js';
 import { creerFoyer } from './visiereFoyer.js';
+import { DESTINS } from '../data/destins.js';
+import { garnir } from './visiereDestins.js';
 import { peindre } from './visiereMatieres.js';
 import { DIRS, cleArete } from './visiereNiveau.js';
 import { ENNEMIS_ABORDAGE } from '../data/ennemisAbordage.js';
@@ -20,7 +22,7 @@ export const WROT = [0, -Math.PI / 2, Math.PI, Math.PI / 2];
 
 // Ambiance de chaque sorte de salle. tint : teinte des parois ; off / on : lumière sans / avec
 // le courant ; neon : plafonnier ; fog : brume.
-const TH = {
+const TEINTES = {
   S: { tint: 0x9a958e, off: 0xccb898, on: 0xf6e6cc, neon: 0xe8d0a8, fog: 0x15130d },
   c: { tint: 0x8f8a84, off: 0xb9c4ae, on: 0xf2e6cc, neon: 0xd6e2c4, fog: 0x11140f },
   d: { tint: 0x8f8a84, off: 0xd8a070, on: 0xf2e6cc, neon: 0xffb070, fog: 0x14110c },
@@ -41,6 +43,7 @@ const POOL = {
   Q: ['lockers', 'case', 'crate'], I: ['cabinet', 'bed', 'curtain', 'cabinet', 'bed'], L: ['cabinet', 'console', 'case', 'curtain', 'eggs'],
   M: ['barrel', 'case', 'stack', 'lockers'], P: ['console', 'console', 'lockers'],
 };
+const CHAIR = ['tendrils', 'eggs', 'cocoon', 'tendrils']; // ce qui a poussé à la place des meubles
 const CH = { c: 0.45, d: 0.4, S: 0.6, A: 0.9, R: 0.9, Q: 0.6, I: 0.8, L: 0.8, M: 0.85, P: 0.5 };
 // Largeur le long du mur, profondeur (au sol) des meubles.
 const WID = { crate: 1, case: 0.9, barrel: 1.25, stack: 1, cabinet: 0.85, bed: 2.1, curtain: 1.4, console: 1.2, lockers: 1.4, rack: 1.4, tendrils: 1.6, eggs: 0.9, cocoon: 1.2 };
@@ -77,6 +80,9 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   const blockers = [], HOT = [], anim = [], swing = [], WALLS = [], LOTS = {}, NEON = {}, FOGC = {}, WM = {};
   const { lab, portes: DOORS, zones } = N, tmpP = new THREE.Vector3();
   const edge = regles.arete;
+  // Ce qui est arrivé ici déteint sur les lampes et sur l'air (data/destins.js).
+  const destin = N.destin || 'abandon', DE = DESTINS[destin], TH = {}, versT = (a, b) => new THREE.Color(a).lerp(new THREE.Color(b), DE.part).getHex(), sombre = creerAlea(deriver(graine, 95));
+  for (const t in TEINTES) { const o = TEINTES[t], q = DE.teinte; TH[t] = q ? { ...o, on: versT(o.on, q.lampe), off: versT(o.off, q.lampe), neon: versT(o.neon, q.neon), fog: versT(o.fog, q.air) } : o; }
   for (const t in TH) {
     FOGC[t] = new THREE.Color(TH[t].fog);
     WM[t] = M.wall; // parois invisibles (elles arrêtent la lampe et les clics) : le mur vu est dans le kit
@@ -158,7 +164,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     kitIn(L === 'c' || L === 'd' || L === 'S' || (L === 'M' && (x + z) % 2) ? 'sol_grille' : 'sol_tole', cx, 0, cz, ry, x, z, TEINTE[L]);
     kitIn('plafond', cx, LEVE, cz, ry, x, z, TEINTE[L], 'neon');
     // Sans le courant, un plafonnier sur trois est mort.
-    { const vit = courant || N.habite || (x * 13 + z * 7) % 3 !== 0; plafonniers.push({ x: cx, z: cz, zone: id, color: new THREE.Color(), vif: vit ? 1 : 0.06, d: 0, force: 0 }); }
+    { const vit = courant || N.habite || ((x * 13 + z * 7) % 3 !== 0 && !(DE.mortes && sombre() < DE.mortes)); plafonniers.push({ x: cx, z: cz, zone: id, color: new THREE.Color(), vif: vit ? 1 : 0.06, d: 0, force: 0 }); }
     for (const k of [-0.12, 0.12]) dm(gTube, NEON[id], cx + (alongX ? 0 : k), 2.785 + LEVE, cz + (alongX ? k : 0), null, 1, 1, 1, 0, ry, 0, 1);
     for (let d = 0; d < 4; d++) {
       const [dx, dz] = DIRS[d], e = edge(x, z, x + dx, z + dz);
@@ -361,7 +367,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     };
     for (const w of WALLS) {
       if (R() > CH[w.L] * (foyer ? 0.4 : 1)) continue;
-      const pool = propre ? POOL[w.L].filter((k) => !VIVANT.test(k)) : POOL[w.L], kind = pool[Math.floor(R() * pool.length)], wd = WID[kind], dp = DEP[kind] || 0;
+      const pool = propre ? POOL[w.L].filter((k) => !VIVANT.test(k)) : POOL[w.L], kind = DE.vivant && R() < DE.vivant ? CHAIR[Math.floor(R() * CHAIR.length)] : pool[Math.floor(R() * pool.length)], wd = WID[kind], dp = DEP[kind] || 0;
       const lx = (R() - 0.5) * Math.max(0, 3.4 - wd), [wx, wz] = wp(w, lx, dp + 0.2);
       if (!free(wx, wz, Math.max(0.45, wd / 2))) continue;
       const pg = new THREE.Group(); pg.position.set(lx, 0, dp ? dp + 0.32 : 0.3); if (dp) pg.rotation.y = (R() - 0.5) * 0.25;
@@ -398,6 +404,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
         } else dm(g, L === 'A' ? M.org : M.cable, cx + ox, HT - 0.05 + LEVE, cz + oz, null, 1, 1, 1, 0, 0, 0, 1);
       }
     }
+    world.userData.destin = { id: destin, poses: garnir({ THREE, KP, destin, graine, dm, deco, jeter, WALLS, occ, free, obstacles, zones, portes: DOORS, anim, emit, CELL, HT }) };
   }
   const tmp = new THREE.Vector3();
   anim.push((t, dt, pos) => {

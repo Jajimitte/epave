@@ -9,7 +9,7 @@
 //   depart: { x, z, dir }, caseDe(seg) -> [x, z] (où reprendre),
 //   poses: [{ id, genre, objet, x, z, dir, dl, ... }], mobs et renforts: [{ e, zone, x, z, ox, oz }],
 //   verrou: zone verrouillée ou null, machines, purge: zone purgeable ou null,
-//   ecrits: [{ x, z, dir, texte }], baies: [[x, z]] }
+//   ecrits: [{ x, z, dir, texte }], baies: [[x, z]], destin: ce qui est arrivé ici (data/destins.js) }
 // Chaque pont du plan devient trois rangées : la coursive au sud, les salles (deux cases de
 // profondeur) au nord ; un puits devient un passage entre deux coursives.
 // Types de zone (t) : S sas, c coursive, d puits, A soute, R réserve, Q quartiers,
@@ -18,6 +18,8 @@
 
 import { creerAlea, deriver } from './alea.js';
 import { NIVEAU, COMBAT, TEXTES_VISIERE } from '../data/visiere.js';
+import { DESTINS } from '../data/destins.js';
+import { destinDe } from './visiereDestins.js';
 
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 export const cleArete = (a, b, c, d) => (a < c || (a === c && b < d) ? `${a},${b}|${c},${d}` : `${c},${d}|${a},${b}`);
@@ -166,7 +168,8 @@ export function creerNiveau(epave, ennemis = []) {
   // Une inscription ou deux, sur les murs des coursives.
   const ecrits = [];
   const coursives = Object.keys(zones).filter((id) => zones[id].t === 'c');
-  const textes = melange([...TEXTES_VISIERE.ecrits], b);
+  const destin = destinDe(epave), propres = DESTINS[destin].ecrits; // ce qui est arrivé ici se lit aussi sur les murs
+  let textes = melange([...TEXTES_VISIERE.ecrits], b); if (propres) textes = melange([...propres], creerAlea(deriver(epave.graine, 96)));
   for (let k = 0; k < (epave.habite ? 0 : epave.ponts > 2 ? 2 : 1); k++) {
     const m = murs(b.choisir(coursives), b)[0];
     if (m) { pris.add(m.join(',')); ecrits.push({ x: m[0], z: m[1], dir: m[2], texte: textes[k] }); }
@@ -188,7 +191,7 @@ export function creerNiveau(epave, ennemis = []) {
 
   const sas = zones.S.cases[0];
   return {
-    habite: epave.habite || null, L, H, lab, zones, portes, poses, mobs, renforts, ecrits, baies, verrou, purge,
+    habite: epave.habite || null, destin, L, H, lab, zones, portes, poses, mobs, renforts, ecrits, baies, verrou, purge,
     machines: verrou ? `r${machines.i}` : null,
     segDe: (x, z) => (lab(x, z) === '.' ? -1 : seg[z][x]),
     depart: { x: sas[0], z: sas[1], dir: 1 },

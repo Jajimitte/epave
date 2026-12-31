@@ -31,6 +31,8 @@ import { creerRegles } from './visiereRegles.js';
 import { creerMonde, CELL, HT } from './visiereMonde.js';
 import { creerBrume } from './visiereBrume.js';
 import { creerMatieres } from './visiereMatieres.js';
+import { creerPatine } from './visiereDestins.js';
+import { DESTINS } from '../data/destins.js';
 import { creerDialogue } from './vaisseauHabite.js';
 import { TEXTES_EQUIPAGES as TQ } from '../data/equipages.js';
 import { creerCreatures } from './visiereCreatures.js';
@@ -101,6 +103,7 @@ export async function chargerVisiere(hote, progres = () => {}) {
     { vec3 vW = -vViewPosition * mat3(viewMatrix) + cameraPosition; float f = max(0., dot(normalize(vNormal), normalize(vViewPosition)));
       float st = abs(fract(vW.y * 58.) - .5) * 2., gr = fract(sin(dot(floor(vW.yy * 210. + (vW.x + vW.z) * 170.), vec2(12.9898, 78.233))) * 43758.5453);
       totalEmissiveRadiance *= (.16 + .84 * pow(f, 2.2)) * mix(.42, 1.25, smoothstep(.12, .85, st)) * (.82 + .18 * gr); }`); };
+  const patine = creerPatine(THREE, KM); // givre, suie ou chair, selon l'épave
   KM.neon.color.set(0x140a02); KM.oeil.color.set(0x140a02); KM.oeil.emissive.set(0xffb060); KM.oeil.emissiveIntensity = 5;
 
   // --- Rendu -------------------------------------------------------------------------------
@@ -213,14 +216,14 @@ gun.traverse(o=>{if(o.isMesh)o.castShadow=false});
 const dustN=2400,dustG=new THREE.BufferGeometry(),dp=new Float32Array(dustN*3),dr=new Float32Array(dustN);
 for(let i=0;i<dustN;i++){dp[i*3]=(Math.random()-.5)*14;dp[i*3+1]=Math.random()*HT;dp[i*3+2]=(Math.random()-.5)*14;dr[i]=Math.random()}
 dustG.setAttribute('position',new THREE.BufferAttribute(dp,3));dustG.setAttribute('rnd',new THREE.BufferAttribute(dr,1));
-const dustMat=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uCam:{value:new THREE.Vector3()},uLamp:{value:1},uPx:{value:1}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
- vertexShader:`attribute float rnd;uniform float uT,uLamp,uPx;uniform vec3 uCam;varying float vA;
-  void main(){vec3 p=position;p.y=mod(p.y+uT*(.015+.03*rnd),${HT.toFixed(1)});p.x+=sin(uT*.3+rnd*40.)*.18;p.z+=cos(uT*.23+rnd*30.)*.18;
+const dustMat=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uCam:{value:new THREE.Vector3()},uLamp:{value:1},uPx:{value:1},uAir:{value:new THREE.Vector3(1,.92,.8)},uChute:{value:.03},uPres:{value:.03}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+ vertexShader:`attribute float rnd;uniform float uT,uLamp,uPx,uChute,uPres;uniform vec3 uCam;varying float vA;
+  void main(){vec3 p=position;p.y=mod(p.y+uT*uChute*(.5+rnd),${HT.toFixed(1)});p.x+=sin(uT*.3+rnd*40.)*.18;p.z+=cos(uT*.23+rnd*30.)*.18;
    p.xz=uCam.xz+mod(p.xz-uCam.xz+7.,14.)-7.;
    vec4 mv=viewMatrix*vec4(p,1.);float dist=-mv.z;float c=dot(normalize(mv.xyz),vec3(-.04,-.02,-.999));
    float beam=smoothstep(.885,.985,c)*smoothstep(12.,.6,dist)*uLamp;
-   vA=.03+beam*1.2;gl_PointSize=uPx*(1.+rnd*1.4)*(1.+beam*1.2)*2.2/max(dist,.25);gl_Position=projectionMatrix*mv;}`,
- fragmentShader:`varying float vA;void main(){float a=smoothstep(.5,0.,length(gl_PointCoord-.5));gl_FragColor=vec4(vec3(1.,.92,.8)*a*vA,1.);}`});
+   vA=uPres+beam*1.2;gl_PointSize=uPx*(1.+rnd*1.4)*(1.+beam*1.2)*2.2/max(dist,.25);gl_Position=projectionMatrix*mv;}`,
+ fragmentShader:`uniform vec3 uAir;varying float vA;void main(){float a=smoothstep(.5,0.,length(gl_PointCoord-.5));gl_FragColor=vec4(uAir*a*vA,1.);}`});
 const dust=new THREE.Points(dustG,dustMat);dust.frustumCulled=false;scene.add(dust);
 /* -------- V3 : étincelles, ichor, débris : une seule réserve de particules, rien de créé en jeu -------- */
 const PN=700,pPos=new Float32Array(PN*3),pCol=new Float32Array(PN*3),pBase=new Float32Array(PN*3),pVel=new Float32Array(PN*3),pLife=new Float32Array(PN),pMax=new Float32Array(PN),pGrav=new Float32Array(PN),pDrag=new Float32Array(PN);
@@ -500,7 +503,7 @@ function dessinerPlan(mg){mg.clearRect(0,0,380,380);
     S.visited.add(`${S.x},${S.z}`); S.seenRooms.add(id);
     ab.main.arriver(N.segDe(S.x, S.z));
     if (id !== S.zone) { S.zone = id; sons.salle(SALLES[zoneDe(id).t]?.retour); $('room').textContent = zoneDe(id).nom; }
-    if (neuve && !N.habite && zoneDe(id).t !== 'S' && !S.flags[`t${zoneDe(id).t}`]) { S.flags[`t${zoneDe(id).t}`] = 1; if (!CB.on) say(K, auHasard(TV.salles[zoneDe(id).t])); }
+    if (neuve && !N.habite && zoneDe(id).t !== 'S' && !S.flags[`t${zoneDe(id).t}`]) { S.flags[`t${zoneDe(id).t}`] = 1; if (!CB.on) say(K, auHasard(DESTINS[N.destin].salles?.[zoneDe(id).t] || TV.salles[zoneDe(id).t])); }
     cmd.changement();
     if (S.sortie && id === 'S') { S.sortie = false; quitter(); return; }
     if (!CB.on) ambushCheck(id);
@@ -1058,7 +1061,7 @@ function update(dt,t){
     c.project(camera);if(c.z>1||Math.abs(c.x)>1||Math.abs(c.y)>1)continue;const e=marker(mi++);e.style.display='block';e.style.left=(c.x+1)/2*L.w+'px';e.style.top=(1-c.y)/2*L.h+'px'}
   for(;mi<mkPool.length;mi++)mkPool[mi].style.display='none';
   radioTick(dt);
-  {const rate=visor()<30?2.6:S.mt<1||S.marche>.1?1.5:1;const br=Math.max(0,Math.sin(t*rate*1.6));VU.uBreath.value=br*br*(visor()<40?.9:.45)}
+  {const rate=visor()<30?2.6:S.mt<1||S.marche>.1?1.5:1;const br=Math.max(0,Math.sin(t*rate*1.6));VU.uBreath.value=br*br*Math.min(1,(visor()<40?.9:.45)+(DESTINS[N.destin].souffle||0));patine.temps(t)}
   heartT-=dt;if(visor()<30&&heartT<=0){SFX.heart();heartT=visor()<15?.6:.9}
   VU.uFrost.value+=((visor()<50?(50-visor())/50*.9:0)-VU.uFrost.value)*Math.min(1,dt);
 }
@@ -1115,6 +1118,7 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
       courant = Boolean(N.verrou) && a.ouverts.has('k900');
       const habite = Boolean(N.habite), eclaire = habite || courant || (!N.verrou && creerAlea(deriver(ep.graine, 72))() < 0.35);
       monde = creerMonde(X, { niveau: N, regles: R, graine: ep.graine, ouverts: a.ouverts, courant }); scene.add(monde.world); monde.eclairage(eclaire);
+      { const D = DESTINS[N.destin], A = D.air, U = dustMat.uniforms; patine.regler(D.patine); U.uAir.value.set(...(A?.couleur || [1, 0.92, 0.8])); U.uChute.value = A?.chute ?? 0.03; U.uPres.value = A?.presence ?? 0.03; }
       ({ HOT, MOBS, blockers } = monde); TOUTES = Object.values(monde.roomLights).flat();
       // Où : la case sauvegardée, sinon celle de la salle où était le héros, sinon le sas.
       const v = /^(\d+),(\d+),([0-3]),(\d+),(\d+)(?:,(\d+))?$/.exec(reprise || '')?.slice(1).map((q) => (q === undefined ? null : Number(q)));
@@ -1143,7 +1147,7 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
       scene.fog.color.copy(monde.FOGC[N.zones[S.zone].t]); lumiereCommune(); cadrerCarte(); monde.lotsMaj(x, z, true); setObj(); $('room').textContent = zoneDe(S.zone).nom; sons.salle(SALLES[zoneDe(S.zone).t]?.retour); updInv();
       camera.position.set(pos.x, 1.62, pos.z); mesure = 0; resize(); hud(); boussole();
       dialogue.fermer(); PQ.h = null; gun.visible = !habite; direct.charger(habite ? 'tour' : reglages.valeurs.combatEpave, CB); $('app').classList.remove('parle'); $('app').classList.toggle('habite', habite);
-      if (habite) { if (!reprise) say(...N.habite.accueil); } else if (!reprise) { say(K, TV.salles.S[0]); plusTard(function ecoute() { if (CB.direct || direct.conseille) { plusTard(ecoute, 1500); return; } if (!CB.on) toast('Avant d\'ouvrir une porte, écoute : Résonance (R)'); }, 2500); }
+      if (habite) { if (!reprise) say(...N.habite.accueil); } else if (!reprise) { say(K, auHasard(DESTINS[N.destin].arrivee || TV.salles.S)); plusTard(function ecoute() { if (CB.direct || direct.conseille) { plusTard(ecoute, 1500); return; } if (!CB.on) toast('Avant d\'ouvrir une porte, écoute : Résonance (R)'); }, 2500); }
       prechauffer(); cmd.changement(); $('app').focus({ preventScroll: true });
       // La souris a été prise dès le clic sur « Aborder » (ecranAbordage.js) : la visière la garde, on regarde tout de suite librement.
       voulue = Boolean(document.pointerLockElement);
@@ -1162,13 +1166,13 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
     memoire() { const eveil = new Set(CB.on ? alive().map((m) => m.zone) : []); return `${eveil.size ? CB.zone : ''}|${Object.keys(S.scanned).filter((id) => !eveil.has(id)).join(',')}|${[...S.grilles].join(',')}|${S.purge ? 1 : 0}`; },
     fin() { S.dead = true; $('hud').classList.add('dead'); $('app').classList.remove('combat', 'eux'); },
     journal(texte, genre) { if (genre !== 'alerte' || !ab) return; if (CB.direct && direct.blesse(texte)) return; toast(texte); },
-    liberer(garderSouris) { sons.salle(); dialogue.fermer(); direct.liberer(); if (!garderSouris) rendre(); voulue = false; tenues.clear(); vit.set(0, 0); jeton++; for (const h of HOT) h.tex?.dispose(); cible = null; penche = 0; monde?.liberer(); creatures.liberer(); monde = null; ab = null; HOT = []; MOBS = []; blockers = []; TOUTES = []; closeDoc(); },
+    liberer(garderSouris) { patine.regler(null); sons.salle(); dialogue.fermer(); direct.liberer(); if (!garderSouris) rendre(); voulue = false; tenues.clear(); vit.set(0, 0); jeton++; for (const h of HOT) h.tex?.dispose(); cible = null; penche = 0; monde?.liberer(); creatures.liberer(); monde = null; ab = null; HOT = []; MOBS = []; blockers = []; TOUTES = []; closeDoc(); },
     essai: {
       get S() { return S; }, get CB() { return CB; }, get N() { return N; }, get R() { return R; }, get mobs() { return MOBS; }, get objets() { return HOT; }, get memoire() { return renderer.info.memory; }, racine,
       agir: (id) => agir(HOT.find((h) => h.id === id)), scan, allerCase, agirCombat, finTour, sim, gestes, vue: (o = {}) => { if ('tang' in o) S.tang = o.tang; }, combat: (kind, zone) => startCombat(kind, dormeurs(zone)),
       ou, bruitsDeSalle,
       regarder(x, z, dir) { Object.assign(S, { x, z, dir, yaw: -dir * Math.PI / 2, yawT: -dir * Math.PI / 2, mt: 1, tang: 0, path: [], pos: W2(x, z) }); arrive(); },
-      get direct() { return direct; }, get creatures() { return creatures; }, get monde() { return monde; }, get dialogue() { return dialogue; }, REGLAGE, parler: (qui) => parler(HOT.find((h) => h.pose.qui === qui)), get prise() { return prise; }, tenir(a, oui = true) { if (oui) tenues.set(a, a); else tenues.delete(a); },
+      get direct() { return direct; }, get creatures() { return creatures; }, patine, get monde() { return monde; }, get dialogue() { return dialogue; }, REGLAGE, parler: (qui) => parler(HOT.find((h) => h.pose.qui === qui)), get prise() { return prise; }, tenir(a, oui = true) { if (oui) tenues.set(a, a); else tenues.delete(a); },
       avancer(s) { for (let t = 0; t < s && ab; t += 0.05) avancer(0.05); },
       avancer1(d) { const k = d * direct.rythme(d); temps += k; if (ab) avancer(k); }, // une image, au rythme du combat en direct
       get moteur() { return { THREE, renderer, composer, scene, camera, brume, bloom, visorPass, KM, VU }; },
