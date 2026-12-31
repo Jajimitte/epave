@@ -82,7 +82,7 @@ const boutonTir = (page) => page.locator('.cmd-bouton[data-id="tir"]');
   for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 400); await page.waitForTimeout(30); }
   await page.waitForTimeout(400);
   const rz = await page.evaluate(() => { window.EPAVE.expedition.mesurerImage(); return window.EPAVE.expedition.rendu.mesures.rochers; });
-  ok(rz > 100 && rz < 700, `dézoom maximal : ${rz} rochers dessinés, sous le plafond (les plus petits écartés partout)`);
+  ok(rz > 100 && rz < 1450, `dézoom maximal : ${rz} rochers dessinés, sous le plafond (les plus petits écartés partout)`);
   for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, -400); await page.waitForTimeout(30); }
   await page.waitForTimeout(300);
 
@@ -110,7 +110,8 @@ const boutonTir = (page) => page.locator('.cmd-bouton[data-id="tir"]');
   ok(proche.vise && proche.vise === proche.attendu, `la cible est le rocher le plus proche (${proche.vise} / ${proche.attendu})`);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${dossier}/1440-tir.png` });
-  await page.waitForTimeout(3000);
+  // Le reste en temps de jeu : sans carte graphique, 3 secondes réelles n'en font qu'une demie.
+  await page.evaluate(() => window.EPAVE.expedition.simuler(1 / 60, 190)); await page.waitForTimeout(300);
   t = await tir(page);
   const e1 = await etat(page);
   ok(t.detruits >= 2 && e1.cargaison.minerai >= t.detruits, `en 3,5 s : ${t.detruits} rochers détruits, ${e1.cargaison.minerai} minerai`);

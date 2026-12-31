@@ -15,7 +15,10 @@ globalThis.window = globalThis;
 globalThis.addEventListener = () => {};
 globalThis.requestAnimationFrame = () => 0;
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
-globalThis.document = { querySelector: () => null, addEventListener() {}, documentElement: { classList: { add() {}, toggle() {} }, style: { setProperty() {} }, dataset: {} } };
+// Un élément de page factice : tout se lit, tout s'appelle, rien ne se passe.
+const rien = () => new Proxy(function () {}, { get: (o, k) => (k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? undefined : rien()), apply: () => rien(), set: () => true });
+globalThis.Image = function () { return rien(); };
+globalThis.document = { getElementById: rien, createElement: rien, querySelector: () => null, addEventListener() {}, documentElement: { classList: { add() {}, toggle() {} }, style: { setProperty() {} }, dataset: {} } };
 console.warn = () => {};
 
 const { partie } = await import('../src/sauvegarde.js');

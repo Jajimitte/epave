@@ -43,6 +43,12 @@ async function attendre(page, fn, arg, ms = 20000) {
   return page.waitForFunction(fn, arg, { timeout: ms, polling: 200 }).then(() => true, () => false);
 }
 
+// La même attente, comptée en secondes de jeu : sans carte graphique, une minute réelle ne fait que quelques secondes de vol.
+async function jouer(page, fn, arg, secondes) {
+  for (let t = 0; t < secondes; t += 1) { if (await page.evaluate(fn, arg)) return true; await page.evaluate(() => window.EPAVE.expedition.simuler(1 / 30, 30)); await page.waitForTimeout(40); }
+  return page.evaluate(fn, arg);
+}
+
 // Cherche dans la galaxie (en survolant les amas) un ennemi du type voulu, au repos.
 async function chercherEnnemi(page, type) {
   const e0 = await ex(page);
@@ -121,15 +127,14 @@ async function combattre(page, nom, type) {
   await teleporter(page, e.x + 1400, e.y);
   await page.waitForTimeout(200);
   await cliquerMonde(page, e.x + 250, e.y);
-  const debut = Date.now();
-  const fini = await attendre(page, (id) => {
+  const fini = await jouer(page, (id) => {
     const c = window.EPAVE.expedition.etat.combat;
     return !c.ennemis.some((q) => q.id.startsWith(id.split('.').slice(0, 2).join('.')) && q.etat !== 'repos') && c.morts > 0
       && !c.ennemis.some((q) => q.id === id);
-  }, e.id, 40000);
+  }, e.id, 60);
   const c = await cbt(page);
   await page.screenshot({ path: `${dossier}/${nom}-combat-${type}.png` });
-  ok(fini && !c.tombe, `${nom} : ${type} battu au palier ${(await ex(page)).profondeur} en ${((Date.now() - debut) / 1000).toFixed(0)} s (coque ${Math.round(avant.coque)} -> ${Math.round(c.coque)}, bouclier ${Math.round(c.bouclier)})`);
+  ok(fini && !c.tombe, `${nom} : ${type} battu au palier ${(await ex(page)).profondeur} (coque ${Math.round(avant.coque)} -> ${Math.round(c.coque)}, bouclier ${Math.round(c.bouclier)})`);
   return c;
 }
 
@@ -142,17 +147,17 @@ async function attaquerNid(page, nom) {
   await page.waitForTimeout(200);
   const avant = await cbt(page);
   await cliquerMonde(page, nid.x, nid.y);
-  const panneau = await attendre(page, () => Boolean(document.querySelector('dialog[open] [data-id], dialog[open] .panneau')), null, 20000);
+  const panneau = await jouer(page, () => Boolean(document.querySelector('dialog[open] [data-id], dialog[open] .panneau')), null, 20);
   ok(panneau, `${nom} : le panneau du nid s'ouvre à l'arrivée`);
   const bAttaque = page.getByRole('button', { name: 'Attaquer le nid' });
   if (await bAttaque.count()) await bAttaque.click(); else await page.keyboard.press('Escape');
   // Reculer un peu : on tire de loin.
-  const d = await attendre(page, (i) => window.EPAVE.expedition.combat.etatNid(i)?.detruit, nid.i, 60000);
+  const d = await attendre(page, (i) => window.EPAVE.expedition.combat.etatNid(i)?.detruit, nid.i, 60);
   const c = await cbt(page);
   await page.screenshot({ path: `${dossier}/${nom}-nid.png` });
   ok(d && !c.tombe, `${nom} : nid détruit (coque ${Math.round(avant.coque)} -> ${Math.round(c.coque)}, ${c.morts} ennemis tués en tout)`);
   // Les Rejetons des vagues finissent par être abattus.
-  await attendre(page, () => !window.EPAVE.expedition.etat.combat.ennemis.some((q) => q.etat === 'agressif'), null, 20000);
+  await attendre(page, () => !window.EPAVE.expedition.etat.combat.ennemis.some((q) => q.etat === 'agressif'), null, 20);
 }
 
 // Saut par une sortie du type voulu (ou n'importe laquelle) : le joueur y va, le panneau
