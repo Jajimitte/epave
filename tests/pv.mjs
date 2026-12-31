@@ -28,7 +28,7 @@ import { MODULES_VAISSEAU } from '../data/chantier.js';
 
 const dossier = process.argv[2] || 'captures';
 mkdirSync(dossier, { recursive: true });
-const PORT = 8796;
+const PORT = Number(process.env.EPAVE_PORT || 8796);
 const ADRESSE = `http://localhost:${PORT}/`;
 const serveur = await demarrerServeur(PORT);
 const navigateur = await lancerNavigateur();
@@ -335,7 +335,10 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   const e = await partie(page);
   ok(e.version === VERSION_SAUVEGARDE && e.phare && Object.keys(e.phare.survivants).length === 0 && e.phare.journal.length === 0, `migration main : version ${e.version}, champ phare neuf (rien inventé en expédition)`);
   const champs = ['ressources', 'modules', 'heros', 'consommables', 'expeditions', 'vaisseau', 'secteurs', 'journaux', 'plans', 'baie', 'crise', 'depart', 'descente', 'creeLe'];
-  const diff = champs.filter((k) => JSON.stringify(e[k]) !== JSON.stringify(origine[k]));
+  // Chaque valeur d'origine est encore là, à sa place ; un champ ajouté depuis (les tourelles) a le droit d'apparaître.
+  const garde = (a, b) => (a && typeof a === 'object' ? Boolean(b) && Array.isArray(a) === Array.isArray(b) && (!Array.isArray(a) || a.length === b.length) && Object.keys(a).every((k) => garde(a[k], b[k])) : a === b);
+  if (garde({ a: [1, { b: 2 }] }, { a: [1, { b: 3 }] }) || garde([1, 2], [1]) || !garde({ a: 1 }, { a: 1, b: 2 })) throw new Error('garde() ne voit pas une perte');
+  const diff = champs.filter((k) => !garde(origine[k], e[k]));
   ok(!diff.length, `migration main : tout est gardé (${diff.join(', ') || champs.length + ' champs identiques'})`);
   const ex = ['graine', 'profondeur', 'pois', 'sorties', 'epaves', 'carburant', 'commenceLe'].filter((k) => JSON.stringify(e.expedition[k]) !== JSON.stringify(origine.expedition[k]));
   ok(!ex.length && e.expedition.abordage?.graine === origine.expedition.abordage.graine && e.expedition.abordage.poi === origine.expedition.abordage.poi,
