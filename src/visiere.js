@@ -710,7 +710,7 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
       if (r.stimpak) lignes.push(['obj', 'Stimpak']);
       for (const j of r.journaux) lignes.push(['obj', `Journal · ${JOURNAUX.find((v) => v.id === j)?.titre || j}`]);
       if (r.plans.length) lignes.push(['plan', 'Plan de vaisseau']);
-      if (direct.actif && g !== 'console') { const k = direct.trouver(); lignes.push(['obj', k > 1 ? `Chargeur ×${k}` : 'Chargeur']); }
+      if (direct.actif && g !== 'console') lignes.push(['obj', direct.trouver().texte]);
       if (cache) { if (alea() < 0.5) { S.fusees++; lignes.push(['obj', 'Fusée éclairante']); } else { S.leurres++; lignes.push(['obj', 'Leurre sonore']); } SFX.bump(); }
       monde.ouvrirVisuel(h);
       lootCard(cache ? 'Cache secrète' : g === 'console' ? 'Console lue' : h.label, lignes);
