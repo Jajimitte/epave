@@ -298,6 +298,7 @@ export function creerEcranAbordage({ retour }) {
     journal.replaceChildren();
     const stats = statsAPied(), rendu3D = !enVisiere;
     ab = creerAbordage({
+      lus: partie.etat.journaux || [],
       epave, etat: a, persistant, stats,
       menace: menace(ex.profondeur, persistant.c || 0), multButin,
       hote: sonsAbordage({ // ES : tirs, coups, portes, caisses, consoles, stimpak

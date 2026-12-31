@@ -4,6 +4,8 @@ import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
 import { marche } from './marche.mjs';
 import { DESTINS } from '../data/destins.js';
+import { JOURNAUX, SUITES_JOURNAUX } from '../data/textesAbordage.js';
+import { creerAbordage } from '../src/abordage.js';
 import { SONS } from '../data/sons.js';
 import { TEXTES_VISIERE } from '../data/visiere.js';
 import { destinDe } from '../src/visiereDestins.js';
@@ -28,6 +30,11 @@ const niv = creerNiveau(genererEpave(11, 1), []), salle = Object.values(niv.zone
   const allure = C.vitesse(m); for (let i = 0; i < 15; i++) C.maj(1 / 30, { x: salle[0] * 4 + 1, z: salle[1] * 4, allure: 1, doux: false, lampe: false, dx: 1, dz: 0 }, [m]); return { allure, entendu: m.ia.eveil }; };
 const J = Object.fromEntries(ids.map((k) => [k, juger(k)])); ok(Math.abs(J.froid.allure / J.abandon.allure - DESTINS.froid.effet.vitesse) < 0.001, `le froid ralentit (${J.froid.allure.toFixed(2)} contre ${J.abandon.allure.toFixed(2)} m/s)`);
 ok(J.abandon.entendu > 0 && J.feu.entendu < J.abandon.entendu * 0.7 && J.chair.entendu > J.abandon.entendu * 1.25, `la cendre étouffe les pas, la chair les sent (${['feu', 'abandon', 'chair'].map((k) => J[k].entendu.toFixed(3)).join(' < ')})`);
+// Les journaux : dans une épave gelée, les quatre pages du froid, dans l'ordre et une seule fois, puis les autres.
+{ const pages = (id, lus) => { const vus = []; for (let g = 1; vus.length < 8 && g < 400; g++) { const ep = genererEpave(g, 2); ep.destin = id; const ab = creerAbordage({ epave: ep, etat: {}, persistant: { c: 0 }, stats: { pvMax: 100, batteries: 100, degats: 10, defense: 0 }, lus: [...lus, ...vus], hote: { journal() {}, chiffre() {}, tir() {}, mort() {}, entree() {}, ouvert() {}, changement() {}, chute() {}, sas() {} } });
+    for (const c of ep.segments.map((x) => x.console).filter(Boolean)) vus.push(...ab.main.ouvrir('console', c).journaux); } return vus; };
+  for (const id of ids) { const v = pages(id, []), n = JOURNAUX.filter((j) => j.destin === id).length; ok(v.length > 7 && new Set(v.slice(0, 8)).size === 8 && v.slice(0, n).join() === JOURNAUX.filter((j) => j.destin === id).map((j) => j.id).join() && v.slice(n, 8).every((x) => !JOURNAUX.find((j) => j.id === x).destin), `${id} : ${n ? 'ses quatre pages dans l\'ordre, puis les autres' : 'les journaux de tout le monde'} (${v.slice(0, 5).join(' ')})`); }
+  ok(JOURNAUX.every((j) => /^[a-z0-9.-]{1,40}$/.test(j.id) && j.texte.length < 260) && new Set(JOURNAUX.map((j) => j.id)).size === JOURNAUX.length && Object.keys(SUITES_JOURNAUX).every((k) => DESTINS[k]), `${JOURNAUX.length} journaux, que la sauvegarde sait garder`); }
 const serveur = await demarrerServeur(PORT), nav = await lancerNavigateur(), erreurs = [];
 async function visiter(liste) {
   const p = await (await nav.newContext({ viewport: { width: 640, height: 360 } })).newPage(), R = []; p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()); });

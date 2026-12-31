@@ -89,4 +89,22 @@ export const JOURNAUX = [
   { id: 'j06', titre: 'Carnet d\'un mécanicien', texte: 'Les lampes tiennent l\'essaim à distance. Pas longtemps. Gardez toujours une batterie pleine.' },
   { id: 'j07', titre: 'Fréquence d\'urgence', texte: 'Ici le cargo Vesna. Nous entendons un chant sur toutes les bandes. Il connaît nos noms.' },
   { id: 'j08', titre: 'Rapport de sécurité', texte: 'Les sentinelles ne reconnaissent plus l\'équipage. Elles tirent sur tout ce qui a encore un pouls.' },
+  // Quatre pages par histoire d'épave (data/destins.js), données dans l'ordre : d'un vaisseau à l'autre, les mêmes jours.
+  { id: 'froid1', destin: 'froid', titre: 'Quart machine, jour 2', texte: 'Le chauffage a lâché cette nuit. Le chef mécanicien parle de deux heures de travail. En attendant, on dessine dans la buée des hublots.' },
+  { id: 'froid2', destin: 'froid', titre: 'Quart machine, jour 5', texte: 'Moins quarante et un dans les coursives. On dort tous dans la même salle. Le chef ne répare plus rien : il dit que le circuit marche. La chaleur part bien. Elle n\'arrive pas.' },
+  { id: 'froid3', destin: 'froid', titre: 'Quart machine, jour 8', texte: 'On a trouvé où elle va. Derrière la cloison de la soute, il fait trente degrés. Quelque chose y est roulé en boule. Quand on pousse les chaudières, ça grandit.' },
+  { id: 'froid4', destin: 'froid', titre: 'Quart machine, jour 9', texte: 'J\'ai coupé le chauffage pour de bon. Le froid les ralentit. Nous aussi. On s\'est assis ensemble et on compte les respirations. J\'écris encore parce que c\'est moi qui compte.' },
+  { id: 'feu1', destin: 'feu', titre: 'Registre incendie, exercice', texte: 'Exercice réussi en quatre minutes. À noter : deux matelots n\'ont pas voulu sortir de la soute. Ils disaient qu\'il y faisait bon.' },
+  { id: 'feu2', destin: 'feu', titre: 'Registre incendie, note du second', texte: 'Ils sont onze, maintenant, à dormir en bas. Ils ne mangent plus. On les remonte, ils redescendent. Ils ne nous en veulent même pas. C\'est ça, le pire.' },
+  { id: 'feu3', destin: 'feu', titre: 'Registre incendie, essai au chalumeau', texte: 'Le feu les fait reculer. Pas tous, et pas longtemps : ils brûlent mal. Ils se serrent les uns contre les autres et ils attendent que ça passe.' },
+  { id: 'feu4', destin: 'feu', titre: 'Registre incendie, dernière page', texte: 'Pont 2 fermé, air coupé, tout le carburant au sol. Le second a frappé, de l\'autre côté de la porte. C\'était bien sa voix. J\'ai allumé quand même.' },
+  { id: 'lutte1', destin: 'lutte', titre: 'Carnet d\'un matelot, page 1', texte: 'Le capitaine a reçu un ordre de la Régie et ne veut pas dire lequel. On a changé de route. On ne s\'arrête plus aux appels de détresse.' },
+  { id: 'lutte2', destin: 'lutte', titre: 'Carnet d\'un matelot, page 6', texte: 'On a ouvert son coffre. L\'ordre tient en une ligne : livrer la soute C, ne pas l\'ouvrir, ne pas compter l\'équipage à l\'arrivée.' },
+  { id: 'lutte3', destin: 'lutte', titre: 'Carnet d\'un matelot, page 9', texte: 'On a voté à main levée. Dix-neuf contre quatorze. Personne n\'a accepté le résultat. Le pont 1 est à nous, le pont 2 à eux. On a soudé les échelles.' },
+  { id: 'lutte4', destin: 'lutte', titre: 'Carnet d\'un matelot, page 12', texte: 'Deux jours qu\'on se tire dessus. Cette nuit, ça a cogné dans la soute C. Des deux côtés, on a arrêté de tirer pour écouter. Il me reste onze balles. Je vais leur proposer de partager.' },
+  { id: 'chair1', destin: 'chair', titre: 'Journal de bord, la tache', texte: 'La tache de la cloison 12 a repoussé. Le médecin l\'avait brûlée hier. Elle est tiède. Le chat dort contre.' },
+  { id: 'chair2', destin: 'chair', titre: 'Journal de bord, l\'air', texte: 'On gagne de l\'air. Trois jours d\'avance sur les réserves. C\'est elle qui le fait, la chose des murs. Le capitaine interdit qu\'on y touche.' },
+  { id: 'chair3', destin: 'chair', titre: 'Journal de bord, les portes', texte: 'Ce matin, les portes se sont ouvertes avant qu\'on arrive. Elle connaît nos horaires. Les plus jeunes lui disent bonjour.' },
+  { id: 'chair4', destin: 'chair', titre: 'Journal de bord, à qui lira', texte: 'On n\'a plus besoin de manger. On n\'a presque plus besoin de marcher. Ne vous inquiétez pas pour nous, et venez. Elle dit que le Phare est tout près.' },
 ];
+export const SUITES_JOURNAUX = { froid: 'Ceux qui ont gelé', feu: 'Ceux qui ont mis le feu', lutte: 'Ceux qui se sont battus', chair: 'Ceux qui sont restés' }; // titres aux Archives

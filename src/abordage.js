@@ -11,6 +11,7 @@
 //   des ressources trouvées.
 //   hote : événements { journal(texte, genre), chiffre(x, y, n, genre), tir(de, vers, genre),
 //   mort(ennemi), entree(seg), ouvert(objet, butin), chute(), sas(), changement() }.
+//   lus : ids des journaux déjà gardés ; une console donne d'abord la suite de l'histoire de l'épave.
 // ab.aller(seg) : le héros y va seul (chemin automatique) ; en entrant dans une salle occupée,
 //   il s'arrête et se bat. Une fois la salle sûre, il fouille les caisses puis lit la console.
 // ab.reculer() : revient dans la salle d'où il vient, sans s'arrêter (les ennemis ne suivent
@@ -26,6 +27,7 @@
 // Positions : x en mètres le long des ponts, y = numéro de pont (fractionnaire dans un puits).
 
 import { creerAlea } from './alea.js';
+import { destinDe } from './visiereDestins.js';
 import { chemin as cheminSegments, segmentEn, genererEnnemis } from './abordageGen.js';
 import { HEROS_PIED, LAMPE, BUTIN_CAISSE, BUTIN_CONSOLE, PLANS } from '../data/abordage.js';
 import { ENNEMIS_ABORDAGE, DEGATS_SANS_LAMPE } from '../data/ennemisAbordage.js';
@@ -49,7 +51,7 @@ export function texteButin(b) {
   return l.join(', ');
 }
 
-export function creerAbordage({ epave, etat, persistant, stats, menace = 1, multButin = 1, hote }) {
+export function creerAbordage({ epave, etat, persistant, stats, menace = 1, multButin = 1, hote, lus = [] }) {
   const S = epave.segments;
   const visitees = new Set(String(persistant.v || '').split(',').filter((x) => x !== '').map(Number));
   const ouverts = ensemble(persistant.o);
@@ -174,11 +176,17 @@ export function creerAbordage({ epave, etat, persistant, stats, menace = 1, mult
     if (a() < B.plan.chance) r.plans.push(PLANS[Math.floor(a() * PLANS.length)]);
     return r;
   }
+  // La page suivante de ce qui est arrivé ici ; sinon un journal jamais lu ; sinon n'importe lequel.
+  function choisirJournal(x) {
+    const neuf = (j) => !lus.includes(j.id) && !butin.journaux.includes(j.id), id = destinDe(epave), suite = JOURNAUX.find((j) => j.destin === id && neuf(j));
+    if (suite) return suite.id;
+    const divers = JOURNAUX.filter((j) => !j.destin), l = divers.some(neuf) ? divers.filter(neuf) : divers; return l[Math.floor(x * l.length)].id;
+  }
   function lireConsole(k) {
     const a = creerAlea(k.graine);
     const r = butinVide();
     r.donnees = plus(entre(a, BUTIN_CONSOLE.donnees));
-    if (a() < BUTIN_CONSOLE.journal) r.journaux.push(JOURNAUX[Math.floor(a() * JOURNAUX.length)].id);
+    if (a() < BUTIN_CONSOLE.journal) r.journaux.push(choisirJournal(a()));
     return r;
   }
   function ajouterButin(r) {

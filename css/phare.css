@@ -70,8 +70,7 @@
 .pv-service p { margin: 0; }
 .pv-troc li { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
 .pv-fleche { color: var(--texte-2); }
-.pv-archives { display: grid; gap: .35rem; }
-.pv-archives ul { max-height: 14rem; overflow-y: auto; padding-right: .3rem; }
+.pv-archives { display: grid; gap: .35rem; } .pv-archives .ch-sous-titre { margin-top: .5rem; }
 .module-occupant { color: var(--console); }
 .ch-remise { color: var(--console); font-size: 1rem; }
 .pv-emplacement > .etiquette { justify-self: start; }

@@ -24,7 +24,7 @@ import {
 import { fenetreQuais, listeQuais } from './quais.js'; // RT
 import { TEXTES_PHARE_VIVANT as T } from '../data/phareVivant.js';
 import { RESSOURCES } from '../data/ressources.js';
-import { JOURNAUX } from '../data/textesAbordage.js';
+import { JOURNAUX, SUITES_JOURNAUX } from '../data/textesAbordage.js';
 
 const remplir = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const nomRes = (id, q = 2) => {
@@ -246,10 +246,11 @@ export function blocService(moduleId) {
         } }, T.soinsBouton),
         s === 'deja' ? el('span', { class: 'texte-secondaire' }, T.soinsDeja) : s === 'plein' ? el('span', { class: 'texte-secondaire' }, T.soinsPlein) : null);
     } else if (S.service.id === 'archives') {
-      const lus = (e.journaux || []).map((id) => JOURNAUX.find((j) => j.id === id)).filter(Boolean);
+      const lus = JOURNAUX.filter((j) => (e.journaux || []).includes(j.id)), fiche = (j) => el('li', {}, el('strong', {}, j.titre), el('br'), el('span', { class: 'texte-secondaire' }, j.texte)); // dans l'ordre du récit
       corps = lus.length
         ? el('div', { class: 'pv-archives' }, el('h3', { class: 'ch-sous-titre' }, `${T.archivesTitre} (${lus.length})`),
-          el('ul', {}, lus.map((j) => el('li', {}, el('strong', {}, j.titre), el('br'), el('span', { class: 'texte-secondaire' }, j.texte)))))
+          el('ul', {}, lus.filter((j) => !j.destin).map(fiche)),
+          Object.entries(SUITES_JOURNAUX).flatMap(([id, nom]) => { const l = lus.filter((j) => j.destin === id), n = JOURNAUX.filter((j) => j.destin === id).length; return l.length ? [el('h3', { class: 'ch-sous-titre' }, `${nom} (${l.length}/${n})`), el('ul', {}, l.map(fiche))] : []; }))
         : el('p', { class: 'texte-secondaire' }, T.archivesVides);
     } else if (S.service.id === 'mecanique') {
       corps = el('p', { class: 'texte-secondaire' }, remplir(T.remise, { n: remiseMecanique() }));

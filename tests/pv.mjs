@@ -181,7 +181,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
 
   // Les quatre autres survivants (objectifs faits plus tôt) : ils arrivent au prochain passage.
   const scanAvant = await page.evaluate(async () => (await import('./src/statsVaisseau.js')).statsVaisseau(window.EPAVE.partie.etat).scannerPortee);
-  await modifier(page, (e) => { e.secteurs.objectifs.push('s1a-epave', 's1c-debris', 's2a-epave', 's2b-survivant'); e.journaux = ['j02', 'j07']; });
+  await modifier(page, (e) => { e.secteurs.objectifs.push('s1a-epave', 's1c-debris', 's2a-epave', 's2b-survivant'); e.journaux = ['j02', 'j07', 'froid2', 'froid1', 'chair1']; });
   await continuer(page);
   await page.waitForSelector('dialog.fenetre-sauvetage[open]', { timeout: 5000 }).catch(() => {});
   await page.screenshot({ path: `${dossier}/pv-sauvetage-plusieurs.png` });
@@ -228,6 +228,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   await page.waitForSelector('.base-panneau .pv-service[data-service="archives"]');
   const arch = await page.locator('.base-panneau .pv-service').textContent();
   ok(/Note du médecin/.test(arch) && /Fréquence d'urgence/.test(arch), 'archives : Ilse classe les journaux de bord trouvés');
+  ok(/Ceux qui ont gelé \(2\/4\).*jour 2.*jour 5.*Ceux qui sont restés \(1\/4\)/s.test(arch), 'archives : les pages d\'une même histoire ensemble, dans l\'ordre du récit');
   await page.screenshot({ path: `${dossier}/pv-archives.png` });
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   ok(!page.erreurs.length, `sauvetage, installation, services : console sans erreur ${page.erreurs.join(' | ')}`);
