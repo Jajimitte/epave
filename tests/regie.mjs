@@ -1,6 +1,7 @@
 // La Régie : règles des ordres, sans navigateur. node tests/regie.mjs
 import * as R from '../src/regie.js';
 import { ORDRES, COTES, TEXTES_REGIE as T } from '../data/regie.js';
+import { JOURNAUX } from '../data/textesAbordage.js';
 import { nourrir } from '../src/coeur.js';
 import { secteursDepart } from '../src/secteurs.js';
 import { phareDepart } from '../src/phareVivant.js';
@@ -13,7 +14,7 @@ ok(r.ok && e.ressources.ferraille === 20 && e.regie.remplis === 1 && R.etatOrdre
 ok(!R.transmettre(e).ok, 'un ordre pas fini ne se transmet pas');
 const vus = new Set(); let promus = 0, bloque = 0;
 for (let i = 0; i < 60; i++) {
-  e.expeditions += 1; e.secteurs.objectifs.push(`x${i}`); if (i < 9) e.journaux.push(`j${i}`); R.suivre(e); o = R.etatOrdre(e); vus.add(o.ordre.id);
+  e.expeditions += 1; e.secteurs.objectifs.push(`x${i}`); if (i < JOURNAUX.length) e.journaux.push(`j${i}`); R.suivre(e); o = R.etatOrdre(e); vus.add(o.ordre.id);
   if (!o.pret && o.ordre.genre === 'livrer') { const x = { ...e.ressources }; for (const k in e.ressources) e.ressources[k] = 0; const q = R.transmettre(e); if (q.ok || !q.manque) bloque++; e.ressources = x; for (const [k, n] of Object.entries(o.ordre.cout)) e.ressources[k] += n; }
   else if (o.ordre.compte === 'niveaux') { const avant = o.ordre.id; ok(R.changerOrdre(e).ok && R.etatOrdre(e).ordre.id !== avant, 'changer d\'ordre : un autre arrive'); }
   if (R.transmettre(e).promu) promus++;

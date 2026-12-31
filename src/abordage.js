@@ -176,11 +176,13 @@ export function creerAbordage({ epave, etat, persistant, stats, menace = 1, mult
     if (a() < B.plan.chance) r.plans.push(PLANS[Math.floor(a() * PLANS.length)]);
     return r;
   }
-  // La page suivante de ce qui est arrivé ici ; sinon un journal jamais lu ; sinon n'importe lequel.
+  // La page suivante de ce qui est arrivé ici ; sinon un journal jamais lu, puis la suite d'une autre histoire : tant
+  // qu'il en reste un d'inconnu, c'est lui (un ordre de la Régie en demande). Quand tout est lu, n'importe lequel.
   function choisirJournal(x) {
     const neuf = (j) => !lus.includes(j.id) && !butin.journaux.includes(j.id), id = destinDe(epave), suite = JOURNAUX.find((j) => j.destin === id && neuf(j));
     if (suite) return suite.id;
-    const divers = JOURNAUX.filter((j) => !j.destin), l = divers.some(neuf) ? divers.filter(neuf) : divers; return l[Math.floor(x * l.length)].id;
+    const divers = JOURNAUX.filter((j) => !j.destin && neuf(j)); if (divers.length) return divers[Math.floor(x * divers.length)].id;
+    return (JOURNAUX.find(neuf) || JOURNAUX[Math.floor(x * JOURNAUX.length)]).id;
   }
   function lireConsole(k) {
     const a = creerAlea(k.graine);
