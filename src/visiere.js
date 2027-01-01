@@ -984,7 +984,7 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
   }
 
   // --- Combat en direct (src/visiereDirect.js) : tout ce qu'il emprunte à la visière -----------------
-  const direct = creerDirect({ THREE, S, SFX, camera, gun, muzzle, flashSprite, trPool, emit, ichor, flash, scene, racine, jouerSon, sonContinu, ou, toast, X, vit, souris: mouse,
+  const direct = creerDirect({ THREE, S, SFX, camera, gun, enMain, muzzle, flashSprite, trPool, emit, ichor, flash, scene, racine, jouerSon, sonContinu, ou, toast, X, vit, souris: mouse,
     N: () => N, R: () => R, lab: (x, z) => lab(x, z), ab: () => ab, mobs: () => MOBS, monde: () => monde, portes: () => DOORS, murs: () => blockers, stats: () => stats, cmd: () => cmd, gele: () => !ab || gele() || fenetreOuverte(), prise: () => prise, radio: () => RC, trace: () => trN++,
     dire: (t) => say(K, t), blessure: hurt, chiffre, tomber, noter: () => { if (ab) { updInv(); cmd.changement(); } }, purgerRenforts, souffle: soufflePurge,
     eclat(x, z) { if (flareL.intensity > 2) return; flareL.color.set(0xff8a3c); flareL.position.set(x, 0.9, z); flareL.intensity = 26; }, // une explosion éclaire la salle

@@ -81,6 +81,18 @@ export const OUTILS = {
   fusee: { duree: 4, rayon: 7 }, leurre: { duree: 6, portee: 7 }, grille: { duree: 1.1, tirs: 3 },
 };
 
+// Ce qu'on change en rechargeant, arme par arme. En mètres, repère de l'arme : x à droite, y en haut, z vers soi.
+// boite : où se trouve la pièce ; sort : par où elle quitte son logement ; prise : où la main la tient.
+export const RECHARGE = {
+  loin: [-0.20, -0.34, 0.16],               // d'où vient la main gauche
+  pieces: {
+    arme: { boite: [[-0.032, 0.032], [-0.20, -0.052], [-0.058, 0.042]], sort: [0, -0.13, 0.01], prise: [0, -0.035, -0.135] },
+    arme_cloueur: { boite: [[-0.14, -0.055], [-0.125, 0.025], [-0.19, -0.04]], sort: [-0.07, -0.03, 0], prise: [-0.035, -0.03, -0.21] },
+    arme_decoupeuse: { boite: [[-0.05, 0.05], [-0.15, -0.04], [-0.28, 0.015]], sort: [0, -0.09, 0], prise: [0, 0.0, -0.235] },
+    arme_lancearc: { boite: [[-0.06, 0.06], [-0.13, -0.055], [-0.20, 0.0]], sort: [0, -0.09, 0], prise: [0, 0.0, -0.21] },
+  },
+};
+
 // Les fûts de carburant : une balle, et tout ce qui est autour prend. Vous aussi, si vous êtes trop près.
 export const FUT = {
   rayon: 3.9, force: 3.4,                   // dégâts au centre, en tirs du héros ; un tiers au bord
