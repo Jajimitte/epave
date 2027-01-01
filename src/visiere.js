@@ -446,8 +446,9 @@ const scanSph=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),new THREE.MeshBas
     const fiche = (classe, titre, detail, onde) => { const d = document.createElement('div'); d.className = `sr ${classe}`; d.innerHTML = '<b></b><span></span><canvas width="260" height="22"></canvas>'; d.querySelector('b').textContent = titre; d.querySelector('span').textContent = detail; wave(d.querySelector('canvas'), onde); return d; };
     const fiches = res.map(([nom, r]) => fiche(r.k + (r.danger ? ' danger' : ''), `${nom} · ${r.t}`, r.d, r.k));
     if (muets.length) fiches.push(fiche('vide', 'Silence', muets.join(', '), 'vide'));
-    for (const h of HOT) if (h.hidden && h.secretCell && Math.hypot(h.secretCell[0] - S.x, h.secretCell[1] - S.z) <= SONDE.portee) { h.hidden = false; fiches.unshift(fiche('secret', `${zoneDe(h.zone).nom} · ${h.what}`, 'quelque chose est caché ici · va voir', 'meca')); toast('Ça sonne creux : une cache'); }
+    for (const h of HOT) if (h.hidden && h.secretCell && Math.hypot(h.secretCell[0] - S.x, h.secretCell[1] - S.z) <= SONDE.portee) { h.hidden = false; fiches.splice(res.filter(([, q]) => q.danger).length, 0, fiche('secret', `${zoneDe(h.zone).nom} · ${h.what}`, 'quelque chose est caché ici · va voir', 'meca')); toast('Ça sonne creux : une cache'); }
     p.replaceChildren(...fiches); p.style.display = 'block'; scanPanelT = 9;
+    while (p.children.length > 1 && p.scrollHeight > p.clientHeight + 1) p.lastChild.remove(); // le danger d'abord, puis ce qui tient en entier
     setObj();
   }
 function wave(c,k){const g=c.getContext('2d'),w=c.width,h=c.height;g.strokeStyle=k==='orga'?'#c3cf86':k==='meca'?'#6fd6e0':k==='humain'?'#ffcf8a':'#8a7f6c';g.lineWidth=1.5;g.beginPath();

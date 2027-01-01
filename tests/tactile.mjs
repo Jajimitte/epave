@@ -49,6 +49,11 @@ const chevauchent = (p) => p.evaluate(() => {
   if (await p.locator('#doigt button:visible', { hasText: 'Lampe' }).count()) { const [x, y] = await bouton('Lampe'); await poser(5, x, y); await lever(5); await p.waitForTimeout(500); ok(await lampe() !== l0, 'lampe'); }
   const ch = await chevauchent(p); ok(!ch.length, `rien ne se chevauche, cibles de 44 px ${ch.join(' ; ')}`);
   if (dossier) await p.screenshot({ path: `${dossier}/tactile-epave.png` });
+  const relever = await p.evaluate(() => { const v = ESSAI.visiere.essai, r = v.racine;
+    const [x, z] = v.N.zones[v.S.zone].cases[0]; v.regarder(x, z, 1); v.scan(); const q = r.querySelector('#scanp'), b = q.getBoundingClientRect(), l = [...q.children].map((e) => e.getBoundingClientRect());
+    const petits = [...r.querySelectorAll('#hud *')].filter((e) => [...e.childNodes].some((k) => k.nodeType === 3 && k.textContent.trim()) && e.getClientRects().length && parseFloat(getComputedStyle(e).fontSize) < 15.9).map((e) => e.textContent.slice(0, 20));
+    return { n: l.length, coupe: l.some((e) => e.bottom > b.bottom + 1), boutons: [...document.querySelectorAll('#doigt button')].some((o) => { const c = o.getBoundingClientRect(); return c.width && l.some((e) => e.right > c.left && e.bottom > c.top && e.left < c.right && e.top < c.bottom); }), petits }; });
+  ok(relever.n > 0 && !relever.coupe && !relever.boutons, `écouter : ${relever.n} ligne(s) entières, hors des boutons`); ok(!relever.petits.length, `textes de 16 px au moins ${relever.petits.join(' ; ')}`);
   await p.evaluate(() => document.exitFullscreen?.().catch(() => {})); await p.waitForTimeout(500);
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(500); ok(await p.locator('#doigt .tourne').isVisible(), 'téléphone debout : on demande de le tourner');
   await p.close();
