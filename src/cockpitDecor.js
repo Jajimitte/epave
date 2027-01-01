@@ -80,7 +80,7 @@ export async function creerInterieur(A, E, graine) {
   const sol = new THREE.DirectionalLight(0xffd9ac, 3.9); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.012; Object.assign(sol.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 34 }); sol.shadow.autoUpdate = false; scene.add(sol, sol.target); sol.target.position.set(-1.2, 1.2, 2.4);
   const lueur = new THREE.PointLight(0xffa858, 0.9, 3.4, 1.7); lueur.position.set(0, 1.25, Z0 - 2.05); const veille = new THREE.PointLight(0xff5a30, 0.5, 4.5, 1.6); veille.position.set(0, 2.32, Z0 - 0.7); scene.add(lueur, veille);
   const salles = [0, 1].map(() => { const l = new THREE.SpotLight(0xffffff, 0, 7, 1.02, 0.8, 0.9); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.02; l.shadow.camera.near = 0.15; l.shadow.autoUpdate = false; scene.add(l, l.target); return l; });
-  const douce = new THREE.PointLight(0xffdcb4, 0, 11, 1.3); scene.add(douce);
+  const douce = new THREE.PointLight(0xffdcb4, 0, 11, 0.6); scene.add(douce);
   const rouge = new THREE.PointLight(0xff3a18, 0, 14, 1.4), brasier = new THREE.PointLight(0xff8a30, 0, 9, 1.5); scene.add(rouge, brasier);
 
   // --- La soute se remplit, le carré est habité.
@@ -158,7 +158,7 @@ export async function creerInterieur(A, E, graine) {
     const bouge = D.some((d) => d.open > 0.01 && d.open < 0.99);
     for (const l of P) l.d = Math.hypot(l.x - p.x, l.z - p.z); P.sort((a, b) => a.d - b.d); const l2 = P[2].d; tO ^= 1;
     salles.forEach((v, i) => { const l = P[i]; v.position.set(l.x, 2.72, l.z); v.target.position.set(l.x, 0, l.z); v.color.copy(l.color); v.intensity = 24 * vac * (s.alerte ? 0.35 : 1) * Math.min(1, (l2 - l.d) / 1.4); const la = l.x * 100 + l.z; if (v.la !== la || (tO === i && (!s.assis || bouge))) { v.la = la; v.shadow.needsUpdate = true; } });
-    douce.position.set(p.x * 0.85, 2.1, Math.max(3.4, p.z)); douce.intensity = p.z > 1.8 ? (p.x < -2 && p.z > 6 ? 17 : 9) * vac * (s.alerte ? 0.3 : 1) : 0.7 * vac; for (const id in monde.NEON) monde.NEON[id].emissiveIntensity = 2.2 * vac * (s.alerte ? 0.3 : 1);
+    douce.position.set(p.x * 0.85, 2.1, Math.max(3.4, p.z)); douce.intensity = p.z > 1.8 ? (p.x < -2 && p.z > 6 ? 7.9 : 4.2) * vac * (s.alerte ? 0.3 : 1) : 0.33 * vac; /* faible décroissance : elle suit le joueur, rien ne doit brûler à bout portant */ for (const id in monde.NEON) monde.NEON[id].emissiveIntensity = 2.2 * vac * (s.alerte ? 0.3 : 1);
     KM.neon.emissive.set(0xffb060); KM.neon.emissiveIntensity = 1.3 * vac;
     for (const d of D) { const pres = d.dehors ? sasK : Math.hypot(d.mid.x - p.x, d.mid.z - p.z) < 2.1 || (d.b[1] === 0 && s.assis) ? 1 : 0, a = d.open; d.open += (pres - d.open) * Math.min(1, dt * 6); d.pl.position.x = -0.4 - 0.78 * d.open; d.pr.position.x = 0.4 + 0.78 * d.open; d.frame.material = d.dehors && !s.amarre ? M.redLed : M.amberLed; if (!d.dehors && pres && a < 0.05 && dt > 0 && s.jouer) s.jouer('porte', d.mid); }
     regime += ((s.coupe ? 0 : 0.28 + 0.72 * Math.min(1, s.gaz || 0)) - regime) * Math.min(1, dt * 1.2); tourM += dt * (0.1 + regime * 1.5); braise.uniforms.uT.value = tourM; braise.uniforms.uK.value = regime * (0.9 + 0.1 * Math.sin(t * 6.3));

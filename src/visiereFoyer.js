@@ -18,7 +18,7 @@ export function creerFoyer({ THREE, KP, M, N, graine, dm, jeter, peindre, WALLS,
   // le décor fondu ne fait qu'un maillage, au lieu d'un par couleur.
   const UNIS = {
     metal: ['#3a3d38', 0.55, 0.6], sombre: ['#191a18', 0.7, 0.3], laiton: ['#8f6c30', 0.38, 0.85], ivoire: ['#9a9079', 0.5, 0.1], vert: ['#44574a', 0.5, 0.1], rouille: ['#74381d', 0.55, 0.15], bleu: ['#2f4552', 0.5, 0.1],
-    ambre: ['#6a3a10', 0.12, 0, '#241000'], bocal: ['#5f7a68', 0.1, 0.05], papier: ['#b9ad90', 0.95, 0], cire: ['#8f7d58', 0.6, 0, '#502606'], terre: ['#241a12', 1, 0], drap: ['#a39a83', 0.97, 0],
+    ambre: ['#6a3a10', 0.12, 0, '#241000'], bocal: ['#5f7a68', 0.1, 0.05], papier: ['#b9ad90', 0.95, 0], cire: ['#8f7d58', 0.6, 0, '#502606'], terre: ['#241a12', 1, 0], drap: ['#6f6858', 0.97, 0],
   }, NOMS = Object.keys(UNIS);
   const nuancier = () => {
     const n = NOMS.length, peint = (f, srgb) => { const c = document.createElement('canvas'); c.width = n * 4; c.height = 4; const g = c.getContext('2d'); NOMS.forEach((k, i) => { g.fillStyle = f(UNIS[k]); g.fillRect(i * 4, 0, 4, 4); }); const t = jeter(new THREE.CanvasTexture(c)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; };
