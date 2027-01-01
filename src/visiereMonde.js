@@ -158,6 +158,29 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   for (const [x, z] of N.baies) (milieuBaie[lab(x, z)] ||= []).push(x);
   // Le plafond, un peu plus haut que son modèle : ses goussets et ses tuyaux perçaient les plaques inclinées des murs.
   const LEVE = N.habite === 'vaisseau' ? 0 : 0.18;
+  // À droite de chaque porte, des deux côtés : une plaque émaillée qui dit ce qu'il y a derrière. Un seul dessin pour toute l'épave.
+  const PANNEAU = { l: 0.68, h: 0.52, x: 1.47, y: 1.735, z: 0.168, px: 384, py: 294 }; let panneaux = null;
+  function enseigne(vers, d = 0) {
+    if (!panneaux) {
+      const noms = [...new Set(Object.values(zones).map((q) => q.nom))], c = document.createElement('canvas'), W = PANNEAU.px, H = PANNEAU.py, col = Math.ceil(Math.sqrt(noms.length)), rg = Math.ceil(noms.length / col); c.width = W * col; c.height = H * rg; const g = c.getContext('2d');
+      const map = jeter(new THREE.CanvasTexture(c)); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+      peindre(map, ['700 60px "Chakra Petch"', '600 30px "Chakra Petch"'], () => noms.forEach((nom, i) => {
+        const X0 = (i % col) * W, Y0 = Math.floor(i / col) * H, [gros, petit] = nom.toUpperCase().split(', '); g.save(); g.beginPath(); g.rect(X0, Y0, W, H); g.clip(); g.translate(X0, Y0);
+        g.fillStyle = '#1f201c'; g.fillRect(0, 0, W, H); g.strokeStyle = '#a3977a'; g.lineWidth = 5; g.strokeRect(13, 13, W - 26, H - 26); g.fillStyle = '#d8ccab'; g.textAlign = 'center';
+        const mots = gros.split(' '); let l = [gros]; if (mots.length > 1) { let m = 99; for (let k = 1; k < mots.length; k++) { const a = mots.slice(0, k).join(' '), b = mots.slice(k).join(' '), q = Math.max(a.length, b.length); if (q < m) { m = q; l = [a, b]; } } }
+        const bas = H - 46; l.forEach((t, k) => { g.font = `700 ${l.length > 1 ? 56 : 68}px "Chakra Petch",sans-serif`; g.fillText(t, W / 2, (l.length > 1 ? 84 : 122) + k * 62, W - 52); });
+        g.fillRect(34, bas - 42, W - 68, 3); g.beginPath(); g.moveTo(40, bas - 6); g.lineTo(74, bas - 28); g.lineTo(74, bas - 13); g.lineTo(122, bas - 13); g.lineTo(122, bas + 1); g.lineTo(74, bas + 1); g.lineTo(74, bas + 16); g.fill();
+        g.font = '600 30px "Chakra Petch",sans-serif'; g.textAlign = 'right'; g.fillText(petit || 'RÉGIE', W - 38, bas + 5, 210);
+        for (const [x, y] of [[26, 26], [W - 26, 26], [26, H - 26], [W - 26, H - 26]]) { g.fillStyle = '#6f6754'; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); g.fillStyle = '#2a271f'; g.fillRect(x - 6, y - 1, 12, 2); }
+        for (let k = 0; k < 120; k++) { const a = ((k * 73 + i * 41) % 97) / 97, b = ((k * 57 + i * 29) % 89) / 89, q = ((k * 31 + i * 17) % 23) / 23; g.fillStyle = k % 3 ? `rgba(24,20,14,${0.25 + q * 0.4})` : `rgba(150,120,80,${0.1 + q * 0.25})`; g.fillRect(a * W, b * H, 2 + q * 16, 1 + (k % 3)); }
+        g.restore();
+      }));
+      panneaux = { noms, col, rg, mat: jeter(new THREE.MeshStandardMaterial({ map, roughness: 0.6, metalness: 0.2 })) };
+    }
+    const i = panneaux.noms.indexOf(zones[vers].nom), q = new THREE.BoxGeometry(PANNEAU.l, PANNEAU.h, 0.03), uv = q.attributes.uv, n = q.attributes.normal;
+    for (let k = 0; k < uv.count; k++) { const u = n.getZ(k) > 0.5 ? uv.getX(k) : 0.01, v = n.getZ(k) > 0.5 ? uv.getY(k) : 0.99; uv.setXY(k, (i % panneaux.col + u) / panneaux.col, 1 - (Math.floor(i / panneaux.col) + 1 - v) / panneaux.rg); }
+    return q.translate(PANNEAU.x, PANNEAU.y, PANNEAU.z).rotateY(d);
+  }
   const cadreGeo = { cote: X.G.cote, lint: X.G.lint, barre: X.G.barre, feuille: X.G.feuille };
   for (const id in zones) for (const [x, z] of zones[id].cases) {
     const L = zones[id].t, cx = x * CELL, cz = z * CELL;
@@ -195,6 +218,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
         for (const px of [-1.4, 1.4]) cache(mesh(cadreGeo.cote, M.wall, px, HT / 2, 0, grp));
         cache(mesh(cadreGeo.lint, M.wall, 0, 2.3 + (HT - 2.3) / 2, 0, grp));
         for (const q of [0, Math.PI]) kitIn('cadre', grp.position.x, 0, grp.position.z, WROT[d] + q, x, z, undefined, undefined, `${x + dx},${z + dz}`);
+        { const g = jeter(mergeGeometries([enseigne(lab(x + dx, z + dz)), enseigne(lab(x, z), Math.PI)])), o = new THREE.Mesh(g, panneaux.mat); o.receiveShadow = true; grp.add(o); }
         D.verrou = D.verrou && !courant;
         const bar = mesh(cadreGeo.barre, D.verrou ? M.redLed : M.amberLed, 0, 2.43, 0, grp); bar.castShadow = false;
         const feuille = (n, px) => { const h = new THREE.Group(); h.position.x = px; h.add(kit(n)); grp.add(h); const o = mesh(cadreGeo.feuille, M.metal, 0, 1.15, 0, h); o.visible = false; blockers.push(o); return h; };
