@@ -38,11 +38,16 @@ export const CHASSE = {
   pv: 5, pvGarde: 22, passe: 44, fuite: 58, crachat: 74, calme: 0.62, degats: 0.03, degatsCalme: 0.016,
   cadence: 9, chaleur: 0.04, froid: 0.42, aide: 0.018, portee: 210,
   // Les tourelles automatiques : elles défendent le vaisseau toutes seules, on les voit par les vitres.
+  // coque : vues du dehors, posées sur le dos (part de la largeur et de la longueur, taille).
   // places : repère du vaisseau, et la taille ; tourne : radians par seconde ; salve, repos : tirs d'affilée, secondes entre deux.
-  auto: { places: [[-3.3, 1.0, -2.5, 0.34], [3.3, 1.0, -2.5, 0.34], [-5.4, 0.95, -1.7, 0.4], [5.4, 0.95, -1.7, 0.4], [-5.4, 1.7, -4.6, 0.32], [5.4, 1.7, -4.6, 0.32]], nombre: 3, tourne: 2.6, cadence: 7, salve: [5, 10], repos: [0.35, 0.9], precision: 0.4, portee: 190 },
+  auto: { places: [[-3.3, 1.0, -2.5, 0.34], [3.3, 1.0, -2.5, 0.34], [-5.4, 0.95, -1.7, 0.4], [5.4, 0.95, -1.7, 0.4], [-5.4, 1.7, -4.6, 0.32], [5.4, 1.7, -4.6, 0.32]], coque: [[0, 0.2, 1.7], [-0.42, 0.72, 1.7], [0.42, 0.72, 1.7], [0, 0.46, 1.5], [-0.2, 0.33, 1.3], [0.2, 0.33, 1.3]], nombre: 3, tourne: 2.6, cadence: 7, salve: [5, 10], repos: [0.35, 0.9], precision: 0.4, portee: 190 },
   // Aux tourelles automatiques, le vaisseau tourne doucement le nez vers ceux qui attaquent : on voit le combat. Radians par seconde ; seuil : écart toléré.
   face: { tourne: 0.2, assiette: 0.09, seuil: 0.22, haut: 0.3, degats: 0.75 },
 };
+
+// Regarder son vaisseau du dehors : centre (repère du vaisseau), recul et ses bornes, angles de départ, hauteur la plus basse et la plus haute.
+// suit : promptitude à suivre le vaisseau qui tourne (douce : le décor ne balaie pas l'écran).
+export const CAMERA_COQUE = { centre: [0, 1, 8.5], recul: 40, bornes: [24, 90], cap: 0.75, haut: 0.3, limites: [-0.7, 1.2], suit: 1.3, angle: 46 };
 
 export const TOURELLE_VUE = { repos: 62, tir: 50 }; // angle de vue à la tourelle, en degrés ; en tirant, il se resserre
 
@@ -95,11 +100,11 @@ export const TEXTES = {
   caisses: 'Caisses à bord',
   titre: 'Essai : le poste de pilotage',
   intro: 'Vous êtes à bord, seul, dans la ceinture. Vous scannez, vous choisissez où aller à l\'écran, et le vaisseau s\'y rend pendant que vous vous levez, vous marchez jusqu\'au sas, vous entrez dans l\'épave. Aucune coupure.',
-  touches: [['Souris', 'regarder autour'], ['R', 'scanner'], ['Z et S', 'choisir où aller'], ['E', 'y aller, agir'], ['Espace', 'se lever'], ['L', 'le projecteur'], ['F', 'tout couper'], ['M', 'piloter à la main']],
+  touches: [['Souris', 'regarder autour'], ['R', 'scanner'], ['Z et S', 'choisir où aller'], ['E', 'y aller, agir'], ['Espace', 'se lever'], ['L', 'le projecteur'], ['V', 'voir le vaisseau du dehors'], ['F', 'tout couper'], ['M', 'piloter à la main']],
   direct: ['En direct', 'Dans l\'épave, vous visez et vous tirez.'],
   calme: ['En direct, calme', 'Dans l\'épave, le temps ralentit tout seul avant chaque coup.'],
   aide: 'Souris regarder · Z S gaz · Q D côté · Maj pousser · R scanner · L projecteur · M le laisser faire',
-  aideAuto: 'R scanner · Z S choisir où aller · E partir · Espace se lever · F tout couper · M piloter à la main',
+  aideAuto: 'R scanner · Z S choisir où aller · E partir · Espace se lever · V voir le vaisseau · F tout couper · M piloter à la main',
   seul: 'Accoster tout seul', seulSignal: 'S\'approcher tout seul', sasSignal: { titre: 'En route', etapes: ['Réglage du cap', 'Dans la poussière', 'Moteurs au ralenti', 'Au poste'] }, seulNid: 'Y aller tout seul', carte: 'Retour à la carte', poches: 'Poches {n}',
   sas: { titre: 'En approche', etapes: ['Réglage du cap', 'Freinage', 'Moteurs froids', 'Au poste'] },
   aideVide: 'Z S Q D avancer · Espace monter · C descendre · Maj plus vite · E agir · lâcher les touches freine',
@@ -108,6 +113,8 @@ export const TEXTES = {
   aideTour: 'Souris viser · clic tirer (maintenir) · le tir se corrige tout seul',
   canons: 'Canons', coqueC: 'Coque {c} %',
   air: 'Air {t}',
+  camera: 'Voir le vaisseau', cameraRetour: 'Revenir au poste', cameraTitre: 'Caméra de coque',
+  aideCamera: 'Souris tourner autour · molette s\'approcher · V revenir au poste',
   clic: 'Cliquez pour reprendre le regard',
   taches: {
     voyage: ['EN ROUTE', 'Il s\'y rend tout seul'], ecouter: ['SCANNER', 'Touche R'], balise: ['LA BALISE', 'Hissez sa caisse'], retour: ['SCANNER ENCORE', 'Touche R'],

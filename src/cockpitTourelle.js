@@ -38,8 +38,19 @@ export function creerTourelle(A, E, { espece = 'essaim' }) {
     for (const [x, y, z, k] of D.auto.places) {
       const g = new THREE.Group(), pivot = new THREE.Group(), tb = []; pivot.rotation.order = 'YXZ'; g.position.set(x, y, z); g.scale.setScalar(k); const pied = new THREE.Mesh(gPied, mBras), bras = new THREE.Mesh(gBras, mBras); pied.position.y = -0.95; bras.position.y = -1; bras.scale.set(1.3, 5, 1.3); bras.rotation.z = x < 0 ? -0.5 : 0.5; g.add(pied, bras, pivot);
       const a = A.kit('tourelle_affut'); a.position.set(0, 0.1, 0.1); pivot.add(a); for (const c of [-1, 1]) { const h = new THREE.Group(), t = A.kit('tourelle_tube'); h.position.set(c * 0.6, -0.3, -0.3); h.scale.x = c; h.add(A.kit('tourelle_corps'), t); pivot.add(h); tb.push(t); }
-      const e = lueur(0xffc070, 1, 0), h = lueur(0xff8a40, 4.5, 0); e.material.map = tFeu; pivot.add(e, h); E.vaisseau.add(g); autos.push({ g, pivot, tb, e, h, x, yaw: 0, tang: 0.1, phase: autos.length * 2.1, salve: 0, repos: 0, delai: 0, cote: 0, recul: [0, 0] });
+      const e = lueur(0xffc070, 1, 0), h = lueur(0xff8a40, 4.5, 0); e.material.map = tFeu; pivot.add(e, h); E.vaisseau.add(g); autos.push({ g, bras, pivot, tb, e, h, x, yaw: 0, tang: 0.1, phase: autos.length * 2.1, salve: 0, repos: 0, delai: 0, cote: 0, recul: [0, 0] });
     }
+  }
+  // Vues du dehors, elles sont posées sur la coque ; du poste, sur les bras qu'on voit par les vitres. Les tirs partent d'où elles sont.
+  let poses = null;
+  function surCoque(oui) {
+    const H = E.vide.hors, coque = H.children[0];
+    if (oui && !poses) {
+      E.vaisseau.updateMatrixWorld(true); const m = new THREE.Box3(), rc = new THREE.Raycaster(), inv = E.vaisseau.matrixWorld.clone().invert(), p = V(), haut = V(0, 1, 0).transformDirection(E.vaisseau.matrixWorld);
+      coque.geometry.computeBoundingBox(); m.copy(coque.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, coque.matrixWorld));
+      poses = D.auto.coque.map(([cote, long, k]) => { p.set((m.min.x + m.max.x) / 2 + cote * (m.max.x - m.min.x) / 2, m.max.y + 5, m.min.z + long * (m.max.z - m.min.z)).applyMatrix4(E.vaisseau.matrixWorld); rc.set(p, haut.clone().negate()); const t = rc.intersectObject(coque, false)[0]; return t ? [...t.point.applyMatrix4(inv).add(V(0, 1.05 * k, 0)).toArray(), k] : null; });
+    }
+    autos.forEach((u, i) => { const [x, y, z, k] = (oui && poses[i]) || D.auto.places[i]; u.g.position.set(x, y, z); u.g.scale.setScalar(k); u.bras.visible = !oui || !poses[i]; });
   }
   let defend = false, fuite = 0; const force = { nombre: D.auto.nombre, precision: D.auto.precision, cadence: D.auto.cadence };
   function veiller(dt, t, vues = true) { for (const [i, u] of autos.entries()) { u.g.visible = vues && i < force.nombre; if (!u.g.visible) continue; const c = u.cible, y = Math.sin(t * 0.21 + u.phase) * 0.9 - Math.sign(u.x) * 0.35, h = 0.1 + Math.sin(t * 0.33 + u.phase) * 0.08; if (!c) tourner(u, y, h, dt, 0.5); u.e.material.opacity *= Math.exp(-dt * 28); u.h.material.opacity *= Math.exp(-dt * 16); u.tb.forEach((m, i) => { u.recul[i] = Math.max(0, u.recul[i] - dt * 8); m.position.z = 0.3 * u.recul[i]; }); } }
@@ -127,7 +138,7 @@ export function creerTourelle(A, E, { espece = 'essaim' }) {
     avancer,
     placer(cam, yaw, tang, dt) { affut.position.copy(socle); affut.rotation.set(tang, yaw, 0); arme.position.z = 0.035 * S.recul; cam.position.copy(socle).applyMatrix4(E.vaisseau.matrixWorld); cam.quaternion.copy(E.vaisseau.quaternion).multiply(affut.quaternion); },
     espece, // sa voix : data/sons.js, `${espece}-appel`…
-    defendre(oui) { defend = oui; if (!oui) for (const u of autos) u.cible = null; }, veiller, fuir() { fuite = 6; }, get autos() { return autos; },
+    defendre(oui) { defend = oui; if (!oui) for (const u of autos) u.cible = null; }, veiller, surCoque, fuir() { fuite = 6; }, get autos() { return autos; },
     montrer(oui) { affut.visible = oui; },
     get vivants() { return ennemis; }, get chaleur() { return S.chaleur; }, get bloque() { return S.bloque; }, get actif() { return actif; }, get calme() { return calme; }, get vague() { return vague; },
     arreter() { actif = defend = false; for (const u of autos) u.cible = null; ennemis = []; racine.visible = false; affut.visible = false; },

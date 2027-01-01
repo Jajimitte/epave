@@ -20,7 +20,7 @@ import { jouerSon, sonContinu } from './sons.js';
 import { SONS } from '../data/sons.js';
 import { entree } from './entree.js';
 import { creerAlea, deriver } from './alea.js';
-import { VOL, LIEUX, ECOUTE, PASSAGE, PANNE, PARTIE, VIDE, CHASSE, TOURELLE_VUE, SIGNAL, DEBRIS, NID, PASSAGES, TEXTES as TX } from '../data/cockpit.js';
+import { VOL, LIEUX, ECOUTE, PASSAGE, PANNE, PARTIE, VIDE, CHASSE, TOURELLE_VUE, CAMERA_COQUE, SIGNAL, DEBRIS, NID, PASSAGES, TEXTES as TX } from '../data/cockpit.js';
 import { EQUIPEMENT } from '../data/heros.js';
 
 const CSS = `.poste-bord{position:absolute;inset:0;pointer-events:none;color:#ffe0b0;text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.8)}.poste-bord[hidden]{display:none}
@@ -34,6 +34,7 @@ const CSS = `.poste-bord{position:absolute;inset:0;pointer-events:none;color:#ff
 .poste-aide{position:absolute;left:0;right:0;bottom:1.2%;text-align:center;font:500 16px 'IBM Plex Sans',sans-serif;color:#d5c8b2}.poste-aide[hidden]{display:none}
 .poste-chaleur{position:absolute;left:50%;top:66%;width:150px;height:5px;margin-left:-75px;background:rgba(20,12,6,.7)}.poste-chaleur i{display:block;height:100%;background:#ffb347;width:0}.poste-chaleur.trop i{background:#ff5a3a}.poste-chaleur[hidden]{display:none}
 .poste-coin{position:absolute;right:2.5%;top:4%;display:flex;gap:10px}.poste-coin button{pointer-events:auto;cursor:pointer;font:600 16px 'Chakra Petch',sans-serif;color:#ffe0b0;background:rgba(14,9,5,.72);border:1px solid #6b5230;padding:9px 14px}.poste-coin button:hover,.poste-coin button:focus-visible{border-color:#ffb347;background:rgba(42,28,14,.9);outline:none}.poste-coin button[hidden]{display:none}.poste-coin kbd{font:inherit;color:#ffb347;margin-left:9px}
+.poste-camera{position:absolute;inset:3%;--c:rgba(255,179,71,.75);background:linear-gradient(var(--c),var(--c)) 0 0/34px 2px,linear-gradient(var(--c),var(--c)) 0 0/2px 34px,linear-gradient(var(--c),var(--c)) 0 100%/34px 2px,linear-gradient(var(--c),var(--c)) 0 100%/2px 34px,linear-gradient(var(--c),var(--c)) 100% 100%/34px 2px,linear-gradient(var(--c),var(--c)) 100% 100%/2px 34px;background-repeat:no-repeat}.poste-camera[hidden]{display:none}.poste-camera span{position:absolute;left:18px;top:14px;font:600 17px 'Chakra Petch',sans-serif}
 .poste-noir{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .35s;pointer-events:none;z-index:3}.poste-noir.on{opacity:1}`;
 
 const borne = (x, a, b) => Math.max(a, Math.min(b, x)), doux = (k) => k * k * (3 - 2 * k), angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -44,10 +45,10 @@ export function creerPoste(o) {
 const { racine } = o;
 if (!document.getElementById('style-poste')) { const st = document.createElement('style'); st.id = 'style-poste'; st.textContent = CSS; document.head.append(st); }
 const bord = document.createElement('div'), noir = document.createElement('div'); bord.className = 'poste-bord'; bord.hidden = true; noir.className = 'poste-noir';
-bord.innerHTML = `<div class="poste-point"></div><div class="poste-clic" hidden>${TX.clic}</div><div class="poste-reps"></div><div class="poste-tache"><span></span><small></small></div><div class="poste-geste"><i></i><span></span><u></u></div><div class="poste-parole" role="status"></div><div class="poste-chaleur" hidden><i></i></div><div class="poste-aide" hidden>${TX.aide}</div><div class="poste-coin"><button type="button" class="poste-seul" hidden>${TX.seul}<kbd>P</kbd></button><button type="button" class="poste-carte" hidden>${TX.carte}<kbd>X</kbd></button></div>`;
+bord.innerHTML = `<div class="poste-point"></div><div class="poste-camera" hidden><span>${TX.cameraTitre}</span></div><div class="poste-clic" hidden>${TX.clic}</div><div class="poste-reps"></div><div class="poste-tache"><span></span><small></small></div><div class="poste-geste"><i></i><span></span><u></u></div><div class="poste-parole" role="status"></div><div class="poste-chaleur" hidden><i></i></div><div class="poste-aide" hidden>${TX.aide}</div><div class="poste-coin"><button type="button" class="poste-oeil" hidden><span>${TX.camera}</span><kbd>V</kbd></button><button type="button" class="poste-seul" hidden>${TX.seul}<kbd>P</kbd></button><button type="button" class="poste-carte" hidden>${TX.carte}<kbd>X</kbd></button></div>`;
 racine.append(bord, noir);
-const q = (s) => bord.querySelector(`.poste-${s}`), elGeste = q('geste'), elParole = q('parole'), elTache = q('tache'), clic = q('clic'), bCarte = q('carte'), bSeul = q('seul');
-bCarte.onclick = () => o.fin('carte'); bSeul.onclick = () => { seul(); prendre(); };
+const q = (s) => bord.querySelector(`.poste-${s}`), elGeste = q('geste'), elParole = q('parole'), elTache = q('tache'), clic = q('clic'), bCarte = q('carte'), bSeul = q('seul'), bOeil = q('oeil');
+bOeil.onclick = () => { regarderDehors(); prendre(); }; bCarte.onclick = () => o.fin('carte'); bSeul.onclick = () => { seul(); prendre(); };
 let visiere = null, A = null, E = null, I = null, R = null, THREE = null, dedans = false, temps = 0, Tr = null, Sg = null, sansSouris = 0, partie = false, cleEspace = '';
 let tCale = 0; // l'écran de cale se relit deux fois par seconde
 const palmares = { volants: 0, sentinelles: 0, nids: 0 }; // ce qu'on a abattu depuis qu'on joue : l'étagère du carré
@@ -369,9 +370,25 @@ function poserTour(dt) {
   const s = etat, T = s.tour; s.secousse *= Math.exp(-dt * 4); E.vaisseau.position.copy(s.p); E.vaisseau.updateMatrixWorld(); Tr.placer(E.camera, T.yaw, T.tang, dt); const b = s.secousse * 0.02; E.camera.rotateX(Math.sin(temps * 53) * b); E.camera.rotateY(Math.sin(temps * 41) * b); T.oeil = (T.oeil || TOURELLE_VUE.repos) + ((tenu('tir') ? TOURELLE_VUE.tir : TOURELLE_VUE.repos) - (T.oeil || TOURELLE_VUE.repos)) * Math.min(1, dt * 3.5); /* en tirant, on se penche sur la hausse : ce qu'on vise grossit */ if (Math.abs(E.camera.fov - T.oeil) > 0.02) { E.camera.fov = T.oeil; E.camera.updateProjectionMatrix(); } E.camera.updateMatrixWorld();
 }
 
+// --- La caméra de coque : son vaisseau vu du dehors, pendant que tout continue -----------------------------------------------
+const peutSortirCamera = () => { const s = etat; return Boolean(s && s.assis && s.siege > 0.98 && !s.vide && !s.tour && !s.coupe && s.etape !== 'cycle' && s.etape !== 'ombre'); };
+function regarderDehors(oui = !etat?.hors) {
+  const s = etat; if (!s || oui === Boolean(s.hors) || (oui && !peutSortirCamera())) return;
+  if (oui) { const C = CAMERA_COQUE; s.hors = { cap: s.yaw, a: C.cap, h: C.haut, d: C.recul, loin: C.recul }; tenues.clear(); } else { s.hors = null; s.recentre = 1; }
+  E.vide.vaisseau(oui); Tr.surCoque(oui); jouerSon('lampe'); q('camera').hidden = !oui; q('point').hidden = oui; bOeil.firstChild.textContent = oui ? TX.cameraRetour : TX.camera;
+  noir.classList.add('on'); setTimeout(() => { if (etat === s && s.etape !== 'cycle' && !s.dort) noir.classList.remove('on'); }, 90);
+}
+function poserHors(dt) {
+  const s = etat, H = s.hors, C = CAMERA_COQUE; s.secousse *= Math.exp(-dt * 2.6); E.vaisseau.position.copy(s.p); E.vaisseau.updateMatrixWorld();
+  H.cap += angle(s.yaw - H.cap) * (1 - Math.exp(-dt * C.suit)); const y = H.cap + H.a, cible = new THREE.Vector3(...C.centre).applyMatrix4(E.vaisseau.matrixWorld), dir = new THREE.Vector3(Math.sin(y) * Math.cos(H.h), Math.sin(H.h), Math.cos(y) * Math.cos(H.h));
+  // Un rocher, l'épave : la caméra se rapproche plutôt que d'entrer dedans.
+  const libre = E.obstacle(cible.clone().addScaledVector(dir, 15), dir, H.d); const d = Math.min(H.d, Math.max(18, 13 + libre)); H.loin += (d - H.loin) * (d < H.loin ? 1 : 1 - Math.exp(-dt * 3));
+  E.camera.position.copy(cible).addScaledVector(dir, H.loin); E.camera.up.set(0, 1, 0); E.camera.lookAt(cible); if (E.camera.fov !== C.angle) { E.camera.fov = C.angle; E.camera.updateProjectionMatrix(); } E.camera.updateMatrixWorld();
+}
+
 // --- Ce que la touche E ferait -----------------------------------------------------------------------------------------
 function gestes() {
-  const s = etat, G = TX.gestes; if (s.vide) return gestesVide(s.vide, G); if (s.tour) return null; if (s.etape === 'chasse' && s.assis && s.siege > 0.98) return { t: G.tourelle, fn: tourelle }; const pres = (x, z, d) => Math.hypot(s.x - x, s.z - z) < d; if (s.siege > 0.02 && s.siege < 0.98) return null; if (s.auto) { if (s.assis) return seLever() ? { t: G.lever, fn: lever } : null; if (!pres(0, 1.9, 0.95) && !pres(-4, 12.6, 1.5) && !pres(-5.3, 4, 1.1) && !pres(-0.9, 2.8, 1.15) && !pres(-3.7, 3, 1.2) && !pres(4.3, 12, 1.7) && !(s.z > 2.4 && s.z < 5.9 && s.x > 0.1)) return null; }
+  const s = etat, G = TX.gestes; if (s.vide) return gestesVide(s.vide, G); if (s.tour) return null; if (s.hors) return null; if (s.etape === 'chasse' && s.assis && s.siege > 0.98) return { t: G.tourelle, fn: tourelle }; const pres = (x, z, d) => Math.hypot(s.x - x, s.z - z) < d; if (s.siege > 0.02 && s.siege < 0.98) return null; if (s.auto) { if (s.assis) return seLever() ? { t: G.lever, fn: lever } : null; if (!pres(0, 1.9, 0.95) && !pres(-4, 12.6, 1.5) && !pres(-5.3, 4, 1.1) && !pres(-0.9, 2.8, 1.15) && !pres(-3.7, 3, 1.2) && !pres(4.3, 12, 1.7) && !(s.z > 2.4 && s.z < 5.9 && s.x > 0.1)) return null; }
   if (s.assis) {
     if (s.etape === 'ombre') return s.coupe ? null : { t: G.couper, touche: 'F', fn: couper }; // quelque chose passe : une seule chose à faire, puis attendre
     if (s.coupe && !s.amarre) return { t: G.rallumer, touche: 'F', fn: couper };
@@ -453,7 +470,7 @@ function suite(dt) {
 
 // --- La caméra, puis l'image ---------------------------------------------------------------------------------------------
 function poser(dt) {
-  if (etat.vide) { poserVide(dt); return; } if (etat.tour) { poserTour(dt); return; } suivre(); const s = etat, cam = I.camera; s.siege = borne(s.siege + dt * (s.assis ? 1.5 : -1.5), 0, 1); const e = doux(s.siege), h = 1.64 + Math.sin(s.pied * 6.6) * 0.022 * s.marche;
+  if (etat.vide) { poserVide(dt); return; } if (etat.tour) { poserTour(dt); return; } if (etat.hors) { poserHors(dt); return; } suivre(); const s = etat, cam = I.camera; s.siege = borne(s.siege + dt * (s.assis ? 1.5 : -1.5), 0, 1); const e = doux(s.siege), h = 1.64 + Math.sin(s.pied * 6.6) * 0.022 * s.marche;
   if (s.recentre) { const k = Math.exp(-dt * 4); s.tete[0] *= k; s.tete[1] *= k; if (Math.abs(s.tete[0]) + Math.abs(s.tete[1]) < 0.02) s.recentre = 0; }
   const lx = s.assis ? s.tete[0] : angle(s.regard[0]), ly = s.assis ? s.tete[1] : s.regard[1]; s.secousse *= Math.exp(-dt * 2.6);
   const t = temps, b = s.secousse * 0.035 + s.gaz * s.gaz * 0.0014 * (1 + s.boost), sx = (Math.sin(t * 47) + Math.sin(t * 31.7)) * b, sy = (Math.sin(t * 53) + Math.cos(t * 37.1)) * b;
@@ -499,11 +516,12 @@ function avancer(dt) {
   s.tenir = G?.tenir && tenu('agir') ? 1 : 0; if (s.tenir) G.tenir(dt); elTache.classList.toggle('on', !s.assis || Boolean(s.tour)); if (q('chaleur').hidden === Boolean(s.tour)) q('chaleur').hidden = !s.tour;
   const echos = reperes(dt), but = s.auto?.pos ? s.auto.pos : s.etape === 'balise' ? E.contacts.balise.pos : s.etape === 'epave' ? E.quai.approche : s.etape === 'passage' ? Sg.passage.pos : (s.etape === 'suivre' || s.etape === 'nid') && s.sur ? Sg.vrai.pos : null; s.liste = echos; s.but = but && relatif(but); s.dt = dt;
   son.niveau = s.coupe || s.amarre ? 0 : 0.35 + 0.65 * s.gaz; son.vitesse = s.gaz; son.boost = s.boost; son.station = s.vide ? 0 : s.coupe ? 0.06 : 0.42; son.casque = s.vide ? 0.25 + 0.6 * (1 - s.vide.air / VIDE.air) : 0; sonner(); sentirDehors(dt);
-  const carte = partie && !s.auto && s.etape !== 'cycle' && !s.alerte && !s.vide?.auto && !s.tour; if (bCarte.hidden === carte) bCarte.hidden = !carte; const sl = partie && (s.etape === 'epave' || Boolean(viser())) && s.assis && !s.auto && s.main; { const m = Sg?.nid || Sg?.passage ? TX.seulNid : Sg ? TX.seulSignal : TX.seul; if (bSeul.firstChild.data !== m) bSeul.firstChild.data = m; } { const vd = Boolean(s.vide), t = s.tour ? TX.aideTour : vd ? Sg?.debris ? TX.aideDebris : TX.aideVide : s.main ? TX.aide : s.etape === 'chasse' ? TX.aideAuto2 : TX.aideAuto, on = vd || sl || (!s.main && s.assis && !s.auto && !s.amarre) || Boolean(s.tour) || s.etape === 'signal'; if (q('aide').textContent !== t) q('aide').textContent = t; q('aide').hidden = !on; } if (bSeul.hidden === sl) { bSeul.hidden = !sl; }
+  if (s.hors && !peutSortirCamera()) regarderDehors(false); { const la = Boolean(s.hors) || peutSortirCamera(); if (bOeil.hidden === la) bOeil.hidden = !la; }
+  const carte = partie && !s.auto && s.etape !== 'cycle' && !s.alerte && !s.vide?.auto && !s.tour; if (bCarte.hidden === carte) bCarte.hidden = !carte; const sl = partie && (s.etape === 'epave' || Boolean(viser())) && s.assis && !s.auto && s.main; { const m = Sg?.nid || Sg?.passage ? TX.seulNid : Sg ? TX.seulSignal : TX.seul; if (bSeul.firstChild.data !== m) bSeul.firstChild.data = m; } { const vd = Boolean(s.vide), t = s.hors ? TX.aideCamera : s.tour ? TX.aideTour : vd ? Sg?.debris ? TX.aideDebris : TX.aideVide : s.main ? TX.aide : s.etape === 'chasse' ? TX.aideAuto2 : TX.aideAuto, on = Boolean(s.hors) || vd || sl || (!s.main && s.assis && !s.auto && !s.amarre) || Boolean(s.tour) || s.etape === 'signal'; if (q('aide').textContent !== t) q('aide').textContent = t; q('aide').hidden = !on; } if (bSeul.hidden === sl) { bSeul.hidden = !sl; }
 }
 function eclairer() { if (!Sg) { const d = Math.min(E.quai.porte.distanceTo(etat.p), E.contacts.epave.pos.distanceTo(etat.p) * 0.8); return { pres: Math.max(12, d) }; } if (Sg.surNous || Sg.debris || Sg.passage) return {}; let m = null, dm = Infinity; for (const c of Sg.sites) { const d = c.pos.distanceTo(etat.p); if (d < dm) { dm = d; m = c; } } return { pres: Math.max(6, dm - m.r * 0.4), vers: m.pos, large: m.r }; }
 function dessiner() {
-  const s = etat, dt = o.enPause() ? 0 : s.dt || 0, dehors = s.assis || s.siege > 0 || s.z < 6.5; R.taille(); if (s.vide || s.tour) { E.image(dt, temps, { projecteur: s.pk, px: R.pr }); R.U.uT.value = temps; R.U.uFrost.value = 0; R.dessiner(true, true); return; } E.image(dt, temps, { projecteur: s.pk, px: R.pr, ...eclairer() });
+  const s = etat, dt = o.enPause() ? 0 : s.dt || 0, dehors = s.assis || s.siege > 0 || s.z < 6.5; R.taille(); if (s.vide || s.tour || s.hors) { E.image(dt, temps, { projecteur: s.pk, px: R.pr }); R.U.uT.value = temps; R.U.uFrost.value = 0; R.dessiner(true, true); return; } E.image(dt, temps, { projecteur: s.pk, px: R.pr, ...eclairer() });
   if ((tCale -= dt) < 0) { tCale = 0.5; I.soute.manifeste(o.cale?.() || { lignes: [[TX.caisses, I.nButin]], total: I.nButin, place: 6 }); }
   I.image(dt, temps, { secousse: s.secousse, coupe: s.coupe, alerte: s.alerte, assis: s.assis, amarre: s.amarre, vitesse: s.auto?.nez ? s.allure : s.v.length(), dest: s.assis ? s.dest || [] : [], choix: s.choix, gaz: s.gaz, coque: s.coque, air: s.air, projecteur: s.projecteur, onde: s.onde, echos: s.liste || [], pretEcoute: s.delai <= 0, tache: s.auto?.nez ? TX.taches.voyage : TX.taches[s.tache], but: s.but, jouer: (n) => jouerSon(n, { volume: 0.7 }) });
   R.U.uT.value = temps; R.U.uFrost.value = 0; R.dessiner(dehors);
@@ -511,22 +529,23 @@ function dessiner() {
 
 // --- Clavier et souris ------------------------------------------------------------------------------------------------------
 const tenu = (a) => tenues.has(a);
-const action = (c) => ({ ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite', ShiftLeft: 'pousse', ShiftRight: 'pousse', KeyE: 'agir', Enter: 'agir', KeyR: 'ecouter', KeyL: 'projecteur', KeyF: 'couper', KeyX: 'carte', KeyP: 'seul', KeyM: 'main', Semicolon: 'main', Space: 'monte', KeyC: 'descend' }[c] || ['haut', 'bas', 'gauche', 'droite'].find((a) => entree.touche(a) === c));
+const action = (c) => ({ ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite', ShiftLeft: 'pousse', ShiftRight: 'pousse', KeyE: 'agir', Enter: 'agir', KeyR: 'ecouter', KeyL: 'projecteur', KeyF: 'couper', KeyX: 'carte', KeyP: 'seul', KeyM: 'main', KeyV: 'hors', Semicolon: 'main', Space: 'monte', KeyC: 'descend' }[c] || ['haut', 'bas', 'gauche', 'droite'].find((a) => entree.touche(a) === c));
 document.addEventListener('keydown', (e) => {
-  if (dedans || !etat || o.enPause() || e.ctrlKey || e.metaKey || e.altKey) return; const a = action(e.code); if (!a) return; e.preventDefault(); e.stopPropagation(); if (e.repeat) return; tenues.add(a); if (a === 'carte') { if (!bCarte.hidden) o.fin('carte'); return; } if (a === 'seul') { seul(); return; } if (a === 'main') { basculer(); return; }
+  if (dedans || !etat || o.enPause() || e.ctrlKey || e.metaKey || e.altKey) return; const a = action(e.code); if (!a) return; e.preventDefault(); e.stopPropagation(); if (e.repeat) return; tenues.add(a); if (a === 'carte') { if (!bCarte.hidden) o.fin('carte'); return; } if (a === 'seul') { seul(); return; } if (a === 'hors') { regarderDehors(); return; } if (etat.hors) { if (a === 'agir' || a === 'monte') { tenues.delete(a); regarderDehors(false); return; } if (a === 'couper') regarderDehors(false); } if (a === 'main') { basculer(); return; }
   if (etat.assis && !etat.main && !etat.tour) { if ((a === 'haut' || a === 'bas') && etat.dest?.length > 1) { choisir(a === 'bas' ? 1 : -1); return; } if (a === 'monte' && seLever()) { lever(); tenues.delete('monte'); return; } }
   if (a === 'agir' && etat.geste?.fn) etat.geste.fn(); if (a === 'ecouter') ecouter(); if (a === 'couper') couper(); if (a === 'projecteur' && !etat.coupe) { etat.projecteur = !etat.projecteur; jouerSon('lampe'); }
 }, true);
 document.addEventListener('keyup', (e) => { const a = action(e.code); if (a) tenues.delete(a); }, true);
 addEventListener('blur', () => tenues.clear());
 function choisir(n) { const s = etat, l = s.dest.length; s.choix = (s.choix + n + l) % l; jouerSon('survol'); }
-racine.addEventListener('wheel', (e) => { if (!dedans && etat?.assis && !etat.main && etat.dest?.length > 1) choisir(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+racine.addEventListener('wheel', (e) => { if (!dedans && etat?.hors) { etat.hors.d = borne(etat.hors.d * (e.deltaY > 0 ? 1.12 : 0.89), ...CAMERA_COQUE.bornes); return; } if (!dedans && etat?.assis && !etat.main && etat.dest?.length > 1) choisir(e.deltaY > 0 ? 1 : -1); }, { passive: true });
 racine.addEventListener('contextmenu', (e) => { if (etat) e.preventDefault(); });
 racine.addEventListener('mousedown', (e) => { if (dedans || !etat || o.enPause() || e.target.closest?.('button')) return; if (!document.pointerLockElement) prendre(); if (e.button === 2) tenues.add('libre'); if (e.button === 0 && etat.tour) tenues.add('tir'); });
 addEventListener('mouseup', (e) => { if (e.button === 0) tenues.delete('tir'); if (e.button === 2) { tenues.delete('libre'); if (etat?.assis) etat.recentre = 1; } });
 function prendre() { if (racine.closest('.au-doigt')) return; try { const r = racine.requestPointerLock?.(); r?.catch?.(() => {}); } catch { /* au prochain clic */ } }
 function regarder(dx, dy) {
   const s = etat; dx = borne(dx, -200, 200) * VOL.souris; dy = borne(dy, -200, 200) * VOL.souris;
+  if (s.hors) { s.hors.a -= dx * 1.3; s.hors.h = borne(s.hors.h + dy * 1.1, ...CAMERA_COQUE.limites); return; }
   if (s.tour) { const k = 0.8 * (s.tour.oeil || TOURELLE_VUE.repos) / 70; s.tour.yaw -= dx * k; s.tour.tang = borne(s.tour.tang - dy * k, -0.32, 1.25); return; }
   if (s.vide) { s.vide.yaw -= dx; s.vide.tang = borne(s.vide.tang - dy, -1.4, 1.4); return; }
   if (!s.assis) { s.regard[0] -= dx; s.regard[1] = borne(s.regard[1] - dy, -1.35, 1.3); return; }
@@ -537,7 +556,7 @@ document.addEventListener('mousemove', (e) => { if (!dedans && etat && !o.enPaus
 // Assis et libre de tourner : la tête vise plus loin que le nez, qui la rattrape.
 const suivre = () => { const s = etat; if (s && s.main && s.assis && !s.auto && !s.amarre && !s.coupe && !tenu('libre') && !s.recentre) { s.tete[0] = borne(angle(s.visee[0] - s.yaw), -VOL.tete[0], VOL.tete[0]); s.tete[1] = s.visee[1] - s.tang; } };
 
-function arreter() { if (etat?.vide) quitterVide(); if (R) { Tr.arreter(); E.vide.vaisseau(false); } etat = null; dedans = false; partie = false; tenues.clear(); bord.hidden = true; noir.classList.remove('on'); taire(); if (R) { A.racine.getElementById('app').classList.remove('nu'); I.panne.on = false; } }
+function arreter() { if (etat?.hors) regarderDehors(false); if (etat?.vide) quitterVide(); if (R) { Tr.arreter(); E.vide.vaisseau(false); } etat = null; dedans = false; partie = false; tenues.clear(); bord.hidden = true; noir.classList.remove('on'); taire(); if (R) { A.racine.getElementById('app').classList.remove('nu'); I.panne.on = false; } }
 // Un signal : on est dans la poussière, et quelque chose émet.
 function commencerSignal(calme, pris) {
   const s = etat, h = creerAlea(deriver(Number(cleEspace.split(',')[0]) || 0, 93)); s.p.set(0, 0, 0); s.yaw = (h() - 0.5) * 0.3; s.tang = 0; s.visee = [s.yaw, 0]; s.entendus = new Set(); s.morts = new Set(); s.sur = false; s.etape = 'signal'; tache('signal');
