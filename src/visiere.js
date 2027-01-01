@@ -971,7 +971,7 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
   }
   function hurt(m) {
     SFX.crack(); jouerSon('heros-mal', { retard: 0.05 }); S.shake = 0.35;
-    const v = new THREE.Vector3().subVectors(m.pos, S.pos), right = new THREE.Vector3(Math.cos(S.yaw), 0, -Math.sin(S.yaw)); addCrack(Math.max(-1, Math.min(1, v.normalize().dot(right))));
+    const v = new THREE.Vector3().subVectors(m.pos, S.pos), right = new THREE.Vector3(Math.cos(S.yaw), 0, -Math.sin(S.yaw)); S.coupDe = Math.max(-1, Math.min(1, v.normalize().dot(right))); addCrack(S.coupDe);
     const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 0.9; requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = 0; });
     $('hud').classList.remove('glitch'); void $('hud').offsetWidth; $('hud').classList.add('glitch');
   }
@@ -1155,7 +1155,7 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
       // Reprise dans une salle encore occupée : on savait qu'ils étaient là.
       if (dormeurs(S.zone).length) S.scanned[S.zone] = reading(S.zone);
       Object.assign(CB, { on: false, phase: '', plan: [], fermees: new Set(), mobs: [], hover: null, hk: null, hc: null });
-      for (const c of ['docov', 'loot', 'cbtbar']) $(c).classList.remove('on'); $('app').classList.remove('combat', 'eux'); $('etqs').replaceChildren(); etiq.clear(); $('hud').classList.remove('dead'); $('scanp').style.display = 'none'; $('toast').style.opacity = 0; $('bLamp').classList.toggle('on', S.lamp);
+      for (const c of ['docov', 'loot', 'cbtbar']) $(c).classList.remove('on'); $('app').classList.remove('combat', 'eux'); $('etqs').replaceChildren(); etiq.clear(); $('hud').classList.remove('dead'); $('noir').style.opacity = 0; $('app').classList.remove('tombe'); enMain.visible = true; $('scanp').style.display = 'none'; $('toast').style.opacity = 0; $('bLamp').classList.toggle('on', S.lamp);
       RQ.length = 0; RC = null; $('radio').style.display = 'none'; cracks = []; for (let k = 0; k < Math.floor((100 - visor()) / 22); k++) addCrack(Math.random() * 2 - 1);
       scanT = -1; FL.t = -1; PURGE.t = 0; flareL.intensity = 0; flareL.distance = 16; fzV = 0; bagH = ''; mapT = hudT = 0; pLife.fill(0); for (let i = 0; i < PN; i++) pPos[i * 3 + 1] = -50; pCol.fill(0); eclatsT.changer(); ichor.vider();
       scene.fog.color.copy(monde.FOGC[N.zones[S.zone].t]); lumiereCommune(); cadrerCarte(); monde.lotsMaj(x, z, true); setObj(); $('room').textContent = zoneDe(S.zone).nom; sons.salle(SALLES[zoneDe(S.zone).t]?.retour); updInv();
@@ -1180,7 +1180,7 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
     auDoigt(oui) { doigt = prise = oui; mx = my = 0.5; mouse.set(0, 0); for (const c of ['prise', 'doigt']) $('app').classList.toggle(c, oui); },
     position: () => `${S.x},${S.z},${S.dir},${S.fusees},${S.leurres}${S.munitions == null ? '' : `,${Math.min(999, S.munitions)}`}`,
     memoire() { const eveil = new Set(CB.on ? alive().map((m) => m.zone) : []); return `${eveil.size ? CB.zone : ''}|${Object.keys(S.scanned).filter((id) => !eveil.has(id)).join(',')}|${[...S.grilles].join(',')}|${S.purge ? 1 : 0}`; },
-    fin() { S.dead = true; $('hud').classList.add('dead'); $('app').classList.remove('combat', 'eux'); },
+    fin() { S.dead = true; S.tombe = { t: 0, y: camera.position.y, x: camera.rotation.x, pose: gun.position.clone(), rz: gun.rotation.z, sol: false, lampe: lampL.intensity, plein: fill.intensity, cote: S.coupDe < 0 ? 1 : -1 }; $('flash').style.opacity = 0; $('hud').classList.add('dead'); $('app').classList.add('tombe'); $('app').classList.remove('combat', 'eux'); },
     journal(texte, genre) { if (genre !== 'alerte' || !ab) return; if (CB.direct && direct.blesse(texte)) return; toast(texte); },
     liberer(garderSouris) { patine.regler(null); sons.salle(); dialogue.fermer(); direct.liberer(); if (!garderSouris) rendre(); voulue = false; tenues.clear(); vit.set(0, 0); jeton++; for (const h of HOT) h.tex?.dispose(); cible = null; penche = 0; monde?.liberer(); creatures.liberer(); monde = null; ab = null; HOT = []; MOBS = []; blockers = []; TOUTES = []; closeDoc(); },
     essai: {
@@ -1195,8 +1195,19 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
       set rendu(d) { renderer.setPixelRatio(d); composer.setPixelRatio(d); S.redim = true; },
     },
   };
+  // À zéro, on tombe : les genoux lâchent, l'arme échappe, le casque cogne le sol du côté opposé au coup, et le noir gagne par les bords. Ce qui vous a eu est toujours là.
+  const CHUTE = { duree: 0.62, sol: 0.3, roule: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.12 : 0.95, noir: 1.25 };
+  function tomberHeros(dt, t) {
+    const c = S.tombe; c.t += dt; const k = Math.min(1, c.t / CHUTE.duree), q = k * k, r = c.t - CHUTE.duree, rebond = r > 0 && r < 0.26 ? Math.sin(r / 0.26 * Math.PI) * 0.045 : 0;
+    camera.position.y = c.y + (CHUTE.sol - c.y) * q + rebond; camera.rotation.set(c.x + (0.16 - c.x) * q, camera.rotation.y, c.cote * CHUTE.roule * q * (1 - rebond * 1.5), 'YXZ');
+    gun.position.set(c.pose.x + 0.1 * q, c.pose.y - 0.5 * q, c.pose.z - 0.06 * q); gun.rotation.z = c.rz - 0.9 * q; enMain.visible = k < 0.5;
+    if (k >= 1 && !c.sol) { c.sol = true; SFX.bump(); SFX.crack(); addCrack(c.cote * 0.5); $('hud').classList.remove('glitch'); void $('hud').offsetWidth; $('hud').classList.add('glitch'); }
+    const l = c.t < CHUTE.duree ? 1 - 0.88 * Math.min(1, k * 2.5) : 0.35 * (Math.random() < 0.12 ? 0.3 : 1); lampL.intensity = Math.min(3.5, c.lampe) * l; fill.intensity = c.plein * l; // la lampe flanche, puis grésille
+    const n = Math.max(0, Math.min(1, (c.t - 0.35) / CHUTE.noir)); $('noir').style.opacity = n * n * (3 - 2 * n);
+    for (const m of MOBS) creatures.animer(m, dt, t, S.pos); for (const f of monde.anim) f(t, dt, S.pos);
+  }
   function avancer(dt) {
-    const t = temps; if (!gele()) update(dt, t); else { radioTick(dt); if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').style.opacity = 0; } }
+    const t = temps; if (!gele()) update(dt, t); else if (S.dead && S.tombe) tomberHeros(dt, t); else { radioTick(dt); if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').style.opacity = 0; } }
     mapT -= dt; if (mapT <= 0) { drawMap(); mapT = 0.033; } if (lootT > 0) { lootT -= dt; if (lootT <= 0) $('loot').classList.remove('on'); }
     fzV += ((direct.actif ? direct.ralenti * 0.8 : CB.on ? (CB.phase === 'plan' ? 1 : CB.phase === 'intro' ? 0.5 : 0) : 0) - fzV) * Math.min(1, dt * 4); VU.uFreeze.value = fzV;
     if (VU.uRipple.value >= 0) { VU.uRipple.value += dt / 0.9; if (VU.uRipple.value > 1) VU.uRipple.value = -1; }

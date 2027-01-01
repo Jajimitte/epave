@@ -10,12 +10,13 @@ canvas#cracks{pointer-events:none}
 #visor{position:absolute;inset:0;pointer-events:none;background:
  radial-gradient(ellipse 75% 70% at 50% 48%,transparent 60%,rgba(210,170,110,.05) 80%,rgba(200,150,90,.11) 100%),
  linear-gradient(115deg,transparent 30%,rgba(255,230,190,.045) 38%,transparent 44%,transparent 70%,rgba(255,230,190,.03) 74%,transparent 78%)}
+#noir{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(4,3,2,.8),#040302 75%);opacity:0}
 #flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(255,40,20,0) 48%,rgba(255,30,10,.62));opacity:0}
 svg#helmet{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #hud{position:absolute;inset:0;pointer-events:none;font-family:'Chakra Petch',sans-serif;color:var(--amb);text-shadow:0 0 6px rgba(255,160,50,.45)}
 #hud.glitch{animation:gl .32s steps(3) 1}
 @keyframes gl{0%{transform:translate(3px,-2px);filter:hue-rotate(-20deg)}33%{transform:translate(-4px,2px);opacity:.6}66%{transform:translate(2px,1px)}100%{transform:none}}
-#hud.dead{opacity:.25}
+#hud.dead{opacity:0;transition:opacity .45s}#app.tombe #arcs,#app.tombe #rt{display:none}
 #hud{transition:opacity .35s}
 .pe{pointer-events:auto}
 #top{position:absolute;top:3.2%;left:50%;transform:translateX(-50%);text-align:center;width:min(440px,60vw)}
@@ -183,7 +184,7 @@ export const HTML = `<div id="app" tabindex="0" role="application" aria-label="A
   <canvas id="gl"></canvas>
   <div id="visor"></div>
   <canvas id="cracks"></canvas>
-  <div id="flash"></div>
+  <div id="flash"></div><div id="noir"></div>
   <svg id="helmet" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
     <defs>
       <radialGradient id="hg" cx="50%" cy="50%" r="70%"><stop offset="60%" stop-color="#0b0806"/><stop offset="100%" stop-color="#000"/></radialGradient>

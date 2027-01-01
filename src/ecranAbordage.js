@@ -587,7 +587,7 @@ export function creerEcranAbordage({ retour }) {
       });
       const dlg = document.querySelector('dialog.fenetre-chute-heros');
       dlg?.addEventListener('close', () => { if (ecrans.actuel === 'abordage') retour(); }, { once: true });
-    }, 1300);
+    }, 1700);
   }
 
   function arreter() {
