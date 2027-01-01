@@ -9,7 +9,7 @@ import { genererEpave } from './abordageGen.js';
 import { creerAbordage, dernierMot } from './abordage.js';
 import { menace } from './combat.js';
 import { creerPoste } from './poste.js';
-import { creerPorte, compter } from './essaiPorte.js';
+import { creerPorte, compter, arme, avecArme } from './essaiPorte.js';
 import { TEXTES as TX } from '../data/cockpit.js';
 import { DESTINS } from '../data/destins.js';
 
@@ -21,10 +21,10 @@ const poste = creerPoste({ racine, indice: () => DESTINS[SORTIE.destins[sorties 
 let compte = {}, debut = 0; const bilan = () => ({ ...compte, temps: (performance.now() - debut) / 1000 });
 
 function entrer() {
-  const epave = genererEpave(SORTIE.epave, SORTIE.profondeur), sac = { stimpak: 3, batterie: 2 }; epave.destin = SORTIE.destins[sorties++ % SORTIE.destins.length]; reglages.valeurs.combatEpave = mode; // pour cette page seulement : rien n'est enregistré
-  ab = creerAbordage({ epave, etat: {}, persistant: { c: SORTIE.contamination }, stats: SORTIE.stats, menace: menace(SORTIE.profondeur, SORTIE.contamination), multButin: 1, hote: { journal: (t, g) => visiere.journal(t, g), chiffre() {}, tir() {}, mort(e) { compte.creatures = (compte.creatures || 0) + 1; if (e?.type === 'sentinelle') poste.abattu('sentinelles'); }, entree() {}, ouvert() {}, changement() {},
+  const epave = genererEpave(SORTIE.epave, SORTIE.profondeur), sac = { stimpak: 3, batterie: 2 }, stats = avecArme(SORTIE.stats); epave.destin = SORTIE.destins[sorties++ % SORTIE.destins.length]; reglages.valeurs.combatEpave = mode; // pour cette page seulement : rien n'est enregistré
+  ab = creerAbordage({ epave, etat: {}, persistant: { c: SORTIE.contamination }, stats, menace: menace(SORTIE.profondeur, SORTIE.contamination), multButin: 1, hote: { journal: (t, g) => visiere.journal(t, g), chiffre() {}, tir() {}, mort(e) { compte.creatures = (compte.creatures || 0) + 1; if (e?.type === 'sentinelle') poste.abattu('sentinelles'); }, entree() {}, ouvert() {}, changement() {},
     chute() { visiere.fin(); setTimeout(() => { compter(compte, ab); visiere.liberer(true); poste.arreter(); ab = null; annoncer(...TX.tombe, bilan()); }, 1800); }, sas() { setTimeout(revenir, 350); } } });
-  visiere.charger({ epave, ab, stats: SORTIE.stats, reprise: null, memo: null, commandes: { contamination: () => SORTIE.contamination, stimpaks: () => sac.stimpak, batteries: () => sac.batterie, changement() {}, etat: () => ({}), echange: () => null,
+  visiere.charger({ epave, ab, stats, arme: arme(), reprise: null, memo: null, commandes: { contamination: () => SORTIE.contamination, stimpaks: () => sac.stimpak, batteries: () => sac.batterie, changement() {}, etat: () => ({}), echange: () => null,
     stimpak() { if (!sac.stimpak || ab.heros.pv >= ab.heros.pvMax) return false; sac.stimpak--; ab.soigner(0.4); jouerSon('stimpak'); return true; }, batterie() { if (!sac.batterie) return false; sac.batterie--; ab.recharger(60); return true; } } });
 }
 async function revenir() { if (ab) compter(compte, ab); const n = ab ? [...ab.ouverts].filter((id) => id[0] !== 'f').length : 0; await poste.revenir(Math.max(1, 1 + Math.ceil(n / 2)), ab ? dernierMot(ab.epave, ab.ouverts) : ''); ab = null; }
@@ -37,6 +37,7 @@ function image(ti) {
 async function lancer(m) {
   mode = m; const p = (k) => P.charger('Mise en route…', k);
   if (!visiere) { p(0); const { chargerVisiere } = await import('./visiere.js'); visiere = await chargerVisiere(P.vue, (k) => p(k * 0.7)); }
+  await visiere.chargerArme(arme()).catch(() => {});
   await poste.preparer(visiere, (k) => p(0.7 + k * 0.3)); porte.hidden = true; compte = {}; debut = performance.now(); poste.commencer('essai');
 }
 for (const b of boutons) b.onclick = async () => {

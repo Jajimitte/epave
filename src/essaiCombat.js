@@ -8,8 +8,7 @@ import { jouerSon, sonContinu } from './sons.js';
 import { genererEpave } from './abordageGen.js';
 import { creerAbordage } from './abordage.js';
 import { menace } from './combat.js';
-import { EQUIPEMENT } from '../data/heros.js';
-import { creerPorte, compter } from './essaiPorte.js';
+import { creerPorte, compter, arme, avecArme } from './essaiPorte.js';
 
 const ESSAI = {
   // une histoire différente à chaque épave (data/destins.js) ; ?destin=froid impose la même
@@ -24,17 +23,16 @@ const P = creerPorte({ nom: 'combat', touches: TOUCHES, direct: ['En direct', 'V
 
 let ambiance = null; // le fond sonore de l'épave et la respiration dans le casque
 const parametre = (n) => new URLSearchParams(location.search).get(n);
-const arme = EQUIPEMENT.find((e) => e.emplacement === 'arme' && e.id === parametre('arme')), stats = { ...ESSAI.stats, degats: ESSAI.stats.degats + (arme?.stats.degats || 0) }; // ?arme=cloueur, decoupeuse, lancearc
 let visiere = null, ab = null, n = 0, avant = 0, tues = 0, debut = 0;
 function lancer(mode) {
-  const epave = genererEpave(ESSAI.epaves[n % ESSAI.epaves.length], ESSAI.profondeur), sac = { stimpak: ESSAI.stimpak, batterie: ESSAI.batterie }; epave.destin = parametre('destin') || ESSAI.destins[n % ESSAI.destins.length]; tues = 0; debut = performance.now();
+  const epave = genererEpave(ESSAI.epaves[n % ESSAI.epaves.length], ESSAI.profondeur), sac = { stimpak: ESSAI.stimpak, batterie: ESSAI.batterie }, stats = avecArme(ESSAI.stats); epave.destin = parametre('destin') || ESSAI.destins[n % ESSAI.destins.length]; tues = 0; debut = performance.now();
   reglages.valeurs.combatEpave = mode; // pour cette page seulement : rien n'est enregistré
   const fin = (t, p) => { n++; annoncer(t, p, compter({ creatures: tues, temps: (performance.now() - debut) / 1000 }, ab)); };
   ab = creerAbordage({ epave, etat: {}, persistant: { c: ESSAI.contamination }, stats, menace: menace(ESSAI.profondeur, ESSAI.contamination), multButin: 1, hote: {
     journal: (t, g) => visiere.journal(t, g), chiffre() {}, tir() {}, mort() { tues++; }, entree() {}, ouvert() {}, changement() {},
     chute() { visiere.fin(); setTimeout(() => fin('Vous êtes tombé', 'Une autre épave vous attend.'), 1800); }, sas() { setTimeout(() => fin('Rentré vivant', 'Une autre épave vous attend.'), 500); },
   } });
-  visiere.charger({ epave, ab, stats, arme: arme?.id, reprise: null, memo: null, commandes: {
+  visiere.charger({ epave, ab, stats, arme: arme(), reprise: null, memo: null, commandes: {
     contamination: () => ESSAI.contamination, stimpaks: () => sac.stimpak, batteries: () => sac.batterie, changement() {}, etat: () => ({}), echange: () => null,
     stimpak() { if (!sac.stimpak || ab.heros.pv >= ab.heros.pvMax) return false; sac.stimpak--; ab.soigner(0.4); jouerSon('stimpak'); return true; },
     batterie() { if (!sac.batterie) return false; sac.batterie--; ab.recharger(60); return true; },
@@ -46,7 +44,8 @@ for (const b of boutons) b.onclick = async () => {
   for (const x of boutons) x.disabled = true;
   try { const q = document.pointerLockElement ? null : racine.requestPointerLock?.(); q?.catch?.(() => {}); } catch { /* la souris se prendra au premier clic */ }
   try {
-    if (!visiere) { P.charger('Arrimage au sas…', 0); const { chargerVisiere } = await import('./visiere.js'); visiere = await chargerVisiere(P.vue, (p) => { P.charger('Arrimage au sas…', p); }); await visiere.chargerArme(arme?.id); }
+    if (!visiere) { P.charger('Arrimage au sas…', 0); const { chargerVisiere } = await import('./visiere.js'); visiere = await chargerVisiere(P.vue, (p) => { P.charger('Arrimage au sas…', p); }); }
+    await visiere.chargerArme(arme()).catch(() => {});
     lancer(b.dataset.mode);
   } catch (e) { console.error(e); annoncer('La vue 3D n\'a pas pu démarrer', 'Rechargez la page. Si ça recommence, envoyez une capture de cet écran.'); }
   for (const x of boutons) x.disabled = false;
