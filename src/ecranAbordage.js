@@ -44,7 +44,7 @@ import { reglages } from './reglages.js';
 import { genererEpave, segmentEn } from './abordageGen.js';
 import { EQUIPAGES } from '../data/equipages.js';
 import { genererHabite, echanger } from './vaisseauHabite.js';
-import { creerAbordage, butinVide, texteButin } from './abordage.js';
+import { creerAbordage, butinVide, dernierMot, texteButin } from './abordage.js';
 import { statsHeros, utiliserConsommable, ajouterConsommable, consommable } from './heros.js';
 import { modificateurs } from './modificateurs.js';
 import { menace } from './combat.js';
@@ -251,10 +251,10 @@ export function creerEcranAbordage({ retour }) {
   }
   // Le rapport de fouille se referme : on est dans son sas, le butin est dans la soute.
   let revenu = false;
-  async function rentrerABord(butin) {
+  async function rentrerABord(butin, mot) {
     if (revenu) return; revenu = true; stop?.(); stop = null; retirerAvant?.(); retirerAvant = null; ab = null; enVisiere = false; const j = jeton;
     const n = butin.ferraille + butin.echantillons + butin.donnees + butin.journaux.length + butin.plans.length + butin.stimpak;
-    await poste.revenir(n ? Math.min(6, 1 + Math.floor(n / 12))  : 0); hotePoste.classList.remove('dedans'); if (j === jeton) stop = horloge.chaqueImage((dt) => imagePoste(dt));
+    await poste.revenir(n ? Math.min(6, 1 + Math.floor(n / 12)) : 0, mot); hotePoste.classList.remove('dedans'); if (j === jeton) stop = horloge.chaqueImage((dt) => imagePoste(dt));
   }
 
   function preparerRendu() {
@@ -539,11 +539,11 @@ export function creerEcranAbordage({ retour }) {
     return l;
   }
   function sortieSas() {
-    const blesse = ab.heros.pv < ab.heros.pvMax * 0.5;
+    const blesse = ab.heros.pv < ab.heros.pvMax * 0.5, mot = epave.habite ? '' : dernierMot(epave, ab.ouverts);
     const butin = quitter(true);
     if (!butin) return;
     if (epave.habite) { retour(); return; } // une visite : rien à compter
-    const aBord = Boolean(poste?.dedans), suite = () => { if (aBord) rentrerABord(butin); else retour(); }; revenu = false;
+    const aBord = Boolean(poste?.dedans), suite = () => { if (aBord) rentrerABord(butin, mot); else retour(); }; revenu = false;
     const lignes = listeRapport(butin);
     const journaux = butin.journaux.map((id) => JOURNAUX.find((x) => x.id === id)).filter(Boolean);
     ecrans.fenetre({
@@ -554,7 +554,8 @@ export function creerEcranAbordage({ retour }) {
         lignes.length ? el('ul', { class: 'liste-effets' }, lignes) : el('p', { class: 'texte-secondaire' }, TA.retour.rien),
         journaux.map((j) => el('blockquote', { class: 'ab-journal-texte' }, el('strong', {}, j.titre), el('p', {}, j.texte))),
         lignes.length ? el('p', { class: 'texte-secondaire' }, TA.retour.versCargaison) : null,
-        blesse ? el('p', { class: 'texte-alerte' }, TA.retour.blesse) : null),
+        blesse ? el('p', { class: 'texte-alerte' }, TA.retour.blesse) : null,
+        aBord ? null : el('p', { class: 'ab-dernier-mot' }, mot)), // à bord, Kael le dit lui-même
       actions: [{ texte: TA.retour.continuer, principal: true, action: (fermer) => { fermer(); suite(); } }],
     });
     const dlg = document.querySelector('dialog.fenetre-abordage');

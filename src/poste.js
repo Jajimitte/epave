@@ -14,7 +14,7 @@
 // { signal: 'nid' } : on attaque un nid à la tourelle ; o.nidCreve() à l'hôte de le noter.
 // o.tourelles() : { nombre, precision, cadence } des tourelles automatiques (sans elle, celles d'origine).
 // P.commencer('essai' | 'partie' | 'signal', { contamination }) ; P.image(dt) ; P.dedans = true pendant la fouille ;
-// await P.revenir(caisses) : de retour au sas ; P.arreter() : tout se tait, P.actif devient faux.
+// await P.revenir(caisses, mot) : de retour au sas, et ce qu'on dit de l'épave ; P.arreter() : tout se tait, P.actif devient faux.
 
 import { jouerSon, sonContinu } from './sons.js';
 import { SONS } from '../data/sons.js';
@@ -53,8 +53,9 @@ const tenues = new Set();
 
 // --- Paroles, gestes, repères -----------------------------------------------------------------------------------
 let tParole = 0; const file = [];
+const dits = []; // les dernières paroles, pour les essais
 function dire(cle) { const t = TX.dire[cle] || cle; file.push(t); }
-function paroles(dt) { tParole -= dt; if (tParole > 0) return; if (file.length) { const t = file.shift(); elParole.textContent = t; elParole.classList.add('on'); tParole = Math.max(3.2, t.length * 0.062); } else elParole.classList.remove('on'); }
+function paroles(dt) { tParole -= dt; if (tParole > 0) return; if (file.length) { const t = file.shift(); elParole.textContent = t; dits.push(t); if (dits.length > 8) dits.shift(); elParole.classList.add('on'); tParole = Math.max(3.2, t.length * 0.062); } else elParole.classList.remove('on'); }
 const bref = (cle) => { if (file.length || (tParole > 0 && elParole.textContent === TX.dire[cle])) return; tParole = 0; dire(cle); };
 function tache(cle) { etat.tache = cle; elTache.children[0].textContent = TX.taches[cle][0]; elTache.children[1].textContent = TX.taches[cle][1]; }
 
@@ -420,8 +421,8 @@ async function entrer() {
   await o.entrer(); R.oublier(); noir.classList.remove('on');
 }
 function sortir() { dedans = false; visiere.liberer(true); A.racine.getElementById('app').classList.add('nu'); R.oublier(); }
-async function revenir(caisses) {
-  const s = etat; noir.classList.add('on'); jouerSon('porte'); await attendre(420); if (!s || etat !== s) return; sortir(); prendre(); accrocher(); bord.hidden = false; I.butin(borne(caisses + (s.mains || 0), 0, 6)); if (s.vide) { const v = s.vide, b = porteV().sub(E.quai.porte); s.mains = (s.mains || 0) + caisses; v.p.copy(devant()); v.v.set(0, 0, 0); v.yaw = Math.atan2(-b.x, -b.z); v.tang = Math.atan2(b.y, Math.hypot(b.x, b.z)); s.etape = 'vide'; cable(true, 'cable'); noir.classList.remove('on'); return; } s.x = 5.2; s.z = 8; s.regard = [Math.PI / 2, 0]; I.sasExterieur(0); noir.classList.remove('on'); s.etape = 'partir'; tache('partir'); dire(partie && !caisses ? 'bredouille' : 'revenu');
+async function revenir(caisses, mot = '') {
+  const s = etat; noir.classList.add('on'); jouerSon('porte'); await attendre(420); if (!s || etat !== s) return; sortir(); prendre(); accrocher(); bord.hidden = false; I.butin(borne(caisses + (s.mains || 0), 0, 6)); if (s.vide) { const v = s.vide, b = porteV().sub(E.quai.porte); s.mains = (s.mains || 0) + caisses; v.p.copy(devant()); v.v.set(0, 0, 0); v.yaw = Math.atan2(-b.x, -b.z); v.tang = Math.atan2(b.y, Math.hypot(b.x, b.z)); s.etape = 'vide'; cable(true, 'cable'); if (mot) dire(mot); noir.classList.remove('on'); return; } s.x = 5.2; s.z = 8; s.regard = [Math.PI / 2, 0]; I.sasExterieur(0); noir.classList.remove('on'); s.etape = 'partir'; tache('partir'); dire(partie && !caisses ? 'bredouille' : 'revenu'); if (mot) dire(mot);
 }
 const attendre = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
@@ -552,6 +553,6 @@ function commencer(quoi, { contamination = 0, calme = false, pris = null } = {})
 return {
   preparer, commencer, image, avancer, dessiner, regarder, ecouter, couper, revenir, arreter, prendre, son, seul, traite,
   tenir: (a, oui = true) => (oui ? tenues.add(a) : tenues.delete(a)), agir: () => etat?.geste?.fn?.(),
-  abattu, palmares, get tourelle() { return Tr; }, get actif() { return Boolean(etat); }, get etat() { return etat; }, get dedans() { return dedans; }, get E() { return E; }, get signal() { return Sg; }, get I() { return I; }, get R() { return R; }, get pret() { return Boolean(R); },
+  abattu, palmares, dits, get tourelle() { return Tr; }, get actif() { return Boolean(etat); }, get etat() { return etat; }, get dedans() { return dedans; }, get E() { return E; }, get signal() { return Sg; }, get I() { return I; }, get R() { return R; }, get pret() { return Boolean(R); },
 };
 }

@@ -5,7 +5,7 @@ import { lancerNavigateur } from './navigateur.mjs';
 import { marche } from './marche.mjs';
 import { DESTINS } from '../data/destins.js';
 import { JOURNAUX, SUITES_JOURNAUX } from '../data/textesAbordage.js';
-import { creerAbordage } from '../src/abordage.js';
+import { creerAbordage, dernierMot } from '../src/abordage.js';
 import { SONS } from '../data/sons.js';
 import { TEXTES_VISIERE } from '../data/visiere.js';
 import { destinDe } from '../src/visiereDestins.js';
@@ -20,6 +20,9 @@ const N = 4000, compte = {}, ids = Object.keys(DESTINS), somme = ids.reduce((t, 
 ok(ids.every((k) => Math.abs(compte[k] / N - DESTINS[k].poids / somme) < 0.04), `les histoires tombent à leur juste part ${JSON.stringify(compte)}`);
 ok(destinDe({ graine: 25 }) === 'froid' && destinDe({ graine: 25, habite: {} }) === 'abandon' && destinDe({ graine: 25, destin: 'feu' }) === 'feu', 'tirée de la graine ; jamais chez les vivants ; une rencontre peut l\'imposer');
 const salles = Object.keys(TEXTES_VISIERE.salles).filter((t) => t !== 'S' && t !== 'd'); ok(ids.every((k) => k === 'abandon' || (DESTINS[k].arrivee.length > 1 && DESTINS[k].ecrits.length > 4 && salles.every((t) => DESTINS[k].salles[t]?.length))), 'chaque histoire a une phrase pour chaque salle, et ses inscriptions');
+{ const mots = ids.flatMap((k) => DESTINS[k].dernier), q = genererEpave(25, 1), tous = q.segments.flatMap((s) => [...s.caisses, ...(s.console ? [s.console] : [])].map((c) => c.id)), D = DESTINS[destinDe(q)].dernier;
+  ok(ids.every((k) => DESTINS[k].dernier.length === 2) && new Set(mots).size === mots.length && mots.every((m) => m.length > 20 && m.length < 110), `en repartant, un dernier mot pour chaque histoire (${mots.length})`);
+  ok(tous.length > 3 && dernierMot(q, new Set()) === D[0] && dernierMot(q, new Set(tous.slice(0, 2))) === D[0] && dernierMot(q, new Set(tous)) === D[1], `fouiller presque tout (${tous.length} caisses) fait comprendre ce qui s'est passé`); }
 ok([17, 20, 25, 11].every((g) => { const e = genererEpave(g, 1), n = creerNiveau(e, []); return n.ecrits.length && n.ecrits.every((q) => DESTINS[n.destin].ecrits.includes(q.texte)); }), 'les murs parlent de ce qui est arrivé ici');
 
 const niveaux = ids.flatMap((k) => (DESTINS[k].bruits || []).map(([n, , v]) => [n, SONS[n] ? SONS[n].gain + 20 * Math.log10(v) : 0, Boolean(SONS[n]?.esquive)]));

@@ -6,7 +6,7 @@ import { reglages } from './reglages.js';
 import './audio.js';
 import { jouerSon, sonContinu } from './sons.js';
 import { genererEpave } from './abordageGen.js';
-import { creerAbordage } from './abordage.js';
+import { creerAbordage, dernierMot } from './abordage.js';
 import { menace } from './combat.js';
 import { creerPoste } from './poste.js';
 import { creerPorte, compter } from './essaiPorte.js';
@@ -27,7 +27,7 @@ function entrer() {
   visiere.charger({ epave, ab, stats: SORTIE.stats, reprise: null, memo: null, commandes: { contamination: () => SORTIE.contamination, stimpaks: () => sac.stimpak, batteries: () => sac.batterie, changement() {}, etat: () => ({}), echange: () => null,
     stimpak() { if (!sac.stimpak || ab.heros.pv >= ab.heros.pvMax) return false; sac.stimpak--; ab.soigner(0.4); jouerSon('stimpak'); return true; }, batterie() { if (!sac.batterie) return false; sac.batterie--; ab.recharger(60); return true; } } });
 }
-async function revenir() { if (ab) compter(compte, ab); const n = ab ? ab.ouverts.size : 0; await poste.revenir(Math.max(1, 1 + Math.ceil(n / 2))); ab = null; }
+async function revenir() { if (ab) compter(compte, ab); const n = ab ? ab.ouverts.size : 0; await poste.revenir(Math.max(1, 1 + Math.ceil(n / 2)), ab ? dernierMot(ab.epave, ab.ouverts) : ''); ab = null; }
 
 function image(ti) {
   requestAnimationFrame(image); const dt = Math.min(0.1, (ti - avant) / 1000); avant = ti; if (document.hidden) return;

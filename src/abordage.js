@@ -28,6 +28,7 @@
 
 import { creerAlea } from './alea.js';
 import { destinDe } from './visiereDestins.js';
+import { DESTINS } from '../data/destins.js';
 import { chemin as cheminSegments, segmentEn, genererEnnemis } from './abordageGen.js';
 import { HEROS_PIED, LAMPE, BUTIN_CAISSE, BUTIN_CONSOLE, PLANS } from '../data/abordage.js';
 import { ENNEMIS_ABORDAGE, DEGATS_SANS_LAMPE } from '../data/ennemisAbordage.js';
@@ -51,6 +52,13 @@ export function texteButin(b) {
   return l.join(', ');
 }
 
+// Ce que Kael dit de l'épave en repartant : une impression s'il est ressorti vite, ce qui s'est vraiment passé
+// s'il a fouillé presque tout (sept caisses sur dix).
+export function dernierMot(epave, ouverts) {
+  const ids = epave.segments.flatMap((s) => [...s.caisses, ...(s.console ? [s.console] : [])].map((c) => c.id));
+  const mots = DESTINS[destinDe(epave)].dernier;
+  return mots[ids.filter((id) => ouverts.has(id)).length >= ids.length * 0.7 ? 1 : 0];
+}
 export function creerAbordage({ epave, etat, persistant, stats, menace = 1, multButin = 1, hote, lus = [] }) {
   const S = epave.segments;
   const visitees = new Set(String(persistant.v || '').split(',').filter((x) => x !== '').map(Number));

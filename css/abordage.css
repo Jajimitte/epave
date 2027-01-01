@@ -140,6 +140,7 @@
 .ab-rapport h3 { margin: .2rem 0 .5rem; font: 700 1rem/1.2 var(--police-ui); text-transform: uppercase; letter-spacing: .1em; color: var(--lampe); }
 .ab-journal-texte { margin: .8rem 0; padding: .6rem .9rem; border-left: 3px solid var(--rouille); background: rgba(194, 104, 52, .08); }
 .ab-journal-texte strong { display: block; font-family: var(--police-ui); color: var(--lampe); }
+.ab-dernier-mot { margin: .9rem 0 0; font-family: var(--police-texte); font-style: italic; color: var(--texte); }
 .ab-journal-texte p { margin: .3rem 0 0; font-family: var(--police-texte); color: var(--texte); }
 
 @media (min-width: 1700px) {
