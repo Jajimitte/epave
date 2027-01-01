@@ -12,7 +12,7 @@
 //
 // Coordonnées : x (m) le long des ponts ; le pont d occupe en hauteur [-(d+1)·PONT, -d·PONT] ;
 // z = 0 est la face ouverte de la coupe, la paroi du fond est à z = -PROF.
-// Obscurité : un voile noir devant chaque salle (opaque tant que le héros n'y est pas entré,
+// Obscurité : un voile sombre (parois à peine visibles) devant chaque salle (opaque tant que le héros n'y est pas entré,
 // à demi une fois visitée, ôté là où il se trouve) ; la lampe du héros (lumière ponctuelle) et
 // la lampe de la salle (une seconde lumière, qui suit la salle du héros) l'éclairent.
 // Dans le noir, on devine les yeux rouges des ennemis. Les parois, sols, coque et tuyaux fixes
@@ -321,6 +321,16 @@ export function creerRenduAbordage(THREE, { canvas, calque, mergeGeometries, cre
     sa.voile.renderOrder = opaque ? -1 : 5;
     sa.voile.visible = sa.opacite > 0.01;
   }
+  // Ce qu'on devine d'une salle inconnue : des panneaux de paroi et le bas du mur, jamais ce qu'elle contient.
+  const parois = garder(new THREE.CanvasTexture((() => {
+    const c = document.createElement('canvas'), L = c.width = 512, H = c.height = 160, x = c.getContext('2d');
+    const fond = x.createLinearGradient(0, 0, 0, H); fond.addColorStop(0, '#0b1013'); fond.addColorStop(0.55, '#1b2428'); fond.addColorStop(1, '#0d1214'); x.fillStyle = fond; x.fillRect(0, 0, L, H);
+    for (let i = 0; i < 8; i++) { const g = i * 64; x.fillStyle = `rgba(150,175,185,${0.03 + (i * 5 % 4) * 0.014})`; x.fillRect(g + 3, 12, 58, 92); x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(g, 0, 3, H); x.fillStyle = 'rgba(170,190,195,.14)'; x.fillRect(g + 3, 12, 1, 92); x.fillRect(g + 3, 12, 58, 1); }
+    x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 108, L, 4); x.fillStyle = 'rgba(190,140,80,.16)'; x.fillRect(0, H - 8, L, 2);
+    for (const [d, k] of [[0, 1], [L, -1]]) { const b = x.createLinearGradient(d, 0, d + k * 90, 0); b.addColorStop(0, 'rgba(0,0,0,.75)'); b.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = b; x.fillRect(Math.min(d, d + k * 90), 0, 90, H); }
+    return c;
+  })()));
+  parois.colorSpace = THREE.SRGBColorSpace;
   let objets = new Map(); // id caisse/console -> mesh
   let modelesEnnemis = new Map();
   let heros = null, herosRef = null;
@@ -442,7 +452,7 @@ export function creerRenduAbordage(THREE, { canvas, calque, mergeGeometries, cre
       const lampe = new THREE.Mesh(geoLampe, mats.lampeEteinte);
       lampe.position.set(s.cx, y0 + PONT - 0.12, -1.4);
       racine.add(lampe);
-      const voile = new THREE.Mesh(geoVoile, new THREE.MeshBasicMaterial({ color: 0x010203, transparent: true, opacity: 0.97, depthWrite: false }));
+      const voile = new THREE.Mesh(geoVoile, new THREE.MeshBasicMaterial({ map: parois, transparent: true, opacity: 0.97, depthWrite: false }));
       jetables.push(voile.material);
       // Le voile couvre l'intérieur de la salle : planchers, cloisons et coque restent visibles.
       voile.scale.set(L - 0.3, PONT - DALLE, 1);
