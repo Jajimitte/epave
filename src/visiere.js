@@ -19,6 +19,7 @@
 // Aucun réflexe n'est demandé : quand on est repéré, le temps s'arrête et le joueur joue ses
 // gestes un par un, dans la vue, avec ce que l'épave offre (portes, purge, plancher électrifié, fusée, leurre).
 
+import { DOIGT } from '../data/essais.js';
 import { creerCompresseur } from './compresser.js';
 import { tirer } from './pellicule.js';
 import { jouerSon, sonContinu, sons } from './sons.js';
@@ -352,7 +353,7 @@ function radioTick(dt){if(!RC)return;const tait=fige()||(CB.direct&&(!RC.combat|
     if(n===tx.length)radioDone();return}
   if(RC.choices)return;rWait+=dt;if(rWait>Math.max(3,tx.length*.05))nextRadio()}
 function radioDone(){const r=$('radio');r.querySelector('.txt').textContent=RC.text;if(RC.choices){const ch=r.querySelector('.ch');ch.innerHTML='';RC.choices.forEach(([t,fn])=>{const b=document.createElement('button');b.textContent=t;b.onclick=e=>{e.stopPropagation();const f=fn;RC.choices=null;nextRadio();f&&f()};ch.appendChild(b)})}
-  else r.querySelector('.more').textContent='clic pour passer'}
+  else r.querySelector('.more').textContent=doigt?DOIGT.mots.passer:'clic pour passer'}
 $('radio').addEventListener('click',()=>{if(!RC)return;if(rTyped<RC.text.length){rTyped=RC.text.length;radioDone()}else if(!RC.choices)nextRadio()});
   const ONCE = (k, fn) => { if (S.flags[k]) return; S.flags[k] = 1; fn(); };
   const auHasard = (l) => l[Math.floor(alea() * l.length)];
@@ -521,7 +522,7 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
   function versSas() {
     if (gele() || fige() || S.parle) return;
     if (CB.on && lab(S.x, S.z) !== 'S') { toast(TD.sas); return; }
-    if (lab(S.x, S.z) !== 'S' && temps > tSortie) { tSortie = temps + 4; toast(N.habite ? TQ.sortir : 'Quitter l\'épave avec ton butin ? Appuie encore sur X'); $('bExit').classList.add('sur'); plusTard(() => $('bExit').classList.remove('sur'), 4000); return; }
+    if (lab(S.x, S.z) !== 'S' && temps > tSortie) { tSortie = temps + 4; toast(N.habite ? TQ.sortir : doigt ? DOIGT.mots.sortir : 'Quitter l\'épave avec ton butin ? Appuie encore sur X'); $('bExit').classList.add('sur'); plusTard(() => $('bExit').classList.remove('sur'), 4000); return; }
     quitter();
   }
   function quitter() { S.fini = true; SFX.door(); ab.main.arriver(epave.sas); ab.sortir(); }
@@ -561,7 +562,8 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
   const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(0, 0); let mx = 0.5, my = 0.5;
   // Souris capturée (comme dans un jeu de tir) : elle tourne la tête sans jamais sortir de la fenêtre.
   // Échap la rend ; un clic la reprend. Refusée par le navigateur : la visée suit le curseur, comme avant.
-  let prise = false, voulue = false, refusee = !canvas.requestPointerLock || !matchMedia('(pointer: fine)').matches;
+  let doigt = false, prise = false, voulue = false, // doigt : commandes tactiles (src/tactile.js), le regard est libre sans souris
+    refusee = !canvas.requestPointerLock || !matchMedia('(pointer: fine)').matches;
   const occupe = () => !ab || gele() || fige() || S.parle || fenetreOuverte();
   function prendre() {
     if (refusee || prise || occupe()) return;
@@ -570,16 +572,18 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
   }
   const rendre = () => { if (document.pointerLockElement) document.exitPointerLock(); };
   document.addEventListener('pointerlockchange', () => {
+    if (doigt) return;
     prise = racine.pointerLockElement === canvas;
     if (prise) { mx = my = 0.5; mouse.set(0, 0); S.tang = camera.rotation.x; S.yaw = S.yawT = camera.rotation.y; cap(); } else if (!occupe()) { voulue = false; S.yawT = S.yaw; }
     $('app').classList.toggle('prise', prise);
   });
-  document.addEventListener('mousemove', (e) => {
+  document.addEventListener('mousemove', (e) => { if (!doigt) tourner(e.movementX, e.movementY); });
+  function tourner(dx, dy) {
     if (!prise || occupe()) return;
     const borne = (v) => Math.max(-220, Math.min(220, v)); // certains pilotes envoient des sauts
-    S.path = []; S.yawT -= borne(e.movementX) * MARCHE.souris * direct.sens; S.yaw = S.yawT; cap();
-    S.tang = Math.max(-MARCHE.haut, Math.min(MARCHE.haut, S.tang - borne(e.movementY) * MARCHE.souris * direct.sens));
-  });
+    S.path = []; S.yawT -= borne(dx) * MARCHE.souris * direct.sens; S.yaw = S.yawT; cap();
+    S.tang = Math.max(-MARCHE.haut, Math.min(MARCHE.haut, S.tang - borne(dy) * MARCHE.souris * direct.sens));
+  }
   // Le menu, un document ou l'écran de combat ont besoin du curseur ; ensuite la souris est reprise.
   function suivreSouris() {
     if (document.pointerLockElement && occupe()) rendre();   // y compris celle prise au clic sur « Aborder »
@@ -1156,7 +1160,7 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
       scene.fog.color.copy(monde.FOGC[N.zones[S.zone].t]); lumiereCommune(); cadrerCarte(); monde.lotsMaj(x, z, true); setObj(); $('room').textContent = zoneDe(S.zone).nom; sons.salle(SALLES[zoneDe(S.zone).t]?.retour); updInv();
       camera.position.set(pos.x, 1.62, pos.z); mesure = 0; resize(); hud(); boussole();
       dialogue.fermer(); PQ.h = null; gun.visible = !habite; prendreArme(arme); direct.charger(habite ? 'tour' : reglages.valeurs.combatEpave, CB, arme); $('app').classList.remove('parle'); $('app').classList.toggle('habite', habite);
-      if (habite) { if (!reprise) say(...N.habite.accueil); } else if (!reprise) { say(K, auHasard(DESTINS[N.destin].arrivee || TV.salles.S)); plusTard(function ecoute() { if (CB.direct || direct.conseille) { plusTard(ecoute, 1500); return; } if (!CB.on) toast('Avant d\'ouvrir une porte, écoute : Résonance (R)'); }, 2500); }
+      if (habite) { if (!reprise) say(...N.habite.accueil); } else if (!reprise) { say(K, auHasard(DESTINS[N.destin].arrivee || TV.salles.S)); plusTard(function ecoute() { if (CB.direct || direct.conseille) { plusTard(ecoute, 1500); return; } if (!CB.on) toast(doigt ? DOIGT.mots.ecoute : 'Avant d\'ouvrir une porte, écoute : Résonance (R)'); }, 2500); }
       prechauffer(); cmd.changement(); $('app').focus({ preventScroll: true });
       // La souris a été prise dès le clic sur « Aborder » (ecranAbordage.js) : la visière la garde, on regarde tout de suite librement.
       voulue = Boolean(document.pointerLockElement);
@@ -1171,6 +1175,8 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
     },
     get enJeu() { return Boolean(ab) && !gele() && !fige(); },
     get enCombat() { return CB.on; },
+    get arme() { return Boolean(ab) && direct.actif && !occupe(); }, get direct() { return direct; }, tourner,
+    auDoigt() { doigt = prise = true; mx = my = 0.5; mouse.set(0, 0); $('app').classList.add('prise', 'doigt'); },
     position: () => `${S.x},${S.z},${S.dir},${S.fusees},${S.leurres}${S.munitions == null ? '' : `,${Math.min(999, S.munitions)}`}`,
     memoire() { const eveil = new Set(CB.on ? alive().map((m) => m.zone) : []); return `${eveil.size ? CB.zone : ''}|${Object.keys(S.scanned).filter((id) => !eveil.has(id)).join(',')}|${[...S.grilles].join(',')}|${S.purge ? 1 : 0}`; },
     fin() { S.dead = true; $('hud').classList.add('dead'); $('app').classList.remove('combat', 'eux'); },

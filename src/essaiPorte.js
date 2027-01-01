@@ -1,7 +1,8 @@
 // L'accueil des essais jouables (?essai=combat, ?essai=cockpit) : une image prise dans le jeu, les deux façons de
 // jouer, les touches, et le chemin vers l'autre essai. Le même écran sert au chargement et à la fin.
 
-import { ACCUEIL as TX } from '../data/essais.js';
+import { ACCUEIL as TX, DOIGT } from '../data/essais.js';
+import { auDoigt } from './tactile.js';
 import { EQUIPEMENT } from '../data/heros.js';
 
 // L'arme prise pour l'essai (adresse : ?arme=cloueur) : les mêmes qu'à l'atelier.
@@ -30,6 +31,7 @@ const CSS = `#essai{position:fixed;inset:0;z-index:50;background:#050404;--tx:1}
 export function compter(compte, ab) { const b = ab.butin; compte.fouilles = (compte.fouilles || 0) + [...ab.ouverts].filter((id) => id[0] !== 'f').length; /* un fût sauté n'est pas une fouille */ for (const k of ['ferraille', 'echantillons', 'donnees']) compte[k] = (compte[k] || 0) + Math.floor(b[k] || 0); compte.journaux = (compte.journaux || 0) + b.journaux.length; return compte; }
 
 export function creerPorte({ nom, direct, calme, touches }) {
+  if (auDoigt()) touches = DOIGT.touches[nom];
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const racine = document.createElement('div'); racine.id = 'essai'; const autre = nom === 'combat' ? 'cockpit' : 'combat', bouton = (mode, [t, d]) => `<button data-mode="${mode}"><b>${t}</b>${d}</button>`;
   racine.innerHTML = `<div class="vue"></div><div class="porte"><div class="fond" style="background-image:url(./assets/vues/essai-${nom}.webp)"></div><div class="carte"><h1></h1><p></p><dl class="bilan" hidden></dl><div class="barre"><i></i></div>
