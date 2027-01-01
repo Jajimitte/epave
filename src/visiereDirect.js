@@ -234,7 +234,9 @@ export function creerDirect(K) {
     if (P.reposEsq > 0 || K.gele() || S.mt < 1) return; const E = CORPS.esquive, v = K.vit; let dx = v.x, dz = v.y; if (Math.hypot(dx, dz) < 0.6) { dx = Math.sin(S.yaw); dz = Math.cos(S.yaw); } // sans direction : en arrière
     const n = Math.hypot(dx, dz); P.dx = dx / n; P.dz = dz / n; P.esquive = E.duree; P.invul = E.invulnerable; P.reposEsq = E.repos; jouerSon('esquive'); S.shake = Math.max(S.shake, 0.06);
   }
-  function fusee() { if (S.fusees <= 0 || K.gele()) return; S.fusees--; geste.sortir('fusee'); K.lancerFusee(); const x = S.pos.x - Math.sin(S.yaw) * 1.4, z = S.pos.z - Math.cos(S.yaw) * 1.4; plusTard(0.4, () => { C.aveugler(x, z, mob); }); K.noter(); }
+  // Jusqu'où va ce qu'on lance droit devant : le premier mur l'arrête.
+  function portee(loin) { let d = 0.4; while (d + 0.4 <= loin && C.voit(S.pos, { x: S.pos.x - Math.sin(S.yaw) * (d + 0.6), z: S.pos.z - Math.cos(S.yaw) * (d + 0.6) })) d += 0.4; return d; }
+  function fusee() { if (S.fusees <= 0 || K.gele()) return; S.fusees--; geste.sortir('fusee'); const d = portee(OUTILS.fusee.lancer); K.lancerFusee(d); const x = S.pos.x - Math.sin(S.yaw) * d, z = S.pos.z - Math.cos(S.yaw) * d; plusTard(0.4, () => { C.aveugler(x, z, mob); }); K.noter(); }
   function leurre() {
     if (S.leurres <= 0 || K.gele()) return; S.leurres--; geste.sortir('leurre'); let x = S.pos.x, z = S.pos.z; for (let d = 0; d < OUTILS.leurre.portee; d += 0.4) { const p = { x: S.pos.x - Math.sin(S.yaw) * d, z: S.pos.z - Math.cos(S.yaw) * d }; if (!C.voit(S.pos, p)) break; x = p.x; z = p.z; }
     C.leurrer(x, z); jouerSon('leurre', ou({ x, z })); emit(x, 0.3, z, 30, 0x6fd6e0, 2.6, 0.9, 0, 2); K.noter();

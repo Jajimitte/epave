@@ -266,11 +266,11 @@ const bolts=new THREE.LineSegments(bG,new THREE.LineBasicMaterial({color:0xa8e4f
     bG.attributes.position.needsUpdate = true;
   }
   const flareL = new THREE.PointLight(0xfff4d0, 0, 16, 1.2); scene.add(flareL);
-function throwFlare(){FL.t=0;FL.from.set(camera.position.x,1.35,camera.position.z);FL.to.set(S.pos.x-Math.sin(S.yaw)*1.4,.07,S.pos.z-Math.cos(S.yaw)*1.4);flash(.9,0xfff0d8)}
+function throwFlare(loin=1.4){FL.t=0;FL.loin=loin;FL.from.set(camera.position.x,1.35,camera.position.z);FL.to.set(S.pos.x-Math.sin(S.yaw)*loin,.07,S.pos.z-Math.cos(S.yaw)*loin);flash(loin>2?.45:.9,0xfff0d8)}
 function fxTick(dt,t){
   for(const tr of trPool)if(tr.a>0){tr.a-=dt*6;tr.tl.material.opacity=Math.max(0,tr.a)}
   if(FL.t>=0){FL.t+=dt;const k=Math.min(1,FL.t/.45);flareS.position.lerpVectors(FL.from,FL.to,k);flareS.position.y+=Math.sin(k*Math.PI)*.5;
-    flareL.position.copy(flareS.position);flareL.position.y+=.25;const I=flareL.intensity/90;flareS.material.opacity=Math.min(1,I*1.6);flareS.scale.setScalar(.25+I*.6*(.8+Math.random()*.4));
+    flareL.position.copy(flareS.position);flareL.position.y+=.25;flareL.distance=1+15*k*k; /* elle prend en vol : l'arme et la main ne blanchissent plus */const I=flareL.intensity/90;flareS.material.opacity=Math.min(1,I*1.6);flareS.scale.setScalar(.25+I*.6*(.8+Math.random()*.4));
     if(I>.06&&Math.random()<.8)emit(flareS.position.x,flareS.position.y,flareS.position.z,2,0xffd8a0,1.4,.45,-4,1);if(I<.01){FL.t=-1;flareS.material.opacity=0}}
   if(PURGE.t>0){PURGE.t-=dt;S.shake=Math.max(S.shake,.18);for(let k=0;k<5;k++)emit(PURGE.b.x0+Math.random()*(PURGE.b.x1-PURGE.b.x0),.1+Math.random()*2.6,PURGE.b.z0+Math.random()*(PURGE.b.z1-PURGE.b.z0),1,k%2?0x8a8070:0xc08a50,.6,.9,0,.2,0,0,-9-Math.random()*6)}
   partTick(dt);ichor.avancer(dt)}
@@ -988,7 +988,7 @@ function lookAt(v){const dx=v.x-S.pos.x,dz=v.z-S.pos.z;let a=Math.atan2(-dx,-dz)
     N: () => N, R: () => R, lab: (x, z) => lab(x, z), ab: () => ab, mobs: () => MOBS, monde: () => monde, portes: () => DOORS, murs: () => blockers, stats: () => stats, cmd: () => cmd, gele: () => !ab || gele() || fenetreOuverte(), prise: () => prise, radio: () => RC, trace: () => trN++,
     dire: (t) => say(K, t), blessure: hurt, chiffre, tomber, noter: () => { if (ab) { updInv(); cmd.changement(); } }, purgerRenforts, souffle: soufflePurge,
     eclat(x, z) { if (flareL.intensity > 2) return; flareL.color.set(0xff8a3c); flareL.position.set(x, 0.9, z); flareL.intensity = 26; }, // une explosion éclaire la salle
-    lancerFusee() { flareL.color.set(0xfff4d0); flareL.intensity = 24; throwFlare(); SFX.fusee(); },
+    lancerFusee(loin) { flareL.color.set(0xfff4d0); flareL.intensity = 24; throwFlare(loin); SFX.fusee(); },
     eclairs(l, zone) { const B = monde.boites[zone]; flareL.color.set(0x88ccff); flareL.position.set((B.x0 + B.x1) / 2, 0.5, (B.z0 + B.z1) / 2); flareL.intensity = 24; boltGen(l, B); bolts.material.opacity = 1; flash(0.3, 0x8ccfff); for (const m of l) emit(m.pos.x, 0.4, m.pos.z, 8, 0x9fdcff, 2.4, 0.4, 0, 2); },
     // Une salle très peuplée : le suivant arrive quand il y a de la place, jamais sous vos yeux.
     renfort(cache) { const i = N.renforts.findIndex((r) => MOBS.filter((m) => m.state !== 'mort' && m.zone === r.zone).length < COMBAT.maxParSalle && cache({ x: r.x * CELL + r.ox, z: r.z * CELL + r.oz })); return i < 0 ? null : paraitre(i); },
@@ -1157,7 +1157,7 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
       Object.assign(CB, { on: false, phase: '', plan: [], fermees: new Set(), mobs: [], hover: null, hk: null, hc: null });
       for (const c of ['docov', 'loot', 'cbtbar']) $(c).classList.remove('on'); $('app').classList.remove('combat', 'eux'); $('etqs').replaceChildren(); etiq.clear(); $('hud').classList.remove('dead'); $('scanp').style.display = 'none'; $('toast').style.opacity = 0; $('bLamp').classList.toggle('on', S.lamp);
       RQ.length = 0; RC = null; $('radio').style.display = 'none'; cracks = []; for (let k = 0; k < Math.floor((100 - visor()) / 22); k++) addCrack(Math.random() * 2 - 1);
-      scanT = -1; FL.t = -1; PURGE.t = 0; flareL.intensity = 0; fzV = 0; bagH = ''; mapT = hudT = 0; pLife.fill(0); for (let i = 0; i < PN; i++) pPos[i * 3 + 1] = -50; pCol.fill(0); eclatsT.changer(); ichor.vider();
+      scanT = -1; FL.t = -1; PURGE.t = 0; flareL.intensity = 0; flareL.distance = 16; fzV = 0; bagH = ''; mapT = hudT = 0; pLife.fill(0); for (let i = 0; i < PN; i++) pPos[i * 3 + 1] = -50; pCol.fill(0); eclatsT.changer(); ichor.vider();
       scene.fog.color.copy(monde.FOGC[N.zones[S.zone].t]); lumiereCommune(); cadrerCarte(); monde.lotsMaj(x, z, true); setObj(); $('room').textContent = zoneDe(S.zone).nom; sons.salle(SALLES[zoneDe(S.zone).t]?.retour); updInv();
       camera.position.set(pos.x, 1.62, pos.z); mesure = 0; resize(); hud(); boussole();
       dialogue.fermer(); PQ.h = null; gun.visible = !habite; prendreArme(arme); direct.charger(habite ? 'tour' : reglages.valeurs.combatEpave, CB, arme); $('app').classList.remove('parle'); $('app').classList.toggle('habite', habite);

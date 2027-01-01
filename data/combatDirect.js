@@ -78,7 +78,7 @@ export const VIE = {
   fuite: { seuil: 0.35, chance: 0.6, duree: 2.2 },      // un Rejeton blessé file dans les gaines et revient
 };
 export const OUTILS = {
-  fusee: { duree: 4, rayon: 7 }, leurre: { duree: 6, portee: 7 }, grille: { duree: 1.1, tirs: 3 },
+  fusee: { duree: 4, rayon: 7, lancer: 4.4 }, leurre: { duree: 6, portee: 7 }, grille: { duree: 1.1, tirs: 3 },
 };
 
 // Ce qu'on change en rechargeant, arme par arme. En mètres, repère de l'arme : x à droite, y en haut, z vers soi.
