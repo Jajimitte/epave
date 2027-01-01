@@ -124,7 +124,7 @@ async function combattre(page, nom, type) {
   if (!ok(e, `${nom} : ${type} trouvé dans la galaxie`)) return null;
   const avant = await cbt(page);
   // Le joueur vole vers l'ennemi (clic sur la carte) et laisse le tir automatique travailler.
-  await teleporter(page, e.x + 1400, e.y);
+  await teleporter(page, e.x + 1000, e.y);
   await page.waitForTimeout(200);
   await cliquerMonde(page, e.x + 250, e.y);
   const fini = await jouer(page, (id) => {
@@ -142,7 +142,7 @@ async function attaquerNid(page, nom) {
   const e0 = await ex(page);
   const nid = e0.pois.filter((p) => p.type === 'nid').sort((a, b) => Math.hypot(a.x - e0.x, a.y - e0.y) - Math.hypot(b.x - e0.x, b.y - e0.y))[0];
   if (!ok(nid, `${nom} : un nid dans la galaxie`)) return;
-  await teleporter(page, nid.x + 1600, nid.y);
+  await teleporter(page, nid.x + 1000, nid.y); // bien en vue : plus loin, il sort de l'écran et le clic tombe à côté
   await page.evaluate(() => window.EPAVE.expedition.identifierPres(2000));
   await page.waitForTimeout(200);
   const avant = await cbt(page);
