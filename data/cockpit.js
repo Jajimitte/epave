@@ -44,6 +44,8 @@ export const CHASSE = {
   face: { tourne: 0.2, assiette: 0.09, seuil: 0.22, haut: 0.3, degats: 0.75 },
 };
 
+export const TOURELLE_VUE = { repos: 62, tir: 50 }; // angle de vue à la tourelle, en degrés ; en tirant, il se resserre
+
 // Remonter un signal : trois échos, un seul appelle. Distances des échos, angle entre eux, tôle récupérée sur les faux.
 export const SIGNAL = { distance: [420, 760], ecart: 0.95, certitude: 330, portee: 34, lent: 20, vue: 170, ferraille: [2, 4], chasse: 0.3 };
 

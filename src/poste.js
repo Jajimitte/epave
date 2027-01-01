@@ -20,7 +20,7 @@ import { jouerSon, sonContinu } from './sons.js';
 import { SONS } from '../data/sons.js';
 import { entree } from './entree.js';
 import { creerAlea, deriver } from './alea.js';
-import { VOL, LIEUX, ECOUTE, PASSAGE, PANNE, PARTIE, VIDE, CHASSE, SIGNAL, DEBRIS, NID, PASSAGES, TEXTES as TX } from '../data/cockpit.js';
+import { VOL, LIEUX, ECOUTE, PASSAGE, PANNE, PARTIE, VIDE, CHASSE, TOURELLE_VUE, SIGNAL, DEBRIS, NID, PASSAGES, TEXTES as TX } from '../data/cockpit.js';
 import { EQUIPEMENT } from '../data/heros.js';
 
 const CSS = `.poste-bord{position:absolute;inset:0;pointer-events:none;color:#ffe0b0;text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.8)}.poste-bord[hidden]{display:none}
@@ -366,7 +366,7 @@ async function quitterNid(recul) {
   s.v.set(0, 0, 0); const d = Sg.nid.pos.clone().sub(s.p); qs().setFromEuler(new THREE.Euler(Math.atan2(d.y, Math.hypot(d.x, d.z)), Math.atan2(-d.x, -d.z), 0, 'YXZ')); reprendre(); noir.classList.remove('on'); if (recul) { s.etape = 'nid'; tache('nid'); } else { s.fait = true; route(); }
 }
 function poserTour(dt) {
-  const s = etat, T = s.tour; s.secousse *= Math.exp(-dt * 4); E.vaisseau.position.copy(s.p); E.vaisseau.updateMatrixWorld(); Tr.placer(E.camera, T.yaw, T.tang, dt); const b = s.secousse * 0.02; E.camera.rotateX(Math.sin(temps * 53) * b); E.camera.rotateY(Math.sin(temps * 41) * b); if (E.camera.fov !== 70) { E.camera.fov = 70; E.camera.updateProjectionMatrix(); } E.camera.updateMatrixWorld();
+  const s = etat, T = s.tour; s.secousse *= Math.exp(-dt * 4); E.vaisseau.position.copy(s.p); E.vaisseau.updateMatrixWorld(); Tr.placer(E.camera, T.yaw, T.tang, dt); const b = s.secousse * 0.02; E.camera.rotateX(Math.sin(temps * 53) * b); E.camera.rotateY(Math.sin(temps * 41) * b); T.oeil = (T.oeil || TOURELLE_VUE.repos) + ((tenu('tir') ? TOURELLE_VUE.tir : TOURELLE_VUE.repos) - (T.oeil || TOURELLE_VUE.repos)) * Math.min(1, dt * 3.5); /* en tirant, on se penche sur la hausse : ce qu'on vise grossit */ if (Math.abs(E.camera.fov - T.oeil) > 0.02) { E.camera.fov = T.oeil; E.camera.updateProjectionMatrix(); } E.camera.updateMatrixWorld();
 }
 
 // --- Ce que la touche E ferait -----------------------------------------------------------------------------------------
@@ -466,7 +466,7 @@ function reperes(dt) {
   const s = etat, vus = new Set(), bords = { g: [], d: [] }; pt.v ||= new THREE.Vector3(); let liste = [];
   for (const nom in s.echos) { const c = s.echos[nom]; c.vif -= dt / ECOUTE.trait * 1.3; if (s.auto?.nez && s.auto.pos && c.pos.distanceTo(s.auto.pos) < 200) c.vif = Math.max(c.vif, Math.min(0.62, (s.p.distanceTo(s.auto.pos) - 160) / 150)); /* là où l'on va reste affiché tout le trajet */ if (c.vif <= 0) { delete s.echos[nom]; continue; } const r = relatif(c.pos); liste.push({ nom, vif: c.vif, ...r }); if ((!s.assis && !s.vide) || s.coupe) continue;
     vus.add(nom); let el = elReps.get(nom); if (!el) { el = document.createElement('div'); el.className = 'poste-rep'; el.append(document.createElement('span')); q('reps').append(el); elReps.set(nom, el); }
-    pt.v.copy(c.pos).project(E.camera); const der = pt.v.z > 1; let x = pt.v.x, y = pt.v.y; if (der) { x = r.cap > 0 ? 1 : -1; y = 0; } const hors = der || Math.abs(x) > 0.92; const vif = nom[0] === 'x'; if (vif && !hors && (r.d < 170 || nom[1] === 'p')) { el.style.opacity = 0; continue; } x = borne(x, -0.92, 0.92); y = borne(y, -0.55, 0.8); if (hors) bords[x > 0 ? 'd' : 'g'].push({ el, d: r.d, x, y, ennemi: vif }); el.style.transform = `translate(${(x + 1) / 2 * racine.clientWidth}px,${(1 - y) / 2 * racine.clientHeight}px)`; el.style.opacity = Math.min(vif && !hors ? 0.55 : 1, c.vif * 1.6); el.classList.toggle('gauche', x > 0.4); const t = vif && !hors ? '' : `${c.mot ? `${c.mot} · ` : ''}${hors ? (r.cap > 0 ? '› ' : '‹ ') : ''}${r.d > 999 ? `${(r.d / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(r.d)} m`}`; if (el.firstChild.textContent !== t) el.firstChild.textContent = t; }
+    pt.v.copy(c.pos).project(E.camera); const der = pt.v.z > 1; let x = pt.v.x, y = pt.v.y; if (der) { x = r.cap > 0 ? 1 : -1; y = 0; } const hors = der || Math.abs(x) > 0.92; const vif = nom[0] === 'x'; if (vif && !hors && (r.d < 170 || nom[1] === 'p')) { el.style.opacity = 0; continue; } x = borne(x, -0.92, 0.92); y = borne(y, -0.55, x < -0.55 ? Math.max(0, 1 - 250 / racine.clientHeight) : 0.8); /* en haut à gauche, la tâche en cours garde sa place */ if (hors) bords[x > 0 ? 'd' : 'g'].push({ el, d: r.d, x, y, ennemi: vif }); el.style.transform = `translate(${(x + 1) / 2 * racine.clientWidth}px,${(1 - y) / 2 * racine.clientHeight}px)`; el.style.opacity = Math.min(vif && !hors ? 0.55 : 1, c.vif * 1.6); el.classList.toggle('gauche', x > 0.4); const t = vif && !hors ? '' : `${c.mot ? `${c.mot} · ` : ''}${hors ? (r.cap > 0 ? '› ' : '‹ ') : ''}${r.d > 999 ? `${(r.d / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(r.d)} m`}`; if (el.firstChild.textContent !== t) el.firstChild.textContent = t; }
   for (const [n, el] of elReps) if (!vus.has(n)) { el.remove(); elReps.delete(n); }
   // Au bord de l'écran, les distances s'écrivaient l'une sur l'autre : un seul repère par côté pour les ennemis (le plus proche, et combien), les autres écartés.
   for (const k in bords) { const L = bords[k], en = L.filter((b) => b.ennemi).sort((a, b) => a.d - b.d); for (const b of en.slice(1)) b.el.style.opacity = 0; if (en.length > 1) en[0].el.firstChild.textContent = en[0].el.firstChild.textContent.replace(' ', ` ${en.length} à `);
@@ -527,7 +527,7 @@ addEventListener('mouseup', (e) => { if (e.button === 0) tenues.delete('tir'); i
 function prendre() { if (racine.closest('.au-doigt')) return; try { const r = racine.requestPointerLock?.(); r?.catch?.(() => {}); } catch { /* au prochain clic */ } }
 function regarder(dx, dy) {
   const s = etat; dx = borne(dx, -200, 200) * VOL.souris; dy = borne(dy, -200, 200) * VOL.souris;
-  if (s.tour) { s.tour.yaw -= dx * 0.8; s.tour.tang = borne(s.tour.tang - dy * 0.8, -0.32, 1.25); return; }
+  if (s.tour) { const k = 0.8 * (s.tour.oeil || TOURELLE_VUE.repos) / 70; s.tour.yaw -= dx * k; s.tour.tang = borne(s.tour.tang - dy * k, -0.32, 1.25); return; }
   if (s.vide) { s.vide.yaw -= dx; s.vide.tang = borne(s.vide.tang - dy, -1.4, 1.4); return; }
   if (!s.assis) { s.regard[0] -= dx; s.regard[1] = borne(s.regard[1] - dy, -1.35, 1.3); return; }
   if (!s.main || s.auto || s.amarre || s.coupe || tenu('libre')) { s.recentre = 0; s.tete[0] = borne(s.tete[0] - dx, -VOL.tete[0] * 1.5, VOL.tete[0] * 1.5); s.tete[1] = borne(s.tete[1] - dy, -0.9, VOL.tete[1]); return; }
