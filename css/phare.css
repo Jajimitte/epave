@@ -123,3 +123,8 @@
 .pv-sauvetage-plusieurs .pv-visage-grand { width: 6.4rem; height: 8rem; }
 .pv-avec-visage { position: relative; padding-left: calc(58px + 1.4rem) !important; min-height: 78px; }
 .pv-visage-petit { position: absolute; left: .7rem; top: .5rem; width: 58px; height: 68px; }
+
+/* Emplacements dont la réponse est dans un secteur encore coupé : juste leur nom, en retrait. */
+.pv-emplacement.pv-loin { background: none; opacity: .72; }
+.pv-emplacement:is(.pv-e-vide, .pv-e-ferme):not(.pv-loin) .pv-emplacement-nom { color: var(--texte); }
+.pv-emplacement:is(.pv-e-vide, .pv-e-ferme):not(.pv-loin) .pv-indice { color: var(--lampe); font-style: normal; }

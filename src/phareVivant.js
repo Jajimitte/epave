@@ -40,7 +40,7 @@ import { SURVIVANTS, TROC, REMISE_MECANIQUE, SOINS } from '../data/survivants.js
 import { PLANS } from '../data/plans.js';
 import { EMPLACEMENTS_PHARE, JOURNAL_PHARE_MAX, TEXTES_PHARE_VIVANT as T } from '../data/phareVivant.js';
 import { CONSOMMABLES } from '../data/heros.js';
-import { SECTEURS_LISTE, gardienBattu, gardienRevele } from './secteurs.js';
+import { SECTEURS_LISTE, gardienBattu, gardienRevele, ouvert } from './secteurs.js';
 import { enregistrerSource } from './modificateurs.js';
 import { validerQuais, quais } from './tracteur.js'; // RT
 import { LEGENDES } from '../data/tracteur.js';
@@ -251,18 +251,20 @@ export const remiseMecanique = () => REMISE_MECANIQUE;
 // encore trouvé), 'abord' (survivant à bord, en route), 'attente' (survivant au Phare, à
 // installer), 'occupe', 'ferme' (attend un plan pas encore trouvé), 'plan' (plan retrouvé, à
 // construire), 'rouvert'.
+// loin : ce qu'attend l'emplacement est dans un secteur encore coupé (l'objectif « s2a-… » dit lequel).
 export function emplacementsEtat(etat) {
+  const loin = (X) => !ouvert(etat, Number(X.objectif[1]));
   return EMPLACEMENTS_PHARE.map((E) => {
     if (E.attend.survivant) {
       const S = survivant(E.attend.survivant);
       const v = etatSurvivant(etat, S.id);
       const e = v === 'installe' ? 'occupe' : v === 'sauve' || v === 'attend' ? 'attente' : v === 'abord' ? 'abord' : 'vide';
-      return { E, etat: e, survivant: S, plan: null };
+      return { E, etat: e, survivant: S, plan: null, loin: loin(S) };
     }
     const P = plan(E.attend.plan);
     const v = etatPlan(etat, P.id);
     const e = v === 'construit' ? 'rouvert' : v === 'trouve' ? 'plan' : 'ferme';
-    return { E, etat: e, survivant: null, plan: P };
+    return { E, etat: e, survivant: null, plan: P, loin: loin(P) };
   });
 }
 export const occupes = (etat) => emplacementsEtat(etat).filter((x) => x.etat === 'occupe' || x.etat === 'rouvert').length;
@@ -279,7 +281,7 @@ export function faisceauxEtat(etat) {
   return SECTEURS_LISTE.map((S) => {
     const source = Boolean(S.repaire.source);
     const e = gardienBattu(etat, S.id) ? 'allume' : gardienRevele(etat, S.id) ? 'vacillant' : 'eteint';
-    return { sid: S.id, nom: S.nom, couleur: S.couleur, etat: e, source };
+    return { sid: S.id, nom: S.nom, couleur: S.couleur, etat: e, source, connu: ouvert(etat, S.id) };
   });
 }
 

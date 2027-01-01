@@ -157,6 +157,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   const nbEmpl = await page.locator('dialog[open] li.pv-emplacement').count();
   ok(nbEmpl === EMPLACEMENTS_PHARE.length && EMPLACEMENTS_PHARE.length === 12, `emplacements : nombre fixe (${nbEmpl} sur 12)`);
   ok(await page.locator('[data-emplacement="quai"]').getAttribute('data-etat') === 'ferme', 'emplacements : le quai attend son plan');
+  ok(await page.evaluate(() => { const l = [...document.querySelectorAll('dialog[open] .pv-loin')]; return l.length > 0 && l.every((x) => !x.querySelector('.pv-indice')) && !/Vesper|Morrow/.test(document.querySelector('dialog[open]').textContent); }), 'fenêtre du Phare : les secteurs coupés ne sont ni nommés ni racontés');
   await page.screenshot({ path: `${dossier}/pv-phare-1366.png` });
   await fermerFenetres(page);
   await continuer(page);

@@ -85,7 +85,10 @@ export function visage(S, classe) {
 function carteEmplacement(x, etat, redessiner) {
   const { E, survivant: S, plan: P } = x;
   let ligne, action = null;
-  if (x.etat === 'vide' || x.etat === 'abord') {
+  const loin = x.loin && (x.etat === 'vide' || x.etat === 'ferme');
+  if (loin) {
+    ligne = el('p', { class: 'texte-secondaire' }, T.plusLoin);
+  } else if (x.etat === 'vide' || x.etat === 'abord') {
     ligne = el('p', { class: 'texte-secondaire' }, remplir(T.attendSurvivant, { metier: S.metier }), ' ', el('span', { class: 'pv-indice' }, S.indice));
   } else if (x.etat === 'attente') {
     ligne = el('p', {}, remplir(T.survivantAttend, { nom: S.nom }));
@@ -115,10 +118,13 @@ function carteEmplacement(x, etat, redessiner) {
     if (E.id === 'quai') action = listeQuais(etat); // RT : les épaves légendaires, ici ou à trouver
   }
   const present = x.etat === 'attente' || x.etat === 'occupe';
-  return el('li', { class: `pv-emplacement pv-e-${x.etat}${present ? ' pv-avec-visage' : ''}`, 'data-emplacement': E.id, 'data-etat': x.etat },
+  return el('li', { class: `pv-emplacement pv-e-${x.etat}${loin ? ' pv-loin' : ''}${present ? ' pv-avec-visage' : ''}`, 'data-emplacement': E.id, 'data-etat': x.etat },
     present ? visage(S, 'pv-visage-petit') : null,
     el('span', { class: 'pv-emplacement-nom' }, E.nom), ligne, action);
 }
+
+// Ce qui se fait tout de suite d'abord, puis ce qu'on peut aller chercher, ce qui tourne déjà, et le lointain.
+const rang = (x) => (x.etat === 'attente' || x.etat === 'plan' ? 0 : x.etat === 'occupe' || x.etat === 'rouvert' ? 2 : x.loin ? 3 : 1);
 
 export function ouvrirPhareVivant() {
   const etat0 = partie.etat;
@@ -136,9 +142,9 @@ export function ouvrirPhareVivant() {
           el('h3', { class: 'ch-sous-titre' }, T.faisceauxTitre),
           el('ul', { class: 'pv-faisceaux' }, f.map((x) => el('li', { class: `pv-faisceau pv-${x.etat}`, style: `--secteur:${x.couleur}`, 'data-secteur': x.sid, 'data-etat': x.etat },
             el('i', { class: `pv-voyant pv-${x.etat}`, 'aria-hidden': 'true' }),
-            el('span', { class: 'pv-faisceau-nom' }, x.nom),
+            el('span', { class: 'pv-faisceau-nom' }, x.connu ? x.nom : T.faisceauInconnu),
             el('strong', { class: 'pv-faisceau-etat' }, T.etatsFaisceau[x.etat]),
-            el('span', { class: 'pv-faisceau-aide texte-secondaire' }, x.source && x.etat === 'eteint' ? T.aideFaisceau.source : T.aideFaisceau[x.source && x.etat === 'allume' ? 'sourceAllume' : x.etat])))),
+            el('span', { class: 'pv-faisceau-aide texte-secondaire' }, !x.connu ? T.aideFaisceau.coupe : x.source && x.etat === 'eteint' ? T.aideFaisceau.source : T.aideFaisceau[x.source && x.etat === 'allume' ? 'sourceAllume' : x.etat])))),
           el('h3', { class: 'ch-sous-titre' }, T.journalTitre),
           journal.length
             ? el('ul', { class: 'pv-journal' }, journal.map((l) => el('li', {}, el('span', { class: 'pv-journal-date' }, FMT.format(new Date(l.le))), ' ', l.t)))
@@ -146,7 +152,7 @@ export function ouvrirPhareVivant() {
         el('div', { class: 'pv-droite' },
           el('h3', { class: 'ch-sous-titre' }, T.emplacementsTitre, ' ',
             el('span', { class: 'texte-secondaire' }, remplir(T.emplacementsCompte, { n: occupes(etat), total: empl.length }))),
-          el('ul', { class: 'pv-emplacements' }, empl.map((x) => carteEmplacement(x, etat, dessiner))))));
+          el('ul', { class: 'pv-emplacements' }, [...empl].sort((a, b) => rang(a) - rang(b)).map((x) => carteEmplacement(x, etat, dessiner))))));
   }
   dessiner();
   ecrans.fenetre({ titre: T.titre, contenu: corps, classe: 'fenetre-phare-vivant', actions: [{ texte: T.fermer, principal: true }] });

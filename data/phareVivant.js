@@ -35,7 +35,9 @@ export const TEXTES_PHARE_VIVANT = {
   faisceauxTitre: 'Faisceaux',
   faisceauxAide: 'Chaque gardien abattu rallume un faisceau.',
   etatsFaisceau: { eteint: 'Éteint', vacillant: 'Vacillant', allume: 'Allumé' },
+  faisceauInconnu: 'Secteur inconnu',
   aideFaisceau: {
+    coupe: "Coupé du Phare par l'essaim.",
     eteint: 'Le gardien du secteur vit encore, caché.',
     vacillant: 'Le gardien est repéré : le faisceau tremble, il attend sa chute.',
     allume: 'Le gardien est abattu. Le faisceau brûle.',
@@ -44,6 +46,7 @@ export const TEXTES_PHARE_VIVANT = {
   },
   emplacementsTitre: 'Emplacements',
   emplacementsCompte: '{n} sur {total} occupés',
+  plusLoin: 'Plus loin, derrière un secteur coupé.',
   attendSurvivant: 'Vide. Attend : {metier}.',
   attendPlan: 'Fermé. Attend un plan : {nom}.',
   survivantAttend: '{nom} attend de s\'installer.',
