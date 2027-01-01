@@ -501,6 +501,13 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   };
   rochers.material.alphaToCoverage = true;
   let seuilRochers = 0, tRochers = 0;
+  const champRochers = new THREE.Frustum(), bouleRocher = new THREE.Sphere();
+  // Rayon du caillou, mesuré une fois sa forme chargée (avant, elle est vide : on n'écarte rien).
+  let rayonCaillou = 0;
+  function rayonRocher() {
+    if (!rayonCaillou && geoRocher.attributes.position?.count) { geoRocher.computeBoundingSphere(); const b = geoRocher.boundingSphere; rayonCaillou = (b.radius + b.center.length()) * 1.05; }
+    return rayonCaillou || Infinity;
+  }
   rochers.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   rochers.frustumCulled = false;
   rochers.count = 0;
@@ -1170,6 +1177,8 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       // Le seuil glisse vers sa valeur (environ une seconde) ; arrivée dans une galaxie : direct.
       const dtR = t - tRochers; tRochers = t;
       seuilRochers = dtR < 0 || dtR > 1 || !seuilRochers ? sMin : seuilRochers + (sMin - seuilRochers) * (1 - Math.exp(-dtR * 1.6));
+      champRochers.setFromProjectionMatrix(mat4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      const rayonUn = ROCHER_VISUEL * Math.min(1.5, echelle) * rayonRocher();
       const bas = seuilRochers, bande = Math.max(0.6, bas * 0.35), fonduMin = bas - bande;
       for (let cy = cy0; cy <= cy1 && n < ROCHERS_MAX; cy++) {
         for (let cx = cx0; cx <= cx1 && n < ROCHERS_MAX; cx++) {
@@ -1179,9 +1188,12 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
             const px = r.x + Math.sin(t * 0.05 + r.ph) * r.d * 4;
             if (Math.abs(px - camMonde.x) > large || Math.abs(r.y - camMonde.y) > large) continue;
             const f = Math.min(1, (r.s - fonduMin) / bande);
+            vec.set(px - camMonde.x, r.h, r.y - camMonde.y);
+            // Hors de l'écran (plus de la moitié d'entre eux) : rien à dessiner.
+            bouleRocher.center.copy(vec); bouleRocher.radius = r.s * rayonUn;
+            if (!champRochers.intersectsSphere(bouleRocher)) continue;
             eul.set(r.rx + r.wx * t, r.ry + r.wy * t, r.rz + r.wz * t);
             quat.setFromEuler(eul);
-            vec.set(px - camMonde.x, r.h, r.y - camMonde.y);
             const doux = f * f * (3 - 2 * f);
             vec2.setScalar(r.s * ROCHER_VISUEL * Math.min(1.5, echelle) * (rtScene.samples ? 0.7 + 0.3 * doux : doux));
             mat4.compose(vec, quat, vec2);
