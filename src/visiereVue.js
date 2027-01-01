@@ -148,7 +148,7 @@ button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
 .chif.fin{color:#9be8b8}.chif.moi{color:#ff6a54;font-size:calc(56px*var(--tx))}
 @keyframes chif{0%{opacity:0;margin-top:14px}15%{opacity:1}70%{opacity:1}100%{opacity:0;margin-top:-54px}}
 /* À la souris, pas de croix directionnelle ; elle reste au doigt. */
-@media (pointer:fine){#pad{display:none!important}#bUse{bottom:15%}}
+@media (pointer:fine){#pad{display:none!important}#bUse{bottom:max(15%,calc(3% + 88px*var(--tx)))}}
 /* Téléphone couché : tout se resserre, rien ne se chevauche. */
 @media (pointer:coarse){#help{display:none}}
 @media (max-height:520px){
@@ -165,9 +165,14 @@ button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
 /* À la souris, pas de manette à gauche : la radio y va, et laisse le milieu au bouton d'action. */
 @media (max-height:520px) and (pointer:fine){#radio{left:5%;width:33%}}
 
+/* Petite fenêtre, ou texte agrandi : la consigne tient sur une ligne entre les jauges et le plan. */
+@media (min-width:761px) and (max-width:1180px) and (min-height:521px){#obj{white-space:nowrap}#stats{width:calc(165px*var(--tx))}#app #conseil{max-width:46vw}}
+@media (min-width:761px) and (min-height:521px) and (max-height:760px) and (pointer:fine){#app #radio{max-width:30vw}}
+@media (max-height:520px){#stats,#bag,#radio,#toast{--tx:1}}
+
 /* Commandes tactiles (src/tactile.js) : le manche remplace la croix, la réserve se touche. */
 #app.doigt #pad{display:none!important}#app.doigt #poche{display:flex!important;bottom:3%;left:calc(50% - 72px)}#app.doigt #poche span{pointer-events:auto;min-height:44px;min-width:44px;display:grid;place-content:center;text-align:center}#app.doigt #poche{gap:5px}#app.doigt #poche span{font-size:16px;padding:3px 5px}#app.doigt #poche kbd{display:none}
-#app.doigt #radio{bottom:calc(3% + 56px);left:19%;width:28%}#app.doigt #bUse{bottom:calc(3% + 62px);left:56%;width:140px;min-height:52px;padding:4px 8px;font-size:16px;white-space:normal}#app.doigt #chg{right:4%;bottom:auto;top:150px}#app.doigt #chg p,#app.doigt #chg div{display:none}#app.doigt #chg b{font-size:30px}
+#app.doigt #radio{bottom:calc(3% + 56px);left:19%;width:28%}@media (max-height:520px){#app.doigt #toast{top:46.5%!important;line-height:22px;left:48%;transform:none;white-space:nowrap;text-align:left}}#app.doigt #bUse{bottom:calc(3% + 62px);left:56%;width:140px;min-height:52px;padding:4px 8px;font-size:16px;white-space:normal}#app.doigt #chg{right:4%;bottom:auto;top:150px}#app.doigt #chg p,#app.doigt #chg div{display:none}#app.doigt #chg b{font-size:30px}
 
 /* Vaisseau habité : pas d'arme, pas de résonateur. Pendant une conversation, seul le visage compte. */
 #app.habite :is(#bScan,#if,#il,#menace){display:none}

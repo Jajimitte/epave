@@ -19,7 +19,7 @@ const CSS = `#direct{position:absolute;inset:0;pointer-events:none;display:none}
 #app.direct #direct{display:block}#app.direct #ret,#app.direct #etqs .etq{display:none!important}
 #app.direct.combat :is(#acts,#pad){display:none!important}#app.direct.combat :is(#mapw,#top){display:block!important}#app.direct.combat :is(#mks,#tour,#barre){display:none!important}
 #app.direct.combat #bUse.on{display:block!important}#app.direct.combat #bag{display:none!important}
-#app.direct.combat #radio{bottom:15%}#app.direct.combat #help{display:none}
+#app.direct.combat #radio{bottom:max(15%,calc(3% + 88px*var(--tx)))}#app.direct.combat #help{display:none}
 #rt{position:absolute;left:50%;top:50%}
 #rt i{position:absolute;background:#ffe2b0;box-shadow:0 0 3px #000;transition:opacity .12s}
 #rt i:nth-child(1),#rt i:nth-child(2){width:9px;height:2px;top:-1px}#rt i:nth-child(3),#rt i:nth-child(4){width:2px;height:9px;left:-1px}
@@ -37,7 +37,7 @@ const CSS = `#direct{position:absolute;inset:0;pointer-events:none;display:none}
 #chg div{height:4px;width:130px;margin:6px 0 0 auto;background:rgba(0,0,0,.55);opacity:0}#chg div i{display:block;height:100%;background:var(--amb)}#chg.rc div{opacity:1}
 #sfl{position:absolute;left:50%;top:calc(50% + 88px);transform:translateX(-50%);width:210px;text-align:center;font-size:calc(16px*var(--tx));color:#e8dcc4;opacity:0;transition:opacity .25s;text-shadow:0 1px 3px #000}
 #sfl.on{opacity:1}#sfl div{height:4px;margin-top:4px;background:rgba(0,0,0,.55)}#sfl div i{display:block;height:100%;margin:0 auto;background:#e8dcc4}
-#poche{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);display:none;gap:8px;white-space:nowrap}#app.direct.combat #poche,#app.direct.prise #poche{display:flex}#app.direct.prise :is(#acts,#maphint){display:none!important}#app.direct.prise #radio{bottom:15%}
+#poche{position:absolute;left:50%;bottom:max(7%,calc(3% + 32px*var(--tx)));transform:translateX(-50%);display:none;gap:8px;white-space:nowrap}#app.direct.combat #poche,#app.direct.prise #poche{display:flex}#app.direct.prise :is(#acts,#maphint){display:none!important}#app.direct.prise #radio{bottom:max(15%,calc(3% + 88px*var(--tx)))}
 #poche span{padding:6px 12px;background:rgba(14,9,4,.8);border:1px solid rgba(255,179,71,.35);border-radius:3px;color:var(--ivo);font-size:calc(16px*var(--tx));text-shadow:none}#poche span.zero{opacity:.35}#poche kbd{font:600 calc(16px*var(--tx)) 'Chakra Petch',sans-serif;color:var(--amb);margin-right:7px}
 #poche span.piege{background:rgba(120,40,12,.95);border-color:#ff9a5a}
 #conseil{position:absolute;left:50%;top:12%;transform:translateX(-50%);max-width:min(620px,80vw);padding:8px 18px;background:rgba(14,9,4,.86);border-left:3px solid var(--amb);color:#fff6e6;font-size:calc(17px*var(--tx));text-align:center;text-shadow:none;opacity:0;transition:opacity .3s}#conseil.on{opacity:1}
