@@ -125,7 +125,7 @@ export function ouvrirPanneauProfondeur(p, api) {
   if (p.type === 'source' || estSource(g.profondeur)) {
     const S = TEXTES_PROFONDEUR.source;
     const { montrer, fermer } = panneau(S.titre);
-    montrer([entete(vignetteIcone('source', '#ac89b7'), S.titre, S.sousTitre, null), el('p', {}, S.texte)], [
+    montrer([entete(vignetteIcone('source', '#c2b85c'), S.titre, S.sousTitre, null), el('p', {}, S.texte)], [
       boutons([{ texte: T.fermer, principal: true, action: fermer }])]);
     return;
   }

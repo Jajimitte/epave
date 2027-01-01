@@ -642,7 +642,7 @@
 .journal-ligne .t { color: var(--console); font-variant-numeric: tabular-nums; }
 .journal-ligne.alerte { color: #f9d2a5; }
 .journal-ligne.gain { color: #fff0c7; }
-.journal-ligne.sortie { color: #d8cdd6; }
+.journal-ligne.sortie { color: #e5ddd0; }
 @keyframes journal-vie { 0% { opacity: 0; transform: translateY(6px); } 3% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
 
 /* --- Examiner (au-dessus de la console) ------------------------------------------------ */
@@ -830,7 +830,7 @@ html[data-peripherique="souris"] .touche-clavier { display: inline-block; }
 .repere-galaxie .repere-fleche { color: #f4b761; }
 .repere-galaxie .repere-nom { color: var(--lampe); }
 /* Écho d'une sortie : teinte froide (l'espace déformé), ondes qui pulsent doucement. */
-.repere-echo { border-color: rgba(179, 178, 190, .45); border-style: dashed; }
+.repere-echo { border-color: rgba(201, 192, 179, .45); border-style: dashed; }
 .repere-echo:hover { border-color: #c1bfc9; }
 .repere-echo .repere-fleche { color: #c1bfc9; }
 .repere-echo .repere-nom { color: #d6d3d6; }
@@ -884,8 +884,8 @@ html[data-peripherique="souris"] .touche-clavier { display: inline-block; }
 [data-type="signal"] { --type: #fbdaa2; }
 [data-type="anomalie"] { --type: #c1bfc9; }
 [data-type="gardien"] { --type: #f77f44; }
-[data-type="source"] { --type: #ac89b7; }
-[data-type="troudenoir"], [data-type="faille"], [data-type="porte"] { --type: #c1adc7; }
+[data-type="source"] { --type: #c2b85c; }
+[data-type="troudenoir"], [data-type="faille"], [data-type="porte"] { --type: #d3bfa1; }
 [data-type="galaxie"] { --type: #f4b761; }
 
 /* Repères : plus de contraste, distance en clair, icône du type quand il est connu. */

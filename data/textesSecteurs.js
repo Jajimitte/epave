@@ -105,7 +105,7 @@ export const TEXTES_SECTEURS = {
     faisceau: 'Faisceau rallumé',
     menace: 'Menace',
     fermeAide: 'Coupé du Phare par l\'essaim.',
-    fermeTexte: 'Abattez le gardien de {nom} pour rouvrir la route.',
+    fermeTexte: 'Abattez le gardien du secteur « {nom} » pour rouvrir la route.',
     ici: 'Vous êtes ici',
     depart: 'Point de départ',
     visitee: 'visitée',
@@ -163,7 +163,7 @@ export const TEXTES_SECTEURS = {
     finTemps: 'Temps passé', finExpeditions: 'Expéditions', finSurvivants: 'Survivants ramenés', finIndices: 'Indices trouvés', finGalaxies: 'Galaxies atteintes', finEpaves: 'Épaves à quai',
     voirCarto: 'Voir la Cartographie',
     continuer: 'Continuer',
-    couleurs: { 1: 'orangée', 2: 'bleue', 3: 'violette', 4: 'pourpre' },
+    couleurs: { 1: 'orangée', 2: 'bleue', 3: 'jaune pâle', 4: 'rouge' },
   },
   journal: {
     titre: 'Journal du chapitre',

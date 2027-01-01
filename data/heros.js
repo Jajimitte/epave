@@ -47,7 +47,7 @@ export const RANG_MAX_VOIE = 10;
 
 export const VOIES = [
   {
-    id: 'combat', nom: 'Combat', couleur: '#c26834',
+    id: 'combat', nom: 'Combat', couleur: '#e2853f',
     description: 'Tenir debout plus longtemps que ce qui vit dans les épaves.',
     competences: [
       { rang: 1, id: 'poigne', nom: 'Poigne ferme', bonus: { degatsHeros: 10 } },
@@ -83,7 +83,7 @@ export const VOIES = [
     ],
   },
   {
-    id: 'psi', nom: 'Psi', couleur: '#a196bc',
+    id: 'psi', nom: 'Psi', couleur: '#86bdb6',
     description: 'Voir dans le noir. Entendre ce qui ne devrait plus parler, et le faire taire.',
     competences: [
       { rang: 1, id: 'nyctalope', nom: 'Œil de nuit', bonus: { porteeLampe: 15 } },

@@ -42,7 +42,7 @@ function peindreFond(c, S, prog) {
   const a = creerAlea(5100 + S.id * 17);
   const [r, g, b] = rgb(S.couleur);
   const fond = x.createLinearGradient(0, 0, l, h);
-  fond.addColorStop(0, '#08080a'); fond.addColorStop(0.6, '#05060a'); fond.addColorStop(1, '#09070a');
+  fond.addColorStop(0, '#08080a'); fond.addColorStop(0.6, '#05060a'); fond.addColorStop(1, '#0b0805');
   x.fillStyle = fond; x.fillRect(0, 0, l, h);
   x.globalCompositeOperation = 'lighter';
   // Nébuleuses : autour de chaque galaxie, et une grande traînée vers le repaire.
@@ -53,16 +53,16 @@ function peindreFond(c, S, prog) {
       const rad = h * (0.14 + a() * 0.22);
       const gr = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
       const al = (prog.libere ? 0.08 : 0.06) + a() * 0.07;
-      const t = a() < 0.35 ? [r * 0.5 + 60, g * 0.5 + 40, b * 0.5 + 90] : [r, g, b];
+      const t = a() < 0.35 ? [r * 0.5 + 40, g * 0.5 + 52, b * 0.5 + 56] : [r, g, b];
       gr.addColorStop(0, `rgba(${t[0] | 0},${t[1] | 0},${t[2] | 0},${al})`); gr.addColorStop(1, 'rgba(0, 0, 0,0)');
       x.fillStyle = gr;
       x.beginPath(); x.ellipse(cx, cy, rad * (1.2 + a()), rad, a() * Math.PI, 0, Math.PI * 2); x.fill();
     }
   }
-  // Le repaire : une lueur rouge sombre (ou la Source, violette), plus forte une fois localisé.
+  // Le repaire : une lueur rouge sombre (ou la Source, jaune de bile), plus forte une fois localisé.
   const R = S.repaire;
   const rr = x.createRadialGradient((R.x / 100) * l, (R.y / 100) * h, 0, (R.x / 100) * l, (R.y / 100) * h, h * 0.45);
-  const c0 = R.source ? '190,110,255' : '255,70,40';
+  const c0 = R.source ? '214,190,70' : '255,70,40';
   rr.addColorStop(0, `rgba(${c0},${prog.gardienRevele ? 0.3 : 0.12})`); rr.addColorStop(1, `rgba(${c0},0)`);
   x.fillStyle = rr; x.fillRect(0, 0, l, h);
   // Étoiles.

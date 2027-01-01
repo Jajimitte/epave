@@ -153,7 +153,7 @@ export function blocVoies(etat, { depenser } = {}) {
           onclick: () => depenser(v.id),
         }, plein ? T.voieMax : `+1`) : null),
       el('ol', { class: 'hr-competences' }, v.competences.map((c) => el('li', {
-        class: `hr-comp${rang >= c.rang ? ' hr-acquise' : ''}${c.active ? ' hr-active' : ''}`, 'data-comp': c.id,
+        class: `hr-comp${rang >= c.rang ? ' hr-acquise' : rang + 1 === c.rang ? ' hr-suivante' : ''}${c.active ? ' hr-active' : ''}`, 'data-comp': c.id,
         title: c.active ? c.description : texteBonus(c.bonus),
       },
       el('span', { class: 'hr-comp-rang', 'aria-hidden': 'true' }, String(c.rang)),
@@ -176,7 +176,7 @@ export function investir(voie) {
 export function blocEquipement(etat) {
   return el('ul', { class: 'hr-equipement' }, EMPLACEMENTS_HEROS.map((e) => {
     const o = objetHeros(etat.heros.equipement[e.id]);
-    return el('li', {}, el('span', { class: 'texte-secondaire' }, e.nom), el('strong', {}, o?.nom || '—'));
+    return el('li', { 'data-empl': e.id }, o?.tir ? el('img', { class: 'hr-arme-image', src: new URL(`../assets/armes/${o.id}.webp`, import.meta.url).href, width: 640, height: 280, alt: '' }) : null, el('span', { class: 'texte-secondaire' }, e.nom), el('strong', {}, o?.nom || '—'));
   }));
 }
 function blocConsommables(etat) {
@@ -199,14 +199,11 @@ export function ouvrirFicheHeros({ atelier } = {}) {
       el('div', { class: 'hr-fiche-g' },
         el('div', { class: 'hr-identite' }, portrait,
           el('div', { class: 'hr-identite-texte' },
-            el('h3', { class: 'hr-nom' }, T.nom), el('span', { class: 'hr-metier' }, T.metier),
-            el('p', { class: 'hr-histoire' }, T.histoire))),
-        blocNiveau(e),
+            el('h3', { class: 'hr-nom' }, T.nom), el('span', { class: 'hr-metier' }, T.metier), blocNiveau(e))),
         el('h4', { class: 'hr-sous-titre' }, T.stats), blocStats(e),
-        el('div', { class: 'hr-deux' },
-          el('div', {}, el('h4', { class: 'hr-sous-titre' }, T.equipement), blocEquipement(e)),
-          el('div', {}, el('h4', { class: 'hr-sous-titre' }, T.consommables), blocConsommables(e)))),
-      el('div', { class: 'hr-fiche-d' }, blocVoies(e, { depenser: (v) => investir(v) })));
+        el('h4', { class: 'hr-sous-titre' }, T.consommables), blocConsommables(e),
+        el('p', { class: 'hr-histoire' }, T.histoire)),
+      el('div', { class: 'hr-fiche-d' }, blocVoies(e, { depenser: (v) => investir(v) }), blocEquipement(e)));
     if (portrait.dataset.fait) dessinerVisageHeros(portrait, e.heros.equipement);
     if (focus) corps.querySelector(`.hr-investir[data-voie="${focus}"]`)?.focus({ preventScroll: true });
   };

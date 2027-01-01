@@ -175,6 +175,7 @@ for (const [largeur, hauteur] of [[1366, 768], [1920, 1080]]) {
   const max1 = await page.evaluate(() => window.EPAVE.expedition.etat.combat.max);
   ok(bouclier0 === 50 && max1.bouclier === 55, `${nom} : Ingénieur (bouclier +10 %) : bouclier max ${bouclier0} → ${max1.bouclier}`);
   ok((await page.locator('dialog[open] .hr-comp[data-comp="ingenieur"]').getAttribute('class')).includes('hr-acquise'), `${nom} : la compétence s'allume dans la fiche`);
+  ok(await page.evaluate(async () => { const i = document.querySelector('dialog[open] .hr-arme-image'); await i.decode(); const r = i.getBoundingClientRect(), c = document.querySelector('dialog[open] .fenetre-corps'); return r.height > 30 && c.scrollWidth <= c.clientWidth + 1; }), `${nom} : l'arme portée se voit sur la fiche`);
   await page.screenshot({ path: `${dossier}/${nom}-fiche.png` });
   await page.keyboard.press('Escape');
 

@@ -87,8 +87,8 @@ export const AMBIANCES = {
   lourde: { teinte: 18, ecart: 22, saturation: 0.85, accent: 175, nebuleuse: 0.95, eclat: 0.6, poussiere: 1.15,
     cle: 0xffcc96, contre: 0x4a8cff, etalonnage: { ombres: [0.014, 0.006, 0.002], gain: [1.08, 1, 0.9], saturation: 1.08, contraste: 1.1, vignette: 0.28 } },
   // Galaxie morte : gris acier et bleu glacé, presque sans couleur, peu de nuages.
-  morte: { teinte: 212, ecart: 18, saturation: 0.5, accent: 24, nebuleuse: 1, eclat: 0.9, poussiere: 0.4,
-    cle: 0xd8e2f0, contre: 0x8098c0, etalonnage: { ombres: [0.004, 0.006, 0.01], gain: [0.94, 0.98, 1.06], saturation: 0.95, contraste: 1.12, vignette: 0.3 } },
+  morte: { teinte: 200, ecart: 10, saturation: 0.5, accent: -18, nebuleuse: 1, eclat: 0.9, poussiere: 0.4,
+    cle: 0xdde6ea, contre: 0x7fa3b4, etalonnage: { ombres: [0.003, 0.007, 0.009], gain: [0.95, 1, 1.03], saturation: 0.95, contraste: 1.12, vignette: 0.3 } },
 };
 
 // 26 déc., « trop fade » : le tirage garde presque toute la couleur, les ombres sont ouvertes.

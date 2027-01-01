@@ -8,8 +8,8 @@
   opacity: 0;
 }
 .saut-voile[hidden], .saut-passer[hidden] { display: none; }
-.saut-voile[data-type="troudenoir"] { background: radial-gradient(circle at 50% 45%, #000000 0 55%, #040305 100%); }
-.saut-voile[data-type="faille"] { background: radial-gradient(circle at 50% 45%, #ffffff 0 25%, #e8dfe0 60%, #b7abc5 100%); }
+.saut-voile[data-type="troudenoir"] { background: radial-gradient(circle at 50% 45%, #000000 0 55%, #050401 100%); }
+.saut-voile[data-type="faille"] { background: radial-gradient(circle at 50% 45%, #ffffff 0 25%, #e8dfe0 60%, #d1bd9f 100%); }
 .saut-voile[data-type="porte"] { background: radial-gradient(circle at 50% 45%, #fdfcef 0 25%, #e1ede6 60%, #a9c5d1 100%); }
 .saut-passer {
   position: absolute; left: 50%; bottom: 13.5rem; z-index: 4; transform: translateX(-50%);
@@ -30,8 +30,8 @@
 .vignette-icone .icone { width: 40px; height: 40px; }
 
 /* --- Onglet Descente (expédition) ---------------------------------------------------- */
-.onglet-descente { display: inline-flex; align-items: center; gap: .4rem; color: var(--texte); border-bottom: 2px solid #c1adc7; }
-.onglet-descente .icone { color: #c1adc7; }
+.onglet-descente { display: inline-flex; align-items: center; gap: .4rem; color: var(--texte); border-bottom: 2px solid #d3bfa1; }
+.onglet-descente .icone { color: #d3bfa1; }
 .descente-mot { color: var(--texte-2); }
 .descente-valeur { font-size: 1.2rem; font-variant-numeric: tabular-nums; color: #eae0e0; }
 .descente-max { color: var(--texte-2); font-size: 1rem; margin-left: -.25rem; }
@@ -50,7 +50,7 @@
   overflow: hidden;
   border-radius: var(--rayon);
   background: #070709;
-  box-shadow: inset 0 0 0 1px rgba(162, 151, 186, .22), inset 0 0 60px rgba(0, 0, 0, .8), 0 0 30px rgba(108, 85, 145, .12);
+  box-shadow: inset 0 0 0 1px rgba(197, 170, 130, .22), inset 0 0 60px rgba(0, 0, 0, .8), 0 0 30px rgba(154, 108, 39, .12);
   isolation: isolate;
 }
 .fenetre-carto .carte-stellaire { height: clamp(250px, calc(100dvh - 420px), 450px); }
@@ -82,8 +82,8 @@
 /* La route. */
 .carte-route { overflow: visible; }
 .route-entiere { fill: none; stroke: rgba(202, 202, 213, .5); stroke-width: 2; stroke-dasharray: 3 7; }
-.route-atteinte { fill: none; stroke: #c1adc7; stroke-width: 3.5; stroke-linecap: round; }
-.carte-route-lueur { filter: drop-shadow(0 0 4px rgba(176, 148, 187, .9)) drop-shadow(0 0 10px rgba(135, 107, 170, .6)); }
+.route-atteinte { fill: none; stroke: #d3bfa1; stroke-width: 3.5; stroke-linecap: round; }
+.carte-route-lueur { filter: drop-shadow(0 0 4px rgba(198, 168, 124, .9)) drop-shadow(0 0 10px rgba(180, 132, 60, .6)); }
 .route-flux { fill: none; stroke: #ffffff; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 2 22; opacity: .85; animation: carte-flux 1.6s linear infinite; }
 @keyframes carte-flux { to { stroke-dashoffset: -24; } }
 
@@ -91,7 +91,7 @@
 .carte-tourbillon { position: absolute; width: 0; height: 0; pointer-events: none; }
 .carte-tourbillon-toile, .carte-tourbillon-halo { position: absolute; left: 50%; top: 50%; border-radius: 50%; }
 .carte-tourbillon-toile { width: 170px; height: 170px; margin: -85px 0 0 -85px; animation: carte-tourne 40s linear infinite; opacity: .95; }
-.carte-tourbillon-halo { width: 240px; height: 240px; margin: -120px 0 0 -120px; background: radial-gradient(circle, rgba(185, 157, 192, .28), rgba(115, 82, 153, .1) 40%, transparent 70%); animation: carte-respire 5s ease-in-out infinite; }
+.carte-tourbillon-halo { width: 240px; height: 240px; margin: -120px 0 0 -120px; background: radial-gradient(circle, rgba(204, 177, 137, .28), rgba(162, 114, 41, .1) 40%, transparent 70%); animation: carte-respire 5s ease-in-out infinite; }
 @keyframes carte-tourne { to { transform: rotate(-360deg); } }
 @keyframes carte-respire { 50% { transform: scale(1.12); opacity: .7; } }
 
@@ -102,7 +102,7 @@
     linear-gradient(0deg, rgba(165, 197, 209, .05) 1px, transparent 1px) 0 0 / 60px 60px;
   mix-blend-mode: screen;
 }
-.carte-coin { position: absolute; width: 22px; height: 22px; border: 2px solid rgba(193, 173, 199, .7); pointer-events: none; }
+.carte-coin { position: absolute; width: 22px; height: 22px; border: 2px solid rgba(211, 191, 161, .7); pointer-events: none; }
 .carte-coin-hg { left: 8px; top: 8px; border-right: 0; border-bottom: 0; }
 .carte-coin-hd { right: 8px; top: 8px; border-left: 0; border-bottom: 0; }
 .carte-coin-bg { left: 8px; bottom: 8px; border-right: 0; border-top: 0; }
@@ -111,13 +111,13 @@
   position: absolute; left: 18px; top: 2.6rem; z-index: 3;
   display: grid; gap: .1rem; padding: .45rem .8rem .5rem;
   font-family: var(--police-ui); color: #eae0e0;
-  background: linear-gradient(90deg, rgba(19, 15, 25, .88), rgba(19, 15, 25, .5));
-  border-left: 2px solid #c1adc7; border-radius: 0 var(--rayon) var(--rayon) 0;
+  background: linear-gradient(90deg, rgba(26, 19, 7, .88), rgba(26, 19, 7, .5));
+  border-left: 2px solid #d3bfa1; border-radius: 0 var(--rayon) var(--rayon) 0;
   pointer-events: none;
 }
-.carte-hud-titre { font-size: 1rem; letter-spacing: .14em; text-transform: uppercase; color: #a89fa8; }
+.carte-hud-titre { font-size: 1rem; letter-spacing: .14em; text-transform: uppercase; color: #b2aba1; }
 .carte-hud strong { font-size: 1.25rem; color: #ffffff; }
-.carte-hud-region { color: #ccb4cb; }
+.carte-hud-region { color: #d8c6aa; }
 
 /* Astres. */
 .fil-noeuds { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; z-index: 2; }
@@ -130,7 +130,7 @@
   box-shadow: 0 0 6px 1px color-mix(in srgb, var(--teinte) 60%, transparent);
   opacity: .55;
 }
-.astre.atteint .astre-corps { width: 16px; height: 16px; opacity: 1; background: radial-gradient(circle, #ffffff 0 25%, #d2c1d1 50%, transparent 74%); box-shadow: 0 0 10px 3px rgba(176, 148, 187, .65); }
+.astre.atteint .astre-corps { width: 16px; height: 16px; opacity: 1; background: radial-gradient(circle, #ffffff 0 25%, #dfd2be 50%, transparent 74%); box-shadow: 0 0 10px 3px rgba(198, 168, 124, .65); }
 .astre-bouton {
   display: grid; place-items: center; min-width: var(--cible); min-height: var(--cible);
   padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%;
@@ -153,7 +153,7 @@
 .astre.fil-gardien .astre-bouton .astre-corps { transform: rotate(45deg); }
 .fil-gardien .astre-corps .icone { width: 18px; height: 18px; transform: rotate(-45deg); }
 .astre.fil-gardien.atteint .astre-corps { border-color: #f9d2aa; box-shadow: 0 0 16px 3px rgba(239, 148, 91, .7), inset 0 0 8px rgba(240, 157, 99, .6); }
-.astre.fil-source .astre-corps { width: 26px; height: 26px; opacity: 1; background: radial-gradient(circle, #000000 0 40%, #ecdde0 55%, rgba(173, 142, 185, .6) 70%, transparent 76%); box-shadow: 0 0 22px 6px rgba(173, 142, 185, .75); }
+.astre.fil-source .astre-corps { width: 26px; height: 26px; opacity: 1; background: radial-gradient(circle, #000000 0 40%, #ecdde0 55%, rgba(196, 187, 100, .6) 70%, transparent 76%); box-shadow: 0 0 22px 6px rgba(196, 187, 100, .75); }
 
 /* Balise : phare vert qui émet ; position actuelle ; départ choisi. */
 .astre.balise .astre-corps::after, .astre.ici .astre-corps::before, .astre.depart .astre-corps::before {
@@ -184,11 +184,11 @@
 .astre.atteint .astre-num { color: #f2e9e5; }
 .fil-phare .astre-num { color: var(--lampe); }
 .astre-nom { font: 600 1rem/1.1 var(--police-ui); color: #fbb28a; text-shadow: 0 0 8px rgba(247, 98, 51, .7), 0 1px 3px #000000; }
-.fil-source .astre-nom { color: #e0cfd8; text-shadow: 0 0 10px rgba(173, 142, 185, .9), 0 1px 3px #000000; }
+.fil-source .astre-nom { color: #edeac8; text-shadow: 0 0 10px rgba(196, 187, 100, .9), 0 1px 3px #000000; }
 .astre-tag {
   padding: .12rem .45rem; border-radius: var(--rayon);
   font: 600 1rem/1.15 var(--police-ui);
-  background: rgba(13, 10, 17, .88); border: 1px solid #8c8191; color: #eae0e0;
+  background: rgba(18, 13, 5, .88); border: 1px solid #9a8d7b; color: #eae0e0;
 }
 .astre-tag-ici { border-color: var(--console); color: #e9f1d9; box-shadow: 0 0 10px rgba(155, 217, 148, .35); }
 .astre-tag-depart { border-color: var(--lampe); color: #fff0d1; box-shadow: 0 0 10px rgba(251, 218, 162, .3); }
@@ -205,10 +205,10 @@
 .legende-pastille { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; }
 .legende-pastille .icone { width: 16px; height: 16px; }
 .legende-pastille.ici { border: 2px solid var(--console); box-shadow: 0 0 8px rgba(155, 217, 148, .5); }
-.legende-pastille.atteint { background: radial-gradient(circle, #ffffff 0 25%, #d2c1d1 50%, transparent 74%); box-shadow: 0 0 8px 2px rgba(176, 148, 187, .55); }
+.legende-pastille.atteint { background: radial-gradient(circle, #ffffff 0 25%, #dfd2be 50%, transparent 74%); box-shadow: 0 0 8px 2px rgba(198, 168, 124, .55); }
 .legende-pastille.balise { color: var(--console); }
 .legende-pastille.gardien { border-radius: 3px; border: 1px solid #f77f44; color: #fbb28a; background: #280d07; }
-.legende-pastille.source { background: radial-gradient(circle, #000000 0 38%, #ecdde0 55%, rgba(173, 142, 185, .6) 70%, transparent 76%); box-shadow: 0 0 10px 3px rgba(173, 142, 185, .6); }
+.legende-pastille.source { background: radial-gradient(circle, #000000 0 38%, #ecdde0 55%, rgba(196, 187, 100, .6) 70%, transparent 76%); box-shadow: 0 0 10px 3px rgba(196, 187, 100, .6); }
 .legende-pastille.source .icone { display: none; }
 
 .carto-titre { margin: .2rem 0 0; font-size: 1rem; color: var(--texte-2); text-transform: uppercase; letter-spacing: .1em; }
@@ -216,12 +216,12 @@
 .carto-choix {
   display: flex; align-items: center; gap: .7rem; flex: 0 1 18rem;
   min-height: 3.4rem; padding: .45rem .8rem;
-  border: 1px solid rgba(162, 151, 186, .28); border-radius: var(--rayon);
-  background: linear-gradient(180deg, rgba(39, 33, 47, .55), rgba(12, 11, 16, .9));
+  border: 1px solid rgba(197, 170, 130, .28); border-radius: var(--rayon);
+  background: linear-gradient(180deg, rgba(50, 39, 23, .55), rgba(17, 13, 7, .9));
   color: var(--texte); text-align: left; cursor: pointer;
   font-family: var(--police-ui);
 }
-.carto-choix:hover { border-color: #c1adc7; box-shadow: 0 0 12px rgba(176, 148, 187, .25); }
+.carto-choix:hover { border-color: #d3bfa1; box-shadow: 0 0 12px rgba(198, 168, 124, .25); }
 .carto-choix.choisi { border-color: var(--lampe); box-shadow: inset 0 0 0 1px var(--lampe), 0 0 16px rgba(251, 218, 162, .2); }
 .carto-icone { color: var(--lampe); }
 .carto-icone .icone { width: 1.8rem; height: 1.8rem; }
@@ -241,7 +241,7 @@
   flex-wrap: wrap; max-width: 100%; text-align: left;
 }
 .phare-record:hover { border-color: var(--ligne-claire); }
-.phare-record .icone { color: #c1adc7; }
+.phare-record .icone { color: #d3bfa1; }
 .phare-record-sep, .phare-depart-valeur { color: var(--texte-2); }
 
 /* --- Bilan : parcours --------------------------------------------------------------- */

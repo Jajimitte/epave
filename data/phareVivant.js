@@ -76,7 +76,7 @@ export const TEXTES_PHARE_VIVANT = {
   journalInstalle: '{nom} s\'installe ({lieu}). {service} : ouvert.',
   journalPlan: 'Plan retrouvé : {nom}. Le papier sent la fumée.',
   journalFaisceau: 'Le faisceau {couleur} brûle de nouveau : {secteur}. Quelque part, quelque chose l\'a vu.',
-  couleursFaisceau: { 1: 'orangé', 2: 'bleu', 3: 'violet', 4: 'pourpre' },
+  couleursFaisceau: { 1: 'orangé', 2: 'bleu', 3: 'jaune pâle', 4: 'rouge' },
   journalRecolte: 'La serre a donné {n} échantillons.',
   // Services.
   serviceTitre: 'Service',

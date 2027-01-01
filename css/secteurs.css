@@ -61,7 +61,7 @@
 .secteur-corps { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: .7rem; }
 .carte-secteur { height: clamp(260px, calc(100dvh - 375px), 500px); margin: 0; }
 .carte-secteur .carte-coin { border-color: color-mix(in srgb, var(--secteur) 75%, transparent); }
-.carte-secteur .carte-hud { border-left-color: var(--secteur); background: linear-gradient(90deg, rgba(11, 10, 12, .9), rgba(11, 10, 12, .45)); top: 1.6rem; }
+.carte-secteur .carte-hud { border-left-color: var(--secteur); background: linear-gradient(90deg, rgba(13, 11, 9, .9), rgba(13, 11, 9, .45)); top: 1.6rem; }
 .carte-secteur .carte-hud-region { color: color-mix(in srgb, var(--secteur) 70%, #ffffff); }
 .carte-secteur.fermee .secteur-noeuds { filter: grayscale(1) brightness(.6); }
 .carte-fermee-texte {
@@ -99,7 +99,7 @@
 .secteur-noeud:not(.visitee) .noeud-coeur { filter: saturate(.5) brightness(.75); }
 .secteur-noeud.inconnu .noeud-coeur { background: rgba(22, 22, 23, .9); color: var(--texte-2); box-shadow: 0 0 0 1px rgba(168, 169, 164, .5), 0 0 12px rgba(0, 0, 0, .6); filter: none; }
 .noeud-repaire:not(.inconnu) .noeud-coeur { width: 34px; height: 34px; color: #ffe9d6; background: radial-gradient(circle, #f77f58, #862316 70%); box-shadow: 0 0 18px rgba(248, 79, 50, .9), 0 0 40px rgba(248, 79, 50, .4); }
-.noeud-repaire.noeud-source:not(.inconnu) .noeud-coeur { background: radial-gradient(circle, #e0cfd8, #50335d 70%); box-shadow: 0 0 18px rgba(171, 135, 183, .9), 0 0 40px rgba(171, 135, 183, .4); }
+.noeud-repaire.noeud-source:not(.inconnu) .noeud-coeur { background: radial-gradient(circle, #edeac8, #635b19 70%); box-shadow: 0 0 18px rgba(194, 183, 87, .9), 0 0 40px rgba(194, 183, 87, .4); }
 .noeud-repaire.abattu .noeud-coeur { filter: grayscale(.8) brightness(.8); box-shadow: 0 0 0 2px var(--secteur), 0 0 16px var(--secteur); }
 .noeud-secret:not(.inconnu) .noeud-coeur { color: #0c0d0e; background: radial-gradient(circle, #fdfcef, #a9c5d1 70%); box-shadow: 0 0 14px rgba(169, 197, 209, .9); }
 .secteur-noeud.choisi .noeud-bouton::after {

@@ -14,7 +14,7 @@ import { MINICARTE } from '../data/rendu3d.js';
 
 const COULEURS = {
   epave: '#ffc15e', planete: '#bad7da', marchand: '#9bd994', nid: '#f75344', nidmere: '#fa352a',
-  signal: '#fbdaa2', anomalie: '#c1bfc9', sortie: '#c1adc7', gardien: '#f77f44', source: '#ac89b7',
+  signal: '#fbdaa2', anomalie: '#c1bfc9', sortie: '#9fc4c8', gardien: '#f77f44', source: '#c2b85c',
 };
 
 export function creerMinicarte(canvas, { designer }) {
