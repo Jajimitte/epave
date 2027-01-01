@@ -85,7 +85,7 @@ def mur_tuyaux(nom):
     """B : baie ouverte, tuyauterie, vannes et coffret"""
     P = Pochoir(-2, 0, 2, 3)
     P.texte('O2', -1.36, .80, .26, 'blanc'); P.texte('07', 1.34, .80, .26, 'blanc'); P.danger(-.5, .72, .5, .86, .14)
-    P.texte('DANGER', 1.32, 2.12, .10, 'noir'); P.texte('380 V', 1.32, 1.98, .085, 'noir'); P.poly([(1.24, 1.66), (1.40, 1.66), (1.32, 1.82)], 'noir')
+    P.texte('380 V', 1.34, 1.925, .085, 'noir'); P.poly([(1.24, 1.66), (1.40, 1.66), (1.32, 1.82)], 'noir')
     matiere('bas', ROUILLE, usure=.7, pochoir=P, graine=13); matiere('haut', IVOIRE, usure=.6, graine=16); matiere('coffret', OCRE, usure=.5, pochoir=P, graine=19); matiere('tuyau', VERT, usure=.55, graine=21)
     base_mur(P); bardage([(-1.85, -.85), (-.85, .85), (.85, 1.85)], 'bas'); main_courante()
     plaque(rect(-1.85, 1.36, 1.85, 2.38), -.02, -.05, 'sombre', 0)
