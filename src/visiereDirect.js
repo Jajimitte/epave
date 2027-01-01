@@ -66,8 +66,9 @@ export function creerDirect(K) {
   // --- Ce qui se voit dans la scène : impacts, trait de visée, lueur du coup qui vient, membres ---
   const impG = new THREE.CircleGeometry(0.045, 8), impM = new THREE.MeshBasicMaterial({ color: 0x060403, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   const impacts = Array.from({ length: 28 }, () => { const o = new THREE.Mesh(impG, impM); o.visible = false; scene.add(o); return o; }); let nImp = 0;
-  const traitM = () => new THREE.MeshBasicMaterial({ color: 0xff2a14, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-  const traits = [0, 1].map(() => { const o = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0, 0.5), traitM()); o.visible = false; o.frustumCulled = false; scene.add(o); return o; });
+  const traitM = () => new THREE.MeshBasicMaterial({ color: 0xff2a14, vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const traitG = new THREE.BoxGeometry(1, 1, 1, 1, 1, 8).translate(0, 0, 0.5); { const p = traitG.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) c.fill(Math.pow(1 - p.getZ(i), 0.6), i * 3, i * 3 + 3); traitG.setAttribute('color', new THREE.BufferAttribute(c, 3)); } // il se perd en arrivant sur vous, sans bout coupé net
+  const traits = [0, 1].map(() => { const o = new THREE.Mesh(traitG, traitM()); o.visible = false; o.frustumCulled = false; scene.add(o); return o; });
   const lueurs = [0, 1, 2].map(() => { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: X.T.glow, color: 0xff5a20, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); scene.add(o); return o; });
   const ray = new THREE.Raycaster(), nul = new THREE.Vector2(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), nor = new THREE.Matrix3();
   const cadreM = new THREE.MeshStandardMaterial({ color: 0x2b2723, roughness: 0.7, metalness: 0.6 }), noirM = new THREE.MeshBasicMaterial({ color: 0x010101 });
@@ -367,7 +368,7 @@ export function creerDirect(K) {
       if (a.mode === 'prepare') {
         // Hors de vue : un arc rouge dit d'où ça vient.
         if (((m.pos.x - S.pos.x) * H.dx + (m.pos.z - S.pos.z) * H.dz) / (a.d0 || 1) < 0.72) arc(m); if (nl < lueurs.length) { const o = lueurs[nl++], k = a.k; o.position.copy(m.mk.g.position); o.position.x += Math.sin(a.cap) * 0.35; o.position.z += Math.cos(a.cap) * 0.35; o.position.y += m.type === 'carcasse' ? 1.75 : m.type === 'sentinelle' ? m.mk.b.position.y : 0.75; o.material.opacity = k * k * (m.type === 'carcasse' ? 0.35 : 0.7); o.scale.setScalar(0.25 + k * 0.55); }
-        if (m.type === 'sentinelle' && nt < traits.length) { const o = traits[nt++], fige = a.t > CREATURES.sentinelle.prepare - CREATURES.sentinelle.fige, h = m.mk.b.position.y; o.visible = true; o.position.set(m.pos.x, h, m.pos.z); v1.set(a.visee.x, 1.15 - P.bas * 0.3, a.visee.z); o.lookAt(v1); const l = Math.max(0.5, o.position.distanceTo(v1) - 0.9), w = fige ? 0.02 : 0.007; o.scale.set(w, w, l); o.material.opacity = fige ? 1 : 0.35 + a.k * 0.4; }
+        if (m.type === 'sentinelle' && nt < traits.length) { const o = traits[nt++], fige = a.t > CREATURES.sentinelle.prepare - CREATURES.sentinelle.fige, h = m.mk.b.position.y; o.visible = true; o.position.set(m.pos.x, h, m.pos.z); v1.set(a.visee.x, 1.15 - P.bas * 0.3, a.visee.z); o.lookAt(v1); const l = Math.max(0.5, o.position.distanceTo(v1) - 0.3), w = fige ? 0.024 : 0.009; o.scale.set(w, w, l); o.material.opacity = fige ? 1 : 0.35 + a.k * 0.4; }
       }
     }
     for (; nl < lueurs.length; nl++) lueurs[nl].material.opacity = 0; for (; nt < traits.length; nt++) traits[nt].visible = false;
