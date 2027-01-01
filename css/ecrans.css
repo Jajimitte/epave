@@ -971,7 +971,10 @@ html[data-peripherique="tactile"] .exp-boost { display: grid; }
   .cmd-grille { grid-template-columns: repeat(6, 50px); grid-auto-rows: 50px; gap: 6px; }
   .cmd-bouton { width: 50px; height: 50px; }
   .cmd-bouton .o { width: 46px; height: 46px; }
-  .info-ecran { grid-template-columns: 74px minmax(0, 1fr); gap: .4rem; padding: .3rem .5rem; }
+  .info-ecran { grid-template-columns: minmax(0, 8rem) minmax(0, 1fr); gap: .6rem; padding: .3rem .5rem; }
+  .info-holo .hologramme { width: 62px; height: 34px; }
+  .info-defense .def-ligne { grid-template-columns: 3.9rem minmax(1rem, 1fr) 1.8rem; gap: .25rem; }
+  .info-defense :is(.def-nom, .def-val) { font-size: .9rem; }
   .info-coque, .info-metier { display: none; }
   .exp-onglets { right: max(10px, env(safe-area-inset-right)); max-width: none; }
   .exp-galaxie { flex: 1 1 auto; }
@@ -1009,6 +1012,13 @@ html[data-peripherique="tactile"] .exp-boost { display: grid; }
 }
 
 /* Téléphone couché : console basse sur une rangée (minicarte, panneau allégé, grille). */
+/* Téléphone debout : le bouton de soin occupe le coin ; l'état et la vitesse passent dessous, sans le nom. */
+@media (max-width: 640px) and (orientation: portrait) {
+  #ecran-expedition .info-textes { align-self: end; padding-right: 0; font-size: .85rem; }
+  #ecran-expedition .info-nom { display: none; }
+  #ecran-expedition .info-vitesse { white-space: nowrap; }
+}
+@media (max-width: 345px) and (orientation: portrait) { #ecran-expedition .info-textes { display: none; } }
 @media (orientation: landscape) and (max-height: 540px) {
   #ecran-expedition { --console-h: 112px; }
   .exp-console { grid-template-columns: 124px minmax(0, 15rem) minmax(0, 1fr); grid-template-areas: "mm info cmd"; grid-template-rows: none; }
@@ -1024,7 +1034,13 @@ html[data-peripherique="tactile"] .exp-boost { display: grid; }
   .cmd-grille { grid-template-columns: repeat(6, 50px); grid-auto-rows: 50px; gap: 6px; }
   .cmd-bouton { width: 50px; height: 50px; }
   .cmd-bouton .o { width: 46px; height: 46px; }
-  .info-ecran { grid-template-columns: 64px minmax(0, 1fr); gap: .4rem; padding: .25rem .5rem; }
+  /* La coque et le bouclier ont leur place : à 64 px, leurs barres passaient sous « À l'arrêt ». */
+  .info-ecran { grid-template-columns: minmax(0, 8rem) minmax(0, 1fr); gap: .6rem; padding: .25rem .5rem; }
+  .info-textes { font-size: .9rem; }
+  .info-nom { font-size: 1rem; }
+  .info-holo .hologramme { width: 62px; height: 34px; }
+  .info-defense .def-ligne { grid-template-columns: 3.9rem minmax(1rem, 1fr) 1.8rem; gap: .25rem; }
+  .info-defense :is(.def-nom, .def-val) { font-size: .9rem; }
   .info-coque, .info-metier { display: none; }
   .exp-meta { display: none; }
   .exp-onglets { max-width: calc(50% - 9rem); }

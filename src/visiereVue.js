@@ -39,7 +39,7 @@ svg#helmet{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #mapw{position:absolute;top:6%;right:5%;text-align:right}
 #map{width:190px;height:190px;border:1px solid rgba(255,179,71,.45);background:rgba(10,7,3,.55);border-radius:6px;cursor:pointer;display:block}
 #maphint{font-size:calc(12px*var(--tx));color:var(--mute);margin-top:3px;animation:partir 1s 14s forwards}@keyframes partir{to{opacity:0}}
-#radio{position:absolute;left:5%;bottom:7%;width:min(440px,44vw);background:linear-gradient(180deg,rgba(20,12,5,.78),rgba(10,6,2,.85));border:1px solid rgba(255,179,71,.4);border-left:3px solid var(--amb);padding:10px 14px;border-radius:4px;display:none;text-shadow:none}
+#radio{position:absolute;left:5%;bottom:7%;width:min(440px,33vw);background:linear-gradient(180deg,rgba(20,12,5,.78),rgba(10,6,2,.85));border:1px solid rgba(255,179,71,.4);border-left:3px solid var(--amb);padding:10px 14px;border-radius:4px;display:none;text-shadow:none}
 #radio .who{font-size:calc(13px*var(--tx));font-weight:700;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
 #radio .who::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;animation:bl 1s infinite}
 @keyframes bl{50%{opacity:.3}}
@@ -159,6 +159,9 @@ button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
  #pad{left:4%;transform:none;bottom:4%}#radio{left:30%;bottom:4%;width:36%;padding:6px 10px}#radio .txt{font-size:calc(13px*var(--tx));line-height:1.35}
  #acts{right:4%;bottom:4%;gap:4px}#acts button{font-size:calc(12px*var(--tx));padding:0 8px;min-height:40px}#acts button small{display:none}
 }
+
+/* À la souris, pas de manette à gauche : la radio y va, et laisse le milieu au bouton d'action. */
+@media (max-height:520px) and (pointer:fine){#radio{left:5%;width:33%}}
 
 /* Vaisseau habité : pas d'arme, pas de résonateur. Pendant une conversation, seul le visage compte. */
 #app.habite :is(#bScan,#if,#il,#menace){display:none}
