@@ -626,7 +626,7 @@ export function creerEcranAbordage({ retour }) {
           try { await preparerVisiere(); if (vol && j === jeton) { creerLePoste(); await poste.preparer(visiere, (k) => sas?.avancer(0.6 + k * 0.4), { graine: x.abordage.graine, sorte: x.abordage.graine % 3, coque: modeleVaisseau(), passage: PASSAGES_ORDRE[(x.abordage.j || 0) - 1], signal: x.abordage.j ? 'passage' : x.abordage.n ? 'nid' : x.abordage.d ? 'debris' : SIGNAUX[(x.abordage.s || 0) - 1]?.id || '', lots: x.abordage.d?.l.length, espece: ESPECES_PAR_SECTEUR[Math.min(ESPECES_PAR_SECTEUR.length, lieuParGraine(x.graine)?.secteur || 1 + Math.floor((x.profondeur - 1) / 5)) - 1] }); if (j === jeton) demarrerPoste(); return; } const rang = partie.etat.expedition?.abordage?.h; if (rang) await visiere.chargerGens(EQUIPAGES[(rang - 1) % EQUIPAGES.length].id); if (j === jeton) demarrer(); return; } catch (e) {
             console.info('Visière :', e);
             visiereEnPanne = true; enVisiere = false; visiere?.liberer();
-            if (j === jeton) { hoteVisiere.hidden = true; ecrans.message(TV.echec, 5000); if (enSignal(x.abordage)) { renoncer(); retour(); return; } }
+            if (j === jeton) { hoteVisiere.hidden = true; ecrans.refus(TV.echec, 5000); if (enSignal(x.abordage)) { renoncer(); retour(); return; } }
           }
         }
         await preparerRendu();

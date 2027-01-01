@@ -329,7 +329,7 @@ for (const [largeur, hauteur] of [[1366, 768], [1920, 1080]]) {
     }
     for (const cpu of [1, 4]) {
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
-      const m = await mesurer(page, cpu === 1 ? 2500 : 3500);
+      const m = await mesurer(page, 12000); // à 2 i/s, 2,5 s ne comptaient que cinq images : trop peu pour comparer
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
       res[`${cas}${cpu}`] = m;
       const e = await etat(page);

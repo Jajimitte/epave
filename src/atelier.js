@@ -44,11 +44,11 @@ const VISUELS = {
 };
 
 let derniereAnnonce = '', tAnnonce = 0;
-function annoncer(t) {
+function annoncer(t, refus = false) {
   const m = performance.now();
   if (t === derniereAnnonce && m - tAnnonce < 3500) return;
   derniereAnnonce = t; tAnnonce = m;
-  ecrans.message(t);
+  ecrans.message(t, undefined, refus);
 }
 
 function texteObjet(o) {
@@ -173,7 +173,7 @@ export function creerAtelier({ retour }) {
     const r = li?.querySelector('.at-refus');
     if (r) r.textContent = t;
     li?.classList.remove('ch-secousse'); void li?.offsetWidth; li?.classList.add('ch-secousse');
-    annoncer(t);
+    annoncer(t, true);
   }
   function clicAcheter(o) {
     let r = { ok: false };
@@ -226,7 +226,7 @@ export function creerAtelier({ retour }) {
         const t = texteManque(r.manque);
         carte.querySelector('.ch-refus').textContent = t;
         carte.classList.remove('ch-secousse'); void carte.offsetWidth; carte.classList.add('ch-secousse');
-        annoncer(t);
+        annoncer(t, true);
       }
       return;
     }

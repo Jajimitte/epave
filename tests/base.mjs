@@ -35,6 +35,16 @@ await action('construire-infirmerie').click({ clickCount: 2 }); await page.waitF
 let e = await etat();
 ok(e.m.infirmerie.construit && e.r.noyaux === 0 && e.base.places.infirmerie === 2, 'Infirmerie bâtie sur le terrain choisi, payée une fois');
 await page.screenshot({ path: `${dossier}/base-travaux.png` });
+{ // Les messages : centrés sur le bouton de départ, à côté du panneau ; un refus ne ressemble pas à une réussite.
+  const m = await page.evaluate(() => {
+    window.EPAVE.ecrans.refus('Il manque 1 noyau.'); window.EPAVE.ecrans.message('En service.');
+    const l = [...document.querySelectorAll('#annonces .annonce')], r = (e) => e.getBoundingClientRect(), b = r(document.querySelector('.bouton-partir')), p = r(document.querySelector('.base-panneau'));
+    return { axe: Math.max(...l.map((a) => Math.abs((r(a).left + r(a).right) / 2 - (b.left + b.right) / 2))), marge: p.left - Math.max(...l.map((a) => r(a).right)), refus: l.filter((a) => a.classList.contains('refus')).map((a) => a.textContent), teintes: new Set(l.map((a) => getComputedStyle(a).borderLeftColor)).size };
+  });
+  ok(m.axe < 2 && m.marge > 0, `les messages restent au-dessus du bouton, hors du panneau (${JSON.stringify(m)})`);
+  ok(m.refus.includes('Il manque 1 noyau.') && !m.refus.includes('En service.') && m.teintes === 2, 'un refus se distingue d\'une réussite');
+  await page.screenshot({ path: `${dossier}/base-messages.png` });
+}
 ok(await page.locator('.base-panneau h2').textContent() === 'Infirmerie', 'le panneau passe au bâtiment');
 { const b = await action('ameliorer').boundingBox(), r = await page.evaluate(async () => { const m = await import('/src/base.js'); return Boolean(m.prochain(window.EPAVE.partie.etat, 'infirmerie')); }); ok(Boolean(b) && r && e.base.niveaux.infirmerie !== 2, 'le double-clic sur Construire n\'a pas acheté le niveau 2'); }
 await action('ameliorer').click(); await page.waitForTimeout(500); e = await etat();

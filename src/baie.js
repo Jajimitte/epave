@@ -94,11 +94,11 @@ const navette = () => svg(NAVETTE, 'viewBox="0 0 120 60" class="ba-navette"');
 
 // --- Annonces ---------------------------------------------------------------------------
 let derniereAnnonce = '', tAnnonce = 0;
-function annoncer(t, d) {
+function annoncer(t, d, refus = false) {
   const m = performance.now();
   if (t === derniereAnnonce && m - tAnnonce < 3500) return;
   derniereAnnonce = t; tAnnonce = m;
-  ecrans.message(t, d);
+  ecrans.message(t, d, refus);
 }
 function texteRetour(x, avecButin = true) {
   const r = x.recrue;
@@ -319,7 +319,7 @@ export function creerBaie({ retour }) {
   function ouvrirRecrutement() {
     const baie = partie.etat?.baie;
     if (!baie || performance.now() < pauseRecrutement) return;
-    if (baie.recrues.length >= BAIE.max) { annoncer(T.plein); return; }
+    if (baie.recrues.length >= BAIE.max) { annoncer(T.plein, undefined, true); return; }
     const cout = coutRecrutement(baie);
     const liste = candidats(baie);
     let fermer = null;
@@ -352,7 +352,7 @@ export function creerBaie({ retour }) {
       cartes.get(choisi)?.carte.focus({ preventScroll: true });
       return true;
     } else if (r.manque) {
-      annoncer(`Pas assez de ressources : il manque ${Object.entries(r.manque).map(([id, q]) => `${q} ${nomRes(id, q)}`).join(' et ')}.`);
+      annoncer(`Pas assez de ressources : il manque ${Object.entries(r.manque).map(([id, q]) => `${q} ${nomRes(id, q)}`).join(' et ')}.`, undefined, true);
     }
     return false;
   }
@@ -465,8 +465,8 @@ export function creerBaie({ retour }) {
         signatureDetail = '';
         rafraichir(false);
         detail.querySelector('.ba-rappeler')?.focus({ preventScroll: true });
-      } else if (res.raison === 'objet') annoncer(remplir(T.objetManque, { objet: consommable(reg.objet)?.nom.toLowerCase() || '' }));
-      else if (res.raison === 'dehors') annoncer(accorder(T.dejaDehors, x));
+      } else if (res.raison === 'objet') annoncer(remplir(T.objetManque, { objet: consommable(reg.objet)?.nom.toLowerCase() || '' }), undefined, true);
+      else if (res.raison === 'dehors') annoncer(accorder(T.dejaDehors, x), undefined, true);
     }
 
     const listeDerniere = el('ol', { class: 'ba-journal ba-journal-dernier' });

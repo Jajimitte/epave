@@ -4,6 +4,7 @@
 //   un seul écran visible à la fois ; le focus va sur [data-focus-initial] de l'écran.
 // - ecrans.fenetre({ titre, contenu, actions, classe }) : ouvre un <dialog> modal (focus
 //   piégé, Échap ferme). actions : [{ texte, principal, action(fermer) }]. Renvoie fermer().
+// - ecrans.refus(texte) : pareil, pour ce qui n'a pas pu se faire.
 // - ecrans.message(texte) : petite annonce temporaire (lue par les lecteurs d'écran).
 
 import { el } from './outils.js';
@@ -79,13 +80,16 @@ export const ecrans = {
     return fermer;
   },
 
-  message(texte, duree = 3200) {
+  // Ce qui n'a pas pu se faire (il manque une ressource, plus de place) : signalé « ! », jamais comme une réussite.
+  refus(texte, duree = 3200) { ecrans.message(texte, duree, true); },
+
+  message(texte, duree = 3200, refus = false) {
     const zone = document.getElementById('annonces');
     // « Stimpak fabriqué (4 en stock) » prend la place de « (3 en stock) », et jamais plus de trois messages : ils cachaient la page.
     const forme = texte.replace(/\d+/g, '#'), presents = [...zone.children];
     for (const a of presents) if (a.dataset.forme === forme) a.remove();
     while (zone.children.length > 2) zone.firstElementChild.remove();
-    const m = el('div', { class: 'annonce', 'data-forme': forme }, texte);
+    const m = el('div', { class: refus ? 'annonce refus' : 'annonce', 'data-forme': forme }, texte);
     zone.append(m);
     setTimeout(() => {
       m.classList.add('sortie');

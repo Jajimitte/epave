@@ -122,7 +122,7 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
   const bouton = (texte, action, o = {}) => el('button', { class: `bouton ${o.classe || ''}`, type: 'button', 'data-action': o.id, disabled: Boolean(o.attend), onclick: action }, texte);
   // Le panneau change sous la souris après un achat : le second clic d'un double-clic ne doit rien payer.
   let achat = -1e9;
-  const agir = (fn, ok) => { if (performance.now() - achat < 450) return null; let r = null; partie.modifier((e) => { r = fn(e); if (r?.ok) suivre(e); }); if (r?.ok) { achat = performance.now(); partie.sauverMaintenant(); ok?.(r); } else if (r?.manque) { ecrans.message(texteManque(r.manque)); } return r; };
+  const agir = (fn, ok) => { if (performance.now() - achat < 450) return null; let r = null; partie.modifier((e) => { r = fn(e); if (r?.ok) suivre(e); }); if (r?.ok) { achat = performance.now(); partie.sauverMaintenant(); ok?.(r); } else if (r?.manque) { ecrans.refus(texteManque(r.manque)); } return r; };
   const ficheArrivant = (S) => el('div', { class: 'base-arrivant' }, visage(S, 'pv-visage-petit'), el('div', {}, el('strong', {}, `${S.nom}, ${S.metier}`), el('p', {}, S.service.texte),
     bouton(dire(T.installer, { nom: S.nom }), () => { anime = S && emplacementsEtat(partie.etat).find((x) => x.survivant === S)?.E.module; agir((e) => installer(e, S.id), () => ecrans.message(dire(TP.installeMessage, { nom: S.nom, service: S.service.nom }))); }, { classe: 'base-orange', id: 'installer' })));
 

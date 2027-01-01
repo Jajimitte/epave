@@ -37,11 +37,11 @@ const remplir = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 
 // Une même annonce n'est pas répétée tant qu'elle est à l'écran (clics frénétiques).
 let derniereAnnonce = '', tAnnonce = 0;
-function annoncer(t) {
+function annoncer(t, refus = false) {
   const maintenant = performance.now();
   if (t === derniereAnnonce && maintenant - tAnnonce < 3500) return;
   derniereAnnonce = t; tAnnonce = maintenant;
-  ecrans.message(t);
+  ecrans.message(t, undefined, refus);
 }
 
 export function texteManque(m) {
@@ -243,7 +243,7 @@ export function creerChantier({ retour }) {
       carte.classList.remove('ch-secousse');
       void carte.offsetWidth;
       carte.classList.add('ch-secousse');
-      annoncer(t);
+      annoncer(t, true);
       return;
     }
     annoncer(remplir(T.achete, { nom: m.nom, n: r.niveau }));
@@ -307,7 +307,7 @@ export function creerChantier({ retour }) {
       carte.classList.remove('ch-secousse');
       void carte.offsetWidth;
       carte.classList.add('ch-secousse');
-      annoncer(t);
+      annoncer(t, true);
       return;
     }
     annoncer(r.emplacement >= 0 ? remplir(T.armeAcheteeMontee, { nom: a.nom, n: r.emplacement + 1 }) : remplir(T.armeAchetee, { nom: a.nom }));

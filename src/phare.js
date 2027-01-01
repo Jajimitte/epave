@@ -213,7 +213,7 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
     const e = partie.etat;
     if (!e || e.modules[m.id]?.construit) { fermer(); return; }
     const manque = m.cout - (e.ressources.noyaux || 0);
-    if (manque > 0) { ecrans.message(TEXTES_BAIE.manqueNoyaux.replace('{n}', manque)); return; }
+    if (manque > 0) { ecrans.refus(TEXTES_BAIE.manqueNoyaux.replace('{n}', manque)); return; }
     partie.modifier((x) => {
       x.ressources.noyaux -= m.cout;
       x.modules[m.id].construit = true;

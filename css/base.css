@@ -233,10 +233,13 @@ p { margin: 0; }
   display: grid;
   gap: .5rem;
   width: min(30rem, calc(100vw - 24px));
+  justify-items: center;
   pointer-events: none;
 }
 /* À la base, l'annonce passe au-dessus du bouton de départ. */
 body:has(#ecran-phare:not([hidden])) #annonces { bottom: 7.4rem; }
+/* Panneau ouvert : centrée sur le bouton de départ, jamais par-dessus le panneau. */
+@media (min-width: 1000px) { body:has(#ecran-phare:not([hidden]).base-proche) #annonces { left: calc((100% - 460px) / 2); width: min(30rem, calc(100vw - 500px)); } }
 .annonce {
   padding: .7rem 1rem;
   background: var(--panneau-haut);
@@ -247,6 +250,8 @@ body:has(#ecran-phare:not([hidden])) #annonces { bottom: 7.4rem; }
   font-family: var(--police-ui);
   animation: annonce-entree .25s ease-out;
 }
+.annonce.refus { border-left-color: #ffb469; }
+.annonce.refus::before { content: '!'; margin-right: .6rem; color: #ffb469; font-weight: 700; }
 .annonce.sortie { animation: annonce-sortie .3s ease-in forwards; }
 @keyframes annonce-entree { from { opacity: 0; transform: translateY(10px); } }
 @keyframes annonce-sortie { to { opacity: 0; transform: translateY(6px); } }

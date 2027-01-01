@@ -219,7 +219,7 @@ export function etiquetteModule(etat, moduleId) {
 }
 
 // Le refus s'écrit sous l'échange ; si le panneau vient d'être redessiné, il s'annonce en bas de l'écran.
-const refuser = (refus, texte) => { refus.textContent = texte; if (texte && !refus.isConnected) ecrans.message(texte); };
+const refuser = (refus, texte) => { refus.textContent = texte; if (texte && !refus.isConnected) ecrans.refus(texte); };
 
 export function blocService(moduleId) {
   const etat = partie.etat;
