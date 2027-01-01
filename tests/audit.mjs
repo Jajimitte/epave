@@ -152,12 +152,12 @@ async function attaquerNid(page, nom) {
   const bAttaque = page.getByRole('button', { name: 'Attaquer le nid' });
   if (await bAttaque.count()) await bAttaque.click(); else await page.keyboard.press('Escape');
   // Reculer un peu : on tire de loin.
-  const d = await attendre(page, (i) => window.EPAVE.expedition.combat.etatNid(i)?.detruit, nid.i, 60);
+  const d = await jouer(page, (i) => window.EPAVE.expedition.combat.etatNid(i)?.detruit, nid.i, 60);
   const c = await cbt(page);
   await page.screenshot({ path: `${dossier}/${nom}-nid.png` });
   ok(d && !c.tombe, `${nom} : nid détruit (coque ${Math.round(avant.coque)} -> ${Math.round(c.coque)}, ${c.morts} ennemis tués en tout)`);
   // Les Rejetons des vagues finissent par être abattus.
-  await attendre(page, () => !window.EPAVE.expedition.etat.combat.ennemis.some((q) => q.etat === 'agressif'), null, 20);
+  await jouer(page, () => !window.EPAVE.expedition.etat.combat.ennemis.some((q) => q.etat === 'agressif'), null, 20);
 }
 
 // Saut par une sortie du type voulu (ou n'importe laquelle) : le joueur y va, le panneau
