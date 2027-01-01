@@ -11,6 +11,7 @@ canvas#cracks{pointer-events:none}
  radial-gradient(ellipse 75% 70% at 50% 48%,transparent 60%,rgba(210,170,110,.05) 80%,rgba(200,150,90,.11) 100%),
  linear-gradient(115deg,transparent 30%,rgba(255,230,190,.045) 38%,transparent 44%,transparent 70%,rgba(255,230,190,.03) 74%,transparent 78%)}
 #noir{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(4,3,2,.8),#040302 75%);opacity:0}
+#app.part #noir{background:#040302;opacity:1!important;transition:opacity .34s ease-in}#app.part #hud{opacity:0;transition:opacity .2s}#app.arrive #noir{background:#040302;animation:ouvre .7s ease-out}@keyframes ouvre{from{opacity:1}to{opacity:0}}
 #flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(255,40,20,0) 48%,rgba(255,30,10,.62));opacity:0}
 svg#helmet{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #hud{position:absolute;inset:0;pointer-events:none;font-family:'Chakra Petch',sans-serif;color:var(--amb);text-shadow:0 0 6px rgba(255,160,50,.45)}
