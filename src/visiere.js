@@ -1016,9 +1016,9 @@ function regarderQui(dt){const h=S.parle;S.zoom+=((h?1:0)-S.zoom)*(1-Math.exp(-d
 // Lumière de portrait : la lampe du casque passe de côté, plus douce, avec ses ombres ; un filet froid détache l'épaule.
 const LP=lampL.position.clone(),LT=lampT.position.clone(),vK=new THREE.Vector3();
 function portrait(){const z=S.zoom,k=z*z*(3-2*z);if(k<=0){if(lampL.userData.p){lampL.userData.p=false;lampL.position.copy(LP);lampT.position.copy(LT);lampL.angle=.54;fill.intensity=1.5;flareL.intensity=0;flareL.distance=16}return}
-  lampL.userData.p=true;lampL.position.lerpVectors(LP,vK.set(-.78,.62,-.12),k);lampT.position.lerpVectors(LT,vK.set(0,.06,-.8),k);lampL.angle=.54+.12*k;lampL.intensity+=(REGLAGE.cle-lampL.intensity)*k;fill.intensity=1.5+(REGLAGE.appoint-1.5)*k;
+  lampL.userData.p=true;lampL.position.lerpVectors(LP,vK.set(-.78,REGLAGE.haut,-.12),k);lampT.position.lerpVectors(LT,vK.set(0,.06,-.8),k);lampL.angle=.54+.12*k;lampL.intensity+=(REGLAGE.cle-lampL.intensity)*k;fill.intensity=1.5+(REGLAGE.appoint-1.5)*k;
   if(PQ.h){const o=PQ.h.o.position;flareL.position.set(o.x-Math.sin(PQ.yaw)*.75+Math.cos(PQ.yaw)*.7,PQ.h.ctr.y+.45,o.z-Math.cos(PQ.yaw)*.75-Math.sin(PQ.yaw)*.7);flareL.color.set(0xa9c8ff);flareL.distance=2.6;flareL.intensity=REGLAGE.contre*k}}
-const REGLAGE={cle:2.5,appoint:.22,contre:2.6};
+const REGLAGE={haut:.34,cle:2.1,appoint:.7,contre:2.6};
 let procheK=1; // les lumières du casque baissent devant ce qui est collé
 function update(dt,t){
   if(S.mt<1){S.mt=Math.min(1,S.mt+dt/.5);const k=S.mt<.5?2*S.mt*S.mt:1-(-2*S.mt+2)**2/2;S.pos.lerpVectors(S.from,S.to,k);if(S.mt>=1)arrive()}
