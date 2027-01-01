@@ -72,6 +72,9 @@ for (const [largeur, hauteur] of [[1366, 768], [1920, 1080]]) {
   await page.locator('.module[data-id="atelier"]').click(); if (await page.locator('.phare-base').count()) await page.locator('.base-entrer').click();
   ok(await ecran(page) === 'atelier', `${nom} : Phare > Atelier : écran de l'Atelier`);
   ok(await page.locator('.at-emplacement').count() === 4 && await page.locator('.at-objet').count() === 16, `${nom} : 4 emplacements, 16 objets`);
+  const armes = await page.evaluate(async () => { const l = [...document.querySelectorAll('.at-arme-image')]; await Promise.all(l.map((i) => i.decode().catch(() => {}))); const P = document.querySelector('.at-emplacements').parentElement; return { n: l.filter((i) => i.naturalWidth === 640).length, tir: new Set([...document.querySelectorAll('.at-arme-tir')].map((t) => t.textContent)).size, tient: P.scrollHeight <= P.clientHeight + 1 }; });
+  ok(armes.n === 4 && armes.tir === 4, `${nom} : chaque arme se voit et dit ce qu'elle fait (${armes.n} images, ${armes.tir} façons de tirer)`);
+  if (largeur >= 1280) ok(armes.tient, `${nom} : tout l'équipement tient à l'écran`);
   ok((await defilements(page)).length === 0, `${nom} : Atelier, rien ne défile ni ne déborde ${JSON.stringify(await defilements(page))}`);
   ok((await textesTropPetits(page)).length === 0, `${nom} : textes de 16 px au moins ${JSON.stringify(await textesTropPetits(page))}`);
   // Achat refusé : 25 ferraille, le gilet en coûte 35.

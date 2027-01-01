@@ -55,7 +55,7 @@ function texteObjet(o) {
   const morceaux = Object.entries(o.stats || {}).filter(([, q]) => q).map(([k, q]) => `${q > 0 ? '+' : '−'}${Math.abs(q)} ${NOMS_STATS[k]}`);
   const b = texteBonus(o.bonus);
   if (b) morceaux.push(b);
-  return morceaux.join(', ') || 'Équipement de départ';
+  return morceaux.join(', ') || 'De départ';
 }
 
 function pastilles(cout, ressources) {
@@ -142,7 +142,7 @@ export function creerAtelier({ retour }) {
   function dessinerEquipement(e) {
     const h = e.heros;
     panneaux.equipement.replaceChildren(el('div', { class: 'at-emplacements' }, EMPLACEMENTS_HEROS.map((em) =>
-      el('section', { class: 'at-emplacement', 'aria-label': em.nom },
+      el('section', { class: `at-emplacement at-empl-${em.id}`, 'aria-label': em.nom },
         el('h3', { class: 'at-empl-titre' }, svg(PICTOS[em.id], 'viewBox="0 0 24 24" class="icone"'), em.nom),
         el('ul', { class: 'at-objets' }, EQUIPEMENT.filter((o) => o.emplacement === em.id).map((o) => {
           const equipe = h.equipement[em.id] === o.id;
@@ -158,7 +158,8 @@ export function creerAtelier({ retour }) {
                 'aria-label': `${o.prix ? T.acheter : T.fabriquer} : ${o.nom}`, onclick: () => clicAcheter(o) }, o.prix ? T.acheter : T.fabriquer)];
           }
           const li = el('li', { class: `at-objet${equipe ? ' at-equipe' : ''}${possede ? ' at-possede' : ''}`, 'data-id': o.id, title: `${o.nom} : ${texteObjet(o)}` },
-            el('span', { class: 'at-objet-texte' }, el('strong', { class: 'at-objet-nom' }, o.nom), el('span', { class: 'at-objet-effet' }, texteObjet(o).replace(/ ([%m])/g, '\u00a0$1'))),
+            o.tir ? el('img', { class: 'at-arme-image', src: new URL(`../assets/armes/${o.id}.webp`, import.meta.url).href, width: 640, height: 280, alt: '', decoding: 'async' }) : null,
+            el('span', { class: 'at-objet-texte' }, el('strong', { class: 'at-objet-nom' }, o.nom), o.tir ? el('span', { class: 'at-arme-tir' }, o.tir) : null, el('span', { class: 'at-objet-effet' }, texteObjet(o).replace(/ ([%m])/g, '\u00a0$1'))),
             action, el('span', { class: 'ch-refus at-refus', role: 'status' }));
           li.addEventListener('pointerenter', () => designer(o));
           li.addEventListener('focusin', () => designer(o));
