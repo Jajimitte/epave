@@ -53,6 +53,7 @@ for (const t of ['grand', 'tresgrand']) {
 }
 await taille('Normale');
 await ecran('chantier');
+ok(await page.evaluate(() => [...document.querySelectorAll('.ch-onglet')].every((b) => b.getBoundingClientRect().right <= document.querySelector('.ch-onglets').parentElement.getBoundingClientRect().right && b.scrollWidth <= b.clientWidth + 1)), 'chantier : les trois onglets tiennent dans la largeur');
 for (const t of ['Modules', 'Armement', 'Vaisseaux']) { await page.getByRole('tab', { name: t }).click(); await essai(`chantier-${t.toLowerCase()}`, '.ch-module, .hv-carte, .ch-arme'); }
 await ecran('preparation'); await essai('preparation', '.prep-bloc');
 await ecran('atelier'); await essai('atelier', '.at-objet');

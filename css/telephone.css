@@ -77,3 +77,9 @@
   .bilan-chiffre { grid-column: span 2; padding: .5rem .6rem; align-content: start; }
   .bilan-chiffre:nth-child(-n + 2) { grid-column: span 3; }
 }
+
+/* Téléphone debout : les trois onglets se partagent la largeur, aucun n'est coupé. */
+@media (max-width: 560px) {
+  .ch-onglets { gap: 0; }
+  .ch-onglets .ch-onglet { flex: 1 1 auto; min-width: 0; padding-inline: .2rem; letter-spacing: 0; text-align: center; }
+}
