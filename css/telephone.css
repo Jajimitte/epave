@@ -14,7 +14,12 @@
   #ecran-phare:not(.phare-base):not(.phare-forge)::before { top: 5.5rem; }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1180px) {
+  #ecran-chantier, #ecran-preparation, #ecran-baie { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+  #ecran-chantier .ch-haut, #ecran-preparation .ch-haut { grid-template-columns: auto minmax(0, 1fr); }
+  .ch-haut .ch-ressources { grid-column: 1 / -1; justify-self: center; }
+  .ch-panneau-modules, .ch-armes { grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+  .ch-plan, .prep-armement > .prep-plan { flex: none; height: clamp(12rem, 36vw, 24rem); }
   /* --- Chantier, préparation, baie --- */
   .ch-corps, .prep-corps, .ba-corps { display: block; height: auto; overflow: hidden auto; }
   .ch-corps > *, .prep-corps > *, .ba-corps > * { height: auto; min-height: 0; max-height: none; overflow: visible; margin-bottom: .8rem; }

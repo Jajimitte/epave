@@ -57,6 +57,12 @@ await page.evaluate(() => document.querySelector('dialog[open]')?.close());
 await page.setViewportSize({ width: 844, height: 390 });
 await essai('accueil-couche', '.station .module');
 ok(await page.evaluate(() => [...document.querySelectorAll('#ecran-phare button')].filter((b) => b.getClientRects().length).every((b) => { const r = b.getBoundingClientRect(); return r.height >= 43.5 && r.bottom <= innerHeight + 1; })), 'accueil-couche : boutons de 44 px au moins, tous à l\'écran');
+// Tablette : même règle, rien ne se chevauche.
+await page.setViewportSize({ width: 1024, height: 768 });
+await ecran('chantier'); await page.getByRole('tab', { name: 'Modules' }).click(); await essai('tablette-chantier', '.ch-module');
+await ecran('preparation'); await essai('tablette-preparation', '.prep-bloc');
+await ecran('atelier'); await essai('tablette-atelier', '.at-objet');
+await ecran('baie'); await essai('tablette-baie', '.ba-carte');
 ok(!erreurs.length, `aucune erreur ${erreurs.join(' ; ')}`);
 await nav.close();
 process.exit(rates ? 1 : 0);
