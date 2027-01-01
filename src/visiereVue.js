@@ -165,7 +165,7 @@ button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
 
 /* Commandes tactiles (src/tactile.js) : le manche remplace la croix, la réserve se touche. */
 #app.doigt #pad{display:none!important}#app.doigt #poche{display:flex!important;bottom:3%;left:calc(50% - 72px)}#app.doigt #poche span{pointer-events:auto;min-height:44px;min-width:44px;display:grid;place-content:center;text-align:center}#app.doigt #poche{gap:5px}#app.doigt #poche span{font-size:16px;padding:3px 5px}#app.doigt #poche kbd{display:none}
-#app.doigt #radio{bottom:calc(3% + 56px);left:20%;width:44%}#app.doigt #bUse{bottom:calc(3% + 62px);left:46%}#app.doigt #chg{right:4%;bottom:auto;top:150px}#app.doigt #chg p,#app.doigt #chg div{display:none}#app.doigt #chg b{font-size:30px}
+#app.doigt #radio{bottom:calc(3% + 56px);left:19%;width:28%}#app.doigt #bUse{bottom:calc(3% + 62px);left:56%;width:140px;min-height:52px;padding:4px 8px;font-size:16px;white-space:normal}#app.doigt #radio .more{position:static;text-align:right}#app.doigt #chg{right:4%;bottom:auto;top:150px}#app.doigt #chg p,#app.doigt #chg div{display:none}#app.doigt #chg b{font-size:30px}
 
 /* Vaisseau habité : pas d'arme, pas de résonateur. Pendant une conversation, seul le visage compte. */
 #app.habite :is(#bScan,#if,#il,#menace){display:none}
