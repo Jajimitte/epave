@@ -1041,9 +1041,9 @@ function update(dt,t){
   {let d=occHits.length?occHits[0].distance:9;const pres=c=>{tmpD.copy(c).sub(camera.position);const q=tmpD.length();if(q<d&&tmpD.dot(tmpC)>q*.86)d=q};
    for(const h of HOT)if(!h.hidden)pres(hotCenter(h));
    // Une créature debout : à hauteur des yeux, et toujours prise en compte quand elle est collée. Visées aux pieds, les lumières du casque ne la voyaient plus de près et la brûlaient de blanc.
-   let colle=9;for(const m of MOBS)if(m.state!=='mort'){const g=m.mk.g.position;if(m.type==='rejeton'){pres(g);continue}const dx=g.x-camera.position.x,dz=g.z-camera.position.z,q=Math.max(.2,Math.hypot(dx,dz)-.45);if(dx*tmpC.x+dz*tmpC.z>q*.4){colle=Math.min(colle,q);d=Math.min(d,q)}}
+   let colle=9;for(const m of MOBS)if(m.state!=='mort'){const g=m.mk.g.position;const frappe=m.ia?.mode==='attaque'; /* elle se jette en avant : la tête est bien plus près que les pieds */ if(m.type==='rejeton'&&!frappe){pres(g);continue}const dx=g.x-camera.position.x,dz=g.z-camera.position.z,q=Math.max(.2,Math.hypot(dx,dz)-(frappe?1.05:.45));if(dx*tmpC.x+dz*tmpC.z>q*.4){colle=Math.min(colle,q);d=Math.min(d,q)}}
    procheK+=(Math.max(.05,Math.min(1,(colle/1.1)**2))-procheK)*Math.min(1,dt*14);fill.intensity=1.5*procheK;
-   const k=Math.min(1,Math.max(.07,(d-1)/4.4));lampK+=(k-lampK)*Math.min(1,dt*(k<lampK?20:7))}
+   const k=Math.min(1,Math.max(colle<.5?.02:.07,(d-1)/4.4));lampK+=(k-lampK)*Math.min(1,dt*(k<lampK?20:7))}
   lampL.intensity=S.lamp?(ab.heros.batterie/ab.heros.batterieMax<.1?10*(Math.random()<.1?.2:1):10)*lampK:0;lumieres();plafonniers();portrait();brume.densite(.045*(1-S.zoom*.65));brume.maj(camera,VRAIES,monde.plafonniers,(S.lamp?.5*Math.max(.3,lampK):0)*(1-S.zoom),scene.fog.color,t);
   if(S.lamp&&!fige()){ab.main.user(dt*LAMPE_ALLUMEE);if(ab.heros.batterie<=0){if(cmd.batteries()>0&&cmd.batterie())toast('Batterie changée');else{S.lamp=false;$('bLamp').classList.remove('on');toast('Batterie vide · dans le noir, ils frappent plus fort')}updInv()}}
   muzzle.intensity*=.75;flashSprite.material.opacity*=.7;gun.position.z+=(-.5-gun.position.z)*Math.min(1,dt*12);
