@@ -17,7 +17,7 @@ const CSS = `#essai{position:fixed;inset:0;z-index:50;background:#050404;--tx:1}
 @media(max-width:700px){#essai .fond{inset:0;opacity:.35}#essai .choix{grid-template-columns:1fr}#essai .touches{grid-template-columns:auto 1fr}#essai .carte{padding-right:20px;width:auto;right:0}}`;
 
 // Ce qu'une épave a rapporté, ajouté au compte.
-export function compter(compte, ab) { const b = ab.butin; compte.fouilles = (compte.fouilles || 0) + ab.ouverts.size; for (const k of ['ferraille', 'echantillons', 'donnees']) compte[k] = (compte[k] || 0) + Math.floor(b[k] || 0); compte.journaux = (compte.journaux || 0) + b.journaux.length; return compte; }
+export function compter(compte, ab) { const b = ab.butin; compte.fouilles = (compte.fouilles || 0) + [...ab.ouverts].filter((id) => id[0] !== 'f').length; /* un fût sauté n'est pas une fouille */ for (const k of ['ferraille', 'echantillons', 'donnees']) compte[k] = (compte[k] || 0) + Math.floor(b[k] || 0); compte.journaux = (compte.journaux || 0) + b.journaux.length; return compte; }
 
 export function creerPorte({ nom, direct, calme, touches }) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
