@@ -7,7 +7,7 @@
 #ecran-phare:not(.phare-base):not(.phare-forge) .lanterne { visibility: hidden; }
 #ecran-phare:not(.phare-base):not(.phare-forge)::before {
   content: ''; position: fixed; z-index: -1; left: 50%; top: 0; width: max(112vw, 30rem); aspect-ratio: 1120 / 1000; transform: translateX(-50%); pointer-events: none;
-  background: url(../assets/base/asteroide.webp) center / cover; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent);
+  background: url(../assets/base/asteroide.webp) center / cover; -webkit-mask-image: radial-gradient(closest-side, #000 78%, transparent); mask-image: radial-gradient(closest-side, #000 78%, transparent);
 }
 @media (max-width: 600px) and (orientation: portrait) {
   #ecran-phare:not(.phare-base) { --tour-l: 0px; --passerelle: .25rem; --lanterne-h: clamp(70px, 25vh, 240px); }
@@ -48,4 +48,19 @@
   .secteur-detail .detail-defile { max-height: none; overflow: visible; }
   .secteur-bilan { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .secteur-bilan > :is(:first-child, .bilan-question) { grid-column: 1 / -1; }
+}
+
+/* Téléphone couché : une seule ligne en haut, les bâtiments sur toute la hauteur qui reste. */
+@media (orientation: landscape) and (max-height: 540px) {
+  #ecran-phare:not(.phare-base) { --lanterne-h: 0px; --tour-l: 0px; --passerelle: .5rem; }
+  #ecran-phare:not(.phare-base) .phare-haut { flex-wrap: nowrap; justify-content: space-between; }
+  #ecran-phare:not(.phare-base) .barre-ressources { width: auto; flex: 1 1 auto; }
+  #ecran-phare:not(.phare-base) .phare-haut-ligne { flex-wrap: nowrap; width: auto; flex: none; }
+  #ecran-phare:not(.phare-base) :is(.phare-journal:not(.phare-vivant-bouton), .phare-record-long, .phare-record-sep, .phare-depart-valeur, .lanterne) { display: none; }
+  #ecran-phare:not(.phare-base) .phare-record-court { display: inline; }
+  #ecran-phare:not(.phare-base) .station { width: 100%; row-gap: .4rem; grid-template-rows: 0 repeat(4, minmax(var(--cible), 1fr)); }
+  #ecran-phare:not(.phare-base):not(.phare-forge)::before { top: -18vh; width: 70vw; }
+  .module { padding-block: .1rem; }
+  .module-texte { line-height: 1.15; }
+  #ecran-titre .titre-jeu { margin-top: .3em; }
 }

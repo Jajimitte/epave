@@ -52,6 +52,11 @@ await ecran('baie'); await essai('baie', '.ba-carte');
 await ecran('phare');
 await page.evaluate(async () => (await import('./src/cartographie.js')).ouvrirCartographie({}));
 await essai('cartographie', '.secteur-onglet, .secteur-detail, .secteur-bilan > div');
+// Couché : l'accueil tient, chaque bouton se touche du doigt.
+await page.evaluate(() => document.querySelector('dialog[open]')?.close());
+await page.setViewportSize({ width: 844, height: 390 });
+await essai('accueil-couche', '.station .module');
+ok(await page.evaluate(() => [...document.querySelectorAll('#ecran-phare button')].filter((b) => b.getClientRects().length).every((b) => { const r = b.getBoundingClientRect(); return r.height >= 43.5 && r.bottom <= innerHeight + 1; })), 'accueil-couche : boutons de 44 px au moins, tous à l\'écran');
 ok(!erreurs.length, `aucune erreur ${erreurs.join(' ; ')}`);
 await nav.close();
 process.exit(rates ? 1 : 0);
