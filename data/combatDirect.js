@@ -72,6 +72,7 @@ export const OUTILS = {
 export const FUT = {
   rayon: 3.9, force: 3.4,                   // dégâts au centre, en tirs du héros ; un tiers au bord
   heros: 0.26, rayonHeros: 3.1,             // part de la vie au plus près : ça fait mal, ça ne tue pas quelqu'un en forme
+  egare: 0.8,                               // un tir de Sentinelle qui vous manque passe aussi près : il saute
   bruit: 24, chaine: 0.22, vu: 9,           // ce qui l'entend, retard du fût voisin, d'où l'on vous prévient
 };
 

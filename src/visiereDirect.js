@@ -107,7 +107,7 @@ export function creerDirect(K) {
       if (n === 'eveil' && Math.random() < 0.5) SFX.pasMob(m.pos);
     },
     frappe(m) { const ab = K.ab(); ab.main.subir(ENNEMIS_ABORDAGE[m.type].degats * C.degats(m) * (calme ? CALME.degats : 1), m.e); K.blessure(m); arc(m, 'coup', 1.1); K.noter(); },
-    tir(m, touche) { const tr = trPool[K.trace() % trPool.length], a = tr.tl.geometry.attributes.position, h = m.mk.b.position.y; a.setXYZ(0, m.pos.x, h, m.pos.z); const L = touche ? 1 : 1.6; a.setXYZ(1, m.pos.x + (m.ia.visee.x - m.pos.x) * L, h + (1.45 - h) * L, m.pos.z + (m.ia.visee.z - m.pos.z) * L); a.needsUpdate = true; tr.a = 1.6; emit(m.pos.x, h, m.pos.z, 12, 0xff5030, 2, 0.25, 0, 3); jouerSon('tir-pied', { ...ou(m.pos), hauteur: -5 }); if (!touche) { flash(0.08, 0xff5030); S.shake = Math.max(S.shake, 0.1); } },
+    tir(m, touche) { const tr = trPool[K.trace() % trPool.length], a = tr.tl.geometry.attributes.position, h = m.mk.b.position.y; a.setXYZ(0, m.pos.x, h, m.pos.z); const L = touche ? 1 : 1.6; a.setXYZ(1, m.pos.x + (m.ia.visee.x - m.pos.x) * L, h + (1.45 - h) * L, m.pos.z + (m.ia.visee.z - m.pos.z) * L); const fu = touche ? null : futVise(m); if (fu) { a.setXYZ(1, fu.x, 0.5, fu.z); sauter(fu); } a.needsUpdate = true; tr.a = 1.6; emit(m.pos.x, h, m.pos.z, 12, 0xff5030, 2, 0.25, 0, 3); jouerSon('tir-pied', { ...ou(m.pos), hauteur: -5 }); if (!touche) { flash(0.08, 0xff5030); S.shake = Math.max(S.shake, 0.1); } },
     porte(k, casse) { const D = K.portes()[k]; SFX.hit(D.mid); S.shake = Math.max(S.shake, 0.14); emit(D.mid.x, 1.2, D.mid.z, 14, 0xffb060, 2.4, 0.5, -6, 1.5); if (casse) { toast(T.porte.cede); SFX.hit(D.mid); S.shake = 0.35; } },
     gaine(m, quand) {
       const b = bouche(m); if (quand === 'part') { m.mk.g.visible = false; if (!P.vu.gaine) { P.vu.gaine = 1; toast(T.gaine); } jouerSon('gaine', ou(m.pos)); emit(m.pos.x, HT - 0.2, m.pos.z, 20, 0x9a8a70, 1, 0.7, -3, 2); return; }
@@ -255,6 +255,12 @@ export function creerDirect(K) {
     for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + h(-0.3, 0.3), r = h(0.3, 0.8); feu.flamme(p.set(x + Math.cos(a) * r, h(0.35, 1.5), z + Math.sin(a) * r), h(0.8, 1.4), h(0.6, 1.2), v.set(Math.cos(a) * h(0.8, 2.2), h(0.4, 1.6), Math.sin(a) * h(0.8, 2.2)), h(0.1, 0.5)); }
     for (let i = 0; i < 5; i++) feu.flamme(p.set(x + h(-0.7, 0.7), h(1, 1.9), z + h(-0.7, 0.7)), h(1, 1.6), h(1.8, 3.2), v.set(h(-0.4, 0.4), h(0.1, 0.35), h(-0.4, 0.4)), 1);
   }
+  // Un tir de Sentinelle qui vous manque finit dans le premier fût sur sa route.
+  function futVise(m) {
+    const dx = m.ia.visee.x - m.pos.x, dz = m.ia.visee.z - m.pos.z, n = Math.hypot(dx, dz) || 1; let c = null, loin = ARME.portee;
+    for (const f of K.monde().FUTS) { if (f.saute) continue; const x = f.x - m.pos.x, z = f.z - m.pos.z, l = (x * dx + z * dz) / n; if (l > 0.5 && l < loin && Math.abs(x * dz - z * dx) / n < FUT.egare && C.voit(m.pos, f)) { c = f; loin = l; } }
+    return c;
+  }
   // Un fût de carburant saute : le feu prend tout ce qu'il voit autour de lui, créatures, autres fûts, et vous.
   function sauter(f) {
     if (f.saute) return; f.saute = true; K.ab().main.noter(f.id); K.monde().bruler(f);
@@ -349,6 +355,6 @@ export function creerDirect(K) {
     trouver() { const [a, b] = ARME.caisse, n = Math.round((Math.random() < 0.35 ? b : a) * (effet().balles ?? 1)); S.munitions += n; jouerSon('chargeur-entre'); K.noter(); const k = n / ARME.chargeur; return { n, texte: k === 1 ? 'Chargeur' : Number.isInteger(k) ? `Chargeur ×${k}` : `Balles ×${n}` }; }, // une caisse fouillée
     lacher() { P.gachette = P.vise = P.retient = false; },
     maj, rythme, touche, souris, basculerPorte, piege, get actif() { return actif; }, get calme() { return calme; }, get pas() { return pas; }, blesse(t) { if (t !== TEXTES_ABORDAGE.journal.pvBas) return false; P.vu.cblesse = P.vu.cblesseSec = 0; conseil(K.cmd().stimpaks() > 0 ? 'blesse' : 'blesseSec'); return true; }, get presse() { return mob.some((m) => m.state === 'combat' && m.ia.d < 6); }, get conseille() { return P.conseilT > 0; }, get zoom() { return zoom; }, get ralenti() { return ralenti; }, get yeux() { return P.bas * CORPS.bas; }, get sens() { return 1 - zoom * 0.45; },
-    get essai() { return { P, C, crosse, reserve, tirer, recharger, esquiver, sauter, fusee, leurre, piege, vivants, conseil }; },
+    get essai() { return { P, C, crosse, reserve, tirer, recharger, esquiver, sauter, hote, fusee, leurre, piege, vivants, conseil }; },
   };
 }
