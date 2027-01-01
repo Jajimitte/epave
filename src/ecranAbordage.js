@@ -187,6 +187,7 @@ export function creerEcranAbordage({ retour }) {
     chargementVisiere ||= import('./visiere.js').then(({ chargerVisiere }) => chargerVisiere(hoteVisiere, (part) => {
       sas?.avancer(partie.etat?.expedition?.abordage?.poste ? part * 0.6 : part);
     })).then((v) => { visiere = v; return v; });
+    const arme = partie.etat?.heros?.equipement?.arme; chargementVisiere.then((v) => v.chargerArme?.(arme)).catch(() => {}); // en chemin : elle sera là en entrant
     chargementVisiere.catch(() => { chargementVisiere = null; });
     return chargementVisiere;
   }
@@ -317,7 +318,7 @@ export function creerEcranAbordage({ retour }) {
       hoteVisiere.hidden = false;
       hoteVisiere.style.setProperty('--tx', String((TAILLES_TEXTE.find((t) => t.id === reglages.valeurs.tailleTexte)?.px || 16) / 16));
       visiere.charger({
-        epave, ab, stats, reprise: a.vis || (Number.isFinite(a.x) ? '-' : null), memo: a.memo,
+        epave, ab, stats, arme: partie.etat.heros?.equipement?.arme, reprise: a.vis || (Number.isFinite(a.x) ? '-' : null), memo: a.memo,
         commandes: {
           contamination: () => ex.contamination,
           stimpaks: () => partie.etat.consommables?.stimpak || 0,

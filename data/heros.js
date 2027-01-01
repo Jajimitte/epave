@@ -123,14 +123,14 @@ export const EMPLACEMENTS_HEROS = [
 
 export const EQUIPEMENT = [
   // Armes
-  { id: 'pistolet', emplacement: 'arme', nom: 'Pistolet de bord', stats: { degats: 0 },
+  { id: 'pistolet', emplacement: 'arme', nom: 'Fusil de bord', stats: { degats: 0 },
     description: 'Réglementaire, rayé, fiable. Il a déjà servi.' },
   { id: 'cloueur', emplacement: 'arme', nom: 'Cloueur à rivets', prix: { ferraille: 40 }, stats: { degats: 6 },
-    description: 'Un outil de coque qui crache des rivets chauffés à blanc.' },
+    description: 'Un outil de coque qui crache des rivets chauffés à blanc. Ils traversent ce qu\'ils touchent.' },
   { id: 'decoupeuse', emplacement: 'arme', nom: 'Découpeuse plasma', fabrication: { ferraille: 60, minerai: 20, echantillons: 4 }, stats: { degats: 14 },
-    description: 'Elle ouvre les cloisons. Et le reste.' },
+    description: 'Elle ouvre les cloisons. Et le reste. De près, elle tranche les membres.' },
   { id: 'lancearc', emplacement: 'arme', nom: 'Lance-arc', fabrication: { ferraille: 110, minerai: 45, echantillons: 12 }, stats: { degats: 24 }, bonus: { degatsArmes: 5 },
-    description: 'Un arc électrique tenu à deux mains. Le câblage sert aussi au vaisseau.' },
+    description: 'Un arc électrique qui saute d\'une créature à l\'autre. Le câblage sert aussi au vaisseau.' },
   // Armures
   { id: 'combinaison', emplacement: 'armure', nom: 'Combinaison de vide', stats: {},
     description: 'Étanche, rapiécée aux coudes.' },

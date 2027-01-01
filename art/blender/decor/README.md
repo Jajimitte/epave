@@ -18,6 +18,7 @@ Pièces du vaisseau, objets, arme et essaim de la vue visière, faits sous Blend
 | `fonderie.py` | outils : formes, matière usée, pochoirs, cuisson (couleur, ORM, relief) |
 | `structure.py` | `murs`, `baies`, `sols` (et plafond), `portes` : cases de 4 x 4, hauteur 3 |
 | `objets.py` | `objets` (caisse, casier, console, couchette, générateur, fauteuil, fût), `arme` |
+| `armes_tenues.py` | les armes de l'atelier, tenues en main : `arme_cloueur`, `arme_decoupeuse`, `arme_lancearc`. Aperçu : `python3 armes_tenues.py apercu lancearc image.png` |
 | `equipement.py` | caisson cryo, moniteur, brancard, paravent, drone, Intendant, coffre, table, trappe, panneau |
 | `creatures.py`, `nid.py` | Rejeton, Carcasse et Sentinelle en pièces articulées ; cocon, grappe, racines (`essaim.py` : première version, gardée pour ses réglages) |
 | `poste.py` | poste de pilotage vu de l'intérieur : verrière et pupitre |

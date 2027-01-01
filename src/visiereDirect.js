@@ -10,7 +10,7 @@
 import { creerCerveaux } from './cerveaux.js';
 import { ENNEMIS_ABORDAGE } from '../data/ennemisAbordage.js';
 import { TEXTES_ABORDAGE } from '../data/textesAbordage.js';
-import { ARME, SOUFFLE, CALME, CORPS, SENS, OUTILS, CREATURES, FUT, TEXTES_DIRECT as T } from '../data/combatDirect.js';
+import { ARME, ARMES, SOUFFLE, CALME, CORPS, SENS, OUTILS, CREATURES, FUT, TEXTES_DIRECT as T } from '../data/combatDirect.js';
 import { DESTINS } from '../data/destins.js';
 import { creerFeu } from './cockpitFeu.js';
 import { CELL, HT } from './visiereMonde.js';
@@ -57,9 +57,10 @@ export function creerDirect(K) {
   { const st = document.createElement('style'); st.textContent = CSS; racine.append(st); const d = document.createElement('div'); d.id = 'direct'; d.innerHTML = HTML; $('hud').append(d); }
   $('sfl').firstElementChild.textContent = T.etats.souffle;
   const app = $('app'), rt = $('rt').children;
+  let AR = ARME, nomArme = ''; // l'arme en main : data/combatDirect.js
   let C = null, actif = false, calme = false, jeu = null, mob = [], bouches = [], membres = [], ralenti = 0, zoom = 0, pas = 1, tCombat = 0;
   const P = {}; // le joueur
-  const zero = () => Object.assign(P, { balles: ARME.chargeur, tir: 0, recharge: 0, vise: false, gachette: false, souffle: SOUFFLE.reserve, retient: false, epuise: false, esquive: 0, invul: 0, reposEsq: 0, dx: 0, dz: 0, doux: false, bas: 0, recul: 0, disp: 0, arme: 0, vu: {}, quiT: 0, qui: null, calmeT: 0, conseilT: 0, renfort: 0, tir0: 0, tangRecul: 0 });
+  const zero = () => Object.assign(P, { balles: AR.chargeur, tir: 0, recharge: 0, vise: false, gachette: false, souffle: SOUFFLE.reserve, retient: false, epuise: false, esquive: 0, invul: 0, reposEsq: 0, dx: 0, dz: 0, doux: false, bas: 0, recul: 0, disp: 0, arme: 0, vu: {}, quiT: 0, qui: null, calmeT: 0, conseilT: 0, renfort: 0, tir0: 0, tangRecul: 0 });
   zero();
 
   // --- Ce qui se voit dans la scène : impacts, trait de visée, lueur du coup qui vient, membres ---
@@ -121,45 +122,90 @@ export function creerDirect(K) {
 
   // --- L'arme ---
   const enPrise = () => K.prise();
-  function direction(d) { ray.setFromCamera(enPrise() ? nul : K.souris, camera); const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * d; v1.set(Math.cos(a) * r, Math.sin(a) * r, 0).applyQuaternion(camera.quaternion); ray.ray.direction.add(v1).normalize(); ray.far = ARME.portee; }
+  function direction(d) { ray.setFromCamera(enPrise() ? nul : K.souris, camera); const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * d; v1.set(Math.cos(a) * r, Math.sin(a) * r, 0).applyQuaternion(camera.quaternion); ray.ray.direction.add(v1).normalize(); ray.far = AR.portee; }
   const touchables = (m) => m.state !== 'mort' && m.ia.mode !== 'gaine' && m.mk.g.visible;
-  function viser() { const l = []; for (const m of mob) if (touchables(m)) l.push(m.mk.g); for (const b of K.murs()) l.push(b); for (const f of K.monde().FUTS) if (!f.saute) l.push(f.o); return ray.intersectObjects(l, true)[0] || null; }
+  function viser(tous) { const l = []; for (const m of mob) if (touchables(m)) l.push(m.mk.g); for (const b of K.murs()) l.push(b); for (const f of K.monde().FUTS) if (!f.saute) l.push(f.o); const t = ray.intersectObjects(l, true).filter((h) => h.distance <= AR.portee); return tous ? t : t[0] || null; }
   // Une balle qui frôle compte : la marge est plus large en mode calme.
   function presque(max) {
-    let mieux = null, n = max; for (const m of mob) { if (!touchables(m)) continue; v2.copy(m.mk.g.position); v2.y += X.creatures.hauteur(m); v2.sub(ray.ray.origin); const d = v2.length(), a = v2.angleTo(ray.ray.direction), marge = Math.atan(0.3 / d); if (a - marge < n && C.voit(S.pos, m.pos)) { n = a - marge; mieux = m; } }
+    let mieux = null, n = max; for (const m of mob) { if (!touchables(m)) continue; v2.copy(m.mk.g.position); v2.y += X.creatures.hauteur(m); v2.sub(ray.ray.origin); const d = v2.length(), a = d > AR.portee ? 9 : v2.angleTo(ray.ray.direction), marge = Math.atan(0.3 / d); if (a - marge < n && C.voit(S.pos, m.pos)) { n = a - marge; mieux = m; } }
     return mieux;
   }
   function tirer() {
     if (P.recharge > 0 || P.tir > 0 || K.gele()) return;
     if (P.balles <= 0) { if (reserve() <= 0) { conseil('plus'); crosse(); return; } P.tir = 0.3; jouerSon('tir-vide'); conseil('vide'); recharger(); return; }
-    P.balles--; S.munitions--; P.tir = ARME.cadence; P.tir0 = 0.5; const marche = Math.min(1, S.marche || 0);
-    direction((P.vise ? ARME.dispersionVisee : ARME.dispersion + marche * ARME.dispersionMarche) * (1 + P.disp)); P.disp = Math.min(1.6, P.disp + 0.3);
-    muzzle.intensity = 16; flashSprite.material.opacity = 1; flashSprite.rotation.z = Math.random() * 6; flashSprite.scale.setScalar(0.7 + Math.random() * 0.6); P.recul = 1; const r = ARME.recul * (P.vise ? 0.6 : 1) * (calme ? 0.5 : 1); S.tang = Math.min(1.25, S.tang + r); P.tangRecul += r; S.yaw = S.yawT += (Math.random() - 0.5) * r * 0.7;
-    jouerSon('tir-pied', { hauteur: ralenti > 0.5 ? -5 : 0 }); SFX.queue(ralenti > 0.5 ? -5 : 0); S.shake = Math.max(S.shake, 0.05);
-    const hit = viser(); flashSprite.getWorldPosition(v3); let bout = hit ? hit.point : v2.copy(ray.ray.origin).addScaledVector(ray.ray.direction, 20).clone(), m = hit?.object.userData.mob, part = hit?.object.userData.part, ref = hit?.object.userData.ref;
-    if (!m) { const p = presque(calme ? 0.05 : 0.008); if (p) { m = p; part = 'corps'; ref = null; bout = v2.copy(p.mk.g.position).setY(p.mk.g.position.y + X.creatures.hauteur(p)).clone(); } }
-    const tr = trPool[K.trace() % trPool.length], a = tr.tl.geometry.attributes.position; a.setXYZ(0, v3.x, v3.y, v3.z); a.setXYZ(1, bout.x, bout.y, bout.z); a.needsUpdate = true; tr.a = 0.8; emit(v3.x, v3.y, v3.z, 5, 0xffc070, 2, 0.15, 0, 4);
-    C.bruit(S.pos.x, S.pos.z, ARME.bruit, mob);
-    const fut = !m && hit?.object.userData.fut; if (fut) sauter(fut);
-    if (m) toucher(m, part, ref, bout); else if (hit && !fut) {
-      jouerSon('ricochet', ou(bout)); const o = impacts[nImp++ % impacts.length]; o.visible = true; v1.copy(hit.face.normal).applyNormalMatrix(nor.getNormalMatrix(hit.object.matrixWorld)); if (v1.dot(ray.ray.direction) > 0) v1.negate(); o.position.copy(bout).addScaledVector(v1, 0.012); { // Les étincelles jaillissent de la surface, vers nous : une gerbe vive et courte, puis quelques-unes qui retombent.
-        const p = o.position, jet = (n, c, e, vie, g, f) => emit(p.x + v1.x * 0.03, p.y + v1.y * 0.03, p.z + v1.z * 0.03, n, c, e, vie, g, 1.1, v1.x * f, v1.y * f + 0.5, v1.z * f); jet(14, 0xffc880, 2.6, 0.3, -5, 2.9); jet(7, 0xff9a40, 1.7, 0.95, -9, 1.8); }
-      o.lookAt(v2.copy(o.position).add(v1)); o.scale.setScalar(0.7 + Math.random() * 0.7);
-    }
+    P.balles--; S.munitions--; P.tir = AR.cadence; P.tir0 = 0.5; const marche = Math.min(1, S.marche || 0);
+    direction((P.vise ? AR.dispersionVisee : AR.dispersion + marche * AR.dispersionMarche) * (1 + P.disp)); P.disp = Math.min(1.6, P.disp + 0.3);
+    const [teinte, lueur] = AR.eclat || [0xffc070, 1], haut = ralenti > 0.5 ? -5 : 0; muzzle.color.set(teinte); muzzle.intensity = 16; flashSprite.material.color.set(teinte).multiplyScalar(2.6); flashSprite.material.opacity = lueur; flashSprite.rotation.z = Math.random() * 6; flashSprite.scale.setScalar(0.7 + Math.random() * 0.6);
+    P.recul = 1; const r = AR.recul * (P.vise ? 0.6 : 1) * (calme ? 0.5 : 1); S.tang = Math.min(1.25, S.tang + r); P.tangRecul += r; S.yaw = S.yawT += (Math.random() - 0.5) * r * 0.7;
+    for (const [n, h, volume] of AR.sons || [['tir-pied', 0, 1]]) jouerSon(n, { hauteur: h + haut, volume }); SFX.queue(haut); S.shake = Math.max(S.shake, AR.secousse || 0.05); flashSprite.getWorldPosition(v3);
+    C.bruit(S.pos.x, S.pos.z, AR.bruit, mob); if (AR.eventail) trancher(); else percuter();
     if (P.balles <= 0) plusTard(0.35, recharger);
+  }
+  const gueule = new THREE.Vector3();
+  // Un seul projectile : une balle, un rivet (il traverse), un arc (il saute).
+  function percuter() {
+    gueule.copy(v3); const tous = viser(true), hit = tous[0] || null; let bout = hit ? hit.point : v2.copy(ray.ray.origin).addScaledVector(ray.ray.direction, 20).clone(), m = hit?.object.userData.mob, part = hit?.object.userData.part, ref = hit?.object.userData.ref;
+    if (!m) { const p = presque(calme ? 0.05 : 0.008); if (p) { m = p; part = 'corps'; ref = null; bout = v2.copy(p.mk.g.position).setY(p.mk.g.position.y + X.creatures.hauteur(p)).clone(); } }
+    // Le rivet ressort : la créature suivante sur la même ligne, avant le premier mur.
+    let apres = null; if (AR.perce && m) for (const h of tous) { const q = h.object.userData.mob; if (!q) break; if (q !== m) { apres = h; break; } }
+    if (AR.perce && m && !apres) { // de justesse : à moins d'une demi-épaule de la ligne, elle prend aussi
+      const d = ray.ray.direction, n = Math.hypot(d.x, d.z) || 1, loin = (q) => ((q.pos.x - S.pos.x) * d.x + (q.pos.z - S.pos.z) * d.z) / n; let mieux = 9;
+      for (const q of mob) { if (q === m || !touchables(q)) continue; const l = loin(q) - loin(m); if (l > 0.3 && l < mieux && Math.abs((q.pos.x - S.pos.x) * d.z - (q.pos.z - S.pos.z) * d.x) / n < 0.42 && C.voit(S.pos, q.pos)) { mieux = l; const o = q.mk.g.position.clone(); o.y += X.creatures.hauteur(q); apres = { point: o, object: { userData: { mob: q, part: 'corps', ref: null } } }; } }
+    }
+    if (AR.saut) eclair(gueule, bout); else { const fin = apres ? apres.point : bout, tr = trPool[K.trace() % trPool.length], a = tr.tl.geometry.attributes.position; a.setXYZ(0, gueule.x, gueule.y, gueule.z); a.setXYZ(1, fin.x, fin.y, fin.z); a.needsUpdate = true; tr.a = 0.8; }
+    emit(gueule.x, gueule.y, gueule.z, 5, AR.eclat?.[0] || 0xffc070, 2, 0.15, 0, 4);
+    const fut = !m && hit?.object.userData.fut; if (fut) sauter(fut);
+    if (m) {
+      const dx = ray.ray.direction.x, dz = ray.ray.direction.z; toucher(m, part, ref, bout);
+      if (AR.recule && m.state !== 'mort' && m.type !== 'sentinelle') { const av = m.pos.clone(), n = Math.hypot(dx, dz) || 1; m.pos.x += dx / n * AR.recule; m.pos.z += dz / n * AR.recule; C.contenir(m.pos, av, CREATURES[m.type].rayon); }
+      if (apres) { const u = apres.object.userData; toucher(u.mob, u.part, u.ref, apres.point, AR.force * AR.perce); }
+      if (AR.saut) sauterArc(m, bout);
+    } else if (hit && !fut) { jouerSon('ricochet', ou(bout)); marquer(hit); }
+  }
+  // L'arc passe d'une créature à ses voisines.
+  function sauterArc(m, de) {
+    const l = mob.filter((q) => q !== m && touchables(q) && Math.hypot(q.pos.x - m.pos.x, q.pos.z - m.pos.z) < AR.saut.portee && C.voit(m.pos, q.pos)).sort((a, b) => a.pos.distanceTo(m.pos) - b.pos.distanceTo(m.pos)).slice(0, AR.saut.combien), dep = de.clone();
+    l.forEach((q, i) => plusTard(0.06 + i * 0.07, () => { if (!touchables(q)) return; const la = q.mk.g.position.clone(); la.y += X.creatures.hauteur(q); eclair(dep, la); ray.ray.direction.copy(la).sub(dep).setY(0).normalize(); toucher(q, 'corps', null, la, AR.force * AR.saut.part); }));
+  }
+  // La découpeuse : une lame de plasma à plat. Une créature prend autant de traits qu'il en passe par elle.
+  function trancher() {
+    gueule.copy(v3); const { traits: n, angle } = AR.eventail, face = ray.ray.direction.clone(), haut = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), pris = new Map(); let son = null; foyer.visible = true; tFeu = Math.max(tFeu, 0.6);
+    for (let i = 0; i < n; i++) {
+      ray.ray.direction.copy(face).applyAxisAngle(haut, (i / (n - 1) - 0.5) * angle); const hit = viser(), d = hit ? hit.distance : AR.portee, u = hit?.object.userData, v = ray.ray.direction.clone();
+      for (let k = 1; k <= 5; k++) { const q = k / 5; feu.flamme(v1.copy(camera.position).addScaledVector(v, Math.min(d, 4.5)).sub(gueule).multiplyScalar(q).add(gueule), 0.06 + q * 0.17, 0.2 + q * 0.14, v2.copy(v).multiplyScalar(3.5), 0); }
+      if (u?.mob) { const c = pris.get(u.mob) || { n: 0, f: 0, part: null, hit }; c.n++; c.f += 1 - 0.5 * Math.min(1, d / AR.portee); if (!c.part || (c.part === 'corps' && u.part !== 'corps')) { c.part = u.part; c.ref = u.ref; c.hit = hit; } pris.set(u.mob, c); } else if (u?.fut) sauter(u.fut); else if (hit) { marquer(hit, 5); son = hit; }
+    }
+    ray.ray.direction.copy(face); if (!pris.size) { const p = presque(calme ? 0.05 : 0.01); if (p && p.pos.distanceTo(S.pos) < AR.portee) { const o = p.mk.g.position.clone(); o.y += X.creatures.hauteur(p); pris.set(p, { f: 2, part: 'corps', ref: null, hit: { point: o } }); } }
+    for (const [m, c] of pris) toucher(m, c.part, c.ref, c.hit.point.clone(), AR.force * c.f); if (son && !pris.size) jouerSon('ricochet', ou(son.point));
+  }
+  // Ce qu'un tir laisse sur le mur : un impact, et des étincelles qui jaillissent de la surface, vers nous.
+  function marquer(hit, combien = 14) {
+    const o = impacts[nImp++ % impacts.length]; o.visible = true; v1.copy(hit.face.normal).applyNormalMatrix(nor.getNormalMatrix(hit.object.matrixWorld)); if (v1.dot(ray.ray.direction) > 0) v1.negate(); o.position.copy(hit.point).addScaledVector(v1, 0.012);
+    const p = o.position, jet = (n, c, e, vie, g, f) => emit(p.x + v1.x * 0.03, p.y + v1.y * 0.03, p.z + v1.z * 0.03, n, c, e, vie, g, 1.1, v1.x * f, v1.y * f + 0.5, v1.z * f); jet(combien, 0xffc880, 2.6, 0.3, -5, 2.9); jet(combien >> 1, 0xff9a40, 1.7, 0.95, -9, 1.8);
+    o.lookAt(v2.copy(o.position).add(v1)); o.scale.setScalar(0.7 + Math.random() * 0.7);
+  }
+  // Un arc électrique : un ruban brisé, redessiné à chaque image tant qu'il dure.
+  const NA = 13, arcs = Array.from({ length: 5 }, () => { const g = new THREE.BufferGeometry(), idx = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NA * 6), 3)); for (let i = 0; i < NA - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx); const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.3, 2.7, 3), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); o.frustumCulled = false; o.visible = false; scene.add(o); return { o, t: 0, a: new THREE.Vector3(), b: new THREE.Vector3() }; }); let nEclair = 0;
+  function eclair(de, vers) { for (let i = 0; i < 2; i++) { const e = arcs[nEclair++ % arcs.length]; e.a.copy(de); e.b.copy(vers); e.t = 0.16 + i * 0.05; e.fin = i; tordre(e); } emit(vers.x, vers.y, vers.z, 16, 0xe4f0f6, 3, 0.25, -4, 1.2); }
+  const pa = new THREE.Vector3(), cote = new THREE.Vector3(), axe = new THREE.Vector3();
+  function tordre(e) {
+    const P3 = e.o.geometry.attributes.position, L = e.a.distanceTo(e.b), h = () => (Math.random() - 0.5) * Math.min(0.5, L * 0.13); axe.copy(e.b).sub(e.a).normalize(); cote.copy(camera.position).sub(e.a).cross(axe).normalize();
+    for (let i = 0; i < NA; i++) { const k = i / (NA - 1), m = Math.sin(k * Math.PI) ** 0.5, l = (e.fin ? 0.006 : 0.013) * (0.6 + Math.random() * 0.8); pa.copy(e.a).lerp(e.b, k); pa.x += h() * m; pa.y += h() * m; pa.z += h() * m; P3.setXYZ(i * 2, pa.x + cote.x * l, pa.y + cote.y * l, pa.z + cote.z * l); P3.setXYZ(i * 2 + 1, pa.x - cote.x * l, pa.y - cote.y * l, pa.z - cote.z * l); }
+    P3.needsUpdate = true; e.o.visible = true; e.o.material.opacity = Math.min(1, e.t * 9);
   }
   // Les munitions : S.munitions compte tout, chargeur compris. Les caisses en rendent (src/visiere.js).
   const reserve = () => Math.max(0, S.munitions - P.balles);
   // Coup de crosse : court, lourd, il repousse. À sec, c'est ce qui reste.
   function crosse() {
-    if (!actif || P.tir > 0 || P.crosse > 0 || K.gele()) return; P.crosse = P.tir = ARME.crosse.repos; P.recharge = 0; jouerSon('esquive'); S.shake = Math.max(S.shake, 0.08);
+    if (!actif || P.tir > 0 || P.crosse > 0 || K.gele()) return; P.crosse = P.tir = AR.crosse.repos; P.recharge = 0; jouerSon('esquive'); S.shake = Math.max(S.shake, 0.08);
     plusTard(0.13, () => {
-      direction(0); let c = null, n = ARME.crosse.portee; for (const m of mob) { if (!touchables(m)) continue; const x = m.pos.x - S.pos.x, z = m.pos.z - S.pos.z, d = Math.hypot(x, z); if (d < n && (x * -Math.sin(S.yaw) + z * -Math.cos(S.yaw)) / (d || 1) > 0.6 && C.voit(S.pos, m.pos)) { n = d; c = m; } } C.bruit(S.pos.x, S.pos.z, 4, mob); if (!c) return;
-      const ici = c.mk.g.position.clone(); ici.y += X.creatures.hauteur(c); ici.lerp(camera.position, 0.15); S.shake = 0.3; ray.ray.direction.set(c.pos.x - S.pos.x, 0, c.pos.z - S.pos.z).normalize(); const dx = ray.ray.direction.x, dz = ray.ray.direction.z; toucher(c, 'corps', null, ici, ARME.crosse.force);
+      direction(0); let c = null, n = AR.crosse.portee; for (const m of mob) { if (!touchables(m)) continue; const x = m.pos.x - S.pos.x, z = m.pos.z - S.pos.z, d = Math.hypot(x, z); if (d < n && (x * -Math.sin(S.yaw) + z * -Math.cos(S.yaw)) / (d || 1) > 0.6 && C.voit(S.pos, m.pos)) { n = d; c = m; } } C.bruit(S.pos.x, S.pos.z, 4, mob); if (!c) return;
+      const ici = c.mk.g.position.clone(); ici.y += X.creatures.hauteur(c); ici.lerp(camera.position, 0.15); S.shake = 0.3; ray.ray.direction.set(c.pos.x - S.pos.x, 0, c.pos.z - S.pos.z).normalize(); const dx = ray.ray.direction.x, dz = ray.ray.direction.z; toucher(c, 'corps', null, ici, AR.crosse.force);
       if (c.state !== 'mort') { const av = c.pos.clone(); c.pos.x += dx * 0.5; c.pos.z += dz * 0.5; C.contenir(c.pos, av, CREATURES[c.type].rayon); c.ia.vx = dx * 3; c.ia.vz = dz * 3; }
     });
   }
-  function toucher(m, part, ref, ici, force = ARME.force) {
+  function toucher(m, part, ref, ici, force = AR.force) {
+    if (AR.membres && (part === 'patte' || part === 'jambes' || part === 'bras' || part === 'canon')) force *= AR.membres; if (AR.machine && m.type === 'sentinelle') force *= AR.machine;
     const ab = K.ab(); if (m.type === 'sentinelle' && part === 'corps') { v1.copy(ici); m.mk.b.worldToLocal(v1); if (v1.z > 0.1 && Math.abs(v1.x) < 0.2) part = 'tete'; }
     const dormait = m.state === 'dort', r = C.blesser(m, part, K.stats().degats * force * (dormait ? 2 : 1)), dx = ray.ray.direction.x, dz = ray.ray.direction.z;
     // La machine fait des étincelles ; la chair gicle vers nous, et goutte.
@@ -178,7 +224,7 @@ export function creerDirect(K) {
     if (membre === 'bras') { const a = oter(k.arms, (v) => v === ref) || k.arms.pop(); if (a) arracher(a.sh, dx, dz); }
     if (membre === 'canon') { const c = oter(k.canons, (v) => v === ref) || k.canons.pop(); if (c) arracher(c, dx, dz); }
   }
-  function recharger() { if (!actif || P.recharge > 0 || P.balles >= ARME.chargeur || K.gele()) return; if (reserve() <= 0) { if (P.balles <= 0) conseil('plus'); return; } P.recharge = ARME.recharge; jouerSon('chargeur-sort'); plusTard(ARME.recharge * 0.52, () => jouerSon('chargeur-entre')); plusTard(ARME.recharge * 0.82, () => jouerSon('culasse')); }
+  function recharger() { if (!actif || P.recharge > 0 || P.balles >= AR.chargeur || K.gele()) return; if (reserve() <= 0) { if (P.balles <= 0) conseil('plus'); return; } P.recharge = AR.recharge; jouerSon('chargeur-sort'); plusTard(AR.recharge * 0.52, () => jouerSon('chargeur-entre')); plusTard(AR.recharge * 0.82, () => jouerSon('culasse')); }
   // Petites attentes au rythme du jeu (elles ralentissent avec lui).
   let attentes = []; const plusTard = (t, f) => attentes.push({ t, f });
 
@@ -213,7 +259,7 @@ export function creerDirect(K) {
     if (!bas) return false;
     if (code === 'Space') { if (!jeu?.on && K.radio()) return false; esquiver(); return true; }
     if (code === 'KeyC') { P.doux = !P.doux; return true; }
-    if (code === 'KeyR') { if (jeu.on || P.balles < ARME.chargeur) { recharger(); return true; } return false; }
+    if (code === 'KeyR') { if (jeu.on || P.balles < AR.chargeur) { recharger(); return true; } return false; }
     if (code === 'KeyF') { piege(); return true; } if (code === 'KeyV') { crosse(); return true; } if (code === 'Digit3') { fusee(); return true; } if (code === 'Digit4') { leurre(); return true; }
     return false;
   }
@@ -225,7 +271,7 @@ export function creerDirect(K) {
   function ecran(dt) {
     const e = 5 + (P.vise ? 0 : 5) + P.disp * 9 + Math.min(1, S.marche || 0) * 6 + P.bas * -3, w = [-e - 9, e, -e - 9, e]; rt[0].style.left = `${w[0]}px`; rt[1].style.left = `${w[1]}px`; rt[2].style.top = `${w[2]}px`; rt[3].style.top = `${w[3]}px`;
     const s = K.souris; $('rt').style.left = enPrise() ? '50%' : `${(s.x + 1) * 50}%`; $('rt').style.top = enPrise() ? '50%' : `${(1 - s.y) * 50}%`;
-    const c = $('chg'); mettre('b', P.balles, (v) => { c.children[0].textContent = v; c.classList.toggle('bas', v <= 4); }); mettre('res', reserve(), (v) => { c.children[1].textContent = v ? `/ ${v}` : T.etats.sec; c.classList.toggle('sec', v < ARME.chargeur); const n = Math.min(10, Math.ceil(v / ARME.chargeur)); c.lastElementChild.replaceChildren(...Array.from({ length: n }, (_, i) => { const e = document.createElement('i'); if (i === n - 1 && v % ARME.chargeur) e.style.opacity = 0.45; return e; })); }); mettre('rc', P.recharge > 0, (v) => c.classList.toggle('rc', v)); if (P.recharge > 0) c.children[2].firstChild.style.width = `${(1 - P.recharge / ARME.recharge) * 100}%`;
+    const c = $('chg'); mettre('b', P.balles, (v) => { c.children[0].textContent = v; c.classList.toggle('bas', v <= AR.chargeur * 0.3); }); mettre('res', reserve(), (v) => { c.children[1].textContent = v ? `/ ${v}` : T.etats.sec; c.classList.toggle('sec', v < AR.chargeur); const n = Math.min(10, Math.ceil(v / AR.chargeur)); c.lastElementChild.replaceChildren(...Array.from({ length: n }, (_, i) => { const e = document.createElement('i'); if (i === n - 1 && v % AR.chargeur) e.style.opacity = 0.45; return e; })); }); mettre('rc', P.recharge > 0, (v) => c.classList.toggle('rc', v)); if (P.recharge > 0) c.children[2].firstChild.style.width = `${(1 - P.recharge / AR.recharge) * 100}%`;
     mettre('sf', ralenti > 0.1 || (!calme && P.souffle < SOUFFLE.reserve - 0.05), (v) => $('sfl').classList.toggle('on', v)); $('sfl').lastElementChild.firstChild.style.width = `${(calme ? 1 : P.souffle / SOUFFLE.reserve) * 100}%`;
     P.quiT -= dt; const q = P.quiT > 0 ? P.qui : null; mettre('qon', Boolean(q), (v) => $('qui').classList.toggle('on', v)); if (q) { mettre('qn', q.nom, (v) => { $('qui').firstElementChild.textContent = v; }); $('qui').lastElementChild.firstChild.style.width = `${Math.max(0, q.pv / q.e.pvMax) * 100}%`; }
     const l = pieges()[0], po = [['1', 'Stimpak', K.cmd().stimpaks()], ['3', 'Fusée', S.fusees], ['4', 'Leurre', S.leurres]]; if (!jeu.on) po.splice(1, 0, ['2', 'Batterie', K.cmd().batteries()]);
@@ -257,7 +303,7 @@ export function creerDirect(K) {
   }
   // Un tir de Sentinelle qui vous manque finit dans le premier fût sur sa route.
   function futVise(m) {
-    const dx = m.ia.visee.x - m.pos.x, dz = m.ia.visee.z - m.pos.z, n = Math.hypot(dx, dz) || 1; let c = null, loin = ARME.portee;
+    const dx = m.ia.visee.x - m.pos.x, dz = m.ia.visee.z - m.pos.z, n = Math.hypot(dx, dz) || 1; let c = null, loin = AR.portee;
     for (const f of K.monde().FUTS) { if (f.saute) continue; const x = f.x - m.pos.x, z = f.z - m.pos.z, l = (x * dx + z * dz) / n; if (l > 0.5 && l < loin && Math.abs(x * dz - z * dx) / n < FUT.egare && C.voit(m.pos, f)) { c = f; loin = l; } }
     return c;
   }
@@ -299,15 +345,16 @@ export function creerDirect(K) {
     if (!actif) return; const dj = dt * pas, enCours = jeu.on;
     mob = K.mobs(); for (const m of mob) if (!m.ia) adopter(m);
     for (const m of mob) if (m.type === 'sentinelle' && m.state === 'mort' && m.tombe && !m.eclate) eclater(m); voler();
+    for (const e of arcs) if (e.t > 0) { e.t -= dt; if (e.t > 0) tordre(e); else e.o.visible = false; }
     if (tFeu > 0) { tFeu -= dt; feu.avancer(dt, tFeu); if (tFeu <= 0) foyer.visible = false; }
     if (tBoum > 0 || boum.visible) { tBoum = Math.max(0, tBoum - dt * 2.6); boum.visible = tBoum > 0; boum.material.opacity = tBoum * tBoum; boum.scale.setScalar((1.4 + (1 - tBoum) * 2.6) * gBoum); }
     // Leurs pas : on les entend venir, de la gauche ou de la droite, avant de les voir.
     for (const m of mob) if ((m.state === 'combat' || m.ia.rode) && m.type !== 'sentinelle' && m.ia.mode !== 'gaine' && m.ia.mode !== 'surgit') { const a = m.ia, q = Math.hypot(m.pos.x - (a.px ?? m.pos.x), m.pos.z - (a.pz ?? m.pos.z)); a.px = m.pos.x; a.pz = m.pos.z; a.foulee = (a.foulee || 0) + Math.min(q, 0.5); if (a.foulee > (m.type === 'carcasse' ? 0.8 : 1.3)) { a.foulee = 0; if (m.type === 'carcasse') jouerSon('cc-pas', ou(m.pos)); else SFX.pasMob(m.pos); } }
     if (P.crosse > 0) P.crosse -= dj; P.tir -= dj; P.reposEsq -= dj; P.invul -= dj; P.tir0 -= dj; P.disp = Math.max(0, P.disp - dj * 3.4); P.recul = Math.max(0, P.recul - dj * 7); if (P.esquive > 0) P.esquive -= dj;
     if (P.tangRecul > 0 && !P.gachette) { const r = Math.min(P.tangRecul, dj * 0.16); P.tangRecul -= r; S.tang -= r; } if (!P.gachette && P.tir0 <= -1) P.tangRecul = 0;
-    if (P.recharge > 0) { P.recharge -= dj; if (P.recharge <= 0) P.balles = Math.min(ARME.chargeur, S.munitions); }
+    if (P.recharge > 0) { P.recharge -= dj; if (P.recharge <= 0) P.balles = Math.min(AR.chargeur, S.munitions); }
     for (const a of attentes) a.t -= dj; const pretes = attentes.filter((a) => a.t <= 0); if (pretes.length) { attentes = attentes.filter((a) => a.t > 0); for (const a of pretes) a.f(); }
-    if (P.gachette) tirer(); if (!enCours && P.balles < ARME.chargeur && P.tir0 < -2) recharger();
+    if (P.gachette) tirer(); if (!enCours && P.balles < AR.chargeur && P.tir0 < -2) recharger();
     P.bas += ((P.doux ? 1 : 0) - P.bas) * Math.min(1, dj * 8); zoom += ((P.vise && P.recharge <= 0 ? 1 : 0) - zoom) * Math.min(1, dj * 13);
     // Les créatures.
     const H = { x: S.pos.x, z: S.pos.z, allure: Math.min(1.2, S.marche || 0), doux: P.doux, lampe: S.lamp, dx: -Math.sin(S.yaw), dz: -Math.cos(S.yaw), intouchable: P.invul > 0, feu: P.tir0 > 0.25, calme };
@@ -333,7 +380,7 @@ export function creerDirect(K) {
     P.renfort -= dt; if (P.renfort <= 0) { P.renfort = 0.6; const m = K.renfort((p) => !C.voit(S.pos, p)); if (m) { adopter(m); mob = K.mobs(); if (enCours) C.eveiller(m, 0.4); } }
     if (n && !jeu.on) { toast(''); Object.assign(jeu, { on: true, direct: true, phase: 'direct', zone: vivants()[0].zone }); app.classList.add('combat'); tCombat = 0; K.noter(); } else if (!n && jeu.on) { tCombat += dt; if (tCombat > 1.1) finir(); } else if (n) tCombat = 0;
     // L'arme en main.
-    const cr = P.crosse > 0 ? Math.sin(Math.min(1, (1 - P.crosse / ARME.crosse.repos) * 2) * Math.PI) : 0, rc = P.recharge > 0 ? Math.sin(Math.min(1, (1 - P.recharge / ARME.recharge)) * Math.PI) : 0, z = zoom;
+    const cr = P.crosse > 0 ? Math.sin(Math.min(1, (1 - P.crosse / AR.crosse.repos) * 2) * Math.PI) : 0, rc = P.recharge > 0 ? Math.sin(Math.min(1, (1 - P.recharge / AR.recharge)) * Math.PI) : 0, z = zoom;
     P.arme += dj * (S.marche || 0) * 9; const bx = Math.sin(P.arme * 0.5) * 0.008 * (1 - z), by = Math.abs(Math.cos(P.arme * 0.5)) * 0.008 * (1 - z);
     gun.position.set(0.235 - 0.235 * z + bx, -0.215 + 0.112 * z - by - rc * 0.13 + cr * 0.12, -0.5 + 0.02 * z + P.recul * 0.065 - cr * 0.24); gun.position.x -= cr * 0.2; gun.rotation.set(0.03 - 0.03 * z + P.recul * 0.07 - rc * 0.5 + cr * 0.35, 0.1 * (1 - z) + cr * 1.15, rc * 0.55 - cr * 0.5 + (P.esquive > 0 ? 0.12 : 0));
     ecran(dj);
@@ -341,20 +388,21 @@ export function creerDirect(K) {
   function finir() { P.conseilT = 0; $('conseil').classList.remove('on'); const semes = mob.some((m) => m.state === 'dort' && m.ia.crie === false && m.ia.eveil > 0); Object.assign(jeu, { on: false, direct: false, phase: '' }); app.classList.remove('combat'); K.finCombat(semes ? T.semes : T.calme); P.vu.dit = 0; }
 
   return {
-    charger(mode, CB) {
-      actif = mode === 'direct' || mode === 'calme'; calme = mode === 'calme'; S.munitions ??= calme ? ARME.munitionsCalme : ARME.munitions; jeu = CB; app.classList.toggle('direct', actif); attentes = []; membres = []; ralenti = zoom = 0; pas = 1; CB.direct = false; zero(); P.balles = Math.min(ARME.chargeur, S.munitions); P.crosse = 0; for (const o of impacts) o.visible = false; for (const o of lueurs) o.material.opacity = 0; for (const o of traits) o.visible = false; for (const a of nArc) a.t = 0; $('conseil').classList.remove('on'); $('evl').classList.remove('on'); for (const k in cache) delete cache[k];
+    charger(mode, CB, arme) {
+      AR = { ...ARME, ...ARMES[arme] }; nomArme = arme; for (const e of arcs) { e.t = 0; e.o.visible = false; }
+      actif = mode === 'direct' || mode === 'calme'; calme = mode === 'calme'; S.munitions ??= calme ? AR.munitionsCalme : AR.munitions; jeu = CB; app.classList.toggle('direct', actif); attentes = []; membres = []; ralenti = zoom = 0; pas = 1; CB.direct = false; zero(); P.balles = Math.min(AR.chargeur, S.munitions); P.crosse = 0; for (const o of impacts) o.visible = false; for (const o of lueurs) o.material.opacity = 0; for (const o of traits) o.visible = false; for (const a of nArc) a.t = 0; $('conseil').classList.remove('on'); $('evl').classList.remove('on'); for (const k in cache) delete cache[k];
       gun.position.set(0.235, -0.215, -0.5); gun.rotation.set(0.03, 0.1, 0);
       if (!actif) { C = null; mob = []; return; }
-      C = creerCerveaux({ R: K.R(), lab: K.lab, portes: K.portes(), obstacles: K.monde().obstacles, hote, effet: effet() }); mob = K.mobs(); for (const m of mob) adopter(m); poserBouches(); plusTard(6.5, () => conseil('depart')); plusTard(14, () => conseil('destin'));
+      C = creerCerveaux({ R: K.R(), lab: K.lab, portes: K.portes(), obstacles: K.monde().obstacles, hote, effet: effet() }); mob = K.mobs(); for (const m of mob) adopter(m); poserBouches(); plusTard(6.5, () => conseil('depart')); plusTard(14, () => conseil('destin')); if (T.lecons[arme]) plusTard(21, () => conseil(arme));
     },
     liberer() { actif = false; feu.vider(); tFeu = 0; foyer.visible = false; clearTimeout(tVol); vol.regler({ niveau: 0 }); C = null; mob = []; membres = []; bouches = []; app.classList.remove('direct'); },
     reveiller(l) { l.forEach((m, i) => { if (!m.ia) adopter(m); C.eveiller(m, 0.2 + i * SENS.voisin * 0.6); }); if (l[0]) hote.eveil(l[0]); },
     entrer(zone, ecoutee) { if (!ecoutee) for (const m of mob) if (m.state === 'dort' && m.zone === zone) m.ia.eveil = Math.max(m.ia.eveil, SENS.surprise); },
     mouvement(vx, vz) { if (P.esquive > 0) { K.vit.set(P.dx * CORPS.esquive.vitesse, P.dz * CORPS.esquive.vitesse); return null; } const k = P.doux ? CORPS.doux : P.vise ? CORPS.visee : P.recharge > 0 ? CORPS.recharge : 1; return [vx * k, vz * k]; },
     presPorte(D) { return mob.some((m) => m.state === 'combat' && m.ia.mode !== 'gaine' && Math.hypot(m.pos.x - D.mid.x, m.pos.z - D.mid.z) < 1.9); },
-    trouver() { const [a, b] = ARME.caisse, n = Math.round((Math.random() < 0.35 ? b : a) * (effet().balles ?? 1)); S.munitions += n; jouerSon('chargeur-entre'); K.noter(); const k = n / ARME.chargeur; return { n, texte: k === 1 ? 'Chargeur' : Number.isInteger(k) ? `Chargeur ×${k}` : `Balles ×${n}` }; }, // une caisse fouillée
+    trouver() { const [a, b] = AR.caisse, n = Math.round((Math.random() < 0.35 ? b : a) * (effet().balles ?? 1)); S.munitions += n; jouerSon('chargeur-entre'); K.noter(); const k = n / AR.chargeur; return { n, texte: k === 1 ? 'Chargeur' : Number.isInteger(k) ? `Chargeur ×${k}` : `Balles ×${n}` }; }, // une caisse fouillée
     lacher() { P.gachette = P.vise = P.retient = false; },
-    maj, rythme, touche, souris, basculerPorte, piege, get actif() { return actif; }, get calme() { return calme; }, get pas() { return pas; }, blesse(t) { if (t !== TEXTES_ABORDAGE.journal.pvBas) return false; P.vu.cblesse = P.vu.cblesseSec = 0; conseil(K.cmd().stimpaks() > 0 ? 'blesse' : 'blesseSec'); return true; }, get presse() { return mob.some((m) => m.state === 'combat' && m.ia.d < 6); }, get conseille() { return P.conseilT > 0; }, get zoom() { return zoom; }, get ralenti() { return ralenti; }, get yeux() { return P.bas * CORPS.bas; }, get sens() { return 1 - zoom * 0.45; },
-    get essai() { return { P, C, crosse, reserve, tirer, recharger, esquiver, sauter, hote, fusee, leurre, piege, vivants, conseil }; },
+    maj, rythme, touche, souris, basculerPorte, piege, get actif() { return actif; }, get chargeur() { return AR.chargeur; }, get arme() { return nomArme; }, get calme() { return calme; }, get pas() { return pas; }, blesse(t) { if (t !== TEXTES_ABORDAGE.journal.pvBas) return false; P.vu.cblesse = P.vu.cblesseSec = 0; conseil(K.cmd().stimpaks() > 0 ? 'blesse' : 'blesseSec'); return true; }, get presse() { return mob.some((m) => m.state === 'combat' && m.ia.d < 6); }, get conseille() { return P.conseilT > 0; }, get zoom() { return zoom; }, get ralenti() { return ralenti; }, get yeux() { return P.bas * CORPS.bas; }, get sens() { return 1 - zoom * 0.45; },
+    get essai() { return { modele: () => { const l = []; gun.traverse((o) => { if (o.isMesh) l.push(o.material.name); }); return l; }, P, C, crosse, reserve, tirer, recharger, esquiver, sauter, hote, fusee, leurre, piege, vivants, conseil }; },
   };
 }

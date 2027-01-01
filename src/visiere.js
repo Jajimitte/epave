@@ -40,7 +40,7 @@ import { creerDirect } from './visiereDirect.js';
 import { reglages } from './reglages.js';
 import { finesse, creerReglage } from './fluidite.js';
 import { creerEclaboussures, creerTraits, flammeDeBouche } from './cockpitFeu.js';
-import { TEXTES_DIRECT as TD } from '../data/combatDirect.js';
+import { ARMES, TEXTES_DIRECT as TD } from '../data/combatDirect.js';
 import { CSS, HTML } from './visiereVue.js';
 import { creerAlea, deriver } from './alea.js';
 import { COMBAT, MARCHE, SONDE, LAMPE_ALLUMEE, EQUIPEMENT_SORTIE, TEXTES_VISIERE as TV } from '../data/visiere.js';
@@ -207,7 +207,13 @@ const fill=new THREE.PointLight(0xffd8a8,1.5,7,1.8);fill.position.set(0,0,0);cam
 
 /* -------- arme (C-14) -------- */
 const gun=new THREE.Group();camera.add(gun);gun.position.set(.235,-.215,-.5);gun.rotation.set(.03,.10,0);
-{const a=kit('arme',.95/6);a.traverse(o=>{if(o.material===KM.arme)o.material=KA});gun.add(a)}
+// L'arme de l'atelier : son modèle (art/blender/decor/armes_tenues.py) se charge quand on la porte.
+const enMain=new THREE.Group();gun.add(enMain);const armes={arme:Promise.resolve()};let mainVoulue='';
+function chargerArme(id){const f=ARMES[id]?.modele||'arme';return armes[f]||=pieces(f).catch(e=>{delete armes[f];throw e})}
+function prendreArme(id){const f=ARMES[id]?.modele||'arme';if(mainVoulue===f)return;mainVoulue=f;
+ const poser=n=>{if(mainVoulue!==f)return;const a=kit(n,.95/6),q=n==='arme'?KA:KM[n].clone();q.color.set(0xb4b4b4);a.traverse(o=>{if(o.isMesh){o.castShadow=false;if(o.material===KM[n])o.material=q}});enMain.clear();enMain.add(a)};
+ if(KP[f])poser(f);else{enMain.clear();chargerArme(id).then(()=>poser(f),()=>poser('arme'))}}
+prendreArme('')
 const muzzle=new THREE.PointLight(0xffc070,0,6,2);muzzle.position.set(0,.02,-.66);gun.add(muzzle);
 const flashSprite=new THREE.Mesh(new THREE.PlaneGeometry(.36,.36),new THREE.MeshBasicMaterial({color:new THREE.Color(2.6,1.5,.55),map:flammeDeBouche(THREE),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));flashSprite.position.set(0,.011,-.6);gun.add(flashSprite);
 gun.traverse(o=>{if(o.isMesh)o.castShadow=false});
@@ -620,7 +626,7 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
         if (ray.intersectObjects(blockers, false, occHits).length) return; score = n; mieux = o;
       };
       if (S.mt >= 1 && !fige() && !gele() && !S.parle) {
-        const pris = CB.direct && direct.presse && S.munitions > 14; // une créature sur les bras : on ne propose de fouiller qu'à court de balles
+        const pris = CB.direct && direct.presse && S.munitions > direct.chargeur; // une créature sur les bras : on ne propose de fouiller qu'à court de balles
         for (const h of HOT) if (utile(h) && !(pris && ouvrable(h))) voir(hotCenter(h), 3.3, { h });
         if (!mieux && direct.actif) for (const k in DOORS) { const D = DOORS[k]; if (D.pl && !D.verrou && !D.casse) voir(tmpV.copy(D.mid).setY(1.4), 2.7, { d: k, ferme: D.shut }); }
         if (!mieux && !direct.actif) for (const m of MOBS) if (m.state === 'dort') voir(tmpV.copy(m.pos).setY(0.8), 7, { m });
@@ -1112,8 +1118,9 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
   const visiere = {
     // Le même moteur prêté au poste de pilotage (src/essaiCockpit.js) : ni second écran, ni second chargement du décor.
     atelier: { THREE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, ShaderPass, VISOR, renderer, canvas, racine, scene, X, KM, KP, M, T, G, kit, mesh, pieces, qualite, creerMonde, creerNiveauRegles: creerRegles, CELL, HT },
+    chargerArme,
     chargerGens(nef) { gens[nef] ||= pieces(`equipage-${nef}`).catch((e) => { delete gens[nef]; throw e; }); return gens[nef]; },
-    charger({ epave: ep, ab: a, stats: s, reprise, memo, commandes }) {
+    charger({ epave: ep, ab: a, stats: s, reprise, memo, commandes, arme = '' }) {
       visiere.liberer(true); jeton++;
       epave = ep; ab = a; stats = s; cmd = commandes; alea = creerAlea(deriver(ep.graine, 71, Date.now() & 0xffff));
       N = creerNiveau(ep, a.ennemis); R = creerRegles(N); lab = N.lab; DOORS = N.portes;
@@ -1148,7 +1155,7 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
       scanT = -1; FL.t = -1; PURGE.t = 0; flareL.intensity = 0; fzV = 0; bagH = ''; mapT = hudT = 0; pLife.fill(0); for (let i = 0; i < PN; i++) pPos[i * 3 + 1] = -50; pCol.fill(0); eclatsT.changer(); ichor.vider();
       scene.fog.color.copy(monde.FOGC[N.zones[S.zone].t]); lumiereCommune(); cadrerCarte(); monde.lotsMaj(x, z, true); setObj(); $('room').textContent = zoneDe(S.zone).nom; sons.salle(SALLES[zoneDe(S.zone).t]?.retour); updInv();
       camera.position.set(pos.x, 1.62, pos.z); mesure = 0; resize(); hud(); boussole();
-      dialogue.fermer(); PQ.h = null; gun.visible = !habite; direct.charger(habite ? 'tour' : reglages.valeurs.combatEpave, CB); $('app').classList.remove('parle'); $('app').classList.toggle('habite', habite);
+      dialogue.fermer(); PQ.h = null; gun.visible = !habite; prendreArme(arme); direct.charger(habite ? 'tour' : reglages.valeurs.combatEpave, CB, arme); $('app').classList.remove('parle'); $('app').classList.toggle('habite', habite);
       if (habite) { if (!reprise) say(...N.habite.accueil); } else if (!reprise) { say(K, auHasard(DESTINS[N.destin].arrivee || TV.salles.S)); plusTard(function ecoute() { if (CB.direct || direct.conseille) { plusTard(ecoute, 1500); return; } if (!CB.on) toast('Avant d\'ouvrir une porte, écoute : Résonance (R)'); }, 2500); }
       prechauffer(); cmd.changement(); $('app').focus({ preventScroll: true });
       // La souris a été prise dès le clic sur « Aborder » (ecranAbordage.js) : la visière la garde, on regarde tout de suite librement.

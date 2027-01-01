@@ -129,6 +129,21 @@ def fut():
     return module('fut', True)
 
 
+def main_droite():
+    """le gant de la combinaison, serré sur la poignée (commun à toutes les armes : src armes_tenues.py)"""
+    from mathutils import Matrix
+    # main droite : paume, doigts articulés, pouce, plaque dorsale, avant-bras
+    for i in range(4):
+        z = -.082 - i * .027; y = -.118 - i * .009
+        bloc(.012, y + .018, z, .066, .026, .023, 'gant', .008, seg=2); bloc(-.034, y - .008, z, .022, .044, .023, 'gant', .008, seg=2); bloc(.044, y - .006, z, .024, .05, .024, 'gant', .008, seg=2); bloc(.057, y - .004, z, .008, .03, .017, 'plaque_main', .003)
+    bloc(.022, -.205, -.125, .070, .060, .115, 'gant', .018, seg=2, rx=-14); bloc(-.036, -.165, -.052, .024, .080, .026, 'gant', .009, seg=2, rx=6); bloc(.060, -.215, -.12, .014, .062, .080, 'plaque_main', .005, rx=-14)
+    n = len(PIECES)
+    dalle(oct_xy(.046, .042, .016), -.05, .02, 'gomme', .006); dalle(oct_xy(.060, .056, .020), .015, .055, 'acier', .006); dalle(oct_xy(.056, .052, .018), .05, .36, 'gant', .010)
+    bloc(0, -.058, .20, .080, .018, .22, 'plaque_main', .008); bloc(0, -.070, .20, .030, .012, .12, 'capot', .004); bloc(.052, 0, .17, .016, .05, .10, 'sombre', .005); bloc(.0615, 0, .18, .004, .030, .045, 'temoin', 0)
+    d = Vector((.10, -.30, -.17)).normalized(); M = Matrix.Translation((.030, -.235, -.150)) @ Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4()
+    for o in PIECES[n:]: o.data.transform(M)
+
+
 def arme():
     """C-14 : riveteuse de chantier devenue arme. Gant compris : une arme qui flotte seule fait faux."""
     matiere('capot', IVOIRE, usure=.66, graine=131, relief=.5); matiere('gant', (.052, .043, .034), usure=.12, rug=.85, rouille=.1, relief=1.4, fond=(.16, .12, .08), graine=134); matiere('plaque_main', ROUILLE, usure=.7, graine=136)
@@ -156,16 +171,7 @@ def arme():
     # chargeur, crosse
     prof([(-.03, -.06), (.05, -.06), (.035, -.19), (-.035, -.18)], -.024, .024, 'acier', .005)
     prof([(-.17, -.05), (-.095, -.05), (-.135, -.19), (-.205, -.175)], -.022, .022, 'gomme', .008); prof([(-.095, -.055), (-.03, -.055), (-.03, -.075), (-.085, -.085)], -.006, .006, 'acier', .002)
-    # main droite : paume, doigts articulés, pouce, plaque dorsale, avant-bras
-    for i in range(4):
-        z = -.082 - i * .027; y = -.118 - i * .009
-        bloc(.012, y + .018, z, .066, .026, .023, 'gant', .008, seg=2); bloc(-.034, y - .008, z, .022, .044, .023, 'gant', .008, seg=2); bloc(.044, y - .006, z, .024, .05, .024, 'gant', .008, seg=2); bloc(.057, y - .004, z, .008, .03, .017, 'plaque_main', .003)
-    bloc(.022, -.205, -.125, .070, .060, .115, 'gant', .018, seg=2, rx=-14); bloc(-.036, -.165, -.052, .024, .080, .026, 'gant', .009, seg=2, rx=6); bloc(.060, -.215, -.12, .014, .062, .080, 'plaque_main', .005, rx=-14)
-    n = len(PIECES)
-    dalle(oct_xy(.046, .042, .016), -.05, .02, 'gomme', .006); dalle(oct_xy(.060, .056, .020), .015, .055, 'acier', .006); dalle(oct_xy(.056, .052, .018), .05, .36, 'gant', .010)
-    bloc(0, -.058, .20, .080, .018, .22, 'plaque_main', .008); bloc(0, -.070, .20, .030, .012, .12, 'capot', .004); bloc(.052, 0, .17, .016, .05, .10, 'sombre', .005); bloc(.0615, 0, .18, .004, .030, .045, 'temoin', 0)
-    d = Vector((.10, -.30, -.17)).normalized(); M = Matrix.Translation((.030, -.235, -.150)) @ Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4()
-    for o in PIECES[n:]: o.data.transform(M)
+    main_droite()
     return module('arme', True)
 
 
