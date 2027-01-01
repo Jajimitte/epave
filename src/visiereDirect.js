@@ -137,7 +137,7 @@ export function creerDirect(K) {
     direction((P.vise ? AR.dispersionVisee : AR.dispersion + marche * AR.dispersionMarche) * (1 + P.disp)); P.disp = Math.min(1.6, P.disp + 0.3);
     const [teinte, lueur] = AR.eclat || [0xffc070, 1], haut = ralenti > 0.5 ? -5 : 0; muzzle.color.set(teinte); muzzle.intensity = 16; flashSprite.material.color.set(teinte).multiplyScalar(2.6); flashSprite.material.opacity = lueur; flashSprite.rotation.z = Math.random() * 6; flashSprite.scale.setScalar(0.7 + Math.random() * 0.6);
     P.recul = 1; const r = AR.recul * (P.vise ? 0.6 : 1) * (calme ? 0.5 : 1); S.tang = Math.min(1.25, S.tang + r); P.tangRecul += r; S.yaw = S.yawT += (Math.random() - 0.5) * r * 0.7;
-    for (const [n, h, volume] of AR.sons || [['tir-pied', 0, 1]]) jouerSon(n, { hauteur: h + haut, volume }); SFX.queue(haut); S.shake = Math.max(S.shake, AR.secousse || 0.05); flashSprite.getWorldPosition(v3);
+    jouerSon(AR.son || 'tir-pied', { hauteur: haut }); SFX.queue(haut); S.shake = Math.max(S.shake, AR.secousse || 0.05); flashSprite.getWorldPosition(v3);
     C.bruit(S.pos.x, S.pos.z, AR.bruit, mob); if (AR.eventail) trancher(); else percuter();
     if (P.balles <= 0) plusTard(0.35, recharger);
   }

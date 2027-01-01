@@ -58,6 +58,9 @@ export const SONS = {
   grincement: { bus: 'ambiance', gain: -20, variantes: 4, duree: 2, voix: 1, ecart: 2, hauteur: 2, espace: 0.6 },
   goutte: { bus: 'ambiance', gain: -26, variantes: 3, duree: 0.8, voix: 2, ecart: 0.5, hauteur: 3, espace: 0.7 },
   'tir-pied': { bus: 'effets', gain: -5, variantes: 4, duree: 0.45, voix: 4, ecart: 0.08, hauteur: 0.5, volumeAlea: 1, espace: 0.12, esquive: -2, rafale: { fenetre: 0.6, baisse: 0.6, plancher: -2.5 } },
+  'tir-cloueur': { bus: 'effets', gain: -4.5, variantes: 4, duree: 0.5, voix: 3, ecart: 0.1, hauteur: 0.5, volumeAlea: 1, espace: 0.12, esquive: -2 },
+  'tir-decoupeuse': { bus: 'effets', gain: -5, variantes: 4, duree: 0.6, voix: 3, ecart: 0.1, hauteur: 0.5, volumeAlea: 1, espace: 0.14, esquive: -2 },
+  'tir-arc': { bus: 'effets', gain: -4.5, variantes: 4, duree: 0.6, voix: 3, ecart: 0.1, hauteur: 0.5, volumeAlea: 1, espace: 0.18, esquive: -2 },
   'coup-heros': { bus: 'effets', gain: -15, variantes: 3, duree: 0.45, voix: 2, ecart: 0.12, hauteur: 1, espace: 0.2 },
   'mort-creature': { bus: 'effets', gain: -14, variantes: 3, duree: 1.2, voix: 2, ecart: 0.15, hauteur: 1.5, espace: 0.35 },
   stimpak: { bus: 'effets', gain: -14, variantes: 1, duree: 1.1, voix: 1, ecart: 0.5, espace: 0.2 },
@@ -223,6 +226,7 @@ export const SECOURS = {
   'sentinelle-reveil': 'console', sonde: 'impact-bouclier', lampe: 'clic', heurt: 'coup-heros', coeur: 'coup-heros', neon: 'arc', alarme: 'refus', courant: 'console',
   radio: 'clic', purge: 'explosion', 'fusee-main': 'roquette',
   'tir-queue': 'impact-rocher', douille: 'clic', 'heros-mal': 'coup-heros',
+  'tir-cloueur': 'tir-pied', 'tir-decoupeuse': 'tir-sentinelle', 'tir-arc': 'arc',
   'tir-vide': 'clic', 'chargeur-sort': 'clic', 'chargeur-entre': 'coup-heros', culasse: 'clic', 'impact-chair': 'impact-ennemi', 'impact-os': 'morsure', 'impact-tole': 'impact-rocher', ricochet: 'impact-rocher', membre: 'morsure', esquive: 'pas', ralenti: 'coup-heros', leurre: 'refus', gaine: 'grincement',
   'rj-eveil': 'mort-creature', 'rj-menace': 'morsure', 'rj-coup': 'morsure', 'rj-mal': 'impact-ennemi', 'rj-mort': 'mort-creature', 'cc-eveil': 'mort-creature', 'cc-menace': 'grincement', 'cc-coup': 'morsure', 'cc-mal': 'impact-ennemi', 'cc-mort': 'mort-creature', 'cc-pas': 'pas', 'sn-menace': 'console', 'sn-mal': 'impact-rocher', 'sn-mort': 'explosion',
 };

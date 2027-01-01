@@ -14,15 +14,15 @@ export const ARME = {
 // Ce que change l'arme de l'atelier (data/heros.js, emplacement « arme ») une fois en main. Le reste vient d'ARME.
 // perce : le projectile traverse et touche encore derrière, pour cette part. recule : il repousse, en mètres.
 // eventail : des traits à plat, écartés d'autant ; membres, machine : dégâts de plus sur un membre, une Sentinelle.
-// saut : l'arc passe aux créatures voisines. sons : [nom, demi-tons, volume].
+// saut : l'arc passe aux créatures voisines.
 export const ARMES = {
   pistolet: {},
   cloueur: { modele: 'arme_cloueur', force: 0.86, chargeur: 8, cadence: 0.42, recharge: 1.6, munitions: 40, munitionsCalme: 64, caisse: [8, 16],
-    dispersion: 0.012, dispersionVisee: 0.001, recul: 0.034, perce: 0.7, recule: 0.35, secousse: 0.09, sons: [['tir-pied', -4, 1], ['impact-tole', -7, 0.5]] },
+    dispersion: 0.012, dispersionVisee: 0.001, recul: 0.034, perce: 0.7, recule: 0.35, secousse: 0.09, son: 'tir-cloueur' },
   decoupeuse: { modele: 'arme_decoupeuse', force: 0.3, eventail: { traits: 5, angle: 0.2 }, membres: 1.7, portee: 7.5, chargeur: 6, cadence: 0.62, recharge: 1.7, munitions: 36, munitionsCalme: 54, caisse: [6, 12],
-    dispersion: 0.01, dispersionVisee: 0.004, dispersionMarche: 0.01, recul: 0.028, bruit: 9, secousse: 0.08, eclat: [0xff7a28, 0.55], sons: [['tir-sentinelle', -8, 1], ['arc', -6, 0.7]] },
+    dispersion: 0.01, dispersionVisee: 0.004, dispersionMarche: 0.01, recul: 0.028, bruit: 9, secousse: 0.08, eclat: [0xff7a28, 0.55], son: 'tir-decoupeuse' },
   lancearc: { modele: 'arme_lancearc', force: 0.95, saut: { combien: 2, portee: 4.6, part: 0.6 }, machine: 1.5, portee: 22, chargeur: 5, cadence: 0.7, recharge: 1.8, munitions: 30, munitionsCalme: 45, caisse: [5, 10],
-    dispersion: 0.008, dispersionVisee: 0.002, recul: 0.03, secousse: 0.1, eclat: [0xcfe0ea, 0.3], sons: [['arc', -3, 1], ['tir-sentinelle', -4, 0.8]] },
+    dispersion: 0.008, dispersionVisee: 0.002, recul: 0.03, secousse: 0.1, eclat: [0xcfe0ea, 0.3], son: 'tir-arc' },
 };
 // Dégâts selon l'endroit touché (fois un tir).
 export const ENDROITS = { tete: 2.5, corps: 1, dos: 1.4, patte: 0.7, jambes: 0.7, bras: 0.7, canon: 0.8 };
