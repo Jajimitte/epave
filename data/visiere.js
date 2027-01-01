@@ -22,6 +22,7 @@ export const NIVEAU = {
   verrou: 0.6,           // chance que le courant soit coupé (il faut une salle des machines)
   cache: 0.55,           // chance d'une cache secrète, tirée deux fois
   scellee: 0.35,         // part des caisses scellées : les forcer fait du bruit
+  fut: { A: 0.6, M: 0.5, L: 0.3, R: 0.3, I: 0.15 }, // chance d'un fût de carburant, selon la salle
   cloison: 0.6,          // chance qu'un couloir du plan devienne une cloison avec sa porte
 };
 

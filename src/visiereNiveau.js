@@ -165,6 +165,13 @@ export function creerNiveau(epave, ennemis = []) {
     if (zones[lieux[k]].t === 'c') placer(lieux[k], 'cachePanneau', b, { id: objet.id, objet });
     else { const [x, z] = b.choisir(zones[lieux[k]].cases); poses.push({ genre: 'cacheTrappe', id: objet.id, objet, x, z, libre: [(b() - 0.5) * 1.2, (b() - 0.5) * 1.2] }); }
   }
+  // Un fût de carburant, parfois deux, contre le mur de certaines salles (src/visiereDirect.js les fait sauter). Placés
+  // en dernier : rien d'autre ne bouge dans les épaves déjà entamées.
+  const bf = creerAlea(deriver(epave.graine, 98));
+  if (!epave.habite) for (const s of salles) {
+    const id = `r${s.i}`, p = NIVEAU.fut[zones[id].t] || 0;
+    for (const k of [0, 1]) if (bf() < (k ? p * 0.35 : p)) placer(id, 'fut', bf, { id: `f${s.i}-${k}` });
+  }
   // Une inscription ou deux, sur les murs des coursives.
   const ecrits = [];
   const coursives = Object.keys(zones).filter((id) => zones[id].t === 'c');

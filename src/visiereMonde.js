@@ -62,6 +62,7 @@ const OBJETS = {
   cryo: { off: 1.2, nom: 'Caisson cryogénique', verbe: 'Examiner' },
   moniteur: { off: 1.45, nom: 'Moniteur cardiaque', verbe: 'Examiner' },
   brancard: { off: 1.25 },
+  fut: { off: 1.38 },
   generateur: { nom: 'Générateur', verbe: 'Examiner' },
   fauteuil: { nom: 'Fauteuil de pilotage', verbe: 'Examiner' },
   drone: { nom: 'Drone de maintenance', verbe: 'Écouter' },
@@ -249,6 +250,18 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   // Le sas : sa commande, sur un mur libre.
   { const [sx, sz] = zones.S.cases[0], dir = [3, 0, 2, 1].find((d) => edge(sx, sz, sx + DIRS[d][0], sz + DIRS[d][1]) === 'mur');
     if (dir !== undefined) N.poses.push({ genre: 'sas', id: 'sas', x: sx, z: sz, dir, dl: 0 }); }
+  const FUTS = []; let rouge = null, bande = null; // fûts de carburant : repeints en rouge, une bande claire, pour qu'on les reconnaisse
+  function peindreFut(o) {
+    if (!rouge) {
+      rouge = new Map(); const c = document.createElement('canvas'); c.width = 1024; c.height = 96; const g = c.getContext('2d'), map = jeter(new THREE.CanvasTexture(c)); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+      peindre(map, ['62px "Saira Stencil One"'], () => { g.fillStyle = '#b9ab88'; g.fillRect(0, 0, 1024, 96); g.fillStyle = '#4a1a10'; g.fillRect(0, 0, 1024, 7); g.fillRect(0, 89, 1024, 7); g.font = '62px "Saira Stencil One",Impact,sans-serif'; g.textAlign = 'center'; for (const x of [256, 768]) g.fillText('INFLAMMABLE', x, 70, 440); for (let k = 0; k < 130; k++) { g.fillStyle = k % 3 ? 'rgba(40,18,10,.5)' : 'rgba(120,60,35,.45)'; g.fillRect((k * 73) % 1021, (k * 37) % 93, 2 + (k * 7) % 19, 1 + k % 4); } });
+      bande = new THREE.Mesh(jeter(new THREE.CylinderGeometry(0.297, 0.297, 0.17, 28, 1, true)), jeter(new THREE.MeshStandardMaterial({ map, roughness: 0.7, metalness: 0.15 })));
+    }
+    o.traverse((m) => { if (!m.isMesh) return; if (!rouge.has(m.material)) { const q = jeter(m.material.clone()); q.color.multiply(new THREE.Color(1.25, 0.3, 0.2)); rouge.set(m.material, q); } m.material = rouge.get(m.material); });
+    const b = bande.clone(); b.position.y = 0.47; o.add(b);
+  }
+  // Ce qu'il en reste : une brûlure au sol.
+  function bruler(f) { f.o.visible = false; const t = new THREE.Mesh(X.G.taches[3], M.stain); t.position.set(f.x, 0.02, f.z); t.scale.set(3.1, 1, 3.1); t.rotation.y = f.x * 7; t.receiveShadow = true; ranger(t, f.cell); const i = obstacles.indexOf(f.obstacle); if (i >= 0) obstacles.splice(i, 1); }
   const BRANCARDS = []; // rien à y fouiller, mais on ne passe pas au travers
   for (const p of N.poses) {
     if (p.genre === 'personne') { personne(p); continue; }
@@ -267,6 +280,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     poser(o, p.x, p.z, p.dir, off, p.dl || 0, D.y || (p.genre === 'cacheTrappe' ? 0.005 : 0));
     if (p.genre === 'fauteuil') o.rotation.y = Math.PI;
     if (p.genre === 'brancard') { const a = o.rotation.y; BRANCARDS.push({ o, bouts: [-0.6, 0, 0.6].map((k) => [o.position.x + Math.cos(a) * k, o.position.z - Math.sin(a) * k]) }); }
+    if (p.genre === 'fut') { peindreFut(o); const f = { id: p.id, o, x: o.position.x, z: o.position.z, cell: [p.x, p.z], zone: lab(p.x, p.z), saute: ouverts.has(p.id) }; o.traverse((m) => { if (m.isMesh) { m.userData.fut = f; m.castShadow = m.receiveShadow = true; } }); FUTS.push(f); }
     if (!nom) continue;
     const h = hot(p, o, nom, verbe);
     if (D.cache) { h.hidden = true; h.secretCell = [p.x, p.z]; h.what = D.cache; }
@@ -326,6 +340,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   // Ce qu'on contourne en marchant : { x, z, r, h? }. Le mur derrière un meuble arrête déjà le reste.
   const obstacles = [];
   for (const b of BRANCARDS) for (const [x, z] of b.bouts) obstacles.push({ x, z, r: 0.36 });
+  for (const f of FUTS) { if (f.saute) bruler(f); else obstacles.push(f.obstacle = { x: f.x, z: f.z, r: 0.38 }); }
   for (const h of HOT) {
     const g = h.pose.genre; if (h.dyn || g.startsWith('cache')) continue;
     obstacles.push({ x: h.o.position.x, z: h.o.position.z, r: g === 'personne' ? 0.5 : g === 'generateur' ? 0.95 : g === 'caisse' ? (h.pose.modele === 'casier' ? 0.3 : 0.45) : 0.35, h });
@@ -335,6 +350,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   {
     const V = (x, y, z) => new THREE.Vector3(x, y, z), occ = [];
     for (const b of BRANCARDS) for (const [x, z] of b.bouts) occ.push([x, z, 0.5]);
+    for (const f of FUTS) occ.push([f.x, f.z, 0.7]);
     for (const h of HOT) occ.push([h.o.position.x, h.o.position.z, h.pose.genre === 'generateur' ? 1.3 : 1]);
     // Habité : ni racines, ni œufs, ni débris ; des caisses fermées, un sol tenu.
     const propre = Boolean(N.habite), VIVANT = /tendrils|eggs|cocoon/;
@@ -417,7 +433,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   bakeDeco(); lotsInit(); eclairage(courant || Boolean(N.habite));
 
   return {
-    world, blockers, HOT, MOBS, anim, roomCells, roomLights, boites, centres, NEON, FOGC, plafonniers, lotsMaj, ranger, atteint, eclairage, ouvrirVisuel, obstacles, brancards: BRANCARDS,
+    world, blockers, HOT, MOBS, FUTS, bruler, anim, roomCells, roomLights, boites, centres, NEON, FOGC, plafonniers, lotsMaj, ranger, atteint, eclairage, ouvrirVisuel, obstacles, brancards: BRANCARDS,
     retablir() { for (const k in DOORS) if (DOORS[k].verrou) { DOORS[k].verrou = false; DOORS[k].frame.material = M.amberLed; } eclairage(true); },
     liberer() { world.removeFromParent(); for (const o of corbeille) o.dispose?.(); world.clear(); },
   };

@@ -68,6 +68,13 @@ export const OUTILS = {
   fusee: { duree: 4, rayon: 7 }, leurre: { duree: 6, portee: 7 }, grille: { duree: 1.1, tirs: 3 },
 };
 
+// Les fûts de carburant : une balle, et tout ce qui est autour prend. Vous aussi, si vous êtes trop près.
+export const FUT = {
+  rayon: 3.9, force: 3.4,                   // dégâts au centre, en tirs du héros ; un tiers au bord
+  heros: 0.26, rayonHeros: 3.1,             // part de la vie au plus près : ça fait mal, ça ne tue pas quelqu'un en forme
+  bruit: 24, chaine: 0.22, vu: 9,           // ce qui l'entend, retard du fût voisin, d'où l'on vous prévient
+};
+
 export const TEXTES_DIRECT = {
   touches: [['Z Q S D', 'marcher'], ['Clic', 'tirer'], ['Clic droit', 'viser'], ['R', 'écouter, recharger'], ['E', 'fouiller, fermer une porte'], ['Espace', 'esquiver'], ['Maj', 'ralentir le temps'], ['C', 'marcher sans bruit'],
     ['V', 'coup de crosse'], ['L', 'lampe'], ['1 2', 'stimpak, batterie'], ['3 4', 'fusée, leurre'], ['X', 'rentrer au vaisseau'], ['Échap', 'rendre la souris']],
@@ -77,6 +84,7 @@ export const TEXTES_DIRECT = {
     rejeton: 'Il se ramasse avant de bondir : tire, ou esquive sur le côté',
     carcasse: 'Lente, mais elle frappe fort. Vise la tête, ou coupe-lui les jambes',
     sentinelle: 'Le trait rouge te vise : bouge ou mets-toi derrière un mur',
+    fut: 'Fût de carburant : tire dessus quand ils passent à côté, et reste loin',
     blesse: 'Tu es gravement blessé · 1 : stimpak', blesseSec: 'Tu es gravement blessé · recule, ou rejoins le sas',
     vide: 'Chargeur vide · R pour recharger', plus: 'Plus de munitions · V : coup de crosse · les caisses en contiennent',
   },
