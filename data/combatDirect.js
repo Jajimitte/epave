@@ -93,6 +93,17 @@ export const RECHARGE = {
   },
 };
 
+// La main gauche, quand on se sert de la ceinture. Repère de la caméra, en mètres ; pas : [moment, x, y, z, et trois angles].
+// lache : à quel moment l'objet quitte la main (1 : jamais). Rien n'attend le geste : l'effet part à la touche.
+const BAS = [-0.34, -0.52, -0.30, 0, 0, 0.2];
+export const MAIN = {
+  paume: [0, 0.12, -0.125],
+  stimpak: { duree: 1.0, lache: 1, pas: [[0, ...BAS], [0.28, -0.13, -0.11, -0.46, 0.1, 0, -0.35], [0.45, -0.12, -0.08, -0.46, 0.2, 0, -0.5], [0.56, -0.07, -0.22, -0.34, 0.7, 0, -0.75], [0.74, -0.07, -0.22, -0.34, 0.7, 0, -0.75], [1, ...BAS]] },
+  batterie: { duree: 1.0, lache: 0.62, pas: [[0, ...BAS], [0.32, -0.15, -0.12, -0.46, 0.15, 0.2, -0.3], [0.58, 0.02, -0.20, -0.44, 0.3, 0.2, -0.9], [0.7, 0.02, -0.21, -0.44, 0.3, 0.2, -0.9], [1, ...BAS]] },
+  fusee: { duree: 0.62, lache: 0.34, pas: [[0, -0.28, -0.24, -0.30, 0.5, 0, 0.2], [0.36, -0.15, -0.05, -0.62, -0.2, 0, -0.1], [0.55, -0.13, -0.13, -0.64, -0.3, 0, -0.2], [1, ...BAS]] },
+  leurre: { duree: 0.62, lache: 0.34, pas: [[0, -0.28, -0.24, -0.30, 0.5, 0, 0.2], [0.36, -0.15, -0.08, -0.62, -0.2, 0, -0.1], [0.55, -0.13, -0.16, -0.64, -0.3, 0, -0.2], [1, ...BAS]] },
+};
+
 // Les fûts de carburant : une balle, et tout ce qui est autour prend. Vous aussi, si vous êtes trop près.
 export const FUT = {
   rayon: 3.9, force: 3.4,                   // dégâts au centre, en tirs du héros ; un tiers au bord

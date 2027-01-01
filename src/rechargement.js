@@ -1,7 +1,7 @@
 // Recharger se voit : l'arme bascule, la main gauche retire le chargeur (ou le tambour, la bouteille, les
 // condensateurs), en rapporte un plein et l'enclenche. Les modèles sont d'un seul tenant : on retrouve ici la pièce
 // et le gant parmi leurs morceaux, sans refaire les fichiers. Repères et rythme : data/combatDirect.js, RECHARGE.
-import { RECHARGE } from '../data/combatDirect.js';
+import { RECHARGE, MAIN } from '../data/combatDirect.js';
 
 const doux = (a, b, t) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
 
@@ -21,8 +21,23 @@ function morceaux(g) {
 function extraire(THREE, g, liste) { const n = new THREE.BufferGeometry(), I = g.index.array, t = []; for (const m of liste) for (const i of m.t) t.push(I[i], I[i + 1], I[i + 2]); for (const a in g.attributes) n.setAttribute(a, g.attributes[a]); n.setIndex(t); return n; }
 
 // enMain : le groupe qui porte l'arme ; ses maillages sont à l'échelle 6 (art/blender/decor/objets.py).
-export function creerRechargement({ THREE, enMain }) {
+export function creerRechargement({ THREE, enMain, camera }) {
   const ECH = 6, tri = new Map(), depart = new THREE.Vector3(...RECHARGE.loin), v = new THREE.Vector3(); let courant = null, pose = 0;
+  // Ce que la main gauche sort de la ceinture : stimpak, batterie, fusée, leurre (data/combatDirect.js, MAIN).
+  const gauche = new THREE.Group(), objets = {}, mt = (c, e = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.25, emissive: c, emissiveIntensity: e }), fut = (r, h, m, y, n = 10) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, n), m); o.position.y = y; return o; };
+  { const acier = mt(0x8d887c), noir = mt(0x1c1a17), ocre = mt(0xb8741f), rouge = mt(0x8e2c18), vert = mt(0x9fd07a, 0.9), ambre = mt(0xffb050, 1.4), boite = (x, y, z, m, h = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(x, y, z), m); o.position.y = h; return o; };
+    objets.stimpak = [fut(0.017, 0.11, acier, 0), fut(0.0135, 0.05, vert, 0.075), fut(0.019, 0.012, ocre, 0.05), fut(0.021, 0.014, noir, 0.105), fut(0.006, 0.05, noir, -0.075), fut(0.0016, 0.05, acier, -0.115, 5)];
+    objets.batterie = [boite(0.046, 0.15, 0.036, noir), boite(0.05, 0.03, 0.04, ocre, 0.06), boite(0.03, 0.012, 0.03, acier, 0.084), boite(0.012, 0.03, 0.041, ambre, 0.02)];
+    objets.fusee = [fut(0.016, 0.17, rouge, 0.01), fut(0.0185, 0.03, noir, 0.085), fut(0.012, 0.016, ambre, 0.108)];
+    objets.leurre = [fut(0.030, 0.06, noir, 0.03, 8), fut(0.032, 0.014, ocre, 0.045, 8), fut(0.012, 0.022, ambre, 0.07)]; }
+  const porte = {}; for (const k in objets) { const g = porte[k] = new THREE.Group(); g.add(...objets[k]); g.traverse((o) => { o.castShadow = false; }); g.visible = false; gauche.add(g); }
+  gauche.visible = false; camera.add(gauche); let geste = null, gant0 = null;
+  function suivre(dt) {
+    if (!geste) return; geste.t += dt; const M = MAIN[geste.quoi], k = geste.t / M.duree; if (k >= 1 || !courant?.main) { gauche.visible = porte[geste.quoi].visible = false; geste = null; return; }
+    if (gant0?.de !== courant.main.children[0].geometry) { gant0?.o.removeFromParent(); const o = courant.main.children[0].clone(); o.position.set(...MAIN.paume); gauche.add(o); gant0 = { o, de: o.geometry }; }
+    const n = M.pas.length; let i = 0; while (i < n - 2 && k > M.pas[i + 1][0]) i++; const a = M.pas[i], b = M.pas[i + 1], u = doux(a[0], b[0], k), e = (j) => a[j] + (b[j] - a[j]) * u;
+    gauche.visible = true; gauche.position.set(e(1), e(2), e(3)); gauche.rotation.set(e(4), e(5), e(6)); porte[geste.quoi].visible = k < M.lache;
+  }
   function trier(g, nom) {
     let r = tri.get(g); if (r) return r; const b = RECHARGE.pieces[nom].boite, piece = [], main = [], reste = [];
     for (const m of morceaux(g)) {
@@ -40,6 +55,7 @@ export function creerRechargement({ THREE, enMain }) {
     return Object.assign(courant, { piece, main, R: RECHARGE.pieces[nom] });
   }
   return {
+    suivre, sortir(quoi) { if (geste) porte[geste.quoi].visible = false; geste = { quoi, t: 0 }; }, get enCours() { return geste?.quoi || ''; },
     // t : 0 à 1 pendant qu'on recharge, 0 sinon. Rend de combien l'arme bascule, et la secousse du moment.
     jouer(t) {
       const c = preparer(); if (!c?.piece) return { incline: 0, choc: 0 }; if (t <= 0 || t >= 1) { if (pose) { pose = 0; c.piece.position.set(0, 0, 0); c.piece.rotation.set(0, 0, 0); c.main.visible = false; } return { incline: 0, choc: 0 }; }

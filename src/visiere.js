@@ -381,8 +381,8 @@ $('radio').addEventListener('click',()=>{if(!RC)return;if(rTyped<RC.text.length)
   }
   function useItem(i) {
     if (gele() || fige()) return;
-    if (i === 1 && cmd.stimpak()) { repairCracks(); toast('Stimpak · la visière se referme'); }
-    if (i === 2 && cmd.batterie()) { S.lamp = true; $('bLamp').classList.add('on'); toast('Batterie changée'); }
+    if (i === 1 && cmd.stimpak()) { if (direct.actif) direct.sortir('stimpak'); repairCracks(); toast('Stimpak · la visière se referme'); }
+    if (i === 2 && cmd.batterie()) { if (direct.actif) direct.sortir('batterie'); S.lamp = true; $('bLamp').classList.add('on'); toast('Batterie changée'); }
     updInv();
   }
   $('i1').onclick = () => useItem(1); $('i2').onclick = () => useItem(2);

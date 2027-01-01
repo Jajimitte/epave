@@ -53,7 +53,7 @@ const HTML = `<div id="arcs"></div><div id="rt"><i></i><i></i><i></i><i></i><u><
 <div id="chg"><b></b><small></small><div><i></i></div><p></p></div>`;
 
 export function creerDirect(K) {
-  const { THREE, S, SFX, camera, gun, enMain, muzzle, flashSprite, trPool, emit, ichor, flash, scene, racine, jouerSon, ou, toast, X } = K, geste = creerRechargement({ THREE, enMain });
+  const { THREE, S, SFX, camera, gun, enMain, muzzle, flashSprite, trPool, emit, ichor, flash, scene, racine, jouerSon, ou, toast, X } = K, geste = creerRechargement({ THREE, enMain, camera });
   const $ = (id) => racine.getElementById(id);
   { const st = document.createElement('style'); st.textContent = CSS; racine.append(st); const d = document.createElement('div'); d.id = 'direct'; d.innerHTML = HTML; $('hud').append(d); }
   $('sfl').firstElementChild.textContent = T.etats.souffle;
@@ -234,9 +234,9 @@ export function creerDirect(K) {
     if (P.reposEsq > 0 || K.gele() || S.mt < 1) return; const E = CORPS.esquive, v = K.vit; let dx = v.x, dz = v.y; if (Math.hypot(dx, dz) < 0.6) { dx = Math.sin(S.yaw); dz = Math.cos(S.yaw); } // sans direction : en arrière
     const n = Math.hypot(dx, dz); P.dx = dx / n; P.dz = dz / n; P.esquive = E.duree; P.invul = E.invulnerable; P.reposEsq = E.repos; jouerSon('esquive'); S.shake = Math.max(S.shake, 0.06);
   }
-  function fusee() { if (S.fusees <= 0 || K.gele()) return; S.fusees--; K.lancerFusee(); const x = S.pos.x - Math.sin(S.yaw) * 1.4, z = S.pos.z - Math.cos(S.yaw) * 1.4; plusTard(0.4, () => { C.aveugler(x, z, mob); }); K.noter(); }
+  function fusee() { if (S.fusees <= 0 || K.gele()) return; S.fusees--; geste.sortir('fusee'); K.lancerFusee(); const x = S.pos.x - Math.sin(S.yaw) * 1.4, z = S.pos.z - Math.cos(S.yaw) * 1.4; plusTard(0.4, () => { C.aveugler(x, z, mob); }); K.noter(); }
   function leurre() {
-    if (S.leurres <= 0 || K.gele()) return; S.leurres--; let x = S.pos.x, z = S.pos.z; for (let d = 0; d < OUTILS.leurre.portee; d += 0.4) { const p = { x: S.pos.x - Math.sin(S.yaw) * d, z: S.pos.z - Math.cos(S.yaw) * d }; if (!C.voit(S.pos, p)) break; x = p.x; z = p.z; }
+    if (S.leurres <= 0 || K.gele()) return; S.leurres--; geste.sortir('leurre'); let x = S.pos.x, z = S.pos.z; for (let d = 0; d < OUTILS.leurre.portee; d += 0.4) { const p = { x: S.pos.x - Math.sin(S.yaw) * d, z: S.pos.z - Math.cos(S.yaw) * d }; if (!C.voit(S.pos, p)) break; x = p.x; z = p.z; }
     C.leurrer(x, z); jouerSon('leurre', ou({ x, z })); emit(x, 0.3, z, 30, 0x6fd6e0, 2.6, 0.9, 0, 2); K.noter();
   }
   function pieges() {
@@ -382,7 +382,7 @@ export function creerDirect(K) {
     P.renfort -= dt; if (P.renfort <= 0) { P.renfort = 0.6; const m = K.renfort((p) => !C.voit(S.pos, p)); if (m) { adopter(m); mob = K.mobs(); if (enCours) C.eveiller(m, 0.4); } }
     if (n && !jeu.on) { toast(''); Object.assign(jeu, { on: true, direct: true, phase: 'direct', zone: vivants()[0].zone }); app.classList.add('combat'); tCombat = 0; K.noter(); } else if (!n && jeu.on) { tCombat += dt; if (tCombat > 1.1) finir(); } else if (n) tCombat = 0;
     // L'arme en main.
-    const cr = P.crosse > 0 ? Math.sin(Math.min(1, (1 - P.crosse / AR.crosse.repos) * 2) * Math.PI) : 0, G = geste.jouer(P.recharge > 0 ? Math.max(0.001, 1 - P.recharge / AR.recharge) : 0), rc = G.incline, z = zoom;
+    const cr = P.crosse > 0 ? Math.sin(Math.min(1, (1 - P.crosse / AR.crosse.repos) * 2) * Math.PI) : 0, G = geste.jouer(P.recharge > 0 ? Math.max(0.001, 1 - P.recharge / AR.recharge) : 0), rc = G.incline, z = zoom; geste.suivre(dj);
     P.arme += dj * (S.marche || 0) * 9; const bx = Math.sin(P.arme * 0.5) * 0.008 * (1 - z), by = Math.abs(Math.cos(P.arme * 0.5)) * 0.008 * (1 - z);
     gun.position.set(0.235 - 0.235 * z + bx, -0.215 + 0.112 * z - by + rc * 0.125 + (G.choc - (G.retrait || 0)) * 0.012 + cr * 0.12, -0.5 + 0.02 * z + P.recul * 0.065 - rc * 0.03 + G.choc * 0.012 - cr * 0.24); gun.position.x -= cr * 0.2 + rc * 0.03; gun.rotation.set(0.03 - 0.03 * z + P.recul * 0.07 + rc * 0.3 + G.choc * 0.05 + cr * 0.35, 0.1 * (1 - z) + rc * 0.28 + cr * 1.15, -rc * 0.95 - cr * 0.5 + (P.esquive > 0 ? 0.12 : 0));
     ecran(dj);
@@ -404,7 +404,7 @@ export function creerDirect(K) {
     presPorte(D) { return mob.some((m) => m.state === 'combat' && m.ia.mode !== 'gaine' && Math.hypot(m.pos.x - D.mid.x, m.pos.z - D.mid.z) < 1.9); },
     trouver() { const [a, b] = AR.caisse, n = Math.round((Math.random() < 0.35 ? b : a) * (effet().balles ?? 1)); S.munitions += n; jouerSon('chargeur-entre'); K.noter(); const k = n / AR.chargeur; return { n, texte: k === 1 ? 'Chargeur' : Number.isInteger(k) ? `Chargeur ×${k}` : `Balles ×${n}` }; }, // une caisse fouillée
     lacher() { P.gachette = P.vise = P.retient = false; },
-    maj, rythme, touche, souris, basculerPorte, piege, get actif() { return actif; }, get chargeur() { return AR.chargeur; }, get balles() { return P.balles; }, get arme() { return nomArme; }, get calme() { return calme; }, get pas() { return pas; }, blesse(t) { if (t !== TEXTES_ABORDAGE.journal.pvBas) return false; P.vu.cblesse = P.vu.cblesseSec = 0; conseil(K.cmd().stimpaks() > 0 ? 'blesse' : 'blesseSec'); return true; }, get presse() { return mob.some((m) => m.state === 'combat' && m.ia.d < 6); }, get conseille() { return P.conseilT > 0; }, get zoom() { return zoom; }, get ralenti() { return ralenti; }, get yeux() { return P.bas * CORPS.bas; }, get sens() { return 1 - zoom * 0.45; },
+    sortir: geste.sortir, maj, rythme, touche, souris, basculerPorte, piege, get actif() { return actif; }, get chargeur() { return AR.chargeur; }, get balles() { return P.balles; }, get arme() { return nomArme; }, get calme() { return calme; }, get pas() { return pas; }, blesse(t) { if (t !== TEXTES_ABORDAGE.journal.pvBas) return false; P.vu.cblesse = P.vu.cblesseSec = 0; conseil(K.cmd().stimpaks() > 0 ? 'blesse' : 'blesseSec'); return true; }, get presse() { return mob.some((m) => m.state === 'combat' && m.ia.d < 6); }, get conseille() { return P.conseilT > 0; }, get zoom() { return zoom; }, get ralenti() { return ralenti; }, get yeux() { return P.bas * CORPS.bas; }, get sens() { return 1 - zoom * 0.45; },
     get essai() { return { modele: () => { const l = []; gun.traverse((o) => { if (o.isMesh) l.push(o.material.name); }); return l; }, P, C, geste, crosse, reserve, tirer, recharger, esquiver, sauter, hote, fusee, leurre, piege, vivants, conseil }; },
   };
 }
