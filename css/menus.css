@@ -121,7 +121,9 @@
 .cadres .bilan-tete { grid-column: 1; grid-row: 1; align-content: start; gap: .3rem; padding: 1.2rem; border: none; }
 .cadres .bilan-portrait { display: block; aspect-ratio: 1; margin-bottom: .8rem; box-shadow: 0 0 0 1px #56705a, 0 0 0 5px #0a0f0c, 0 0 0 6px #3f4a45; background: #050a07; }
 .cadres .bilan-portrait canvas { width: 100%; height: 100%; display: block; }
-.cadres .bilan-chute .bilan-portrait { filter: hue-rotate(-115deg) saturate(1.6); }
+.cadres .bilan-chute .bilan-portrait { position: relative; }
+.cadres .bilan-chute .bilan-portrait canvas { filter: saturate(.35) brightness(.72) contrast(1.1); }
+.cadres .bilan-chute .bilan-portrait::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, rgba(160, 34, 18, .28), rgba(52, 8, 4, .7)); mix-blend-mode: hard-light; }
 .cadres .bilan-tete h2 { font-size: 1.9rem; line-height: 1.05; color: #fff2dc; }
 .cadres .bilan-chute .bilan-tete h2 { color: #f7806c; }
 .cadres .bilan-galaxie { font-size: 1.1rem; color: #c6d0bd; }
@@ -130,9 +132,14 @@
 .cadres .bilan-actions .bouton:is(:hover, :focus-visible) { background: linear-gradient(180deg, #ffb469, #dd6826); }
 .cadres .bilan-corps { grid-column: 2; grid-row: 1 / -1; gap: 1.1rem; padding: 1.2rem 1.4rem; border-left: 2px solid #0a0c0c; font-size: 1.05rem; }
 .cadres .bilan-chiffre { border: none; border-left: 3px solid #6f8f6c; border-radius: 0; padding: .7rem 1rem; background: linear-gradient(90deg, rgba(155, 217, 148, .1), rgba(155, 217, 148, .02)); }
-.cadres .bilan-chiffre strong { font-size: 1.9rem; color: #f6f3e2; }
+.cadres .bilan-chiffre strong { font-size: 1.6rem; color: #f6f3e2; white-space: nowrap; }
 .cadres .bilan-bloc h3 { color: #9bd994; }
-.cadres .bilan-ressources { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .5rem; }
+.cadres .bilan-ressources { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.cadres .bilan-visites { display: flex; flex-wrap: wrap; gap: .4rem; }
+.cadres .bilan-visites li { gap: .55rem; padding: .3rem .7rem; border: 1px solid #323b38; background: rgba(10, 14, 12, .55); }
+.cadres .bilan-visites strong { margin: 0; color: #f6f3e2; }
+.cadres .bilan-chiffres { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.cadres .bilan-chiffre { align-content: start; }
 .cadres .bilan-ressources li { padding: .6rem .8rem; border: 1px solid #3d4844; background: linear-gradient(180deg, #27312e, #151b19); }
 .cadres .bilan-ressources .icone { width: 2rem; height: 2rem; }
 .cadres .bilan-ressources strong { font-size: 1.5rem; }

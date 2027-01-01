@@ -44,7 +44,7 @@ export function creerBilan({ continuer }) {
     if (!partie.etat) return null;
     const vue = structuredClone(partie.etat); suivre(vue); const O = etatOrdre(vue); if (!O) return null;
     const ou = O.pret ? TR.pret : O.ordre.genre === 'faire' ? TR.enCours.replace('{fait}', O.fait).replace('{n}', O.ordre.n) : '';
-    return bloc(TR.bilan.replace('{titre}', O.ordre.titre), el('p', { class: O.pret ? 'bilan-ordre pret' : 'bilan-ordre' }, ou || O.ordre.texte));
+    return bloc(TR.bilan.replace('{titre}', O.ordre.titre), el('p', { class: O.pret ? 'bilan-ordre pret' : 'bilan-ordre' }, O.pret ? ou : O.ordre.texte, !O.pret && ou ? el('strong', {}, ` ${ou}`) : null));
   }
 
   return {
@@ -60,15 +60,6 @@ export function creerBilan({ continuer }) {
       const perdus = b.chute ? RESSOURCES.filter((r) => b.perdu?.[r.id] > 0) : [];
       const visites = Object.entries(b.visites).sort((x, y) => y[1] - x[1]);
       corps.replaceChildren(...[
-        el('div', { class: 'bilan-chiffres' },
-          el('div', { class: 'bilan-chiffre' }, el('span', { class: 'texte-secondaire' }, T.temps), el('strong', {}, duree(b.dureeMs))),
-          el('div', { class: 'bilan-chiffre' }, el('span', { class: 'texte-secondaire' }, T.contamination),
-            el('strong', {}, `${b.contamination} %`), el('span', { class: 'bilan-note' }, T.retombee))),
-        // E3 : parcours de l'expédition.
-        el('div', { class: 'bilan-chiffres bilan-parcours' },
-          el('div', { class: 'bilan-chiffre', 'data-id': 'galaxies' }, el('span', { class: 'texte-secondaire' }, TEXTES_PROFONDEUR.bilan.galaxies), el('strong', {}, String(b.galaxies ?? 1))),
-          el('div', { class: 'bilan-chiffre', 'data-id': 'plus-profond' }, el('span', { class: 'texte-secondaire' }, TEXTES_PROFONDEUR.bilan.plusProfond), el('strong', {}, String(b.plusProfond ?? b.profondeur))),
-          el('div', { class: 'bilan-chiffre', 'data-id': 'carburant' }, el('span', { class: 'texte-secondaire' }, TEXTES_PROFONDEUR.bilan.carburant), el('strong', {}, b.capacite ? `${b.carburant}/${b.capacite}` : String(b.carburant ?? 0)))),
         b.chute ? bloc(TC.bilanPerdu, perdus.length
           ? el('ul', { class: 'bilan-ressources bilan-perdu' }, perdus.map((r) => el('li', { class: `ressource-${r.id}` },
             svg(ICONES[r.id], 'viewBox="0 0 24 24" class="icone"'),
@@ -80,6 +71,13 @@ export function creerBilan({ continuer }) {
             svg(ICONES[r.id], 'viewBox="0 0 24 24" class="icone"'),
             el('span', {}, r.nom), el('strong', {}, `+${nombre(b.cargaison[r.id])}`))))
           : el('p', { class: 'texte-secondaire' }, T.rien)),
+        el('div', { class: 'bilan-chiffres' },
+          el('div', { class: 'bilan-chiffre' }, el('span', { class: 'texte-secondaire' }, T.temps), el('strong', {}, duree(b.dureeMs))),
+          el('div', { class: 'bilan-chiffre' }, el('span', { class: 'texte-secondaire' }, T.contamination),
+            el('strong', {}, `${b.contamination} %`), el('span', { class: 'bilan-note' }, T.retombee)),
+          el('div', { class: 'bilan-chiffre', 'data-id': 'galaxies' }, el('span', { class: 'texte-secondaire' }, TEXTES_PROFONDEUR.bilan.galaxies), el('strong', {}, String(b.galaxies ?? 1))),
+          el('div', { class: 'bilan-chiffre', 'data-id': 'plus-profond' }, el('span', { class: 'texte-secondaire' }, TEXTES_PROFONDEUR.bilan.plusProfond), el('strong', {}, String(b.plusProfond ?? b.profondeur))),
+          el('div', { class: 'bilan-chiffre', 'data-id': 'carburant' }, el('span', { class: 'texte-secondaire' }, TEXTES_PROFONDEUR.bilan.carburant), el('strong', {}, b.capacite ? `${b.carburant}/${b.capacite}` : String(b.carburant ?? 0)))),
         bloc(`${T.visites} (${b.nbVisites})`, visites.length
           ? el('ul', { class: 'bilan-visites' }, visites.map(([type, n]) =>
             el('li', {}, el('span', {}, n > 1 ? TYPES_POI[type].pluriel : TYPES_POI[type].nom), el('strong', {}, String(n)))))

@@ -69,3 +69,9 @@
   .module-texte { line-height: 1.15; }
   #ecran-titre .titre-jeu { margin-top: .3em; }
 }
+
+@media (max-width: 860px) {
+  .bilan-chiffres { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .bilan-chiffre { grid-column: span 2; padding: .5rem .6rem; align-content: start; }
+  .bilan-chiffre:nth-child(-n + 2) { grid-column: span 3; }
+}

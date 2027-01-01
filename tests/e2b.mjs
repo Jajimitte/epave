@@ -503,7 +503,7 @@ async function mesurerFluidite(page, ms = 3000) {
   await page.getByRole('button', { name: 'Rentrer au Phare' }).tap();
   await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).tap();
   // E3 : le bilan montre le carburant restant (parcours), mais il n'est pas rapporté au Phare.
-  ok(!(await page.locator('#ecran-bilan').evaluate((b) => { const c = b.cloneNode(true); c.querySelector('.bilan-parcours')?.remove(); return c.textContent; })).includes('Carburant'), 'écran de retour : le carburant n\'est pas rapporté');
+  ok(!(await page.locator('#ecran-bilan').evaluate((b) => { const c = b.cloneNode(true); c.querySelector('.bilan-chiffres')?.remove(); return c.textContent; })).includes('Carburant'), 'écran de retour : le carburant n\'est pas rapporté');
   await page.getByRole('button', { name: 'Retour au Phare' }).tap();
   const res = await page.evaluate(() => window.EPAVE.partie.etat.ressources);
   ok(!('carburant' in res), 'réserves du Phare sans carburant');

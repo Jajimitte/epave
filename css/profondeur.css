@@ -245,7 +245,6 @@
 .phare-record-sep, .phare-depart-valeur { color: var(--texte-2); }
 
 /* --- Bilan : parcours --------------------------------------------------------------- */
-.bilan-parcours { grid-template-columns: repeat(3, 1fr); }
 .phare-record > span { white-space: nowrap; }
 .phare-record-court { display: none; }
 /* Téléphone : record court, posé sur le ciel sous les réserves (le départ se lit dans la Cartographie). */
