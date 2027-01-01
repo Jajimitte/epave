@@ -34,8 +34,8 @@ const CSS = `#direct{position:absolute;inset:0;pointer-events:none;display:none}
 #app.direct.combat #chg{opacity:1}#chg b{font:700 calc(46px*var(--tx))/1 'Chakra Petch',sans-serif}#chg small{font-size:calc(21px*var(--tx));color:var(--ivo);margin-left:6px}#chg.bas b{color:#ff6a4a}
 #chg p{display:flex;gap:5px;justify-content:flex-end;margin:8px 0 0;height:16px}#chg p i{width:8px;height:16px;background:var(--amb2);clip-path:polygon(0 0,100% 0,100% 100%,25% 100%,0 80%)}#chg.sec small,#chg.sec p i{color:#ff6a4a}#chg.sec p i{background:#ff6a4a}
 #chg div{height:4px;width:130px;margin:6px 0 0 auto;background:rgba(0,0,0,.55);opacity:0}#chg div i{display:block;height:100%;background:var(--amb)}#chg.rc div{opacity:1}
-#sfl{position:absolute;left:50%;top:calc(50% + 88px);transform:translateX(-50%);width:210px;text-align:center;font-size:calc(13px*var(--tx));color:#bfe4f5;opacity:0;transition:opacity .25s;text-shadow:0 1px 3px #000}
-#sfl.on{opacity:1}#sfl div{height:4px;margin-top:4px;background:rgba(0,0,0,.55)}#sfl div i{display:block;height:100%;margin:0 auto;background:#9fdcff;box-shadow:0 0 8px #6fc4ee}
+#sfl{position:absolute;left:50%;top:calc(50% + 88px);transform:translateX(-50%);width:210px;text-align:center;font-size:calc(13px*var(--tx));color:#e8dcc4;opacity:0;transition:opacity .25s;text-shadow:0 1px 3px #000}
+#sfl.on{opacity:1}#sfl div{height:4px;margin-top:4px;background:rgba(0,0,0,.55)}#sfl div i{display:block;height:100%;margin:0 auto;background:#e8dcc4}
 #poche{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);display:none;gap:8px;white-space:nowrap}#app.direct.combat #poche,#app.direct.prise #poche{display:flex}#app.direct.prise :is(#acts,#maphint){display:none!important}#app.direct.prise #radio{bottom:15%}
 #poche span{padding:6px 12px;background:rgba(14,9,4,.8);border:1px solid rgba(255,179,71,.35);border-radius:3px;color:var(--ivo);font-size:calc(15px*var(--tx));text-shadow:none}#poche span.zero{opacity:.35}#poche kbd{font:600 calc(14px*var(--tx)) 'Chakra Petch',sans-serif;color:var(--amb);margin-right:7px}
 #poche span.piege{background:rgba(120,40,12,.95);border-color:#ff9a5a}
