@@ -63,9 +63,8 @@ export function creerMinicarte(canvas, { designer }) {
         const x0 = cx - L / 2 / echelle, y0 = cy - H / 2 / echelle;
         const sx = (x0 + peinture.etendue) * px, sy = (y0 + peinture.etendue) * px;
         const sw = (L / echelle) * px, sh = (H / echelle) * px;
-        ctx.globalAlpha = 0.9;
+        ctx.globalAlpha = vue === 'locale' ? 0.28 : 0.75; // de près, la teinte reste un fond : les points se lisent
         ctx.globalCompositeOperation = 'lighter';
-        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, L, H);
         ctx.drawImage(img, sx, sy, sw, sh, 0, 0, L, H);
         ctx.globalCompositeOperation = 'source-over';
         ctx.globalAlpha = 1;

@@ -45,9 +45,10 @@ export function peindreGalaxie(g) {
   }
   const cr = g.coeur;
   const coeur = x.createRadialGradient(0, 0, 0, 0, 0, cr);
-  coeur.addColorStop(0, 'rgba(255,232,196,0.62)');
-  coeur.addColorStop(0.08, 'rgba(255,205,150,0.4)');
-  coeur.addColorStop(0.35, 'rgba(200,100,44,0.14)');
+  // Le cœur reste un fond : on doit lire la carte et voir le vaisseau en plein milieu.
+  coeur.addColorStop(0, 'rgba(226,178,108,0.34)');
+  coeur.addColorStop(0.08, 'rgba(206,154,84,0.28)');
+  coeur.addColorStop(0.35, 'rgba(172,116,54,0.14)');
   coeur.addColorStop(1, 'rgba(120,50,20,0)');
   x.fillStyle = coeur;
   x.fillRect(-cr, -cr, cr * 2, cr * 2);

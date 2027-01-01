@@ -81,7 +81,11 @@ export const ecrans = {
 
   message(texte, duree = 3200) {
     const zone = document.getElementById('annonces');
-    const m = el('div', { class: 'annonce' }, texte);
+    // « Stimpak fabriqué (4 en stock) » prend la place de « (3 en stock) », et jamais plus de trois messages : ils cachaient la page.
+    const forme = texte.replace(/\d+/g, '#'), presents = [...zone.children];
+    for (const a of presents) if (a.dataset.forme === forme) a.remove();
+    while (zone.children.length > 2) zone.firstElementChild.remove();
+    const m = el('div', { class: 'annonce', 'data-forme': forme }, texte);
     zone.append(m);
     setTimeout(() => {
       m.classList.add('sortie');

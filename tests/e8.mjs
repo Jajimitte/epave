@@ -127,6 +127,7 @@ for (const [largeur, hauteur] of [[1366, 768], [1920, 1080]]) {
   for (let k = 0; k < 12; k++) await page.locator('[data-fabriquer="stimpak"]').click({ timeout: 300 }).catch(() => {});
   e = await etatPartie(page);
   ok(e.consommables.stimpak === 9 && await page.locator('[data-fabriquer="stimpak"]').isDisabled(), `${nom} : clics frénétiques : stock plafonné à 9, bouton grisé`);
+  ok(await page.evaluate(async () => { const { ecrans } = await import('./src/ecrans.js'); for (let i = 1; i < 6; i++) ecrans.message(`Essai (${i} en stock).`); const z = document.getElementById('annonces'), n = z.children.length, t = z.lastElementChild.textContent, r = n <= 3 && t === 'Essai (5 en stock).' && [...z.children].filter((e) => /Essai/.test(e.textContent)).length === 1; z.lastElementChild.remove(); return r; }), `${nom} : les messages se remplacent au lieu de s'empiler`);
   if (nom === '1366') await page.screenshot({ path: `${dossier}/${nom}-atelier-consommables.png` });
   // Kit refusé faute de minerai.
   await modifier(page, 'e.ressources.minerai = 0');

@@ -393,7 +393,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
   const lavis = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, uniforms: uLavis,
     vertexShader: 'varying vec2 vL;void main(){vec4 w=modelMatrix*vec4(position,1.);vL=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: 'uniform sampler2D uTex;uniform vec2 uCentre;uniform float uEtendue;uniform float uForce;varying vec2 vL;void main(){vec2 uv=(vL-uCentre)/(2.*uEtendue)+.5;uv.y=1.-uv.y;vec4 t=texture2D(uTex,uv);gl_FragColor=vec4(t.rgb*t.a*uForce,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
+    fragmentShader: 'uniform sampler2D uTex;uniform vec2 uCentre;uniform float uEtendue;uniform float uForce;varying vec2 vL;void main(){vec2 uv=(vL-uCentre)/(2.*uEtendue)+.5;uv.y=1.-uv.y;vec4 t=texture2D(uTex,uv);vec3 c=t.rgb*t.a*uForce;float m=max(c.r,max(c.g,c.b))/.085;c/=sqrt(1.+m*m);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
   }));
   lavis.rotation.x = -Math.PI / 2;
   lavis.renderOrder = -5;
