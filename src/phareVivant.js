@@ -251,9 +251,13 @@ export const remiseMecanique = () => REMISE_MECANIQUE;
 // encore trouvé), 'abord' (survivant à bord, en route), 'attente' (survivant au Phare, à
 // installer), 'occupe', 'ferme' (attend un plan pas encore trouvé), 'plan' (plan retrouvé, à
 // construire), 'rouvert'.
+// Un survivant ou un plan caché dans un secteur encore coupé : on ne nomme pas l'endroit.
+const estLoin = (etat, X) => !ouvert(etat, Number(X.objectif[1]));
+export const indiceDe = (etat, X) => (estLoin(etat, X) ? T.plusLoin : X.indice);
+
 // loin : ce qu'attend l'emplacement est dans un secteur encore coupé (l'objectif « s2a-… » dit lequel).
 export function emplacementsEtat(etat) {
-  const loin = (X) => !ouvert(etat, Number(X.objectif[1]));
+  const loin = (X) => estLoin(etat, X);
   return EMPLACEMENTS_PHARE.map((E) => {
     if (E.attend.survivant) {
       const S = survivant(E.attend.survivant);

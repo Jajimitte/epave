@@ -34,7 +34,7 @@ import { notesArchives } from './baie.js';
 import { infirmerieConstruite } from './baieEtat.js';
 import { TEXTES_BAIE } from '../data/baie.js';
 import { creerBoutonPhare, creerVoyantsFaisceaux, entreePhare, blocService, etiquetteModule, ouvrirPhareVivant } from './phareVivantEcran.js'; // Phare vivant
-import { attenduAu } from './phareVivant.js';
+import { attenduAu, indiceDe } from './phareVivant.js';
 import { TEXTES_PHARE_VIVANT } from '../data/phareVivant.js';
 import { creerQuais } from './quais.js'; // RT
 import { modeleVaisseau } from './vaisseau.js';
@@ -191,14 +191,14 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
         : construit
         ? el('div', { class: 'encart' }, m.effet
           ? el('p', {}, el('strong', {}, `${T.enService} : `), m.effet)
-          : attente ? el('p', {}, `${TEXTES_PHARE_VIVANT.attendSurvivant.replace('{metier}', attente.metier)} ${attente.indice}`)
+          : attente ? el('p', {}, `${TEXTES_PHARE_VIVANT.attendSurvivant.replace('{metier}', attente.metier)} ${indiceDe(partie.etat, attente)}`)
           : el('p', {}, el('strong', {}, `${T.arriveBientot} : `), m.bientot.toLowerCase() + '.'))
         : el('div', { class: 'encart' },
           el('p', {}, el('strong', {}, `${T.construction} : `), pluriel(m.cout, 'noyau', 'noyaux'),
             ` (vous en avez ${nombre(noyaux)}).`),
           el('p', { class: 'texte-secondaire' }, m.constructible
             ? `${TEXTES_BAIE.apresConstruction} : ${m.bientot.toLowerCase()}.`
-            : attente ? `${TEXTES_PHARE_VIVANT.attendSurvivant.replace('{metier}', attente.metier)} ${attente.indice}`
+            : attente ? `${TEXTES_PHARE_VIVANT.attendSurvivant.replace('{metier}', attente.metier)} ${indiceDe(partie.etat, attente)}`
             : `${T.arriveBientot} : la construction, puis ${m.bientot.toLowerCase()}.`)),
       m.id === 'archives' ? notesArchives(partie.etat) : null, // E7b : signaux captés par la Baie
       blocService(m.id)); // Phare vivant : le service du survivant installé ici

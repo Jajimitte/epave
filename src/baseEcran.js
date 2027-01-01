@@ -13,7 +13,7 @@ import { studioDisponible } from './studio3d.js';
 import { modeleVaisseau } from './vaisseau.js';
 import { infirmerieConstruite } from './baieEtat.js';
 import { icone, pastilles, texteManque, visage } from './phareVivantEcran.js';
-import { emplacementsEtat, installer, construirePlan, plan, attenduAu, occupant, etatPlan } from './phareVivant.js';
+import { emplacementsEtat, installer, construirePlan, plan, attenduAu, occupant, etatPlan, indiceDe } from './phareVivant.js';
 import { bloque } from './crises.js';
 import { listeQuais } from './quais.js';
 import { quais } from './tracteur.js';
@@ -138,7 +138,7 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
       id === 'rayon-tracteur' ? listeQuais(etat) : null, // les épaves légendaires, à quai ou à trouver
       el('dl', { class: 'base-effets' }, el('dt', {}, T.actuel), el('dd', {}, [m?.effet || P?.effet, a?.effet].filter(Boolean).join(' ') || T.sansBonus), p ? el('dt', {}, dire(T.prochain, { n: n + 1 })) : null, p ? el('dd', { class: 'base-gain' }, p.effet) : null),
       p ? el('div', { class: 'base-payer' }, pastilles(p.cout, etat.ressources), bouton(T.ameliorer, () => { anime = id; agir((e) => ameliorer(e, id), (r) => ecrans.message(dire(T.ameliore, { nom: nomBatiment(id), n: r.niveau }))); }, { classe: payable(etat, p.cout) ? 'base-orange' : 'base-terne', id: 'ameliorer' })) : null,
-      attente ? el('p', { class: 'base-attente' }, dire(TP.attendSurvivant, { metier: attente.metier }), ' ', attente.indice) : null,
+      attente ? el('p', { class: 'base-attente' }, dire(TP.attendSurvivant, { metier: attente.metier }), ' ', indiceDe(partie.etat, attente)) : null,
       bouton(T.deplacer, () => commencerDeplacement(id), { classe: 'base-discret', id: 'deplacer' }),
     ];
   }
@@ -147,7 +147,7 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
     return [
       el('p', { class: 'base-texte' }, l.length ? T.terrainAide : T.rienABatir),
       ...l.map((b) => { const cout = coutConstruction(etat, b.id), m = MODULES.find((x) => x.id === b.id); return el('section', { class: 'base-choix', 'data-choix': b.id, onpointerenter: () => vue.apercu(b.id, 1, k), onfocusin: () => vue.apercu(b.id, 1, k), onpointerleave: () => vue.apercu(null) }, el('h3', {}, icone(icones[b.id]), nomBatiment(b.id)), el('p', {}, m?.effet || plan(b.plan)?.effet || descriptionBatiment(b.id)), el('div', { class: 'base-payer' }, pastilles(cout, etat.ressources), bouton(T.construire, () => { anime = b.id; vue.apercu(null); const r = agir((e) => { const x = batir(e, b.id, k); if (x.ok && b.id === 'infirmerie') infirmerieConstruite(e, Date.now()); return x; }, () => { ecrans.message(dire(T.construit, { nom: nomBatiment(b.id) })); choisir(b.id); }); if (!r?.ok) anime = null; }, { classe: payable(etat, cout) ? 'base-orange' : 'base-terne', id: `construire-${b.id}` }))); }),
-      reste.length ? el('details', { class: 'base-reste' }, el('summary', {}, `${T.aTrouver} (${reste.length})`), el('ul', {}, reste.map((b) => { const S = !b.plan && attenduAu(b.id), P = plan(b.plan); return el('li', {}, el('strong', {}, nomBatiment(b.id)), ' ', S ? S.indice : P?.indice || ''); }))) : null,
+      reste.length ? el('details', { class: 'base-reste' }, el('summary', {}, `${T.aTrouver} (${reste.length})`), el('ul', {}, reste.map((b) => { const S = !b.plan && attenduAu(b.id), P = plan(b.plan); return el('li', {}, el('strong', {}, nomBatiment(b.id)), ' ', S || P ? indiceDe(etat, S || P) : ''); }))) : null,
     ];
   }
   function fichePhare() {
@@ -232,6 +232,7 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
     if (enDeplacement) { const k = t >= 0 ? t : ou[id]; if (k !== undefined) finirDeplacement(k); return; }
     if (id === 'regie') { fermer(); suite = null; ouvert = id; panneau.hidden = false; ecran.classList.add('base-proche'); remplir(); panneau.querySelector('.bouton-fermer')?.focus({ preventScroll: true }); return; }
     if (t < 0 && w < 0 && garder(id)) return; // une crise tient ce bâtiment
+    if (t < 0 && w < 0 && id !== 'phare' && ou[id] === undefined) return; // pas encore bâti : rien à montrer
     suite = null; ouvert = id; if (t < 0 && w < 0) dernier = id; vue.apercu(null);
     const [x, z, y] = w >= 0 ? [lieu(w)[0], lieu(w)[2], lieu(w)[1]] : t >= 0 ? TERRAINS[t] : id === 'phare' ? [COEUR_POSITION[0], COEUR_POSITION[1] + 8, 4] : TERRAINS[ou[id]];
     vue.viser({ x, z, y, h: w >= 0 ? 5 : t >= 0 ? 7 : id === 'phare' ? PORTE_H : vue.hauteur(id), cote: LARGEUR, d: id === 'phare' ? 124 : 0 }); vue.survoler(t);
