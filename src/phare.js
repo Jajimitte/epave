@@ -320,7 +320,7 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
       // EC : migration, faisceau rallumé ; puis Phare vivant : survivants ramenés (sauvetage) ; puis la crise.
       const suite = () => { if (!entreePhare({ apres: verifierCrise })) verifierCrise(); };
       if (!fenetresSecteurs({ faisceaux, apres: suite })) suite();
-      fond.mode(base.possible() ? 'titre' : 'phare');
+      fond.mode('titre');
       fond.sourceFaisceau(() => {
         const r = lanterne.getBoundingClientRect();
         if (!r.width) return null;

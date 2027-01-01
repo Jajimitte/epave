@@ -1,0 +1,51 @@
+/* Écrans étroits (téléphone, tablette). Chargée en dernier. Une seule règle : tout se met l'un sous
+   l'autre et défile d'un bloc ; aucun panneau ne défile dans un autre, rien n'est coupé. Le PC ne
+   passe jamais par ici. */
+
+/* --- Accueil : l'astéroïde, en image (la 3D demande un grand écran : src/baseEcran.js, possible()) --- */
+#ecran-phare:not(.phare-base):not(.phare-forge) .tour, #ecran-phare:not(.phare-base):not(.phare-forge) .module-passerelle, #ecran-phare:not(.phare-base):not(.phare-forge) .faisceaux { display: none; }
+#ecran-phare:not(.phare-base):not(.phare-forge) .lanterne { visibility: hidden; }
+#ecran-phare:not(.phare-base):not(.phare-forge)::before {
+  content: ''; position: fixed; z-index: -1; left: 50%; top: 0; width: max(112vw, 30rem); aspect-ratio: 1120 / 1000; transform: translateX(-50%); pointer-events: none;
+  background: url(../assets/base/asteroide.webp) center / cover; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent);
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  #ecran-phare:not(.phare-base) { --tour-l: 0px; --passerelle: .25rem; --lanterne-h: clamp(70px, 25vh, 240px); }
+  #ecran-phare:not(.phare-base):not(.phare-forge)::before { top: 5.5rem; }
+}
+
+@media (max-width: 860px) {
+  /* --- Chantier, préparation, baie --- */
+  .ch-corps, .prep-corps, .ba-corps { display: block; height: auto; overflow: hidden auto; }
+  .ch-corps > *, .prep-corps > *, .ba-corps > * { height: auto; min-height: 0; max-height: none; overflow: visible; margin-bottom: .8rem; }
+  .prep-corps > :not(.prep-bloc) > * + * { margin-top: .8rem; }
+  .ch-panneau:not([hidden]), .ch-module, .ch-arme { height: auto; max-height: none; min-height: 0; overflow: visible; }
+  .ch-panneau-modules, .ch-armes, .ch-panneau-armement { grid-template-rows: none; grid-auto-rows: auto; }
+  .ch-onglets { overflow: auto hidden; }
+  .ch-onglet { padding-inline: .8rem; }
+  .ch-fiche { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  /* --- Vaisseaux du hangar --- */
+  .hv-liste { height: auto; grid-template-rows: none; grid-auto-rows: auto; }
+  .hv-carte { grid-template-columns: 6rem minmax(0, 1fr); height: auto; max-height: none; overflow: visible; }
+  .hv-carte > :nth-child(n + 3) { grid-column: 1 / -1; justify-self: stretch; }
+  .hv-cadre { height: 5rem; }
+
+  /* --- Baie d'expédition --- */
+  .ba-couchettes { grid-template-rows: none; grid-auto-rows: auto; }
+  .ba-detail { min-height: 24rem; }
+
+  .ba-carte { grid-template-columns: auto minmax(0, 1fr); }
+
+  /* --- Cartographie --- */
+  .secteur-corps { display: block; }
+  .secteurs-onglets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .carte-secteur { margin-top: 0; }
+  .carte-secteur .carte-hud { display: none; } /* l'onglet choisi dit déjà le secteur */
+  .carte-secteur :is(.secteur-noeuds, .secteur-routes) { left: 1.3rem; right: 1rem; width: auto; }
+  .secteur-routes { width: calc(100% - 2.3rem) !important; }
+  .secteur-detail { height: auto; max-height: none; margin-top: .6rem; }
+  .secteur-detail .detail-defile { max-height: none; overflow: visible; }
+  .secteur-bilan { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .secteur-bilan > :is(:first-child, .bilan-question) { grid-column: 1 / -1; }
+}
