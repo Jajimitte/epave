@@ -202,12 +202,11 @@ export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.rand
     const v = vitesse(m), but = a.vu || H;
     if (vue && m.type === 'rejeton' && d < C.orbite[1] + 0.6) {
       // Il tourne autour de vous, au bord de la lumière, et ne recule jamais sans raison.
-      a.mode = 'tourne'; const r = a.orbite, an = Math.atan2(m.pos.x - H.x, m.pos.z - H.z) + a.sens * 0.55, p = { x: H.x + Math.sin(an) * r, z: H.z + Math.cos(an) * r };
-      if (a.bloque > 0.35) { a.sens *= -1; a.bloque = 0; }
+      a.mode = 'tourne'; if (a.bloque > 0.35) { a.sens *= -1; a.bloque = 0; } const p = orbite(m, H, a.orbite, 0.55);
       aller(m, p, Math.min(v, C.tourne), dt, mobs, true); viser(m, m.pos.x + a.vx * 0.35 + (H.x - m.pos.x) * 0.25, m.pos.z + a.vz * 0.35 + (H.z - m.pos.z) * 0.25, dt, 9); bouger(m, dt);
     } else if (vue && m.type === 'sentinelle' && d < C.distance[1]) {
-      a.mode = 'tourne'; const an = Math.atan2(m.pos.x - H.x, m.pos.z - H.z) + a.sens * 0.4, r = Math.max(C.distance[0], Math.min(C.distance[1], d)); if (a.bloque > 0.4) { a.sens *= -1; a.bloque = 0; }
-      aller(m, { x: H.x + Math.sin(an) * r, z: H.z + Math.cos(an) * r }, C.tourne * (a.saccade ?? 1) * (a.canons < 2 ? 0.7 : 1), dt, mobs, true); viser(m, H.x, H.z, dt); bouger(m, dt);
+      a.mode = 'tourne'; if (a.bloque > 0.4) { a.sens *= -1; a.bloque = 0; }
+      aller(m, orbite(m, H, Math.max(C.distance[0], Math.min(C.distance[1], d)), 0.4), C.tourne * (a.saccade ?? 1) * (a.canons < 2 ? 0.7 : 1), dt, mobs, true); viser(m, H.x, H.z, dt); bouger(m, dt);
     } else {
       a.mode = 'traque'; const b = aller(m, but, v, dt, mobs, vue); if (b === 'perdu') a.silence = 99; else if (b) { cogner(m, b, dt); bouger(m, dt, true); return; }
       if (m.type === 'carcasse' && vue && d < 1.3) { a.vx = a.vz = 0; }
@@ -216,6 +215,13 @@ export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.rand
       // Porte fermée ou couloir trop long : un Rejeton passe par le plafond.
       if (m.type === 'rejeton' && !vue) { a.cache += dt; if (a.cache > ENSEMBLE.gaine.attente && !a.pattes) partirGaine(m); } else a.cache = 0;
     }
+  }
+
+  // Le prochain point du cercle autour de vous : dans la même salle et en vue. Derrière un mur ou dans un cadre de porte, elle repart dans l'autre sens, ou serre le cercle ; sans ça elle y restait à hésiter.
+  function orbite(m, H, rayon, pas) {
+    const a = m.ia, an = Math.atan2(m.pos.x - H.x, m.pos.z - H.z), salle = lab(cle(H.x), cle(H.z)); let vu = null;
+    for (const r of [rayon, rayon * 0.72, rayon * 0.5]) for (const s of [a.sens, -a.sens]) { const p = { x: H.x + Math.sin(an + s * pas) * r, z: H.z + Math.cos(an + s * pas) * r, s }; if (!voit(p, H)) continue; if (lab(cle(p.x), cle(p.z)) === salle) { a.sens = s; return p; } vu ||= p; }
+    if (vu) { a.sens = vu.s; return vu; } return { x: H.x, z: H.z };
   }
 
   function preparer(m, dt, H, d, vue) {
@@ -279,9 +285,22 @@ export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.rand
   }
   const degats = (m) => CREATURES[m.type].coup * (m.type === 'carcasse' ? 1 - m.ia.bras * 0.35 : 1);
 
+  // Deux corps ne se traversent pas : ils se poussent, le plus lourd cède le moins.
+  function separer(dt, mobs) {
+    const la = mobs.filter((m) => m.state === 'combat' && m.ia.mode !== 'gaine' && m.ia.mode !== 'surgit'), poids = (m) => (m.type === 'carcasse' ? 3 : 1);
+    for (let i = 0; i < la.length; i++) for (let j = i + 1; j < la.length; j++) {
+      const a = la[i], b = la[j], r = (CREATURES[a.type].rayon + CREATURES[b.type].rayon) * ENSEMBLE.place; let x = b.pos.x - a.pos.x, z = b.pos.z - a.pos.z, d = Math.hypot(x, z); if (d >= r) continue;
+      if (d < 0.02) { x = Math.sin(a.n * 2.4); z = Math.cos(a.n * 2.4); pousser(a, b, x, z, r, dt, poids); } else pousser(a, b, x / d, z / d, r - d, dt, poids);
+    }
+  }
+  function pousser(a, b, x, z, e, dt, poids) {
+    const k = e * Math.min(1, dt * 14), pa = poids(b) / (poids(a) + poids(b));
+    for (const [m, q] of [[a, -k * pa], [b, k * (1 - pa)]]) { const av = { x: m.pos.x, z: m.pos.z }; m.pos.x += x * q; m.pos.z += z * q; contenir(m.pos, av, CREATURES[m.type].rayon); if (lab(cle(m.pos.x), cle(m.pos.z)) === '.') { m.pos.x = av.x; m.pos.z = av.z; } m.x = cle(m.pos.x); m.z = cle(m.pos.z); }
+  }
   function maj(dt, H, mobs) {
     horloge += dt; if (leurre && (leurre.t -= dt) <= 0) leurre = null;
     for (const m of mobs) { if (m.state === 'mort') continue; if (m.ia.choc) m.ia.choc = Math.max(0, m.ia.choc - dt * 0.5); if (m.ia.frappe > 0) m.ia.frappe -= dt; if (m.state === 'dort') { dormir(m, dt, H, mobs); if (m.ia.rode) ecarter(m, dt, H); } else { penser(m, dt, H, mobs); ecarter(m, dt, H); } }
+    separer(dt, mobs);
   }
   return {
     adopter, maj, bruit, eveiller, reveillerSalle, deuil, blesser, degats, vitesse, voit, contenir, fermee,

@@ -58,11 +58,11 @@ export const CREATURES = {
   },
   sentinelle: {
     rayon: 0.42, distanceMin: 1.6, vitesse: 1.7, tourne: 2.5, glisse: 1.5, distance: [4.5, 7.5], coup: 2.2, // glisse : elle dérive en visant, puis se fige : c'est le moment d'esquiver
-    elan: [0, 12], prepare: 1.35, fige: 0.3, frappe: 0.12, touche: 0.6, repos: 1.5,
+    elan: [0, 12], prepare: 1.35, fige: 0.3, frappe: 0.12, touche: 0.6, repos: 2,
   },
 };
 export const ENSEMBLE = {
-  attaquants: 2, ecart: 0.75,               // au plus deux coups en préparation, espacés
+  place: 1.25, attaquants: 2, ecart: 0.75,               // au plus deux coups en préparation, espacés
   titube: 0.4, dureeTitube: 0.55,           // part de la vie perdue d'un coup qui la fait vaciller
   porte: 4, cogne: 0.8,                     // coups qu'une porte fermée encaisse, cadence des coups
   gaine: { attente: 3.5, trajet: [2.2, 3.6], annonce: 0.95 }, // un Rejeton qu'on ne voit pas passe par le plafond
