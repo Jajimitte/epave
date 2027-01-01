@@ -76,7 +76,7 @@ export const PLAN = {
     A: { t: 'A', nom: 'Soute', cases: [[-1, 2], [-1, 3]] },
     M: { t: 'M', nom: 'Machines', cases: [[0, 3], [1, 3]] },
   },
-  poste: [0, 0], dehors: [2, 2],
+  poste: [0, 0], dehors: [2, 2], noms: { poste: 'Poste', dehors: 'Dehors' }, // ce que disent les plaques des portes
   // d'une case à l'autre ; la dernière donne sur le vide
   portes: [[[0, 1], [0, 0]], [[0, 1], [0, 2]], [[-1, 2], [0, 2]], [[0, 2], [1, 2]], [[0, 2], [0, 3]], [[1, 2], [2, 2]]],
 };

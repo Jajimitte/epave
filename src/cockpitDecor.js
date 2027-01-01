@@ -38,7 +38,7 @@ export async function creerInterieur(A, E, graine) {
     { genre: 'generateur', id: 'v3', x: 1, z: 3, libre: [0.55, 0.35] },
     { genre: 'decorConsole', id: 'v4', x: 0, z: 3, dir: 3, dl: 0 },
   ];
-  const niveau = { habite: 'vaisseau', L: 4, H: 4, lab, zones, portes, poses, mobs: [], renforts: [], ecrits: [], murs: { '-1,1,2': 'mur_d' } /* derrière les photos */, baies: [[-1, 1]], verrou: null, purge: null, machines: null };
+  const niveau = { habite: 'vaisseau', L: 4, H: 4, lab, zones, noms: PLAN.noms, portes, poses, mobs: [], renforts: [], ecrits: [], murs: { '-1,1,2': 'mur_d' } /* derrière les photos */, baies: [[-1, 1]], verrou: null, purge: null, machines: null };
   const regles = A.creerNiveauRegles(niveau), rien = new THREE.MeshBasicMaterial({ visible: false });
   const X = Object.assign(Object.create(A.X), { S: { yaw: 0, pos: V() }, starMat: rien, SFX: Object.assign(Object.create(A.X.SFX), { buzz() {} }), emit() {} });
   const monde = A.creerMonde(X, { niveau, regles, graine, ouverts: new Set(), courant: true }); scene.add(monde.world); monde.lotsMaj(0, 2); monde.eclairage(true);

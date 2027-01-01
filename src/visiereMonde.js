@@ -159,10 +159,10 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   // Le plafond, un peu plus haut que son modèle : ses goussets et ses tuyaux perçaient les plaques inclinées des murs.
   const LEVE = N.habite === 'vaisseau' ? 0 : 0.18;
   // À droite de chaque porte, des deux côtés : une plaque émaillée qui dit ce qu'il y a derrière. Un seul dessin pour toute l'épave.
-  const PANNEAU = { l: 0.68, h: 0.52, x: 1.47, y: 1.735, z: 0.168, px: 384, py: 294 }; let panneaux = null;
+  const PANNEAU = { l: 0.68, h: 0.52, x: 1.47, y: 1.735, z: 0.168, px: 384, py: 294 }; const nomDe = (id) => zones[id]?.nom || N.noms?.[id] || 'Régie'; let panneaux = null;
   function enseigne(vers, d = 0) {
     if (!panneaux) {
-      const noms = [...new Set(Object.values(zones).map((q) => q.nom))], c = document.createElement('canvas'), W = PANNEAU.px, H = PANNEAU.py, col = Math.ceil(Math.sqrt(noms.length)), rg = Math.ceil(noms.length / col); c.width = W * col; c.height = H * rg; const g = c.getContext('2d');
+      const noms = [...new Set([...Object.keys(zones), ...Object.keys(N.noms || {})].map(nomDe).concat('Régie'))], c = document.createElement('canvas'), W = PANNEAU.px, H = PANNEAU.py, col = Math.ceil(Math.sqrt(noms.length)), rg = Math.ceil(noms.length / col); c.width = W * col; c.height = H * rg; const g = c.getContext('2d');
       const map = jeter(new THREE.CanvasTexture(c)); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
       peindre(map, ['700 60px "Chakra Petch"', '600 30px "Chakra Petch"'], () => noms.forEach((nom, i) => {
         const X0 = (i % col) * W, Y0 = Math.floor(i / col) * H, [gros, petit] = nom.toUpperCase().split(', '); g.save(); g.beginPath(); g.rect(X0, Y0, W, H); g.clip(); g.translate(X0, Y0);
@@ -177,7 +177,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
       }));
       panneaux = { noms, col, rg, mat: jeter(new THREE.MeshStandardMaterial({ map, roughness: 0.6, metalness: 0.2 })) };
     }
-    const i = panneaux.noms.indexOf(zones[vers].nom), q = new THREE.BoxGeometry(PANNEAU.l, PANNEAU.h, 0.03), uv = q.attributes.uv, n = q.attributes.normal;
+    const i = panneaux.noms.indexOf(nomDe(vers)), q = new THREE.BoxGeometry(PANNEAU.l, PANNEAU.h, 0.03), uv = q.attributes.uv, n = q.attributes.normal;
     for (let k = 0; k < uv.count; k++) { const u = n.getZ(k) > 0.5 ? uv.getX(k) : 0.01, v = n.getZ(k) > 0.5 ? uv.getY(k) : 0.99; uv.setXY(k, (i % panneaux.col + u) / panneaux.col, 1 - (Math.floor(i / panneaux.col) + 1 - v) / panneaux.rg); }
     return q.translate(PANNEAU.x, PANNEAU.y, PANNEAU.z).rotateY(d);
   }
