@@ -44,6 +44,14 @@ const ecran = (e) => page.evaluate((e) => window.EPAVE.ecrans.afficher(e), e);
 
 ok(await page.evaluate(() => getComputedStyle(document.querySelector('#ecran-phare'), '::before').backgroundImage.includes('asteroide') && !document.querySelector('#ecran-phare .tour').getClientRects().length), "accueil : l'astéroïde, plus le vieux phare");
 await essai('accueil', '.station .module');
+// Texte agrandi : les bâtiments ne montent pas sur la ligne du haut et rien n'est coupé.
+const taille = async (nom) => { await page.locator('.phare-bas-secondaire .bouton-icone').first().click(); await page.getByRole('radio', { name: nom, exact: true }).click(); await page.locator('dialog[open] .bouton-fermer').click(); };
+for (const t of ['grand', 'tresgrand']) {
+  await taille(t === 'grand' ? 'Grande' : 'Très grande');
+  await essai(`accueil-${t}`, '.station .module');
+  ok(await page.evaluate(() => { const B = (e) => e.getBoundingClientRect(), h = [...document.querySelectorAll('.phare-haut button')].filter((b) => b.getClientRects().length).map(B); return [...document.querySelectorAll('.station .module')].filter((e) => e.getClientRects().length).map(B).every((m) => h.every((b) => m.top >= b.bottom - 1 || b.right <= m.left || b.left >= m.right)); }), `accueil-${t} : la ligne du haut reste libre`);
+}
+await taille('Normale');
 await ecran('chantier');
 for (const t of ['Modules', 'Armement', 'Vaisseaux']) { await page.getByRole('tab', { name: t }).click(); await essai(`chantier-${t.toLowerCase()}`, '.ch-module, .hv-carte, .ch-arme'); }
 await ecran('preparation'); await essai('preparation', '.prep-bloc');

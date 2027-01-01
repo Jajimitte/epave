@@ -7,11 +7,13 @@
 #ecran-phare:not(.phare-base):not(.phare-forge) .lanterne { visibility: hidden; }
 #ecran-phare:not(.phare-base):not(.phare-forge)::before {
   content: ''; position: fixed; z-index: -1; left: 50%; top: 0; width: max(112vw, 30rem); aspect-ratio: 1120 / 1000; transform: translateX(-50%); pointer-events: none;
-  background: url(../assets/base/asteroide.webp) center / cover; -webkit-mask-image: radial-gradient(closest-side, #000 78%, transparent); mask-image: radial-gradient(closest-side, #000 78%, transparent);
+  background: url(../assets/base/asteroide.webp) center / cover; /* bords fondus dans l'image même */
 }
 @media (max-width: 600px) and (orientation: portrait) {
   #ecran-phare:not(.phare-base) { --tour-l: 0px; --passerelle: .25rem; --lanterne-h: clamp(70px, 25vh, 240px); }
   #ecran-phare:not(.phare-base):not(.phare-forge)::before { top: 5.5rem; }
+  [data-texte="grand"] #ecran-phare:not(.phare-base) { --lanterne-h: clamp(7.2rem, 18vh, 10rem); }
+  [data-texte="tresgrand"] #ecran-phare:not(.phare-base) { --lanterne-h: 5.6rem; }
 }
 
 @media (max-width: 1180px) {
