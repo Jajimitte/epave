@@ -55,7 +55,8 @@ export function creerRechargement({ THREE, enMain, camera }) {
     return Object.assign(courant, { piece, main, R: RECHARGE.pieces[nom] });
   }
   return {
-    suivre, sortir(quoi) { if (geste) porte[geste.quoi].visible = false; geste = { quoi, t: 0 }; }, get enCours() { return geste?.quoi || ''; },
+    suivre, copie(quoi) { const g = porte[quoi].clone(); g.visible = false; g.traverse((o) => { if (o.isMesh && o.material.emissiveIntensity > 1) { o.material = o.material.clone(); g.userData.feu = o.material; } }); return g; },
+    sortir(quoi) { if (geste) porte[geste.quoi].visible = false; geste = { quoi, t: 0 }; }, get enCours() { return geste?.quoi || ''; },
     // t : 0 à 1 pendant qu'on recharge, 0 sinon. Rend de combien l'arme bascule, et la secousse du moment.
     jouer(t) {
       const c = preparer(); if (!c?.piece) return { incline: 0, choc: 0 }; if (t <= 0 || t >= 1) { if (pose) { pose = 0; c.piece.position.set(0, 0, 0); c.piece.rotation.set(0, 0, 0); c.main.visible = false; } return { incline: 0, choc: 0 }; }
