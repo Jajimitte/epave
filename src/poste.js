@@ -21,6 +21,7 @@ import { SONS } from '../data/sons.js';
 import { entree } from './entree.js';
 import { creerAlea, deriver } from './alea.js';
 import { VOL, LIEUX, ECOUTE, PASSAGE, PANNE, PARTIE, VIDE, CHASSE, SIGNAL, DEBRIS, NID, PASSAGES, TEXTES as TX } from '../data/cockpit.js';
+import { EQUIPEMENT } from '../data/heros.js';
 
 const CSS = `.poste-bord{position:absolute;inset:0;pointer-events:none;color:#ffe0b0;text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.8)}.poste-bord[hidden]{display:none}
 .poste-geste{position:absolute;left:50%;bottom:23%;transform:translateX(-50%);font:600 20px 'Chakra Petch',sans-serif;display:flex;align-items:center;gap:12px;opacity:0;transition:opacity .15s;white-space:nowrap;padding:6px 16px 6px 6px;background:rgba(12,8,4,.66)}.poste-geste.on{opacity:1}
@@ -36,6 +37,8 @@ const CSS = `.poste-bord{position:absolute;inset:0;pointer-events:none;color:#ff
 .poste-noir{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .35s;pointer-events:none;z-index:3}.poste-noir.on{opacity:1}`;
 
 const borne = (x, a, b) => Math.max(a, Math.min(b, x)), doux = (k) => k * k * (3 - 2 * k), angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+const ARMES = new Map(EQUIPEMENT.filter((e) => e.emplacement === 'arme').map((e) => [e.id, e]));
 
 export function creerPoste(o) {
 const { racine } = o;
@@ -395,6 +398,7 @@ function gestes() {
   if (pres(4.3, 12, 1.7) && face(4.3, 12)) return s.auto?.nez && !s.auto.pousse ? { t: G.moteurs, tenir: (dt) => { const m = s.auto; if (!m) return; m.main = (m.main || 0) + dt / 1.4; s.secousse = Math.max(s.secousse, 0.05 * m.main); s.bruitE = (s.bruitE || 0) - dt; if (s.bruitE <= 0) { s.bruitE = 0.45; jouerSon('courant', { hauteur: -8 + m.main * 6, volume: 0.6 }); } if (m.main >= 1) { m.pousse = true; s.secousse = 0.25; tParole = 0; dire(TX.lignes.pousse); jouerSon('coque-plie', { volume: 0.5 }); } }, k: () => s.auto?.main || 0 } : { t: G.machines, fn: () => { tParole = 0; dire(TX.lignes.machines); } };
   if (pres(-0.9, 2.8, 1.15) && face(-0.9, 2.8)) return { t: G.tasse, fn: () => { jouerSon('ramasse', { volume: 0.4 }); une('tasse')(); } };
   if (pres(-3.7, 3, 1.2) && face(s.x, 0)) return { t: G.hublot, fn: une(s.etape === 'epave' ? 'hublotepave' : 'hublot') };
+  if (I.carre.etagere.x - s.x < 1.8) { const id = I.carre.visee(I.camera); if (id) { const a = ARMES.get(id), prete = id === I.carre.portee; return { t: (prete ? G.armeprete : G.prendrearme).replace('{arme}', a.nom), fn: () => { if (!prete && (o.armer ? o.armer(id) === false : false)) return; if (!prete) { jouerSon('chargeur'); s.secousse = Math.max(s.secousse, 0.03); ratelier(id); } tParole = 0; dire(`${a.nom}. ${a.tir}.`); } }; } }
   { const e = I.carre.etagere, dz = Math.abs(s.z - e.z); if (e.x - s.x < 1.35 && dz < 1.5 && face(e.x, s.z)) { const n = palmares.volants + palmares.sentinelles + palmares.nids; // la radio est au bout, à droite
     if (s.z - e.z > 0.5) return { t: I.carre.allumee ? G.radio2 : G.radio, fn: () => { I.carre.radio(true); jouerSon('radio'); une('radio')(); } };
     return { t: G.trophees, fn: () => { const L = TX.lignes.trophees; tParole = 0; dire(L[n > 1 ? (n > 60 ? 3 : 2) : n].replace('{n}', n)); } }; } }
@@ -403,7 +407,9 @@ function gestes() {
   return null;
 }
 function abattu(sorte, n = 1) { if (o.abattu) o.abattu(sorte, n); else palmares[sorte] += n; accrocher(); }
-function accrocher() { Object.assign(palmares, o.palmares?.()); I?.carre.trophees(palmares); } // dans une partie, c'est la sauvegarde qui compte
+// Le râtelier du carré : ce qu'on possède, et l'arme qui part avec nous.
+function ratelier(id) { const r = o.armes?.(); if (r) I?.carre.ranger(id ? { ...r, porte: id } : r); }
+function accrocher() { Object.assign(palmares, o.palmares?.()); I?.carre.trophees(palmares); ratelier(); } // dans une partie, c'est la sauvegarde qui compte
 // Dormir pendant le trajet : le noir, et l'on se réveille presque arrivé.
 async function dormir() {
   const s = etat, m = s.auto; if (!m?.nez) return; noir.classList.add('on'); jouerSon('pas', { hauteur: -4 }); s.dort = true; await attendre(1300); if (etat !== s) return;

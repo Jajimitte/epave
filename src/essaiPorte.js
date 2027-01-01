@@ -7,7 +7,8 @@ import { EQUIPEMENT } from '../data/heros.js';
 // L'arme prise pour l'essai (adresse : ?arme=cloueur) : les mêmes qu'à l'atelier.
 const ARMES = EQUIPEMENT.filter((e) => e.emplacement === 'arme');
 let choisie = ARMES.find((e) => e.id === new URLSearchParams(location.search).get('arme')) || ARMES[0];
-export const arme = () => choisie.id;
+export const arme = () => choisie.id, toutesArmes = ARMES.map((e) => e.id);
+export const choisirArme = (id) => { choisie = ARMES.find((e) => e.id === id) || choisie; const c = document.querySelector('#essai')?.querySelector(`[name=arme][value=${choisie.id}]`); if (c) { c.checked = true; c.closest('.armes').querySelector('p').textContent = choisie.description; } return true; }; // aussi depuis le râtelier du vaisseau
 export const avecArme = (stats) => ({ ...stats, degats: stats.degats + (choisie.stats.degats || 0) });
 
 const CSS = `#essai{position:fixed;inset:0;z-index:50;background:#050404;--tx:1}#essai .vue{position:absolute;inset:0}

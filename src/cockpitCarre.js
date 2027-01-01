@@ -2,10 +2,28 @@
 // lampe et tasses qui se balancent quand le vaisseau tourne, radio.
 //
 // const K = await creerCarre(A, scene, monde) ; K.image(dt, t, nez, secousse) (nez : quaternion du vaisseau) ;
+// K.ranger({ possedes, porte }) : les armes au râtelier ; K.visee(camera) : celle qu'on regarde ;
 // K.trophees({ volants, sentinelles, nids }) : ce qu'on a abattu, montré au mur ; K.radio(oui) ; K.balance : l'angle de la lampe.
 // Aucune vraie lumière en plus : chacune coûterait sur tout l'écran.
 
 import { CARRE as D } from '../data/cockpit.js';
+import { ARMES as TIRS } from '../data/combatDirect.js';
+import { EQUIPEMENT } from '../data/heros.js';
+
+const ARMES = EQUIPEMENT.filter((e) => e.emplacement === 'arme').map((e) => ({ id: e.id, modele: TIRS[e.id]?.modele || 'arme' }));
+
+// Les armes sont modelées avec la main qui les tient : au mur, elle n'a rien à faire là. On retire les morceaux qui
+// sont à sa place (derrière et sous la poignée, mêmes bornes que art/blender/decor/armes_portraits.py), la poignée reste.
+function sansMain(THREE, g) {
+  const po = g.attributes.position, ix = g.index, n = po.count, chef = new Int32Array(n), vus = new Map(), tete = (i) => { while (chef[i] !== i) i = chef[i] = chef[chef[i]]; return i; };
+  for (let i = 0; i < n; i++) { const c = `${Math.round(po.getX(i) * 500)},${Math.round(po.getY(i) * 500)},${Math.round(po.getZ(i) * 500)}`, d = vus.get(c); chef[i] = d ?? i; if (d === undefined) vus.set(c, i); }
+  for (let k = 0; k < ix.count; k += 3) { const a = tete(ix.getX(k)); chef[tete(ix.getX(k + 1))] = a; chef[tete(ix.getX(k + 2))] = a; }
+  const iles = new Map(); for (let i = 0; i < n; i++) { const t = tete(i); let l = iles.get(t); if (!l) iles.set(t, l = { n: 0, x: 0, y: 0, z: 0, bas: 9, haut: -9 }); const y = po.getY(i) / 6; l.n++; l.x += po.getX(i) / 6; l.y += y; l.z += po.getZ(i) / 6; l.bas = Math.min(l.bas, y); l.haut = Math.max(l.haut, y); }
+  for (const l of iles.values()) { const x = Math.abs(l.x / l.n), y = l.y / l.n, z = l.z / l.n; l.main = (z > 0.105 && y < -0.045 && !(x < 0.004 && l.bas > -0.195 && l.haut > -0.06)) || (z > 0.095 && z < 0.135 && y > -0.17 && y < -0.07 && x > 0.008); }
+  const garde = []; for (let k = 0; k < ix.count; k += 3) if (!iles.get(tete(ix.getX(k))).main) garde.push(ix.getX(k), ix.getX(k + 1), ix.getX(k + 2));
+  const f = new THREE.BufferGeometry(); for (const a in g.attributes) f.setAttribute(a, g.attributes[a]); f.setIndex(garde);
+  const b = f.boundingBox = new THREE.Box3(), v = new THREE.Vector3(); for (const i of garde) b.expandByPoint(v.fromBufferAttribute(po, i)); f.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); return f;
+}
 
 export async function creerCarre(A, scene, monde) {
   const { THREE, KP, KM, kit, T } = A, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), G = new THREE.Group(); G.userData.garde = true; // garde sa peau
@@ -24,8 +42,26 @@ export async function creerCarre(A, scene, monde) {
   // --- L'étagère, contre le mur de droite : une planche, deux équerres, un rebord de laiton.
   const YE = 1.36, ZE = 4.15; boite(0.27, 0.035, 2.1, bois, XD - 0.145, YE, ZE); boite(0.012, 0.03, 2.1, laiton, XD - 0.285, YE + 0.03, ZE);
   for (const z of [ZE - 0.85, ZE + 0.85]) { boite(0.24, 0.02, 0.03, metal, XD - 0.13, YE - 0.03, z); boite(0.02, 0.2, 0.03, metal, XD - 0.015, YE - 0.11, z); }
-  // Le fusil, au-dessus : il ne sort que dans les épaves.
-  { const f = piece('arme', 0.98, 'z'); f.rotation.set(0, 0, 0); f.position.set(XD - 0.09, 2.02, ZE - 0.1); G.add(f); for (const [z, y] of [[-0.42, 2.055], [0.1, 1.985]]) { boite(0.13, 0.018, 0.025, metal, XD - 0.06, y, ZE + z); boite(0.018, 0.06, 0.025, metal, XD - 0.125, y + 0.02, ZE + z); } }
+  // --- Le râtelier, au-dessus : un rail, une place par arme, une veilleuse sous celle qu'on emportera.
+  const YR = 1.99, ZR = 4.02, place = (i) => ZR + (i - (ARMES.length - 1) / 2) * 0.735, eteint = new THREE.MeshStandardMaterial({ color: 0x1a120a, roughness: 0.5 }), allume = new THREE.MeshStandardMaterial({ color: 0x1a0c02, emissive: 0xff8a2c, emissiveIntensity: 2.4 }), veilleuses = [], pendues = {};
+  boite(0.02, 0.055, 2.86, metal, XD - 0.012, YR + 0.005, ZR); ARMES.forEach((a, i) => { boite(0.03, 0.035, 0.15, metal, XD - 0.014, YR - 0.19, place(i)); const v = boite(0.012, 0.014, 0.11, eteint, XD - 0.032, YR - 0.19, place(i)); v.castShadow = false; veilleuses.push(v); });
+  let portee = '', rangement = Promise.resolve();
+  function pendreArme(id, i) {
+    const nom = ARMES[i].modele, g = new THREE.Group(), b = new THREE.Box3(), formes = KP[nom].map((q) => { const f = sansMain(THREE, q.g); b.union(f.boundingBox); return [f, q.m]; }), e = 0.68 / (b.max.z - b.min.z), c = b.getCenter(V());
+    for (const [f, m] of formes) { if (!f.index.count) continue; const o = new THREE.Mesh(f, m); o.scale.setScalar(e); o.position.copy(c).multiplyScalar(-e); o.castShadow = o.receiveShadow = true; g.add(o); }
+    const p = formes[0][0], po = p.attributes.position, sous = (z) => { let y = 9; for (let k = 0; k < p.index.count; k++) { const n = p.index.getX(k); if (Math.abs((po.getZ(n) - c.z) * e - z) < 0.02) y = Math.min(y, (po.getY(n) - c.y) * e); } return y === 9 ? 0 : y; }; // où la poser sur ses deux crochets
+    for (const z of [-0.2, 0.02]) { const y = sous(z); boite(0.12, 0.014, 0.018, metal, 0.03, y - 0.007, z, g); boite(0.014, 0.05, 0.018, metal, -0.03, y + 0.015, z, g); }
+    g.position.set(XD - 0.09, YR + 0.03, place(i)); G.add(g); pendues[id] = g; for (const [, m] of formes) for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) A.renderer.initTexture(t); // sur la carte tout de suite, pas au premier regard
+  }
+  // Celles qu'on possède, une à une : chaque modèle ne se charge que pour qui l'a.
+  function ranger({ possedes = [], porte = '' } = {}) {
+    portee = porte; ARMES.forEach((a, i) => { veilleuses[i].material = a.id === portee ? allume : eteint; });
+    rangement = rangement.then(async () => { for (const [i, a] of ARMES.entries()) if (possedes.includes(a.id) && !pendues[a.id]) { await A.chargerArme(a.id).then(() => pendreArme(a.id, i)).catch(() => {}); await new Promise((r) => { setTimeout(r, 120); }); } });
+    return rangement;
+  }
+  // L'arme que l'on regarde, ou null.
+  const oeil = V(), vers = V();
+  function visee(camera) { camera.getWorldPosition(oeil); camera.getWorldDirection(vers); const k = (XD - 0.09 - oeil.x) / vers.x; if (!(k > 0 && k < 3)) return null; const y = oeil.y + vers.y * k, z = oeil.z + vers.z * k; if (y < YR - 0.2 || y > YR + 0.3) return null; const i = ARMES.findIndex((a, n) => Math.abs(place(n) - z) < 0.36); return i >= 0 && pendues[ARMES[i].id] ? ARMES[i].id : null; }
 
   // --- Les trophées : cachés tant qu'on ne les a pas gagnés.
   const sec = new Map(), secher = (g) => { g.traverse((o) => { if (!o.isMesh) return; if (!sec.has(o.material)) { const m = o.material.clone(); m.color.multiply(new THREE.Color(0.5, 0.62, 0.55)); m.roughness = 1; m.emissiveIntensity = 0; sec.set(o.material, m); } o.material = sec.get(o.material); }); return g; }; // une peau morte depuis longtemps
@@ -70,13 +106,13 @@ export async function creerCarre(A, scene, monde) {
   { const c = kit('casier'); c.position.set(-5.3, 0, ZF - 0.36); c.rotation.y = Math.PI; G.add(c); monde.obstacles.push({ x: -5.3, z: ZF - 0.36, r: 0.45 }); const q = kit('coffre', 0.8); q.position.set(-4.55, 0, ZF - 0.36); q.rotation.y = Math.PI + 0.2; G.add(q); monde.obstacles.push({ x: -4.55, z: ZF - 0.36, r: 0.36 }); }
 
   // Les petites pièces fixes, regroupées par matière : une cinquantaine d'objets deviennent huit.
-  { const fixes = new Map(), bouge = new Set([...Object.values(L), ...balanciers.map((b) => b.o)]), M = [metal, bois, laiton, papier, scotch, ...email]; G.updateMatrixWorld(true);
+  { const fixes = new Map(), bouge = new Set([...veilleuses, ...Object.values(L), ...balanciers.map((b) => b.o)]), M = [metal, bois, laiton, papier, scotch, ...email]; G.updateMatrixWorld(true);
     const voir = (o) => { if (bouge.has(o)) return; for (const e of o.children) voir(e); if (o.isMesh && M.includes(o.material)) { if (!fixes.has(o.material)) fixes.set(o.material, []); fixes.get(o.material).push(o); } }; voir(G);
     for (const [m, l] of fixes) { const o = new THREE.Mesh(A.X.mergeGeometries(l.map((e) => e.geometry.clone().applyMatrix4(e.matrixWorld))), m); o.castShadow = m !== papier && m !== scotch; o.receiveShadow = true; G.add(o); for (const e of l) { e.removeFromParent(); e.geometry.dispose(); } } }
 
   let allumee = false; const avant = new THREE.Quaternion(), dq = new THREE.Quaternion(); let pret = false, ox = 0, oz = 0, secAvant = 0; batons(0);
   return {
-    trophees, pendre, get nombre() { return Object.values(L).filter((o) => o.visible).length; }, etagere: V(XD, YE, ZE), radio(oui) { allumee = oui; cadran.emissiveIntensity = oui ? 1.8 : 0.12; }, get allumee() { return allumee; }, get balance() { return Math.hypot(balanciers[0].x, balanciers[0].z); },
+    trophees, pendre, ranger, visee, get portee() { return portee; }, get pendues() { return Object.keys(pendues); }, get nombre() { return Object.values(L).filter((o) => o.visible).length; }, etagere: V(XD, YE, ZE), radio(oui) { allumee = oui; cadran.emissiveIntensity = oui ? 1.8 : 0.12; }, get allumee() { return allumee; }, get balance() { return Math.hypot(balanciers[0].x, balanciers[0].z); },
     image(dt, t, nez, secousse, courant = 1) {
       if (dt <= 0) return; const d = Math.min(dt, 0.05);
       if (!pret) { avant.copy(nez); pret = true; } dq.copy(avant).invert().multiply(nez); avant.copy(nez); const w = 2 * Math.sign(dq.w || 1) / dt, wy = Math.max(-1, Math.min(1, dq.y * w)), wx = Math.max(-1, Math.min(1, dq.x * w)); ox += (wx - ox) * Math.min(1, dt * 5); oz += (wy - oz) * Math.min(1, dt * 5);

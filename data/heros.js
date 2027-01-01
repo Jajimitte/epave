@@ -129,7 +129,7 @@ export const EQUIPEMENT = [
     description: 'Un outil de coque qui crache des rivets chauffés à blanc. Ils traversent ce qu\'ils touchent.' },
   { id: 'decoupeuse', emplacement: 'arme', nom: 'Découpeuse plasma', tir: 'Tranche net, de près', fabrication: { ferraille: 60, minerai: 20, echantillons: 4 }, stats: { degats: 14 },
     description: 'Elle ouvre les cloisons. Et le reste. De près, elle tranche les membres.' },
-  { id: 'lancearc', emplacement: 'arme', nom: 'Lance-arc', tir: 'Saute de l\'une à l\'autre', fabrication: { ferraille: 110, minerai: 45, echantillons: 12 }, stats: { degats: 24 }, bonus: { degatsArmes: 5 },
+  { id: 'lancearc', emplacement: 'arme', nom: 'Lance-arc', tir: 'Saute de cible en cible', fabrication: { ferraille: 110, minerai: 45, echantillons: 12 }, stats: { degats: 24 }, bonus: { degatsArmes: 5 },
     description: 'Un arc électrique qui saute d\'une créature à l\'autre. Le câblage sert aussi au vaisseau.' },
   // Armures
   { id: 'combinaison', emplacement: 'armure', nom: 'Combinaison de vide', stats: {},

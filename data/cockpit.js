@@ -180,6 +180,7 @@ export const TEXTES = {
     convoi: 'Un seul écho. Trois coques. Elles ont poussé ensemble.', phare: 'La lumière s\'est éteinte. Elle nous a vus.', nid: 'Il respire. Ne traînons pas trop près.', ravitailleur: 'Un ravitailleur. Réservoirs pleins, personne aux commandes.', parasite: 'Là. Ça bat.',
   },
   gestes: {
+    prendrearme: 'Prendre : {arme}', armeprete: '{arme} : prêt à partir',
     moteurs: 'Tenir pour pousser les moteurs', tasse: 'Boire un coup', trophees: 'Regarder l\'étagère', radio: 'Écouter la radio', radio2: 'Changer de fréquence', dormir: 'Dormir jusqu\'à l\'arrivée', hublot: 'Regarder dehors', machines: 'Regarder',
     aller: 'Aller', changer: 'Z S : changer', scanner: 'Scanner', couper: 'Tout couper', rallumer: 'Rallumer',
     passer: 'Passer', examiner: 'Examiner', grappin: 'Lancer le grappin', sortir: 'Sortir dans le vide', tole: 'Hisser la caisse', dehors: 'Sortir sur la coque',

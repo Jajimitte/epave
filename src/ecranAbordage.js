@@ -45,7 +45,7 @@ import { genererEpave, segmentEn } from './abordageGen.js';
 import { EQUIPAGES } from '../data/equipages.js';
 import { genererHabite, echanger } from './vaisseauHabite.js';
 import { creerAbordage, butinVide, dernierMot, texteButin } from './abordage.js';
-import { statsHeros, utiliserConsommable, ajouterConsommable, consommable } from './heros.js';
+import { statsHeros, equiper, utiliserConsommable, ajouterConsommable, consommable } from './heros.js';
 import { modificateurs } from './modificateurs.js';
 import { menace } from './combat.js';
 import { palier } from './profondeur.js';
@@ -205,6 +205,8 @@ export function creerEcranAbordage({ retour }) {
       trouve: (n, i) => partie.modifier((etat) => { const x = etat.expedition, e = x.epaves[String(graineVol)]; x.cargaison.ferraille = (x.cargaison.ferraille || 0) + n; e.o = [e.o, `c99${i}`].filter(Boolean).join(';'); }),
       entrer: () => { stop?.(); stop = null; hotePoste.classList.add('dedans'); demarrer(); },
       cale: () => { const c = partie.etat.expedition?.cargaison || {}, l = Object.entries(SOUTE.noms).map(([id, nom]) => [nom, Math.floor(c[id] || 0)]); return { lignes: l, total: l.reduce((n, [, q]) => n + q, 0) }; }, // pas de plein : la « soute » des modules est celle du carburant
+      armes: () => ({ possedes: partie.etat.heros.possedes, porte: partie.etat.heros.equipement.arme }),
+      armer: (id) => { let ok = false; partie.modifier((etat) => { ok = equiper(etat, id); }); if (ok) partie.sauverMaintenant(); return ok; },
       palmares: () => partie.etat.palmares, abattu: (sorte, n) => partie.modifier((etat) => { etat.palmares[sorte] += n; }),
       tourelles: () => { const v = statsVaisseau(partie.etat); return { nombre: v.tourelles, precision: v.tourellesPrecision / 100, cadence: v.tourellesCadence }; },
       examiner: () => examiner(), lot: (i) => lot(i),

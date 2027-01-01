@@ -1117,7 +1117,7 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
 
   const visiere = {
     // Le même moteur prêté au poste de pilotage (src/essaiCockpit.js) : ni second écran, ni second chargement du décor.
-    atelier: { THREE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, ShaderPass, VISOR, renderer, canvas, racine, scene, X, KM, KP, M, T, G, kit, mesh, pieces, qualite, creerMonde, creerNiveauRegles: creerRegles, CELL, HT },
+    atelier: { THREE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, ShaderPass, VISOR, renderer, canvas, racine, scene, X, KM, KP, M, T, G, kit, mesh, pieces, chargerArme, qualite, creerMonde, creerNiveauRegles: creerRegles, CELL, HT },
     chargerArme,
     chargerGens(nef) { gens[nef] ||= pieces(`equipage-${nef}`).catch((e) => { delete gens[nef]; throw e; }); return gens[nef]; },
     charger({ epave: ep, ab: a, stats: s, reprise, memo, commandes, arme = '' }) {
