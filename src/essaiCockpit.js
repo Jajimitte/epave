@@ -10,11 +10,8 @@ import { creerAbordage, dernierMot } from './abordage.js';
 import { menace } from './combat.js';
 import { creerPoste } from './poste.js';
 import { creerPorte, compter, arme, avecArme, choisirArme, toutesArmes } from './essaiPorte.js';
-import { creerTactile, boutonsEpave, auDoigt, motsAuDoigt } from './tactile.js';
-import { DOIGT } from '../data/essais.js';
+import { commandesDoigt, auDoigt } from './tactile.js';
 import { TEXTES as TX } from '../data/cockpit.js';
-import { TEXTES_DIRECT } from '../data/combatDirect.js';
-import { TEXTES_VISIERE } from '../data/visiere.js';
 import { DESTINS } from '../data/destins.js';
 
 const SORTIE = { epave: 5933, destins: ['froid', 'lutte', 'feu', 'chair'], profondeur: 3, contamination: 25, stats: { pvMax: 110, degats: 12, defense: 1, porteeLampe: 8, batteries: 200, vitesse: 100 } };
@@ -22,15 +19,7 @@ const P = creerPorte({ nom: 'cockpit', direct: TX.direct, calme: TX.calme, touch
 
 let sorties = 0, visiere = null, ab = null, mode = 'calme', avant = 0, epaveSon = null;
 const poste = creerPoste({ racine, indice: () => DESTINS[SORTIE.destins[sorties % SORTIE.destins.length]].releve, enPause: () => !porte.hidden || Boolean(doigt && doigt.debout), calme: () => mode === 'calme', entrer, armes: () => ({ possedes: toutesArmes, porte: arme() }), armer: choisirArme, trouve: (n) => { compte.ferraille = (compte.ferraille || 0) + n; }, fin: (quoi, essaim) => { compte.essaim = essaim; annoncer(...TX.fin, bilan()); } });
-// Au doigt : assis, l'invite au centre fait tout ; debout et dehors, le manche ; à la tourelle, « Tirer ».
-const E = () => (poste.actif && !poste.dedans ? poste.etat : null), assis = () => E()?.assis && !E().tour && !E().vide;
-if (auDoigt()) { motsAuDoigt(TX, DOIGT.mots.cockpit); motsAuDoigt(TEXTES_DIRECT, DOIGT.mots.combat); motsAuDoigt(TEXTES_VISIERE, DOIGT.mots.visiere); }
-const doigt = auDoigt() && creerTactile({ racine, enJeu: () => porte.hidden && (E() || visiere?.enJeu), manche: () => !assis() && !E()?.tour, regarder: (x, y) => (E() ? poste.regarder(x, y) : visiere.tourner(x, y)), boutons: [
-  { nom: DOIGT.choisir, place: 6, code: 'ArrowDown', quand: () => assis() && E().dest?.length > 1 }, { nom: DOIGT.lever, place: 5, code: 'Space', quand: () => assis() && poste.leve },
-  { nom: DOIGT.scanner, place: 3, code: 'KeyR', quand: () => assis() || E()?.vide }, { nom: DOIGT.projecteur, place: 2, code: 'KeyL', quand: assis },
-  { nom: DOIGT.tirer, place: 6, gros: true, quand: () => E()?.tour, appui: (bas) => poste.tenir('tir', bas) },
-  { nom: DOIGT.monter, place: 2, code: 'Space', quand: () => E()?.vide }, { nom: DOIGT.descendre, place: 6, code: 'KeyC', quand: () => E()?.vide }, { nom: DOIGT.vite, place: 5, code: 'ShiftLeft', quand: () => E()?.vide },
-  ...boutonsEpave(() => visiere, () => poste.dedans)] });
+const doigt = auDoigt() && commandesDoigt({ racine, P: () => poste, V: () => visiere, libre: () => porte.hidden });
 let compte = {}, debut = 0; const bilan = () => ({ ...compte, temps: (performance.now() - debut) / 1000 });
 
 function entrer() {
@@ -49,7 +38,7 @@ function image(ti) {
 }
 async function lancer(m) {
   mode = m; const p = (k) => P.charger('Mise en route…', k);
-  if (!visiere) { p(0); const { chargerVisiere } = await import('./visiere.js'); visiere = await chargerVisiere(P.vue, (k) => p(k * 0.7)); if (doigt) visiere.auDoigt(); }
+  if (!visiere) { p(0); const { chargerVisiere } = await import('./visiere.js'); visiere = await chargerVisiere(P.vue, (k) => p(k * 0.7)); if (doigt) visiere.auDoigt(true); }
   await visiere.chargerArme(arme()).catch(() => {});
   await poste.preparer(visiere, (k) => p(0.7 + k * 0.3)); porte.hidden = true; compte = {}; debut = performance.now(); poste.commencer('essai');
 }

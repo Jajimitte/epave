@@ -28,6 +28,7 @@ import { sonsAbordage } from './sonsJeu.js'; // ES
 import { jouerSon } from './sons.js';
 import { creerSas } from './ecranSas.js';
 import { creerPoste } from './poste.js';
+import { commandesDoigt, auDoigt } from './tactile.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TYPES_POI } from '../data/galaxies.js';
 import { panneau, recitSignal, listeEffets, boutons } from './panneaux.js';
@@ -163,6 +164,7 @@ export function creerEcranAbordage({ retour }) {
   const voileRouge = el('div', { class: 'ab-voile-rouge', 'aria-hidden': 'true' });
   const hotePoste = el('div', { class: 'ab-poste', hidden: true });
   const element = el('section', { id: 'ecran-abordage', class: 'ecran', 'aria-label': TA.titre }, scene, voileRouge, haut, bas, hoteVisiere, hotePoste);
+  const doigt = auDoigt() && commandesDoigt({ racine: element, P: () => poste, V: () => (enVisiere && ab ? visiere : null), libre: () => message.hidden && !fenetreOuverte() }); // sans souris : manche et boutons (src/tactile.js)
 
   let rendu = null, chargement = null;
   let visiere = null, chargementVisiere = null, enVisiere = false;
@@ -199,7 +201,7 @@ export function creerEcranAbordage({ retour }) {
   function creerLePoste() {
     return poste ||= creerPoste({
       indice: () => DESTINS[destinDe({ graine: graineVol })].releve,
-      racine: hotePoste, sonsDehors: true, calme: () => reglages.valeurs.combatEpave !== 'direct', enPause: () => fenetreOuverte() || document.hidden || !message.hidden,
+      racine: hotePoste, sonsDehors: true, calme: () => reglages.valeurs.combatEpave !== 'direct', enPause: () => fenetreOuverte() || document.hidden || !message.hidden || Boolean(doigt && doigt.debout),
       // Une caisse accrochée dehors : dans la cargaison tout de suite, et notée pour cette épave (elle ne revient pas).
       prime: (n) => partie.modifier((etat) => { const c = etat.expedition.cargaison; c.ferraille = (c.ferraille || 0) + n; }), // la tôle arrachée à ceux qui nous suivaient
       trouve: (n, i) => partie.modifier((etat) => { const x = etat.expedition, e = x.epaves[String(graineVol)]; x.cargaison.ferraille = (x.cargaison.ferraille || 0) + n; e.o = [e.o, `c99${i}`].filter(Boolean).join(';'); }),
@@ -248,7 +250,7 @@ export function creerEcranAbordage({ retour }) {
     stop = horloge.chaqueImage((dt) => imagePoste(dt));
   }
   function imagePoste(dt) {
-    if (poste.dedans) return; const x = partie.etat?.expedition; if (x !== ex) return;
+    if (doigt) doigt.maj(); if (poste.dedans) return; const x = partie.etat?.expedition; if (x !== ex) return;
     if (!fenetreOuverte() && !document.hidden) x.dureeMs += dt * 1000;
     poste.image(dt);
   }
@@ -319,6 +321,7 @@ export function creerEcranAbordage({ retour }) {
     if (enVisiere) {
       hoteVisiere.hidden = false;
       hoteVisiere.style.setProperty('--tx', String((TAILLES_TEXTE.find((t) => t.id === reglages.valeurs.tailleTexte)?.px || 16) / 16));
+      if (doigt) visiere.auDoigt(!epave.habite && reglages.valeurs.combatEpave !== 'tour');
       visiere.charger({
         epave, ab, stats, arme: partie.etat.heros?.equipement?.arme, reprise: a.vis || (Number.isFinite(a.x) ? '-' : null), memo: a.memo,
         commandes: {
@@ -444,7 +447,7 @@ export function creerEcranAbordage({ retour }) {
 
   function imageVisiere(dt) {
     if (!ab || partie.etat?.expedition !== ex) return;
-    const actif = !fenetreOuverte() && !document.hidden;
+    if (doigt) doigt.maj(); const actif = !fenetreOuverte() && !document.hidden && !(doigt && visiere.arme && doigt.debout); // debout, on demande de coucher le téléphone
     visiere.image(dt, actif);
     if (!ab) return;
     if (actif && !ab.finie && visiere.enJeu) {
@@ -588,6 +591,7 @@ export function creerEcranAbordage({ retour }) {
   }
 
   function arreter() {
+    if (doigt) { doigt.finPleinEcran(); doigt.lacherTout(); doigt.maj(); }
     if (document.pointerLockElement) document.exitPointerLock();
     stop?.(); stop = null;
     while (retraits.length) retraits.pop()();
@@ -612,6 +616,7 @@ export function creerEcranAbordage({ retour }) {
       const porte = vueEpave() === 'visiere' ? creerSas(vol ? enSignal(x.abordage) ? TP.sasSignal : TP.sas : TV.sas) : null;
       // Prise ici, pendant le clic : le navigateur ne la donne pas sans geste du joueur.
       if (porte && matchMedia('(pointer: fine)').matches) { try { document.documentElement.requestPointerLock?.()?.catch?.(() => {}); } catch { /* la visière la proposera */ } }
+      if (porte && doigt && (vol || (reglages.valeurs.combatEpave !== 'tour' && !x.abordage.h))) doigt.pleinEcran();
       sas = porte;
       message.classList.remove('passe');
       message.replaceChildren(porte ? porte.element : el('p', { class: 'exp-chargement' }, TA.chargement));

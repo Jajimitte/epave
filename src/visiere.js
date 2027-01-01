@@ -1176,7 +1176,7 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
     get enJeu() { return Boolean(ab) && !gele() && !fige(); },
     get enCombat() { return CB.on; },
     get arme() { return Boolean(ab) && direct.actif && !occupe(); }, get direct() { return direct; }, tourner,
-    auDoigt() { doigt = prise = true; mx = my = 0.5; mouse.set(0, 0); $('app').classList.add('prise', 'doigt'); },
+    auDoigt(oui) { doigt = prise = oui; mx = my = 0.5; mouse.set(0, 0); for (const c of ['prise', 'doigt']) $('app').classList.toggle(c, oui); },
     position: () => `${S.x},${S.z},${S.dir},${S.fusees},${S.leurres}${S.munitions == null ? '' : `,${Math.min(999, S.munitions)}`}`,
     memoire() { const eveil = new Set(CB.on ? alive().map((m) => m.zone) : []); return `${eveil.size ? CB.zone : ''}|${Object.keys(S.scanned).filter((id) => !eveil.has(id)).join(',')}|${[...S.grilles].join(',')}|${S.purge ? 1 : 0}`; },
     fin() { S.dead = true; $('hud').classList.add('dead'); $('app').classList.remove('combat', 'eux'); },

@@ -4,15 +4,12 @@
 
 import { reglages } from './reglages.js';
 import './audio.js';
-import { TEXTES_DIRECT } from '../data/combatDirect.js';
-import { TEXTES_VISIERE } from '../data/visiere.js';
-import { DOIGT } from '../data/essais.js';
 import { jouerSon, sonContinu } from './sons.js';
 import { genererEpave } from './abordageGen.js';
 import { creerAbordage } from './abordage.js';
 import { menace } from './combat.js';
 import { creerPorte, compter, arme, avecArme } from './essaiPorte.js';
-import { creerTactile, boutonsEpave, auDoigt, motsAuDoigt } from './tactile.js';
+import { commandesDoigt, auDoigt } from './tactile.js';
 
 const ESSAI = {
   // une histoire différente à chaque épave (data/destins.js) ; ?destin=froid impose la même
@@ -27,8 +24,7 @@ const P = creerPorte({ nom: 'combat', touches: TOUCHES, direct: ['En direct', 'V
 
 let ambiance = null; // le fond sonore de l'épave et la respiration dans le casque
 const parametre = (n) => new URLSearchParams(location.search).get(n);
-if (auDoigt()) { motsAuDoigt(TEXTES_DIRECT, DOIGT.mots.combat); motsAuDoigt(TEXTES_VISIERE, DOIGT.mots.visiere); }
-const doigt = auDoigt() && creerTactile({ racine, enJeu: () => porte.hidden && visiere?.enJeu, regarder: (x, y) => visiere.tourner(x, y), boutons: boutonsEpave(() => visiere) });
+const doigt = auDoigt() && commandesDoigt({ racine, P: () => null, V: () => visiere, libre: () => porte.hidden });
 let visiere = null, ab = null, n = 0, avant = 0, tues = 0, debut = 0;
 function lancer(mode) {
   const epave = genererEpave(ESSAI.epaves[n % ESSAI.epaves.length], ESSAI.profondeur), sac = { stimpak: ESSAI.stimpak, batterie: ESSAI.batterie }, stats = avecArme(ESSAI.stats); epave.destin = parametre('destin') || ESSAI.destins[n % ESSAI.destins.length]; tues = 0; debut = performance.now();
@@ -50,7 +46,7 @@ for (const b of boutons) b.onclick = async () => {
   for (const x of boutons) x.disabled = true;
   if (doigt) doigt.pleinEcran(); else try { const q = document.pointerLockElement ? null : racine.requestPointerLock?.(); q?.catch?.(() => {}); } catch { /* la souris se prendra au premier clic */ }
   try {
-    if (!visiere) { P.charger('Arrimage au sas…', 0); const { chargerVisiere } = await import('./visiere.js'); visiere = await chargerVisiere(P.vue, (p) => { P.charger('Arrimage au sas…', p); }); if (doigt) visiere.auDoigt(); }
+    if (!visiere) { P.charger('Arrimage au sas…', 0); const { chargerVisiere } = await import('./visiere.js'); visiere = await chargerVisiere(P.vue, (p) => { P.charger('Arrimage au sas…', p); }); if (doigt) visiere.auDoigt(true); }
     await visiere.chargerArme(arme()).catch(() => {});
     lancer(b.dataset.mode);
   } catch (e) { console.error(e); annoncer('La vue 3D n\'a pas pu démarrer', 'Rechargez la page. Si ça recommence, envoyez une capture de cet écran.'); }

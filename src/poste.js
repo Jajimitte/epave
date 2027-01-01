@@ -524,7 +524,7 @@ racine.addEventListener('wheel', (e) => { if (!dedans && etat?.assis && !etat.ma
 racine.addEventListener('contextmenu', (e) => { if (etat) e.preventDefault(); });
 racine.addEventListener('mousedown', (e) => { if (dedans || !etat || o.enPause() || e.target.closest?.('button')) return; if (!document.pointerLockElement) prendre(); if (e.button === 2) tenues.add('libre'); if (e.button === 0 && etat.tour) tenues.add('tir'); });
 addEventListener('mouseup', (e) => { if (e.button === 0) tenues.delete('tir'); if (e.button === 2) { tenues.delete('libre'); if (etat?.assis) etat.recentre = 1; } });
-function prendre() { if (racine.classList.contains('au-doigt')) return; try { const r = racine.requestPointerLock?.(); r?.catch?.(() => {}); } catch { /* au prochain clic */ } }
+function prendre() { if (racine.closest('.au-doigt')) return; try { const r = racine.requestPointerLock?.(); r?.catch?.(() => {}); } catch { /* au prochain clic */ } }
 function regarder(dx, dy) {
   const s = etat; dx = borne(dx, -200, 200) * VOL.souris; dy = borne(dy, -200, 200) * VOL.souris;
   if (s.tour) { s.tour.yaw -= dx * 0.8; s.tour.tang = borne(s.tour.tang - dy * 0.8, -0.32, 1.25); return; }
