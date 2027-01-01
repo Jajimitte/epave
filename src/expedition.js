@@ -802,6 +802,27 @@ export function creerExpedition({ terminer }) {
     return true;
   }
 
+  // Ce qu'on voit à l'écran et qu'on peut toucher (même taille que dans designer) : un repère posé
+  // dessus prendrait le clic à sa place, et le vaisseau partirait ailleurs. À éviter, sauf s'il ne
+  // reste vraiment aucune autre place.
+  const objetsVus = [];
+  let nObjets = 0;
+  function noterObjet(genre, ref) {
+    if (Math.abs(ref.x - v.x) > 4000 || Math.abs(ref.y - v.y) > 4000) return;
+    const e = rendu.versEcran(ref.x, ref.y), z = zoneLibre;
+    if (e.x < z.g || e.x > z.d || e.y < z.h || e.y > z.b) return;
+    const o = objetsVus[nObjets] || (objetsVus[nObjets] = { x: 0, y: 0, r: 0 });
+    nObjets++;
+    o.x = e.x; o.y = e.y; o.r = Math.max(30, Math.min(90, rendu.rayonEcran(genre, ref))) * 0.8;
+  }
+  function surObjet(cx, cy, l, h) {
+    for (let i = 0; i < nObjets; i++) {
+      const o = objetsVus[i];
+      if (Math.abs(cx - o.x) < l / 2 + o.r && Math.abs(cy - o.y) < h / 2 + o.r) return true;
+    }
+    return false;
+  }
+
   // Place un repère au bord de la zone libre, dans la direction de (wx, wy).
   function placerRepere(r, wx, wy, nomTexte, distance, type) {
     // distance : un nombre (km) ou un texte déjà prêt (écho : « lointain », « proche »).
@@ -843,7 +864,7 @@ export function creerExpedition({ terminer }) {
     // Pas de chevauchement (autres repères, vaisseau, panneaux, bandeau) : parmi des places
     // proches dans la zone libre, on prend la plus proche de la place idéale qui est libre.
     // Sur un petit écran, les repères s'empilent au lieu de se superposer.
-    if (!rectLibre(x, y, r.l, r.h)) {
+    if (!rectLibre(x, y, r.l, r.h) || surObjet(x, y, r.l, r.h)) {
       const px = (r.l + 8) / 3, py = (r.h + 8) / 2;
       let mx = NaN, my = NaN, dMieux = Infinity;
       for (let i = -9; i <= 9; i++) {
@@ -852,6 +873,7 @@ export function creerExpedition({ terminer }) {
           let d = (cx - x) ** 2 + (cy - y) ** 2;
           // Le milieu de l'écran (vaisseau et ce qu'il approche) en dernier recours seulement.
           if (Math.abs(cx - sx) - r.l / 2 < (z.d - z.g) * 0.17 && Math.abs(cy - sy) - r.h / 2 < (z.b - z.h) * 0.3) d += 1e6;
+          if (surObjet(cx, cy, r.l, r.h)) d += 5e5;
           if (d < dMieux && rectLibre(cx, cy, r.l, r.h)) { mx = cx; my = cy; dMieux = d; }
         }
       }
@@ -881,6 +903,9 @@ export function creerExpedition({ terminer }) {
     const nj = E.journal.childElementCount;
     if (nj !== journal.n) { journal.n = nj; journal.h = nj ? E.journal.offsetHeight + 12 : 0; }
     if (journal.h) rect(journal.x0, journal.bas - journal.h, journal.x1, journal.bas);
+    nObjets = 0;
+    for (const q of g.pois) if (etatsPois[q.i] && !q.absente && !q.emportee) noterObjet('poi', q);
+    for (const q of g.sorties) if (etatsSorties[q.i]) noterObjet('sortie', q);
     // Repère de la galaxie, dans la zone morte.
     if (zoneMorte) {
       repereGalaxie ??= creerRepere('galaxie', 'galaxie', null);

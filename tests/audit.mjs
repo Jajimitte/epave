@@ -146,6 +146,9 @@ async function attaquerNid(page, nom) {
   await page.evaluate(() => window.EPAVE.expedition.identifierPres(2000));
   await page.waitForTimeout(200);
   const avant = await cbt(page);
+  // Un repère du radar ne doit pas couvrir un nid qu'on voit : il prendrait le clic (un autre nid, plus loin, était attaqué à la place).
+  const sous = await page.evaluate(({ x, y }) => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => { const s = window.EPAVE.expedition.versEcran(x, y); ok(document.elementFromPoint(s.x, s.y)?.closest('.exp-repere')?.textContent || ''); }))), { x: nid.x, y: nid.y });
+  ok(!sous, `${nom} : aucun repère ne couvre le nid visible (${sous || 'rien'})`);
   await cliquerMonde(page, nid.x, nid.y);
   const panneau = await jouer(page, () => Boolean(document.querySelector('dialog[open] [data-id], dialog[open] .panneau')), null, 20);
   ok(panneau, `${nom} : le panneau du nid s'ouvre à l'arrivée`);
