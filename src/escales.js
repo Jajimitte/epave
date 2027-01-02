@@ -1,6 +1,6 @@
 // Où aller ensuite, sans repasser par la carte : ce que le poste de pilotage propose quand la route est libre.
 //
-// - prochaines(etat, n) -> [{ i, nom, d }] : n lieux où le vaisseau sait mener tout seul, les plus proches d'abord
+// - prochaines(etat, n) -> [{ i, nom, d }] : n lieux où le vaisseau sait mener tout seul, de sortes différentes si possible
 //   (d en km) ; une station connue y a toujours sa place. Un lieu pas encore identifié n'a pas de nom : juste ce que le scanner en devine (ESCALES.echos).
 // - optionsPoste(p, api) -> comment y arriver aux commandes (nouvelAbordage), ou null : il faut la carte.
 // La carte (src/expedition.js) reste seule à faire le trajet et à noter les visites.
@@ -24,9 +24,10 @@ export function prochaines(etat, n = ESCALES.nombre) {
     if (p.type === 'nid' && ex.combat?.morts?.split(';').includes(`n${p.i}`)) return false; // déjà crevé
     const e = Number(ex.pois[p.i] || 0), station = p.equipage >= STATION; if (!station && (e === 3 ? p.type !== 'epave' || !entamee(ex, p) : ex.epaves?.[String(p.graine)]?.f)) return false;
     const d = Math.hypot(p.x - ex.x, p.y - ex.y); return d > ESCALES.ici && (d < portee || e >= 2);
-  }).map((p) => ({ i: p.i, d: Math.hypot(p.x - ex.x, p.y - ex.y), station: p.equipage >= STATION, nom: p.equipage >= STATION ? p.nom : Number(ex.pois[p.i] || 0) >= 2 ? (p.type === 'planete' ? p.nom : TYPES_POI[p.type].nom) : ESCALES.echos[p.type] || ESCALES.inconnu }))
+  }).map((p) => ({ i: p.i, sorte: p.type, d: Math.hypot(p.x - ex.x, p.y - ex.y), station: p.equipage >= STATION, nom: p.equipage >= STATION ? p.nom : Number(ex.pois[p.i] || 0) >= 2 ? (p.type === 'planete' ? p.nom : TYPES_POI[p.type].nom) : ESCALES.echos[p.type] || ESCALES.inconnu }))
     .sort((a, b) => a.d - b.d);
-  const r = l.slice(0, n), s = l.find((x) => x.station); if (s && !r.includes(s)) r[r.length - 1] = s;
+  const vus = new Set(), un = l.filter((x) => !vus.has(x.sorte) && vus.add(x.sorte)); // un vrai choix : d'abord un lieu de chaque sorte
+  const r = [...un, ...l.filter((x) => !un.includes(x))].slice(0, n).sort((a, b) => a.d - b.d), s = l.find((x) => x.station); if (s && !r.includes(s)) r[r.length - 1] = s;
   return r;
 }
 const entamee = (ex, p) => { const e = ex.epaves?.[String(p.graine)]; return Boolean(e && !e.f); };
