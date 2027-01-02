@@ -17,7 +17,7 @@ import { CREATURES, SENS, ENSEMBLE, ENDROITS, OUTILS, VIE } from '../data/combat
 const CASE = 4;
 const cle = (v) => Math.round(v / CASE);
 
-export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.random, hote = {}, effet = {} }) {
+export function creerCerveaux({ R, lab, portes, obstacles = [], postes = [], alea = Math.random, hote = {}, effet = {} }) {
   const dire = (nom, ...a) => hote[nom]?.(...a);
   const entre = ([a, b]) => a + (b - a) * alea();
   let leurre = null, dernierCoup = 0, horloge = 0;
@@ -96,11 +96,19 @@ export function creerCerveaux({ R, lab, portes, obstacles = [], alea = Math.rand
     if (a.eveil >= 1) reveillerSalle(m, mobs);
   }
 
-  // Pas encore réveillée : elle va et vient dans sa salle, s'arrête, flaire, repart. Un bruit la fait lever la tête.
+  // Pas encore réveillée : elle a de quoi faire. Elle va à une caisse, une console, s'y affaire un moment, flaire, et passe à la
+  // suivante. Un bruit la fait lever la tête. postes : [{ x, z, tx, tz, zone }], où se tenir et ce qu'on regarde de là.
   function roder(m, dt, mobs) {
-    const a = m.ia; if (a.eveil > 0.3) { bouger(m, dt, true); a.pause = Math.max(a.pause, 0.5); return; }
-    if (a.pause > 0) { a.pause -= dt; bouger(m, dt, true); if (a.pause <= 0) { const ici = lab(m.x, m.z), l = [[m.x, m.z], ...DIRS.map(([dx, dz]) => [m.x + dx, m.z + dz]).filter(([x, z]) => lab(x, z) === ici && R.arete(m.x, m.z, x, z) === 'ouvert')], [x, z] = l[Math.floor(alea() * l.length)]; a.but = { x: x * CASE + (alea() - 0.5) * 2.2, z: z * CASE + (alea() - 0.5) * 2.2 }; a.trajet = 0; } return; }
-    a.trajet += dt; if (!a.but || a.trajet > 6 || a.bloque > 0.5 || Math.hypot(a.but.x - m.pos.x, a.but.z - m.pos.z) < 0.3) { a.pause = entre(VIE.pause); a.bloque = 0; return; }
+    const a = m.ia, O = VIE.ouvrage; a.travail = 0; if (a.eveil > 0.3) { bouger(m, dt, true); a.pause = Math.max(a.pause, 0.5); return; }
+    if (a.ouvrage > 0) {
+      a.ouvrage -= dt; a.travail = 1; viser(m, a.poste.tx, a.poste.tz, dt, 4); bouger(m, dt, true); a.bruit -= dt; if (a.bruit <= 0) { a.bruit = entre(O.bruit); dire('son', 'ouvrage', m); }
+      if (a.ouvrage <= 0) { a.fini = a.poste; a.poste = null; a.pause = entre(VIE.pause) * 0.5; } return;
+    }
+    if (a.pause > 0) { a.pause -= dt; bouger(m, dt, true); if (a.pause <= 0) {
+      a.trajet = 0; const la = lab(m.x, m.z), libres = postes.filter((p) => p.zone === la && p !== a.fini && !mobs.some((o) => o !== m && o.state !== 'mort' && o.ia?.poste === p)); a.poste = libres.length && alea() < O.chance ? libres[Math.floor(alea() * libres.length)] : null; if (a.poste) { a.but = { x: a.poste.x, z: a.poste.z }; return; }
+      const ici = lab(m.x, m.z), l = [[m.x, m.z], ...DIRS.map(([dx, dz]) => [m.x + dx, m.z + dz]).filter(([x, z]) => lab(x, z) === ici && R.arete(m.x, m.z, x, z) === 'ouvert')], [x, z] = l[Math.floor(alea() * l.length)]; a.but = { x: x * CASE + (alea() - 0.5) * 2.2, z: z * CASE + (alea() - 0.5) * 2.2 }; a.trajet = 0; } return; }
+    a.trajet += dt; if (a.poste && Math.hypot(a.but.x - m.pos.x, a.but.z - m.pos.z) < 0.35) { a.ouvrage = entre(O.duree); a.bruit = 0.4; a.bloque = 0; return; }
+    if (!a.but || a.trajet > (a.poste ? O.trajet : 6) || a.bloque > 0.5 || Math.hypot(a.but.x - m.pos.x, a.but.z - m.pos.z) < 0.3) { a.fini = a.poste; a.poste = null; a.pause = entre(VIE.pause); a.bloque = 0; return; }
     aller(m, a.but, CREATURES[m.type].vitesse * VIE.allure, dt, mobs, true); viser(m, m.pos.x + a.vx, m.pos.z + a.vz, dt, 4); bouger(m, dt);
   }
   // L'une d'elles vient de tomber : la plus proche crie, les autres s'écartent, toutes pressent le pas.

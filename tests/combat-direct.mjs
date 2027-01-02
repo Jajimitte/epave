@@ -97,4 +97,13 @@ ok(stat.coups > 100 && stat.sansAnnonce === 0, `chaque coup est annoncé (${stat
   C.eveiller(m); let l = 0, tirs = 0, figes = 0, av = '', fin = []; for (let t = 0; t < 30; t += 1 / 30) { const x = m.pos.x, z = m.pos.z; C.maj(1 / 30, H, [m]); const d = Math.hypot(m.pos.x - x, m.pos.z - z) * 30; l += d / 30; if (m.ia.mode === 'attaque' && av !== 'attaque') { tirs++; if (fin.slice(-3).every((v) => v < 0.4)) figes++; } if (m.ia.mode === 'prepare') fin.push(d); else fin = []; av = m.ia.mode; }
   ok(l > 30 && tirs >= 4 && figes === tirs, `la Sentinelle vole (${l.toFixed(0)} m en 30 s) et se fige avant chaque tir (${figes}/${tirs})`);
 }
+// 7. Avant de vous voir, elles ont de quoi faire : chacune à son ouvrage, jamais deux au même, et un bruit les interrompt.
+{
+  const N = creerNiveau(genererEpave(255, 3), []), R = creerRegles(N), Z = Object.values(N.zones).filter((v) => v.id[0] === 'r').sort((a, b) => b.cases.length - a.cases.length)[0], zone = N.lab(...Z.cases[0]);
+  const postes = Z.cases.slice(0, 4).map(([x, z]) => ({ x: x * 4 + 0.9, z: z * 4 + 0.6, tx: x * 4 + 1.8, tz: z * 4 + 1.2, zone })), C = creerCerveaux({ R, lab: N.lab, portes: N.portes, postes, alea: creerAlea(8), hote: { son(n) { if (n === 'ouvrage') bruits++; } } }); let bruits = 0, deux = 0, n = 0, travail = 0, tourne = 0; const lieux = new Set();
+  const mobs = ['rejeton', 'rejeton', 'sentinelle'].map((type, i) => { const c = Z.cases[i % Z.cases.length], m = C.adopter({ e: { pv: 9, pvMax: 9 }, type, zone, x: c[0], z: c[1], state: 'dort', pos: { x: c[0] * 4 - 0.8 + i * 0.5, z: c[1] * 4 } }); m.ia.rode = true; return m; }), loin = { x: 900, z: 900, allure: 0, doux: true, lampe: false, dx: 0, dz: 1 };
+  for (let t = 0; t < 120; t += 1 / 30) { C.maj(1 / 30, loin, mobs); const l = mobs.filter((m) => m.ia.ouvrage > 0).map((m) => m.ia.poste); n += 3; travail += l.length; if (new Set(l).size < l.length) deux++; for (const m of mobs) if (m.ia.ouvrage > 0) { lieux.add(m.ia.poste); const u = Math.atan2(m.ia.poste.tx - m.pos.x, m.ia.poste.tz - m.pos.z); if (Math.abs(Math.atan2(Math.sin(u - m.ia.cap), Math.cos(u - m.ia.cap))) < 0.6) tourne++; } }
+  ok(travail / n > 0.35 && lieux.size >= 3 && bruits > 20, `à l'ouvrage ${Math.round(travail / n * 100)} % du temps, ${lieux.size} endroits, ${bruits} bruits`); ok(!deux, 'jamais deux au même endroit'); ok(tourne / travail > 0.85, `tournées vers ce qu'elles font (${Math.round(tourne / travail * 100)} %)`);
+  for (const m of mobs) m.ia.eveil = 0.6; C.maj(1 / 30, loin, mobs); ok(mobs.every((m) => !m.ia.travail), 'un bruit : elles s\'arrêtent et lèvent la tête');
+}
 process.exit(echecs ? 1 : 0);

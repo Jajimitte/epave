@@ -70,7 +70,8 @@ export const ENSEMBLE = {
 // Ce qui les rend vivantes : elles rôdent avant de vous voir, s'écartent sous le feu, crient quand
 // l'une tombe, chargent, s'enfuient. Toujours de côté ou pour une raison qu'on voit : jamais d'aller-retour.
 export const VIE = {
-  rodent: 0.6, allure: 0.3, pause: [1.2, 4],            // part des Rejetons et Sentinelles qui marchent au lieu de dormir
+  rodent: 0.6, allure: 0.3, pause: [1.2, 4],            // part des Rejetons et Sentinelles qui s'affairent au lieu de dormir
+  ouvrage: { chance: 0.85, duree: [5, 11], ecart: 1.15, trajet: 10, bruit: [0.7, 1.9] }, // elles vont à une caisse, une console : le Rejeton ronge, la Sentinelle inspecte
   ecart: { duree: 0.27, vitesse: 7, repos: [1.8, 3.6], chance: 0.55 }, // bond de côté quand on lui tire dessus
   feinte: 0.18, dureeFeinte: 0.42,
   cri: 0.85, rage: 5, enrage: 1.2, porteeCri: 9,        // quand l'une meurt, une autre crie et toutes pressent le pas

@@ -10,7 +10,7 @@
 import { creerCerveaux } from './cerveaux.js';
 import { ENNEMIS_ABORDAGE } from '../data/ennemisAbordage.js';
 import { TEXTES_ABORDAGE } from '../data/textesAbordage.js';
-import { ARME, ARMES, SOUFFLE, CALME, CORPS, SENS, OUTILS, CREATURES, FUT, TEXTES_DIRECT as T } from '../data/combatDirect.js';
+import { ARME, ARMES, SOUFFLE, CALME, CORPS, SENS, OUTILS, CREATURES, VIE, FUT, TEXTES_DIRECT as T } from '../data/combatDirect.js';
 import { DESTINS } from '../data/destins.js';
 import { creerFeu } from './cockpitFeu.js';
 import { creerRechargement } from './rechargement.js';
@@ -107,6 +107,7 @@ export function creerDirect(K) {
       if (n === 'cri') { const h = Math.random() * 5 - 2; jouerSon(m.type === 'carcasse' ? 'cc-eveil' : 'rj-eveil', { ...ou(m.pos), hauteur: h }); vivants().filter((w) => w !== m && w.type !== 'sentinelle').slice(0, 2).forEach((w, i) => plusTard(0.45 + i * 0.35 + Math.random() * 0.2, () => { if (w.state === 'combat') SFX.voix(w, 'menace'); })); /* les autres répondent */ S.shake = Math.max(S.shake, 0.1); }
       if (n === 'charge') { SFX.voix(m, 'menace'); if (((m.pos.x - S.pos.x) * -Math.sin(S.yaw) + (m.pos.z - S.pos.z) * -Math.cos(S.yaw)) < 0) arc(m, '', 0.8); }
       if (n === 'ecart') { if (m.type !== 'sentinelle') SFX.pasMob(m.pos); emit(m.pos.x, 0.06, m.pos.z, 7, 0x9a8a70, 1.1, 0.5, -2, 1.6); }
+      if (n === 'ouvrage') { const o = ou(m.pos); if (m.type === 'sentinelle') jouerSon('station-tic', { ...o, hauteur: 3 }); else { jouerSon('grincement', { ...o, hauteur: 7 + Math.random() * 4, volume: (o.volume ?? 1) * 0.35 }); emit(m.pos.x + Math.sin(m.ia.cap) * 0.7, 0.5, m.pos.z + Math.cos(m.ia.cap) * 0.7, 3, 0xffb060, 1, 0.25, -5, 1); } }
       if (n === 'eveil' && Math.random() < 0.5) SFX.pasMob(m.pos);
     },
     frappe(m) { const ab = K.ab(); ab.main.subir(ENNEMIS_ABORDAGE[m.type].degats * C.degats(m) * (calme ? CALME.degats : 1), m.e); K.blessure(m); arc(m, 'coup', 1.1); K.noter(); },
@@ -119,6 +120,10 @@ export function creerDirect(K) {
     },
     calme(m) { m.tpos.copy(m.pos); m.home?.copy(m.pos); },
   };
+  // Là où les créatures s'affairent : devant ce qui se fouille ou s'allume, du côté du milieu de la case.
+  const ouvrages = () => K.objets().filter((h) => h.zone !== 'S' && !h.hidden && h.pose.genre !== 'grille').map((h) => {
+    const { x, z } = h.o.position, cx = h.cell[0] * CELL, cz = h.cell[1] * CELL, dx = cx - x, dz = cz - z, d = Math.hypot(dx, dz), e = VIE.ouvrage.ecart, [ux, uz] = d > 0.3 ? [dx / d, dz / d] : [0, 1]; return { x: x + ux * e, z: z + uz * e, tx: x, tz: z, zone: h.zone };
+  });
   const effet = () => DESTINS[K.N().destin]?.effet || {}; // ce qui est arrivé ici change la règle, un peu
   function conseil(id) { if (id === 'destin' && (jeu?.direct || !DESTINS[K.N().destin]?.conseil)) return; if (id === 'depart' && jeu?.direct) { plusTard(4, () => conseil('depart')); return; } if (P.vu[`c${id}`] || (P.conseilT > 0 && id === 'eveil')) return; P.vu[`c${id}`] = 1; const e = $('conseil'); e.textContent = id === 'destin' ? DESTINS[K.N().destin].conseil : T.lecons[id]; e.classList.add('on'); P.conseilT = jeu?.direct ? 4.5 : 6; }
 
@@ -412,7 +417,7 @@ export function creerDirect(K) {
       actif = mode === 'direct' || mode === 'calme'; calme = mode === 'calme'; S.munitions ??= calme ? AR.munitionsCalme : AR.munitions; jeu = CB; app.classList.toggle('direct', actif); attentes = []; membres = []; ralenti = zoom = 0; pas = 1; CB.direct = false; zero(); P.balles = Math.min(AR.chargeur, S.munitions); P.crosse = 0; jet = null; appat.visible = halo.visible = false; for (const o of impacts) o.visible = false; for (const o of lueurs) o.material.opacity = 0; for (const o of traits) o.visible = false; for (const a of nArc) a.t = 0; $('conseil').classList.remove('on'); $('evl').classList.remove('on'); for (const k in cache) delete cache[k];
       gun.position.set(0.235, -0.215, -0.5); gun.rotation.set(0.03, 0.1, 0);
       if (!actif) { C = null; mob = []; return; }
-      C = creerCerveaux({ R: K.R(), lab: K.lab, portes: K.portes(), obstacles: K.monde().obstacles, hote, effet: effet() }); mob = K.mobs(); for (const m of mob) adopter(m); poserBouches(); plusTard(6.5, () => conseil('depart')); plusTard(14, () => conseil('destin')); if (T.lecons[arme]) plusTard(21, () => conseil(arme));
+      C = creerCerveaux({ R: K.R(), lab: K.lab, portes: K.portes(), obstacles: K.monde().obstacles, postes: ouvrages(), hote, effet: effet() }); mob = K.mobs(); for (const m of mob) adopter(m); poserBouches(); plusTard(6.5, () => conseil('depart')); plusTard(14, () => conseil('destin')); if (T.lecons[arme]) plusTard(21, () => conseil(arme));
     },
     liberer() { actif = false; feu.vider(); tFeu = 0; foyer.visible = false; clearTimeout(tVol); vol.regler({ niveau: 0 }); C = null; mob = []; membres = []; bouches = []; app.classList.remove('direct'); },
     reveiller(l) { l.forEach((m, i) => { if (!m.ia) adopter(m); C.eveiller(m, 0.2 + i * SENS.voisin * 0.6); }); if (l[0]) hote.eveil(l[0]); },
