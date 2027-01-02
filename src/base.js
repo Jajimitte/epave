@@ -111,3 +111,6 @@ enregistrerSource('base', (etat) => {
   for (const b of BATIMENTS) for (const [k, v] of Object.entries(actuel(etat, b.id)?.bonus || {})) r[k] = (r[k] || 0) + v;
   return (dernier = c ? Object.freeze(r) : null);
 });
+
+// Ce qui est debout, pour qui dessine la base de loin : [[nom du modèle, terrain]].
+export const batimentsDebout = (etat) => { const ou = places(etat); return BATIMENTS.filter((b) => ou[b.id] !== undefined).map((b) => [`${b.id}${niveau(etat, b.id)}`, ou[b.id]]); };

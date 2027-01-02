@@ -140,7 +140,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   ok(/Maren/.test(txt) && /Mineuse de Sel-4/.test(txt) && /Troc/.test(txt), 'sauvetage : au retour, fenêtre « Sauvetage » de Maren (histoire, service)');
   await page.screenshot({ path: `${dossier}/pv-sauvetage.png` });
   e = await partie(page);
-  ok(e.phare.survivants.maren === 'attend' && e.phare.journal.some((l) => /Maren descend/.test(l.t)), 'sauvetage : Maren arrive au Phare (journal : arrivée)');
+  ok(e.phare.survivants.maren === 'attend' && e.phare.journal.some((l) => /Maren compte ses pas/.test(l.t)), 'sauvetage : Maren arrive au Phare (journal : arrivée)');
   // 2. Installation.
   await page.locator('dialog.fenetre-sauvetage[open]').getByRole('button', { name: 'Installer au Phare' }).click();
   await page.waitForTimeout(500);
@@ -304,7 +304,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   await installerArrivees(page); // la fenêtre du faisceau, puis Ilse (épave de l'Opale)
   ok(await voyant(1) === 'allume' && await voyant(2) === 'eteint', 'faisceau : secteur 1 allumé, secteur 2 éteint');
   const e = await partie(page);
-  ok(e.phare.faisceaux.join() === '1' && e.secteurs.faisceaux.join() === '1' && e.phare.journal.some((l) => /faisceau orangé brûle de nouveau : Les Cendres d'Arkhal/.test(l.t)), 'faisceau : journal du Phare, cohérent avec les secteurs d\'EC');
+  ok(e.phare.faisceaux.join() === '1' && e.secteurs.faisceaux.join() === '1' && e.phare.journal.some((l) => /faisceau orangé marche de nouveau : Les Cendres d'Arkhal/.test(l.t)), 'faisceau : journal du Phare, cohérent avec les secteurs d\'EC');
   await page.locator('[data-id="phare-vivant"]').evaluate((b) => b.click());
   await page.waitForSelector('dialog.fenetre-phare-vivant[open]');
   const etats = await page.locator('.pv-faisceau').evaluateAll((l) => l.map((x) => x.dataset.etat).join());

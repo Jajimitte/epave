@@ -260,3 +260,11 @@ export const CROISEMENTS = {
     { loin: 0.9, haut: 38, dire: 'Un mineur qui rentre. Vu comme il se traîne, il est plein.', nefs: [{ id: 'minier', long: 70, pos: [0, 0, 0], moteurs: [0.1] }] },
   ],
 };
+
+// Notre astéroïde, vu en partant (src/cockpitChezNous.js). blocs : [x, y, z, demi-largeurs x y z, tour] ; repère de data/base.js.
+export const CHEZ_NOUS = {
+  pos: [-190, 6, -275], rayon: 70, penche: 0.46, tour: 0.5, teinte: 0xd8cfc4, lueur: 50, force: 1500, terrasse: 420, coeur: [1.5, 20, -30],
+  blocs: [[0, -30, 6, 82, 36, 54, 0.4], [-38, -4, -40, 36, 40, 30, 1.3], [42, -2, -42, 38, 46, 30, 2.6], [6, -46, -14, 62, 44, 50, 4.1]],
+  balises: [[-62, 10], [62, 8], [0, 44], [-34, 36], [36, 34]],
+  salut: ['Voilà, on est dehors. Regardez un coup à gauche, c\'est chez nous.', 'On a laissé la lumière allumée à la base. C\'est bête, mais j\'aime bien la voir en partant.', 'La base est encore là, à gauche. Choisissez où on va, je m\'occupe du reste.'],
+};

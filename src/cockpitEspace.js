@@ -287,7 +287,7 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
   }
   // Une autre épave prend la place : ce qui n'appartient qu'à cet espace est rendu (les modèles restent en cache).
   function liberer() {
-    croiseurs?.liberer(); ciel.dispose(); cibleReflet.dispose(); scene.userData.rochers.dispose(); cg.dispose(); scene.userData.etoiles.geometry.dispose(); scene.userData.etoiles.material.dispose(); pg.dispose(); pou.dispose(); cone.geometry.dispose(); cone.material.dispose(); bancs[0].material.map.dispose(); semis.forEach((m, i) => { m.dispose(); if (i < 3) { m.geometry.dispose(); m.material.dispose(); } }); cookie.dispose(); for (const b of bancs) b.material.dispose(); proj.dispose(); scene.clear();
+    croiseurs?.liberer(); ciel.dispose(); cibleReflet.dispose(); scene.userData.rochers.dispose(); cg.dispose(); scene.userData.etoiles.geometry.dispose(); scene.userData.etoiles.material.dispose(); pg.dispose(); pou.dispose(); cone.geometry.dispose(); cone.material.dispose(); bancs[0].material.map.dispose(); semis.forEach((m) => { m.dispose(); if (m.geometry !== piece('debris0', 'corps').geo) { m.geometry.dispose(); m.material.dispose(); } }); cookie.dispose(); for (const b of bancs) b.material.dispose(); proj.dispose(); scene.clear();
   }
   return { scene, camera, reflet, soleil, vaisseau, contacts, quai, ombre, croiseurs, vide, obstacle, repousser, rochers, balise, epave, coque, arrivee, bancs, degager, outils: { glow, detail }, image, passer, liberer, prendre() { balise.visible = false; contacts.balise.la = false; } };
 }

@@ -20,7 +20,7 @@ import { jouerSon, sonContinu } from './sons.js';
 import { SONS } from '../data/sons.js';
 import { entree } from './entree.js';
 import { creerAlea, deriver } from './alea.js';
-import { VOL, LIEUX, ECOUTE, ESCALES, PASSAGE, PANNE, PARTIE, VIDE, CHASSE, TOURELLE_VUE, CAMERA_COQUE, SIGNAL, DEBRIS, NID, PASSAGES, TEXTES as TX } from '../data/cockpit.js';
+import { VOL, LIEUX, ECOUTE, ESCALES, PASSAGE, PANNE, PARTIE, VIDE, CHASSE, TOURELLE_VUE, CAMERA_COQUE, SIGNAL, DEBRIS, NID, PASSAGES, CHEZ_NOUS, TEXTES as TX } from '../data/cockpit.js';
 import { EQUIPEMENT } from '../data/heros.js';
 
 const CSS = `.poste-bord{position:absolute;inset:0;pointer-events:none;color:#ffe0b0;text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.8)}.poste-bord[hidden]{display:none}
@@ -69,10 +69,10 @@ function tache(cle) { etat.tache = cle; const t = etat.tacheMots = (St && ((Nef 
 
 // --- Mise en place ----------------------------------------------------------------------------------------------
 async function preparer(v, progres = () => {}, lieu = {}) {
-  const cle = `${lieu.graine ?? ''},${lieu.sorte ?? 0},${lieu.coque || ''},${lieu.espece || ''},${lieu.signal || ''},${lieu.lots ?? ''},${lieu.passage || ''},${lieu.station || ''},${lieu.boss || ''}`; St = lieu.station || ''; Nef = Boolean(lieu.nef); nomNid = lieu.nom || ''; if (R && cle === cleEspace) { progres(1); return; }
+  const cle = `${lieu.graine ?? ''},${lieu.sorte ?? 0},${lieu.coque || ''},${lieu.espece || ''},${lieu.signal || ''},${lieu.lots ?? ''},${lieu.passage || ''},${lieu.station || ''},${lieu.boss || ''},${lieu.chez ? 'chez' + lieu.chez.join(';') : ''}`; St = lieu.station || ''; Nef = Boolean(lieu.nef); nomNid = lieu.nom || ''; if (R && cle === cleEspace) { progres(1); return; }
   if (!visiere) { visiere = v; A = v.atelier; THREE = A.THREE; const style = document.createElement('style'); style.textContent = '#app.nu>:not(canvas#gl){display:none!important}'; A.racine.append(style); }
   const [{ creerEspace }, { creerInterieur }] = await Promise.all([import('./cockpitEspace.js'), import('./cockpitDecor.js')]), { creerTourelle } = await import('./cockpitTourelle.js'); progres(0.1);
-  const neufE = await creerEspace(A, lieu); progres(0.6); Tr?.liberer(); E?.liberer(); E = neufE; Sg = lieu.signal === 'passage' ? { id: 'passage', sites: [], passage: await (await import('./cockpitPassage.js')).creerPassage(A, E, { type: lieu.passage, graine: lieu.graine }), image(dt, t) { this.passage.image(dt, t); } } : lieu.signal ? await (await import('./cockpitSignal.js')).creerSignal(A, E, { id: lieu.signal, graine: lieu.graine, sorte: lieu.sorte, n: lieu.lots, boss: lieu.boss || '' }) : null; Tr = creerTourelle(A, E, { espece: lieu.espece }); await Tr.pret(); if (I) I.espace(E); else I = await creerInterieur(A, E, 77); progres(0.8);
+  const neufE = await creerEspace(A, lieu); progres(0.6); Tr?.liberer(); Sg?.liberer?.(); E?.liberer(); E = neufE; Sg = lieu.signal === 'passage' ? { id: 'passage', sites: [], passage: await (await import('./cockpitPassage.js')).creerPassage(A, E, { type: lieu.passage, graine: lieu.graine }), image(dt, t) { this.passage.image(dt, t); } } : lieu.signal ? await (await import('./cockpitSignal.js')).creerSignal(A, E, { id: lieu.signal, graine: lieu.graine, sorte: lieu.sorte, n: lieu.lots, boss: lieu.boss || '', chez: lieu.chez }) : null; Tr = creerTourelle(A, E, { espece: lieu.espece }); await Tr.pret(); if (I) I.espace(E); else I = await creerInterieur(A, E, 77); progres(0.8);
   if (R) R.espace(); else R = creerRendu(); cleEspace = cle; neuf(); R.taille(); poser(0); await A.renderer.compileAsync(I.scene, I.camera); await A.renderer.compileAsync(E.scene, E.camera); prechauffer(); etat = null; progres(1);
 }
 // Deux scènes dans la même image : l'espace d'abord, puis le poste par-dessus (profondeur remise à zéro).
@@ -585,7 +585,7 @@ function arreter() { if (etat?.hors) regarderDehors(false); if (etat?.vide) quit
 function commencerSignal(calme, pris) {
   const s = etat, h = creerAlea(deriver(Number(cleEspace.split(',')[0]) || 0, 93)); s.p.set(0, 0, 0); s.yaw = (h() - 0.5) * 0.3; s.tang = 0; s.visee = [s.yaw, 0]; s.entendus = new Set(); s.morts = new Set(); s.sur = false; s.etape = 'signal'; tache('signal');
   for (const c of E.vide.butins) c.pris = true;
-  if (Sg.large) { poser(0); if (o.remorque?.()) { s.sort = 'chasse'; s.etape = 'fuir'; tache('fuir'); s.minute = 5; } else route(); return; }
+  if (Sg.large) { poser(0); if (o.remorque?.()) { s.sort = 'chasse'; s.etape = 'fuir'; tache('fuir'); s.minute = 5; } else { route(); if (Sg.chezNous) dire(CHEZ_NOUS.salut[Math.floor(Math.random() * CHEZ_NOUS.salut.length)]); } return; }
   if (Sg.passage) { const u = Sg.passage.pos; s.etape = 'passage'; s.yaw = Math.atan2(-u.x, -u.z) + 0.18; s.visee = [s.yaw, 0]; tache('passage'); poser(0); dire(Sg.passage.type); return; }
   if (Sg.nid) { s.sur = true; s.etape = 'nid'; s.yaw = 0.12; s.visee = [0.12, 0]; tache('nid'); s.sort = ''; for (const x of Sg.nid.poches) { x.pv = x.pvMax; x.t = 0; x.peau.color.set(0x7a2412); } poser(0); dire(TX.grands[Sg.nid.boss] || 'nid'); return; }
   if (Sg.debris) { // déjà garé : on se lève et on sort

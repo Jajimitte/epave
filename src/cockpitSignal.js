@@ -12,8 +12,11 @@ import { piece, matiere, pret, LUEUR } from './coques3d.js';
 import { creerAlea, deriver } from './alea.js';
 import { SIGNAL, DEBRIS, NID, NIDS } from '../data/cockpit.js';
 
-export async function creerSignal(A, E, { id, graine, sorte = 0, n = 0, boss = '' }) {
-  if (id === 'large') return { id, large: true, sites: [], lots: [], image() {}, eteindre() {} }; // rien ici : on choisit où aller
+export async function creerSignal(A, E, { id, graine, sorte = 0, n = 0, boss = '', chez = null }) {
+  if (id === 'large') { // rien ici : on choisit où aller. Au premier saut de puce, on voit encore la base.
+    const C = chez && await import('./cockpitChezNous.js').then((m) => m.creerChezNous(A, E, chez)).catch((e) => { console.warn('La base, vue de loin :', e); return null; });
+    return { id, large: true, chezNous: Boolean(C), sites: [], lots: [], image(dt, t) { C?.image(dt, t); }, eteindre() {}, liberer() { C?.liberer(); } };
+  }
   const { THREE } = A, { glow, detail } = E.outils, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), h = creerAlea(deriver(graine, 41)), surNous = id === 'parasite', debris = id === 'debris';
   const modeles = { convoi: ['cargo', 'marchand', 'minier'], ravitailleur: ['cargo'], phare: ['signal'], chant: ['rocher'], nid: [NIDS[boss]?.corps || 'rocher'] }[id] || [];
   await Promise.all([...modeles, 'debris0', 'debris1', 'debris2'].map(pret));

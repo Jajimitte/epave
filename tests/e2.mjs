@@ -451,6 +451,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   await page.evaluate((g) => window.EPAVE.partir(g), graine('moyenne', 'nebuleuse'));
   const box = await page.locator('.exp-carte').boundingBox();
   for (let i = 0; i < 40; i++) await page.mouse.click(box.x + 100 + ((i * 197) % (box.width - 200)), box.y + 120 + ((i * 131) % (box.height - 240)), { delay: 0 });
+  await page.keyboard.press('Escape'); // un clic au hasard peut avoir ouvert la fiche du héros
   for (let i = 0; i < 6; i++) {
     await page.locator('.exp-galaxie').click();
     await page.keyboard.press('Escape');

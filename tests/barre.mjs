@@ -19,7 +19,7 @@ await E(() => window.EPAVE.partir()); await pret(); await attendre(1800); await 
 const d = await etat();
 if (CAS === 'route') {
   ok(d.ecran === 'abordage' && d.etape === 'route' && d.a.l === 1, `on part droit aux commandes (${d.ecran}, ${d.etape})`);
-  ok(d.dest.length >= 5 && d.dest.at(-1) === 'RENTRER À LA BASE', `où aller : ${d.dest.join(' · ')}`); await photo('depart');
+  ok(d.dest.length >= 5 && d.dest.at(-1) === 'RENTRER À LA BASE', `où aller : ${d.dest.join(' · ')}`); await photo('depart'); ok(await E(() => window.EPAVE.abordage.poste.signal.chezNous), 'notre base est là, par la vitre');
   await p.keyboard.press('b'); await attendre(300); ok(await E(() => /Carburant/.test(document.querySelector('dialog[open]')?.innerText || '')), 'B ouvre le carnet de bord'); await p.keyboard.press('Escape'); await attendre(200);
   await choisir(0); await arriver(); const e = await etat(); ok(e.etape === 'epave' && !e.a.l && e.a.poi !== undefined, `le premier indice est une épave, et on y est (${e.etape})`);
   await p.keyboard.press('x'); await attendre(1800); await av(1); const r = await etat(); ok(r.etape === 'route' && r.dest[0].startsWith('RESTER'), `X : ailleurs, sans la carte (${r.dest[0]})`);
