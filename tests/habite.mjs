@@ -1,5 +1,5 @@
 // Vaisseaux habités : règles (dialogues, échanges, galaxies), puis une vraie visite dans la visière et une
-// autre en vue en coupe, et ce que ça change à la base. node tests/habite.mjs [regles|visite|coupe|suite|vol]
+// autre en vue en coupe, et ce que ça change à la base. node tests/habite.mjs [regles|visite|coupe|suite|vol|rescape]
 // RANG=0..4 : un équipage ; RANG=90 : la première station (visite, atelier, sauvegarde).
 import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
@@ -47,7 +47,7 @@ if (!partie1 || partie1 === 'regles') {
 }
 
 
-const PORT = partie1 === 'coupe' ? 8842 : partie1 === 'suite' ? 8843 : partie1 === 'vol' ? 8844 : 8841 + Number(process.env.RANG || 0) * 10;
+const PORT = partie1 === 'coupe' ? 8842 : partie1 === 'suite' ? 8843 : partie1 === 'vol' ? 8844 : partie1 === 'rescape' ? 8845 : 8841 + Number(process.env.RANG || 0) * 10;
 const serveur = await demarrerServeur(PORT), nav = await lancerNavigateur(), erreurs = [];
 async function arriver(vueEpave) {
   const c = await nav.newContext({ viewport: { width: 1280, height: 720 } }), p = await c.newPage();
@@ -162,6 +162,22 @@ if (!partie1 || partie1 === 'vol') { // jusqu'à la station depuis le poste : vo
   const e1 = await p.evaluate(() => { const x = window.EPAVE.partie.etat.expedition; return { poi: x.abordage?.poi, poste: x.abordage?.poste, x: x.x, y: x.y, c: x.contamination, escale: x.escale, etape: window.EPAVE.abordage.poste?.etat?.etape }; });
   ok(e1.poi === e0.i && e1.poste === 1 && e1.escale === undefined, `arrivé aux commandes au lieu choisi (${e1.etape})`); ok(Math.abs(Math.hypot(e1.x - e0.x, e1.y - e0.y) - e0.d) < 400 && e1.c > e0.c, `le trajet compte : ${Math.round(e0.d)} km, contamination ${e0.c.toFixed(2)} puis ${e1.c.toFixed(2)}`); await clic('arrivee');
   await p.context().close();
+}
+if (!partie1 || partie1 === 'rescape') { // quelqu'un de coincé dans une épave : le trouver, l'envoyer à bord, le revoir à la cantine
+  const p = await arriver('visiere'), grand = async (v) => { if (process.env.PHOTOS) await p.setViewportSize(v ? { width: 1600, height: 900 } : { width: 640, height: 400 }); };
+  const qui = await p.evaluate(async () => { const { rescapeIci } = await import('/src/rescapes.js'), x = window.EPAVE.expedition, e = x.etat.pois.find((q) => q.type === 'epave' && !q.legende && !q.objectif && rescapeIci(q.graine, window.EPAVE.partie.etat)); x.teleporter(e.x + 160, e.y); x.identifierPres(500); x.combat.essai.vider(); x.combat.essai.invulnerable = 1e9; window.cible = e; return rescapeIci(e.graine, window.EPAVE.partie.etat); });
+  await p.waitForTimeout(700); const c = await p.evaluate(() => window.EPAVE.expedition.versEcran(window.cible.x, window.cible.y)); await p.mouse.click(c.x, c.y); await p.waitForSelector('dialog[open] button[data-id="aborder"]');
+  ok(/trace de chaleur/.test(await p.locator('dialog[open]').innerText()), 'le panneau annonce une trace de chaleur'); await p.locator('dialog[open] button[data-id="aborder"]').click(); await attendre(p); await p.waitForTimeout(1500);
+  const voir = () => V(p, (v) => { const h = v.objets.find((o) => o.pose.genre === 'personne'); return h && { qui: h.pose.qui, cache: h.hidden, c: h.cell }; }); let h = await voir(); ok(h?.qui === qui && !h.cache, `${qui} est là`);
+  const devant = (d, tour = 0) => V(p, (v, a) => { const h = v.objets.find((o) => o.pose.genre === 'personne'), f = h.pose.face, S = v.S; v.regarder(h.cell[0], h.cell[1], 0); S.pos.set(h.o.position.x + Math.sin(f) * a[0], 0, h.o.position.z + Math.cos(f) * a[0]); S.yaw = S.yawT = f + a[1]; S.tang = -0.06; v.avancer(0.3); }, [d, tour]);
+  await grand(1); await devant(2.4); await photo(p, `rescape-${qui}`); await V(p, (v, q) => v.parler(q), qui); await p.waitForTimeout(500); await V(p, (v) => v.avancer(2.5)); await photo(p, `rescape-${qui}-parle`); await grand(0);
+  await p.keyboard.press('Digit1'); await p.waitForTimeout(300); ok(await p.evaluate((q) => `${q}:sauve` in window.EPAVE.partie.etat.comptoir.liens, qui), '« venez » est retenu'); await V(p, (v) => { v.dialogue.fermer(); v.avancer(0.2); }); ok(!(await voir()).cache, 'tant qu\'on regarde, la personne est là');
+  await devant(2.4, Math.PI); h = await voir(); ok(h.cache, 'on tourne le dos : elle est partie vers le sas');
+  await p.evaluate(() => window.EPAVE.partie.sauverMaintenant()); await p.reload(); await p.waitForFunction(() => window.EPAVE?.pret); await p.getByRole('button', { name: 'Continuer' }).click(); await attendre(p); ok(!(await voir()), 'après un rechargement, elle n\'est plus dans l\'épave');
+  await p.waitForTimeout(600); await p.keyboard.press('KeyX'); await p.waitForTimeout(250); await p.keyboard.press('KeyX'); const suite = p.locator('dialog.fenetre-abordage[open] .bouton-principal'); await suite.waitFor({ timeout: 20000 }).catch(() => {}); if (await suite.count()) await suite.click(); await voler(p);
+  await monter(p, STATION); await attendre(p); await p.waitForTimeout(1500); const l = await V(p, (v) => v.objets.filter((o) => o.pose.genre === 'personne').map((o) => o.pose.qui)); ok(l.length === 4 && l.includes(qui), `à la station : ${l.join(', ')}`);
+  await grand(1); await V(p, (v, q) => { const h = v.objets.find((o) => o.pose.qui === q), f = h.pose.face, S = v.S; v.regarder(h.cell[0], h.cell[1], 0); S.pos.set(h.o.position.x + Math.sin(f) * 2.6, 0, h.o.position.z + Math.cos(f) * 2.6); S.yaw = S.yawT = f; v.avancer(0.4); }, qui); await photo(p, 'rescape-cantine'); await V(p, (v, q) => v.parler(q), qui); await p.waitForTimeout(300); ok(await V(p, (v) => v.dialogue.noeud) === 'cantine', 'une autre conversation, à table'); await V(p, (v) => v.dialogue.fermer());
+  await V(p, (v) => v.parler('odile')); await p.waitForTimeout(300); const r = p.locator('.ab-visiere .dlg-choix button', { hasText: 'retrouvé' }); ok(await r.count() === 1, 'Odile attend la nouvelle'); const f0 = (await cale(p)).f; await r.click(); await p.waitForTimeout(300); ok((await cale(p)).f === f0 + 30, 'la récompense est versée, une fois'); ok(await V(p, (v) => v.dialogue.noeud) === 'retrouve', 'et elle répond'); await grand(0); await p.context().close();
 }
 ok(!erreurs.length, `aucune erreur${erreurs.length ? ` : ${erreurs.slice(0, 3).join(' | ')}` : ''}`);
 await nav.close(); serveur.close?.(); process.exit(ko ? 1 : 0);

@@ -46,7 +46,7 @@ export const TEXTES_EQUIPAGES = {
 export const AGRANDISSEMENT_TETE = 2.4;
 export const COUS = {
   seraphin: [0.0, 1.4863, 0.0385], nour: [-0.0009, 1.3617, 0.0109], basile: [-0.0027, 1.5269, 0.0133], ade: [0.0, 1.4021, 0.0258], tomas: [0.0016, 1.5023, 0.0144], lise: [0.0008, 1.353, 0.0183], corvin: [0.0, 1.4982, 0.0133], mirek: [-0.0012, 1.3537, 0.0159], yse: [0.0, 1.2995, 0.0313], oriane: [0.0, 1.3419, 0.0714], anselme: [0.0015, 1.4952, 0.0124],
-  garance: [-0.0017, 1.3517, 0.0232], lothar: [0.0, 1.4913, 0.0113], odile: [-0.0024, 1.3741, 0.033],
+  garance: [-0.0017, 1.3517, 0.0232], lothar: [0.0, 1.4913, 0.0113], odile: [-0.0024, 1.3741, 0.033], rocher: [0.0, 1.3444, 0.0642], paul: [0.0016, 1.4418, 0.0087],
 };
 
 // Les stations : on y accoste, on s'y promène, on y fait travailler sur son vaisseau.
