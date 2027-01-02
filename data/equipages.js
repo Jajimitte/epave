@@ -18,6 +18,9 @@
 //   liens : { 'sujet:réponse' ou 'sujet': nœud } : par où commence la conversation si on a déjà répondu.
 
 import { SOUVENIRS, MUR } from './souvenirs.js';
+import { STATIONS_SUITE, GENS_STATIONS } from './stations.js';
+import { GENS_RESCAPES } from './rescapes.js';
+import { SCHEMAS } from './schemas.js';
 export const TEXTES_EQUIPAGES = {
   bouton: 'Monter à bord',
   aide: 'Des gens vivent ici. On peut leur parler, troquer, et revenir quand on veut.',
@@ -36,7 +39,7 @@ export const TEXTES_EQUIPAGES = {
   soin: 'soins',
   sansVue: 'À bord',
   rescape: 'Il y a un point chaud, tout au fond. Ça bouge pas comme les autres.',
-  station: { rescape: 'De retour', signale: 'J\'ai capté une station : {nom}. C\'est un chantier naval, on peut s\'y poser.', piloter: 'Y aller', bouton: 'Accoster tout de suite', aide: 'Un chantier naval avec une cantine. On peut y améliorer le vaisseau et revenir quand on veut.', objectif: 'Faire un tour · X pour rentrer au vaisseau' },
+  station: { rescape: 'De retour', signale: 'J\'ai capté une station : {nom}. On peut s\'y poser.', piloter: 'Y aller', bouton: 'Accoster tout de suite', aide: 'On peut s\'y promener, parler aux gens, améliorer le vaisseau, et revenir quand on veut.', objectif: 'Faire un tour · X pour rentrer au vaisseau' },
   atelier: {
     niveau: '{nom}, niveau {n}', effet: '{nom} : {a} → {b}', plein: 'Faire le plein', dejaPlein: 'Tes réservoirs sont déjà pleins', autre: 'Autre chose',
     tout: 'J\'ai plus rien à te monter, t\'as déjà le meilleur de tout.', bourse: 'Cale et réserves',
@@ -59,9 +62,10 @@ export const STATIONS = [
     accueil: ['GARANCE', "Ici la Carène, prends le quai trois. Et coupe tes moteurs à temps, le dernier m'a cassé deux vitres. L'atelier est au bout du couloir."],
     salles: [{ t: 'A', l: 3, nom: 'Hangar', gens: [] }, { t: 'M', l: 3, nom: 'Atelier', gens: ['garance'] }, { t: 'R', l: 2, nom: 'Armurerie', gens: ['lothar'] }, { t: 'Q', l: 3, nom: 'Cantine', gens: ['odile'] }],
   },
+  ...STATIONS_SUITE, // les autres, et leurs plans : data/stations.js
 ];
 // Une épave sur trois garde quelqu'un, tant qu'il reste quelqu'un à trouver (src/rescapes.js).
-export const RESCAPES = ['rocher', 'paul'];
+export const RESCAPES = ['rocher', 'paul', ...Object.keys(GENS_RESCAPES)]; // toujours ajouter à la fin
 export const habiteDe = (rang) => (rang >= STATION ? STATIONS[(rang - STATION) % STATIONS.length] : EQUIPAGES[rang % EQUIPAGES.length]);
 
 export const EQUIPAGES = [
@@ -313,13 +317,14 @@ export const GENS = {
     nom: 'Odile', role: 'Tient la cantine', debut: 'debut', retour: 'encore',
     n: {
       debut: { texte: "Assieds-toi, je te sers une soupe. Demande pas ce qu'il y a dedans, moi-même je suis pas sûre.", choix: [{ t: 'Prendre un bol', id: 1, effet: { soin: 0.5 }, vers: 'bol' }, { t: 'Qui vient ici ?', vers: 'gens' }, { t: MUR.choix, aRendre: true, vers: 'mur' }, { t: 'J\'ai retrouvé Mme Rocher', siLien: 'rocher:sauve', lien: 'merci-rocher:dit', gain: { ferraille: 30, donnees: 2 }, vers: 'retrouve' }, { t: 'J\'ai retrouvé Paul', siLien: 'paul:sauve', lien: 'merci-paul:dit', gain: { ferraille: 30, donnees: 2 }, vers: 'retrouve' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
-      encore: { texte: "J'ai gardé ta place. Bon, j'ai surtout viré celui qui était dessus.", choix: [{ t: 'Prendre un bol', id: 1, effet: { soin: 0.5 }, vers: 'bol' }, { t: 'Qui vient ici ?', vers: 'gens' }, { t: MUR.choix, aRendre: true, vers: 'mur' }, { t: 'J\'ai retrouvé Mme Rocher', siLien: 'rocher:sauve', lien: 'merci-rocher:dit', gain: { ferraille: 30, donnees: 2 }, vers: 'retrouve' }, { t: 'J\'ai retrouvé Paul', siLien: 'paul:sauve', lien: 'merci-paul:dit', gain: { ferraille: 30, donnees: 2 }, vers: 'retrouve' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
+      encore: { texte: "J'ai gardé ta place. Bon, j'ai surtout viré celui qui était dessus.", choix: [{ t: 'Prendre un bol', id: 1, effet: { soin: 0.5 }, vers: 'bol' }, { t: 'J\'ai une lettre pour toi', siLien: 'lettres:prises', lien: 'lettre-odile:donnee', gain: { ferraille: 20 }, vers: 'lettre' }, { t: 'Qui vient ici ?', vers: 'gens' }, { t: MUR.choix, aRendre: true, vers: 'mur' }, { t: 'J\'ai retrouvé Mme Rocher', siLien: 'rocher:sauve', lien: 'merci-rocher:dit', gain: { ferraille: 30, donnees: 2 }, vers: 'retrouve' }, { t: 'J\'ai retrouvé Paul', siLien: 'paul:sauve', lien: 'merci-paul:dit', gain: { ferraille: 30, donnees: 2 }, vers: 'retrouve' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
       bol: { texte: "Voilà, ça va mieux. T'étais tout gris en arrivant.", choix: [{ t: 'Qui vient ici ?', vers: 'gens' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
       gens: { texte: "Des ferrailleurs, des familles. Et des gens qui cherchent quelqu'un. Ils laissent un mot sur le mur, à côté de la porte. Quand on retrouve la personne, on enlève le mot. Il y en a de plus en plus.", choix: [{ t: 'Je peux aider ?', vers: 'aide' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
+      lettre: { texte: "Pour moi ? J'attends rien, pourtant. … C'est une petite qu'on a nourrie ici un hiver. Elle a ouvert une cantine. Elle demande si je veux bien lui donner la recette. Mais c'est pas une recette ! C'est ce qui reste ! … Je vais lui écrire ça.", choix: [{ t: 'Qui vient ici ?', vers: 'gens' }] },
       retrouve: { texte: "C'est vrai ? Alors enlève le mot toi-même, vas-y. Doucement, il est vieux, le papier. … On avait mis un peu d'argent de côté, pour ça. Si, si, tu prends.", choix: [{ t: 'Qui vient ici ?', vers: 'gens' }] },
       aide: { texte: MUR.aide, choix: [{ t: MUR.choix, aRendre: true, vers: 'mur' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
-      mur: { texte: MUR.mur, choix: SOUVENIRS.map((s) => ({ t: s.t, siLien: `${s.id}:trouve`, lien: `rendu-${s.id}:dit`, gain: s.gain, vers: `mur-${s.id}` })) },
-      ...Object.fromEntries(SOUVENIRS.map((s) => [`mur-${s.id}`, { texte: s.odile, choix: [{ t: MUR.autre, aRendre: true, vers: 'mur' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] }])),
+      mur: { texte: MUR.mur, choix: SOUVENIRS.filter((s) => !s.pour).map((s) => ({ t: s.t, siLien: `${s.id}:trouve`, lien: `rendu-${s.id}:dit`, gain: s.gain, vers: `mur-${s.id}` })) },
+      ...Object.fromEntries(SOUVENIRS.filter((s) => !s.pour).map((s) => [`mur-${s.id}`, { texte: s.odile, choix: [{ t: MUR.autre, aRendre: true, vers: 'mur' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] }])),
       etal: { texte: "C'est pas une boutique, c'est ce qu'il me reste. Je te le fais au prix où je l'ai payé.", choix: [{ t: 'Un stimpak', cout: { ferraille: 14 }, gain: { stimpak: 1 }, vers: 'etal' }, { t: 'Une batterie', cout: { ferraille: 7 }, gain: { batterie: 1 }, vers: 'etal' }] },
     },
   },
@@ -347,3 +352,13 @@ export const GENS = {
     },
   },
 };
+// Les gens des autres stations, toujours après les autres : on se souvient d'une rencontre par le rang.
+Object.assign(GENS, GENS_STATIONS, GENS_RESCAPES);
+
+// Ce qu'on leur rapporte : une affaire à rendre (data/souvenirs.js), un plan à monter (data/schemas.js). Chacun a sa réplique.
+const proposer = (qui, choix, noeud, texte) => {
+  const n = GENS[qui].n; for (const k of new Set([GENS[qui].debut, GENS[qui].retour])) n[k].choix = [choix, ...n[k].choix];
+  n[noeud] = { texte, choix: [] };
+};
+for (const s of SOUVENIRS) if (s.pour) proposer(s.pour, { t: s.t, siLien: `${s.id}:trouve`, lien: `rendu-${s.id}:dit`, gain: s.gain, vers: `rendu-${s.id}` }, `rendu-${s.id}`, s.odile);
+for (const s of SCHEMAS) proposer(s.chez, { t: s.t, detail: s.effet, siLien: `${s.id}:trouve`, lien: `${s.id}-fait:oui`, cout: s.cout, vers: s.id }, s.id, s.fait);

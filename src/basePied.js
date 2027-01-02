@@ -7,7 +7,7 @@
 import { horloge } from './horloge.js';
 import { reglages } from './reglages.js';
 import { TAILLES_TEXTE } from '../data/regles.js';
-import { poserPied, moteurPied } from './moteurPied.js';
+import { hotePied, poserPied, moteurPied } from './moteurPied.js';
 import { niveauBase, GRAINE_BASE } from './baseNiveau.js';
 import { creerTactile, auDoigt } from './tactile.js';
 import { butinVide } from './abordage.js';
@@ -21,7 +21,8 @@ let place = null; // où l'on était : on y revient en sortant d'un écran
 export async function creerBasePied(ecran, { choisir, partir }) {
   const V = await moteurPied(), E = V.essai, { THREE } = V.atelier;
   let trace = '', stop = null, dehors = null, visible = false;
-  const hote = poserPied(ecran, ecran.firstChild);
+  // Parti pendant le chargement : l'écran d'après a déjà pris la vue, on ne la lui reprend pas (baseEcran la pose en entrant).
+  const hote = ecran.hidden || !ecran.offsetParent && getComputedStyle(ecran).display === 'none' ? hotePied() : poserPied(ecran, ecran.firstChild);
   const ouvertes = () => Boolean(document.querySelector('dialog[open],.base-panneau:not([hidden])'));
   const doigt = auDoigt() && creerTactile({ racine: ecran, enJeu: () => visible && !ouvertes(), regarder: (x, y) => V.tourner(x, y), boutons: [] }); // « Partir » et « Lampe » se touchent déjà à l'écran
 
@@ -50,7 +51,7 @@ export async function creerBasePied(ecran, { choisir, partir }) {
     for (const { id, n, terrain } of liste) salles[terrain] = { id, n, nom: noms[id], borne: bornes[id], gens: gens[id] || [] };
     const plan = { ...reste, salles, debout: liste.length }, cle = JSON.stringify([plan, modele]);
     if (cle === trace && E.N?.habite?.base) return;
-    trace = cle; await Promise.all([...new Set(Object.values(gens).flat().map((g) => g.nef))].map((nef) => V.chargerGens(nef).catch(() => { for (const s of salles) if (s) s.gens = s.gens.filter((g) => g.nef !== nef); })));
+    trace = cle; await Promise.all([...new Set(Object.values(gens).flat().flatMap((g) => g.nefs))].map((nef) => V.chargerGens(nef).catch(() => { for (const s of salles) if (s) s.gens = s.gens.filter((g) => !g.nefs.includes(nef)); })));
     if (cle !== trace) return; // un autre état est arrivé pendant le chargement
     garder(); hote.style.setProperty('--tx', String((TAILLES_TEXTE.find((t) => t.id === reglages.valeurs.tailleTexte)?.px || 16) / 16));
     if (doigt) V.auDoigt(true);

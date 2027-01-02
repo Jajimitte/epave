@@ -74,7 +74,7 @@ export const TEXTES_ABORDAGE = {
     blesse: 'Le héros est revenu blessé : un stimpak le soignera à bord de la prochaine épave.',
   },
   nomsButin: {
-    ferraille: 'ferraille', echantillons: 'échantillons', donnees: 'données',
+    minerai: 'minerai', batterie: 'batterie', ferraille: 'ferraille', echantillons: 'échantillons', donnees: 'données',
     stimpak: 'stimpak', journal: 'journal', plan: 'plan de vaisseau',
   },
 };
@@ -106,5 +106,21 @@ export const JOURNAUX = [
   { id: 'chair2', destin: 'chair', titre: 'Journal de bord, l\'air', texte: 'On a plus d\'air qu\'avant. Trois jours d\'avance ! C\'est le truc dans les murs qui en fabrique. Le capitaine a interdit d\'y toucher.' },
   { id: 'chair3', destin: 'chair', titre: 'Journal de bord, les portes', texte: 'Ce matin les portes se sont ouvertes avant qu\'on arrive. Elle connaît nos horaires. Les jeunes lui disent bonjour.' },
   { id: 'chair4', destin: 'chair', titre: 'Journal de bord, à qui lira', texte: 'On a plus besoin de manger, et presque plus besoin de marcher. Vous inquiétez pas pour nous. Venez. Elle dit que le Phare est tout près.' },
+  { id: 'abandon1', destin: 'abandon', titre: "Carnet de la cuisinière, lundi", texte: "Un homme de la Régie est monté ce matin. Poli. Il a compté les assiettes. Je lui ai proposé un café, il a noté « un café »." },
+  { id: 'abandon2', destin: 'abandon', titre: "Carnet de la cuisinière, mercredi", texte: "Ils nous ont donné des numéros. Le mien c'est 30. Le petit trouve ça drôle. Il m'appelle Madame Trente." },
+  { id: 'abandon3', destin: 'abandon', titre: "Carnet de la cuisinière, vendredi", texte: "On nous demande de changer de vaisseau, avec un seul sac. « C'est pour la nuit. » Le capitaine a demandé quelle nuit. On lui a pas répondu." },
+  { id: 'abandon4', destin: 'abandon', titre: "Carnet de la cuisinière, samedi", texte: "Mon sac est prêt. J'ai laissé la soupe sur le feu, tout doux, pour quand on reviendra. Si c'est vous qui lisez : éteignez, s'il vous plaît." },
+  { id: 'j09', titre: "Réclamation, cabine 14", texte: "C'est la quatrième fois que j'écris. Mon voisin du dessus marche toute la nuit. Il y a pas de dessus. On est au pont 1." },
+  { id: 'j10', titre: "Mot sur une porte", texte: "Léo, je suis partie aux machines, il reste des pâtes. Je reviens dans vingt minutes. (En dessous, une autre écriture : ça fait deux jours, je suis allé voir.)" },
+  { id: 'j11', titre: "Cahier d'école", texte: "Dictée. « Le vaisseau avance dans la nuit. » 9 sur 10. Attention à ton écriture. Et arrête de dessiner le monsieur dans la marge, il y a pas de monsieur." },
+  { id: 'j12', titre: "Journal du bord, pari", texte: "Pari du soir : combien de coups dans la cloison avant minuit ? J'avais dit huit. Il y en a eu huit. Ensuite Karim a dit « et si je dis douze ? », et il y en a eu douze. On joue plus." },
+  { id: 'j13', titre: "Note de service", texte: "Il est rappelé à l'équipage que la porte du sas 2 se ferme à clé. On ne l'ouvre pas quand ça frappe. Même si ça frappe poliment." },
+  { id: 'j14', titre: "Lettre jamais envoyée", texte: "Maman, tout va bien, je mange. J'ai un ami à bord, il s'appelle Nils. Il est tout le temps là. Les autres disent qu'ils ne le connaissent pas, mais tu sais comment sont les gens." },
+  { id: 'j15', titre: "Registre des réparations", texte: "Ampoule couloir B, changée. Ampoule couloir B, changée. Ampoule couloir B, changée. J'ai demandé à la petite pourquoi elle les dévisse. Elle m'a dit que c'est plus gentil dans le noir, pour eux." },
+  { id: 'j16', titre: "Message audio retranscrit", texte: "« … si quelqu'un passe par là, on est quatre, on va bien, on a de l'eau. Je répète, on est quatre. » Puis une autre voix, tout près du micro : « cinq »." },
+  { id: 'j17', titre: "Carnet du jardinier", texte: "Les tomates poussent vers la cloison, plus vers la lampe. J'ai tourné les pots. Le lendemain elles avaient retourné les pots." },
+  { id: 'j18', titre: "Fiche de quart, oubliée", texte: "Rien à signaler. Rien à signaler. Rien à signaler. Je signale que ça fait trois nuits que c'est pas moi qui écris « rien à signaler »." },
+  { id: 'j19', titre: "Liste de courses", texte: "Sel, piles, ficelle, biscuits. Un cadeau pour Jeanne. Quelque chose qui fait de la lumière, elle dort mal. Pas trop cher. Bon, si, un peu cher." },
+  { id: 'j20', titre: "Mode d'emploi annoté", texte: "« En cas de panne, ne paniquez pas. » (Au stylo : facile à dire.) « Attendez les secours. » (Au stylo : on est les secours.)" },
 ];
-export const SUITES_JOURNAUX = { froid: 'Ceux qui ont gelé', feu: 'Ceux qui ont mis le feu', lutte: 'Ceux qui se sont battus', chair: 'Ceux qui sont restés' }; // titres aux Archives
+export const SUITES_JOURNAUX = { abandon: 'Ceux qui sont partis', froid: 'Ceux qui ont gelé', feu: 'Ceux qui ont mis le feu', lutte: 'Ceux qui se sont battus', chair: 'Ceux qui sont restés' }; // titres aux Archives

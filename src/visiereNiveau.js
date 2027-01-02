@@ -19,6 +19,7 @@
 import { creerAlea, deriver } from './alea.js';
 import { NIVEAU, COMBAT, TEXTES_VISIERE } from '../data/visiere.js';
 import { DESTINS } from '../data/destins.js';
+import { niveauStation } from './stationNiveau.js';
 import { destinDe } from './visiereDestins.js';
 
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -26,6 +27,7 @@ export const cleArete = (a, b, c, d) => (a < c || (a === c && b < d) ? `${a},${b
 const TYPE = { quartiers: 'Q', soute: 'A', machines: 'M', infirmerie: 'I', passerelle: 'P', laboratoire: 'L', reserve: 'R' };
 
 export function creerNiveau(epave, ennemis = []) {
+  if (epave.habite?.plan) return niveauStation(epave); // une station dessinée à la main
   const a = creerAlea(deriver(epave.graine, 60));
   const S = epave.segments, c0 = epave.colMin;
   const L = epave.colMax - c0, H = epave.ponts * 3;

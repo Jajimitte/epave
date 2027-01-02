@@ -39,14 +39,15 @@ const J = TA.journal;
 const entre = (a, [min, max]) => min + Math.floor(a() * (max - min + 1));
 const ensemble = (t) => new Set(typeof t === 'string' && t ? t.split(';') : []);
 
+const QUANTITES = ['ferraille', 'minerai', 'echantillons', 'donnees', 'stimpak', 'batterie'];
 export function butinVide() {
-  return { ferraille: 0, echantillons: 0, donnees: 0, stimpak: 0, journaux: [], plans: [] };
+  return { ferraille: 0, minerai: 0, echantillons: 0, donnees: 0, stimpak: 0, batterie: 0, journaux: [], plans: [] };
 }
 
 export function texteButin(b) {
   const N = TA.nomsButin;
   const l = [];
-  for (const id of ['ferraille', 'echantillons', 'donnees', 'stimpak']) if (b[id] > 0) l.push(`+${b[id]} ${N[id]}`);
+  for (const id of QUANTITES) if (b[id] > 0) l.push(`+${b[id]} ${N[id]}`);
   if (b.journaux?.length) l.push(`${b.journaux.length} ${N.journal}`);
   if (b.plans?.length) l.push(`${b.plans.length} ${N.plan}`);
   return l.join(', ');
@@ -200,7 +201,7 @@ export function creerAbordage({ epave, etat, persistant, stats, menace = 1, mult
     return r;
   }
   function ajouterButin(r) {
-    for (const id of ['ferraille', 'echantillons', 'donnees', 'stimpak']) butin[id] += r[id] || 0;
+    for (const id of QUANTITES) butin[id] = (butin[id] || 0) + (r[id] || 0);
     for (const j of r.journaux) if (!butin.journaux.includes(j)) butin.journaux.push(j);
     for (const p of r.plans) butin.plans.push(p);
   }
@@ -210,6 +211,7 @@ export function creerAbordage({ epave, etat, persistant, stats, menace = 1, mult
     if (!t || ouverts.has(t.objet.id)) return null;
     ouverts.add(t.objet.id);
     const r = t.genre === 'caisse' ? ouvrirCaisse(t.objet) : lireConsole(t.objet);
+    hote.trouver?.(t.objet, r, t.genre);
     ajouterButin(r);
     const texte = texteButin(r);
     if (t.genre === 'caisse') hote.journal(texte ? J.caisse.replace('{butin}', texte) : J.caisseVide, texte ? 'gain' : 'info');

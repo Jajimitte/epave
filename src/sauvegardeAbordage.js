@@ -5,7 +5,7 @@
 //   trouvés, pour l'étape des vaisseaux). Les consommables sont validés par heros.js (E8).
 // Expédition : abordage (null, ou l'épave en cours : graine, poi, position x et y du héros,
 //   pv, batterie, butin ramassé, ennemis blessés « id:pv; », salle précédente, vis et memo : place et mémoire de la vue visière ; h : équipage d'un vaisseau habité), epaves
-//   ({ graine: { c, v, o, m, f } } : contamination au premier abordage, salles vues, caisses et
+//   ({ graine: { c, v, o, m, f, r } } : contamination au premier abordage, salles vues, caisses et
 //   consoles ouvertes, ennemis tués, fouillée), pvHeros (santé du héros entre deux
 //   abordages, null = pleine).
 
@@ -25,6 +25,8 @@ function validerButin(b) {
     ferraille: Math.max(0, Math.floor(n(b?.ferraille))),
     echantillons: Math.max(0, Math.floor(n(b?.echantillons))),
     donnees: Math.max(0, Math.floor(n(b?.donnees))),
+    minerai: Math.max(0, Math.floor(n(b?.minerai))),
+    batterie: Math.max(0, Math.floor(n(b?.batterie))),
     stimpak: Math.max(0, Math.floor(n(b?.stimpak))),
     journaux: liste(b?.journaux, /^[a-z0-9.-]{1,40}$/, 50),
     plans: Array.isArray(b?.plans) ? b.plans.filter((x) => typeof x === 'string' && /^[a-z0-9.-]{1,40}$/.test(x)).slice(0, 50) : [],
@@ -42,6 +44,7 @@ export function validerExpeditionAbordage(x) {
         o: ids(e.o, /^[ck][0-9.]+$/),
         m: ids(e.m, /^e[0-9.]+$/),
         f: e.f ? 1 : 0,
+        ...(typeof e.r === 'string' && /^[a-z]{0,20}$/.test(e.r) ? { r: e.r } : {}), // qui attend là (src/rescapes.js)
       };
     }
   }

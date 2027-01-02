@@ -14,7 +14,8 @@ import { garnir } from './visiereDestins.js';
 import { peindre } from './visiereMatieres.js';
 import { DIRS, cleArete } from './visiereNiveau.js';
 import { ENNEMIS_ABORDAGE } from '../data/ennemisAbordage.js';
-import { GENS, COUS, AGRANDISSEMENT_TETE, TEXTES_EQUIPAGES } from '../data/equipages.js';
+import { GENS, AGRANDISSEMENT_TETE, TEXTES_EQUIPAGES } from '../data/equipages.js';
+import { corpsDe } from './visages.js';
 
 export const CELL = 4, HT = 3;
 const CAISSE = { l: 0.9, p: 0.6, y: 0.735 }; // la caisse du kit : largeur, profondeur, dessus
@@ -89,8 +90,8 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     FOGC[t] = new THREE.Color(TH[t].fog);
     WM[t] = M.wall; // parois invisibles (elles arrêtent la lampe et les clics) : le mur vu est dans le kit
   }
-  const plafonniers = [];
-  for (const id in zones) NEON[id] = jeter(new THREE.MeshStandardMaterial({ color: 0x101010, emissive: TH[zones[id].t].neon, emissiveIntensity: 1.6 }));
+  const plafonniers = [], BLANC = new THREE.Color(0xfff4e6);
+  for (const id in zones) NEON[id] = jeter(new THREE.MeshStandardMaterial({ color: 0x101010, emissive: N.habite ? new THREE.Color(zones[id].lampe || TH[zones[id].t].neon).lerp(BLANC, 0.5) : TH[zones[id].t].neon, emissiveIntensity: 1.6 }));
 
   // --- Pièces répétées : dessinées en lots, limitées aux cases proches du joueur ---
   function kitIn(n, x, y, z, ry, cx, cz, tint = 0xffffff, skip, c2) { const m = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); (LOTS[n] = LOTS[n] || { skip, l: [] }).l.push({ m, cx, cz, c2, c: new THREE.Color(tint) }); }
@@ -155,7 +156,8 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   // --- Cases, murs, baies, portes ---
   const ecrits = new Map(N.ecrits.map((e) => [`${e.x},${e.z},${e.dir}`, e]));
   const baies = new Set(N.baies.map(([x, z, d = 0]) => `${x},${z},${d}`)); // une baie regarde le nord, sauf à la base
-  const milieuBaie = {};
+  const milieuBaie = {}, fonds = new Set(); // le ciel, derrière les baies d'une station dessinée
+  const cielStation = () => { const t = X.ciel ||= new THREE.TextureLoader().load(new URL('../assets/phare/nebuleuse.webp', import.meta.url).href); t.colorSpace = THREE.SRGBColorSpace; return t; };
   for (const [x, z] of N.baies) (milieuBaie[lab(x, z)] ||= []).push(x);
   // Le plafond, un peu plus haut que son modèle : ses goussets et ses tuyaux perçaient les plaques inclinées des murs.
   const LEVE = N.habite === 'vaisseau' ? 0 : 0.18;
@@ -200,7 +202,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
         const w = mesh(X.G.wall, WM[L], 0, HT / 2, 0, grp); w.visible = false; blockers.push(w);
         if (baies.has(`${x},${z},${d}`)) {
           const xs = milieuBaie[id], mil = xs.reduce((n, v) => n + v, 0) / xs.length;
-          if (!N.habite?.base) { const st = new THREE.Mesh(X.G.etoiles, starMat); st.position.set((mil - x) * CELL, HT / 2, -6); grp.add(st); } // la base a un vrai dehors (src/basePied.js)
+          if (N.habite?.plan && !fonds.has(`${id}${d}`)) { fonds.add(`${id}${d}`); const f = new THREE.Mesh(new THREE.PlaneGeometry(70, 39), new THREE.MeshBasicMaterial({ map: cielStation(), fog: false, color: new THREE.Color(2.2, 2.2, 2.2) })); f.position.set(6, 3, -26); grp.add(f); } else if (!N.habite?.base && !N.habite?.plan) { const st = new THREE.Mesh(X.G.etoiles, starMat); st.position.set((mil - x) * CELL, HT / 2, -6); grp.add(st); } // la base a un vrai dehors (src/basePied.js)
           const gl = mesh(X.G.vitre, M.winGlass, 0, 1.65, 0, grp); gl.castShadow = false;
           kitIn('mur_baie', grp.position.x, 0, grp.position.z, WROT[d], x, z, TEINTE.P);
           continue;
@@ -242,7 +244,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   let penombre = 1; // un équipage qui vit à la bougie baisse ses plafonniers
   function eclairage(power) {
     for (const id in roomLights) {
-      const t = zones[id].t, th = TH[t];
+      const t = zones[id].t, th = N.habite ? { ...TH[t], on: new THREE.Color(zones[id].lampe || TH[t].on).lerp(BLANC, 0.68).getHex() } : TH[t];
       for (const l of roomLights[id]) { l.color.set(power ? th.on : th.off); l.base = power ? (t === 'c' ? 4 : 7) : t === 'c' ? 1.6 : t === 'A' ? 4.5 : t === 'S' || t === 'd' ? 2.2 : 3.6; l.distance = power ? 15 : 13; l.base *= (0.35 + 0.65 * penombre) * (zones[id].sombre ? 0.45 : 1); }
       for (const p of plafonniers) if (p.zone === id) { p.color.set(power ? th.on : th.neon); if (power) p.vif = penombre * (zones[id].sombre ? 0.25 : 1); }
       NEON[id].emissive.set(power ? th.on : th.neon); NEON[id].userData.base = (power ? 2.4 : 1.6) * (0.3 + 0.7 * penombre) * (zones[id].sombre ? 0.25 : 1);
@@ -314,9 +316,9 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   }
   // Quelqu'un de l'équipage : le corps respire, la tête suit celui qui approche. La machine de bord flotte.
   function personne(p) {
-    const o = new THREE.Group(), qui = p.modele || p.qui, G = GENS[qui], ph = p.x * 3.1 + p.z; let tete, haut;
+    const o = new THREE.Group(), qui = p.modele || p.qui, G = p.allure ? { nom: p.nom, allure: p.allure } : GENS[qui], ph = p.x * 3.1 + p.z; let tete, haut;
     if (G.machine) { tete = new THREE.Group(); tete.position.y = haut = 1.5; tete.add(kit('intendant', 0.37)); o.add(tete); } else {
-      const c = COUS[qui], corps = kit(`eq_${qui}`); o.add(corps); tete = new THREE.Group(); tete.position.set(...c); tete.rotation.order = 'YXZ'; tete.add(kit(`et_${qui}`, 1 / AGRANDISSEMENT_TETE)); o.add(tete); haut = c[1] + 0.17;
+      const B = corpsDe(THREE, kit, KP, p.allure ? p.qui : qui, G, AGRANDISSEMENT_TETE), c = B.cou, corps = B.corps; o.add(corps); tete = new THREE.Group(); tete.position.set(...c); tete.rotation.order = 'YXZ'; tete.add(B.tete); o.add(tete); haut = c[1] + 0.17;
       anim.push((t) => { const r = Math.sin(t * 1.35 + ph); corps.scale.set(1 + r * 0.004, 1 + r * 0.0022, 1 + r * 0.007); tete.position.y = c[1] * (1 + r * 0.0022); });
     }
     o.position.set(p.x * CELL + p.libre[0], 0, p.z * CELL + p.libre[1]); o.rotation.y = p.face; ranger(o, [p.x, p.z]);

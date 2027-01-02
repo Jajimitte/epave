@@ -129,7 +129,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x020101);
 scene.fog=new THREE.FogExp2(0x040302,0.012);
 const camera=new THREE.PerspectiveCamera(72,1,0.05,80);scene.add(camera);
-scene.add(new THREE.HemisphereLight(0x46504c,0x120d09,0.5));
+const ambiance=new THREE.HemisphereLight(0x46504c,0x120d09,0.5);scene.add(ambiance);
 // bords lissés (4 échantillons par pixel) : sans eux, chaque arête faisait des marches d'escalier
 const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:4}));composer.setPixelRatio(renderer.getPixelRatio());composer.renderTarget1.samples=0;
 composer.addPass(new RenderPass(scene,camera));
@@ -140,9 +140,9 @@ composer.addPass(new OutputPass());
 /* -------- V3 : passe de la visière (dernière passe, une seule) --------
    grain, légère aberration sur les bords, buée et givre, reflet qui glisse avec la tête,
    éclairs (fusée, grille), et l'effet « temps figé » (désaturé, froid, onde). */
-const VISOR={uniforms:{tDiffuse:{value:null},uT:{value:0},uFreeze:{value:0},uRipple:{value:-1},uFlash:{value:0},uFlashCol:{value:new THREE.Color(1,1,1)},uBreath:{value:0},uFrost:{value:0},uYaw:{value:0},uRes:{value:new THREE.Vector2(1,1)},uGrain:{value:.012}},
+const VISOR={uniforms:{tDiffuse:{value:null},uT:{value:0},uFreeze:{value:0},uRipple:{value:-1},uFlash:{value:0},uFlashCol:{value:new THREE.Color(1,1,1)},uBreath:{value:0},uFrost:{value:0},uYaw:{value:0},uRes:{value:new THREE.Vector2(1,1)},uGrain:{value:.012},uVie:{value:0}},
  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`uniform sampler2D tDiffuse;uniform float uT,uFreeze,uRipple,uFlash,uBreath,uFrost,uYaw,uGrain;uniform vec3 uFlashCol;uniform vec2 uRes;varying vec2 vUv;
+ fragmentShader:`uniform sampler2D tDiffuse;uniform float uVie,uT,uFreeze,uRipple,uFlash,uBreath,uFrost,uYaw,uGrain;uniform vec3 uFlashCol;uniform vec2 uRes;varying vec2 vUv;
  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
  float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n2(p);p*=2.03;a*=.5;}return v;}
@@ -161,7 +161,8 @@ const VISOR={uniforms:{tDiffuse:{value:null},uT:{value:0},uFreeze:{value:0},uRip
   col+=uFlashCol*uFlash*(1.-r*.6);
   col+=(h(gl_FragCoord.xy+fract(uT*7.)*vec2(91.,37.))-.5)*uGrain*(1.+uFreeze*.8);
   // étalonnage : couleurs retenues, ombres vert-de-gris, hautes lumières chaudes
-  {float y=dot(col,vec3(.299,.587,.114));col=mix(vec3(y),col,.74);col*=mix(vec3(.90,1.05,.97),vec3(1.05,1.0,.92),smoothstep(.05,.65,y));col=mix(col,col*col*(3.-2.*col),.35);col+=vec3(.010,.013,.011)*(1.-smoothstep(0.,.25,y));}
+  {float y=dot(col,vec3(.299,.587,.114));col=mix(vec3(y),col,mix(.74,1.02,uVie));col*=mix(mix(vec3(.90,1.05,.97),vec3(.95,.99,1.06),uVie),mix(vec3(1.05,1.0,.92),vec3(1.03,1.,.97),uVie),smoothstep(.05,.65,y)); // uVie : là où des gens vivent, les couleurs sont franches
+  col=mix(col,col*col*(3.-2.*col),.35);col+=vec3(.010,.013,.011)*(1.-smoothstep(0.,.25,y));}
   gl_FragColor=vec4(col,1.);}`};
 const visorPass=new ShaderPass(VISOR);composer.addPass(visorPass);const VU=visorPass.uniforms;
 function flash(v,col){VU.uFlash.value=Math.max(VU.uFlash.value,v);VU.uFlashCol.value.set(col)}
@@ -205,7 +206,7 @@ reflets();canvas.addEventListener('webglcontextrestored',reflets);
 /* -------- lampe du casque -------- */
 const lampL=new THREE.SpotLight(0xfff1dc,16,26,.54,.6,.95);lampL.position.set(.12,-.04,-1.12);lampL.castShadow=true;lampL.shadow.mapSize.set(1024,1024);lampL.shadow.bias=-.0006;lampL.shadow.camera.near=.2;
 camera.add(lampL);const lampT=new THREE.Object3D();lampT.position.set(0,-.2,-5);camera.add(lampT);lampL.target=lampT;
-const fill=new THREE.PointLight(0xffd8a8,1.5,7,1.8);fill.position.set(0,0,0);camera.add(fill);
+const fill=new THREE.PointLight(0xffd8a8,1.5,7,1.8);fill.position.set(0,0,0);fill.userData.f=1.5;camera.add(fill);
 
 /* -------- arme (C-14) -------- */
 const gun=new THREE.Group();camera.add(gun);gun.position.set(.235,-.215,-.5);gun.rotation.set(.03,.10,0);
@@ -718,19 +719,23 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
       if (!r) { toast('Déjà fouillé'); return; }
       const lignes = [];
       plusTard(SFX.pick, 700);
+      if (r.chose) lignes.push(['obj', r.chose.nom]);
       if (r.ferraille) lignes.push(['mat', `Ferraille ×${r.ferraille}`]);
+      if (r.minerai) lignes.push(['mat', `Minerai ×${r.minerai}`]);
       if (r.echantillons) lignes.push(['mat', `Échantillons ×${r.echantillons}`]);
       if (r.donnees) lignes.push(['plan', `Données ×${r.donnees}`]);
-      if (r.stimpak) lignes.push(['obj', 'Stimpak']);
+      if (r.stimpak) lignes.push(['obj', r.stimpak > 1 ? `Stimpak ×${r.stimpak}` : 'Stimpak']);
+      if (r.batterie) lignes.push(['obj', 'Batterie']);
       for (const j of r.journaux) lignes.push(['obj', `Journal · ${JOURNAUX.find((v) => v.id === j)?.titre || j}`]);
       if (r.plans.length) lignes.push(['plan', 'Plan de vaisseau']);
-      if (r.souvenir) { lignes.push(['obj', r.souvenir.nom]); plusTard(function dire() { if (CB.on || S.parle || S.doc) { plusTard(dire, 1500); return; } if (!S.dead) say(K, r.souvenir.kael); }, 1400); }
+      if (r.schema) lignes.push(['plan', r.schema.nom]); if (r.souvenir) lignes.push(['obj', r.souvenir.nom]);
+      const mot = r.souvenir?.kael || r.schema?.kael || (r.chose?.neuve && r.chose.kael); if (mot) { plusTard(function dire() { if (CB.on || S.parle || S.doc) { plusTard(dire, 1500); return; } if (!S.dead) say(K, mot); }, 1400); }
       if (direct.actif && g !== 'console') lignes.push(['obj', direct.trouver().texte]);
       if (cache) { if (alea() < 0.5) { S.fusees++; lignes.push(['obj', 'Fusée éclairante']); } else { S.leurres++; lignes.push(['obj', 'Leurre sonore']); } SFX.bump(); }
       monde.ouvrirVisuel(h);
       lootCard(cache ? 'Cache secrète' : g === 'console' ? 'Console lue' : h.label, lignes);
       const j = r.journaux.map((id) => JOURNAUX.find((v) => v.id === id)).find(Boolean);
-      if (j) plusTard(function lire() { if (CB.direct) { plusTard(lire, 1500); return; } if (!CB.on && !S.dead) openDoc(j.titre, 'Journal de bord · gardé pour le Phare', [j.texte]); }, 900);
+      if (j) plusTard(function lire() { if (CB.direct) { plusTard(lire, 1500); return; } if (!CB.on && !S.dead) openDoc(j.titre, 'Journal de bord · gardé pour la base', [j.texte]); }, 900);
       if (h.pose.scellee) raise(h.zone, 'Le métal hurle quand la caisse cède. Dans le noir, quelque chose se déplie.');
       updInv(); setObj(); return;
     }
@@ -768,7 +773,7 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
   function updBag() {
     if (N.habite?.base) return;
     if (N.habite) { const c = cmd.etat().expedition.cargaison, h = `<div><span>${TQ.cale}</span></div><div class="col">${['ferraille', 'echantillons', 'donnees'].map((id) => `<span>${TQ.noms[id]} <b>${Math.floor(c[id] || 0)}</b></span>`).join('')}</div>`; if (h !== bagH) { bagH = h; $('bag').innerHTML = h; } return; }
-    const b = ab.butin, lignes = [['Ferraille', b.ferraille], ['Échantillons', b.echantillons], ['Données', b.donnees], ['Stimpaks', b.stimpak], ['Journaux', b.journaux.length], ['Plans', b.plans.length]].filter(([, n]) => n); if (direct.actif) lignes.push(['Munitions', S.munitions]);
+    const b = ab.butin, lignes = [['Ferraille', b.ferraille], ['Échantillons', b.echantillons], ['Données', b.donnees], ['Minerai', b.minerai || 0], ['Stimpaks', b.stimpak], ['Journaux', b.journaux.length], ['Plans', b.plans.length]].filter(([, n]) => n); if (direct.actif) lignes.push(['Munitions', S.munitions]);
     const tot = HOT.filter((h) => h.pose.objet && !h.pose.genre.startsWith('cache')), h = `<div>${lignes.length === (direct.actif ? 1 : 0) ? '<span>Rien ramassé</span>' : ''}${lignes.map(([n, v]) => `<span>${n} <b>${v}</b></span>`).join('')}</div><div class="col"><span>Fouillé <b>${tot.filter((o) => o.done).length}/${tot.length}</b></span></div>`;
     if (h !== bagH) { bagH = h; $('bag').innerHTML = h; }
   }
@@ -1022,8 +1027,8 @@ function regarderQui(dt){const h=S.parle;S.zoom+=((h?1:0)-S.zoom)*(1-Math.exp(-d
   PQ.pos.set(o.x+vQ.x*d,y+.02,o.z+vQ.z*d);PQ.yaw=Math.atan2(vQ.x,vQ.z);PQ.tang=-.17;PQ.yaw0=S.yaw+(prise?0:(.5-mx)*.45*(h?0:1));PQ.dyaw=Math.atan2(Math.sin(PQ.yaw-PQ.yaw0),Math.cos(PQ.yaw-PQ.yaw0))}
 // Lumière de portrait : la lampe du casque passe de côté, plus douce, avec ses ombres ; un filet froid détache l'épaule.
 const LP=lampL.position.clone(),LT=lampT.position.clone(),vK=new THREE.Vector3();
-function portrait(){const z=S.zoom,k=z*z*(3-2*z);if(k<=0){if(lampL.userData.p){lampL.userData.p=false;lampL.position.copy(LP);lampT.position.copy(LT);lampL.angle=.54;fill.intensity=1.5;flareL.intensity=0;flareL.distance=16}return}
-  lampL.userData.p=true;lampL.position.lerpVectors(LP,vK.set(-.78,REGLAGE.haut,-.12),k);lampT.position.lerpVectors(LT,vK.set(0,.06,-.8),k);lampL.angle=.54+.12*k;lampL.intensity+=(REGLAGE.cle-lampL.intensity)*k;fill.intensity=1.5+(REGLAGE.appoint-1.5)*k;
+function portrait(){const z=S.zoom,k=z*z*(3-2*z);if(k<=0){if(lampL.userData.p){lampL.userData.p=false;lampL.position.copy(LP);lampT.position.copy(LT);lampL.angle=.54;fill.intensity=fill.userData.f;flareL.intensity=0;flareL.distance=16}return}
+  lampL.userData.p=true;lampL.position.lerpVectors(LP,vK.set(-.78,REGLAGE.haut,-.12),k);lampT.position.lerpVectors(LT,vK.set(0,.06,-.8),k);lampL.angle=.54+.12*k;lampL.intensity+=(REGLAGE.cle-lampL.intensity)*k;fill.intensity=fill.userData.f+(REGLAGE.appoint-fill.userData.f)*k;
   if(PQ.h){const o=PQ.h.o.position;flareL.position.set(o.x-Math.sin(PQ.yaw)*.75+Math.cos(PQ.yaw)*.7,PQ.h.ctr.y+.45,o.z-Math.cos(PQ.yaw)*.75-Math.sin(PQ.yaw)*.7);flareL.color.set(0xa9c8ff);flareL.distance=2.6;flareL.intensity=REGLAGE.contre*k}}
 const REGLAGE={haut:.34,cle:2.1,appoint:.7,contre:2.6};
 let procheK=1; // les lumières du casque baissent devant ce qui est collé
@@ -1049,9 +1054,9 @@ function update(dt,t){
    for(const h of HOT)if(!h.hidden)pres(hotCenter(h));
    // Une créature debout : à hauteur des yeux, et toujours prise en compte quand elle est collée. Visées aux pieds, les lumières du casque ne la voyaient plus de près et la brûlaient de blanc.
    let colle=9;for(const m of MOBS)if(m.state!=='mort'){const g=m.mk.g.position;const frappe=m.ia?.mode==='attaque'; /* elle se jette en avant : la tête est bien plus près que les pieds */ if(m.type==='rejeton'&&!frappe){pres(g);continue}const dx=g.x-camera.position.x,dz=g.z-camera.position.z,q=Math.max(.2,Math.hypot(dx,dz)-(frappe?1.05:.45));if(dx*tmpC.x+dz*tmpC.z>q*.4){colle=Math.min(colle,q);d=Math.min(d,q)}}
-   procheK+=(Math.max(.05,Math.min(1,(colle/1.1)**2))-procheK)*Math.min(1,dt*14);fill.intensity=1.5*procheK;
+   procheK+=(Math.max(.05,Math.min(1,(colle/1.1)**2))-procheK)*Math.min(1,dt*14);fill.intensity=fill.userData.f*procheK;
    const k=Math.min(1,Math.max(colle<.5?.02:.07,(d-1)/4.4));lampK+=(k-lampK)*Math.min(1,dt*(k<lampK?20:7))}
-  lampL.intensity=S.lamp?(ab.heros.batterie/ab.heros.batterieMax<.1?10*(Math.random()<.1?.2:1):10)*lampK:0;lumieres();plafonniers();portrait();brume.densite(.045*(1-S.zoom*.65));brume.maj(camera,VRAIES,monde.plafonniers,(S.lamp?.5*Math.max(.3,lampK):0)*(1-S.zoom),scene.fog.color,t);
+  lampL.intensity=S.lamp?(ab.heros.batterie/ab.heros.batterieMax<.1?10*(Math.random()<.1?.2:1):10)*lampK:0;lumieres();plafonniers();portrait();brume.densite((N.habite?.016:.045)*(1-S.zoom*.65));brume.maj(camera,VRAIES,monde.plafonniers,(S.lamp?.5*Math.max(.3,lampK):0)*(1-S.zoom),scene.fog.color,t);
   if(S.lamp&&!fige()){ab.main.user(dt*LAMPE_ALLUMEE);if(ab.heros.batterie<=0){if(cmd.batteries()>0&&cmd.batterie())toast('Batterie changée');else{S.lamp=false;$('bLamp').classList.remove('on');toast('Batterie vide · dans le noir, ils frappent plus fort')}updInv()}}
   muzzle.intensity*=.75;flashSprite.material.opacity*=.7;gun.position.z+=(-.5-gun.position.z)*Math.min(1,dt*12);
   gun.position.y=-.215+bob*.4;gun.rotation.z=S.mt<1?Math.sin(S.mt*Math.PI*2)*.03:0;
@@ -1137,7 +1142,7 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
       epave = ep; ab = a; stats = s; cmd = commandes; alea = creerAlea(deriver(ep.graine, 71, Date.now() & 0xffff));
       N = niveau || creerNiveau(ep, a.ennemis); R = creerRegles(N); lab = N.lab; DOORS = N.portes;
       courant = Boolean(N.verrou) && a.ouverts.has('k900');
-      const habite = Boolean(N.habite); $('app').classList.toggle('paisible', habite); $('app').classList.toggle('chez-nous', Boolean(N.habite?.base)); $('bExit').firstChild.textContent = N.habite?.partir || 'Retour au vaisseau'; const eclaire = habite || courant || (!N.verrou && creerAlea(deriver(ep.graine, 72))() < 0.35);
+      const habite = Boolean(N.habite); VU.uVie.value = habite ? 1 : 0; ambiance.color.set(habite ? 0x8fa3b4 : 0x46504c); ambiance.intensity = habite ? 1.05 : 0.5; fill.color.set(habite ? 0xfff0e0 : 0xffd8a8); fill.userData.f = habite ? 0.35 : 1.5; $('app').classList.toggle('paisible', habite); $('app').classList.toggle('chez-nous', Boolean(N.habite?.base)); $('bExit').firstChild.textContent = N.habite?.partir || 'Retour au vaisseau'; const eclaire = habite || courant || (!N.verrou && creerAlea(deriver(ep.graine, 72))() < 0.35);
       monde = creerMonde(X, { niveau: N, regles: R, graine: ep.graine, ouverts: a.ouverts, courant }); scene.add(monde.world); monde.eclairage(eclaire);
       { const D = DESTINS[N.destin], A = D.air, U = dustMat.uniforms; patine.regler(D.patine); U.uAir.value.set(...(A?.couleur || [1, 0.92, 0.8])); U.uChute.value = A?.chute ?? 0.03; U.uPres.value = A?.presence ?? 0.03; }
       ({ HOT, MOBS, blockers } = monde); TOUTES = Object.values(monde.roomLights).flat();

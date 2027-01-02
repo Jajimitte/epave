@@ -540,10 +540,10 @@ export function creerObjets(THREE, { segments = 1, elevation = 53.5, fusion = nu
     chair, // EG : chair de l'essaim (lambeaux des explosions organiques)
     texGlow: GLOW,
     vaisseau,
-    poi(type, graine) {
+    poi(type, graine, station) {
       if (type === 'epave') return copie(modele(`epave${graine % 3}`, () => L().epave(graine % 3)));
       if (type === 'planete') return copie(modele(`debris${graine % 3}`, () => L().debris(graine % 3))); // champ de débris (« planete » : ancien nom, gardé pour les sauvegardes)
-      if (type === 'marchand') return copie(modele('marchand', L().marchand));
+      if (type === 'marchand') return copie(modele(`marchand-${station || ''}`, () => L().marchand(station)));
       if (type === 'nid') return copie(modele('nid', () => L().nid(false)));
       if (type === 'nidmere') return copie(modele('nidmere', () => L().nid(true)));
       if (type === 'signal') return copie(modele('signal', L().signal));

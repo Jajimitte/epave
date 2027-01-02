@@ -22,8 +22,16 @@ export const SALLES_BASE = {
 // Le hall : là où l'on vit entre deux sorties. Il se remplit avec la base (compté en bâtiments debout).
 export const HALL = { murs: [[4, 'tablee'], [5, 'marmite'], [5, 'rayon:vaisselle'], [6, 'tablee'], [6, 'affiche:regles'], [7, 'couchage'], [8, 'linge'], [9, 'jouets'], [10, 'pousses']], fils: 6, tapis: 5 };
 
-// Le corps prêté à chacun (assets/modeles/decor/equipage-<nef>.glb).
-export const CORPS = { ilse: ['rescapes', 'rocher'], maren: ['carene', 'garance'], aron: ['rescapes', 'paul'], hesse: ['sommeil', 'yse'], orvel: ['carene', 'lothar'], vasko: ['tardive', 'seraphin'], rhea: ['constance', 'mirek'] };
+// L'allure de chacun, d'après son portrait (assets/visages/<id>.webp) ; format : src/visages.js.
+export const CORPS = {
+  ilse: { tete: 'lise', corps: 'rocher', poil: ['#a9b8d6', 1.5], peau: '#fff0e6', habit: '#b8ad96', forme: { largeur: 0.95, long: 1.05, nez: 1.15, joues: 0.95 } },
+  maren: { tete: 'garance', corps: 'garance', poil: '#3c302a', peau: '#a88a78', habit: '#c9a27c', forme: { largeur: 1.03, machoire: 1.05, nez: 1.1 } },
+  aron: { tete: 'tomas', corps: 'paul', poil: '#8a6a50', peau: '#f6e4da', habit: '#a4aeb0', forme: { largeur: 0.96, long: 1.05, nez: 1.2, menton: 1.1 } },
+  hesse: { tete: 'yse', corps: 'yse' },
+  orvel: { tete: 'lothar', corps: 'lothar', poil: '#7a5f4a', peau: '#cfa892', forme: { largeur: 1.05, machoire: 1.08, nez: 1.2 } },
+  vasko: { tete: 'lothar', corps: 'seraphin', peau: '#c3ccd4', poil: '#2c2a2a', habit: '#8b9098', forme: { largeur: 0.92, long: 1.07, nez: 1.3, joues: 0.9, menton: 1.2 } },
+  rhea: { tete: 'mirek', corps: 'mirek', peau: '#f4ddd0', forme: { machoire: 1.05, nez: 1.05 } },
+};
 
 export const AFFICHES_BASE = {
   chantierBase: { fond: '#c3bda9', encre: '#22251f', lignes: ['CHANTIER', '', 'Couper les pompes', 'Caler la coque', 'Compter les clés', '', 'APRÈS, pas avant'] },

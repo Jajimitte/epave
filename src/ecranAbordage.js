@@ -30,8 +30,8 @@ import { creerSas } from './ecranSas.js';
 import { creerPoste } from './poste.js';
 import { prochaines, GRANDS, sceneIndice } from './escales.js';
 import { TEXTES_BOSS } from '../data/textesBoss.js';
-import { rescapeIci, sauves, souvenirIci } from './rescapes.js';
-import { lier } from './comptoir.js';
+import { rescapeIci, sauves, souvenirIci, schemaIci, trouvailleIci } from './rescapes.js';
+import { lie, lier } from './comptoir.js';
 import { commandesDoigt, auDoigt } from './tactile.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TYPES_POI } from '../data/galaxies.js';
@@ -48,6 +48,7 @@ import { creerFluidite, renduLogiciel } from './fluidite.js';
 import { reglages } from './reglages.js';
 import { genererEpave, segmentEn } from './abordageGen.js';
 import { habiteDe, TEXTES_EQUIPAGES } from '../data/equipages.js';
+import { nefsDe } from './visages.js';
 import { genererHabite, echanger } from './vaisseauHabite.js';
 import { batimentsDebout } from './base.js';
 import { creerAbordage, butinVide, dernierMot, texteButin } from './abordage.js';
@@ -260,8 +261,10 @@ export function creerEcranAbordage({ retour, barre = () => null }) {
   // Ceux qu'on va rencontrer : l'équipage, ou celui qui attend dans l'épave ; à la station, aussi ceux qu'on a ramenés.
   let rescapesLa = false;
   async function chargerLesGens(a) {
-    const E = a.h ? habiteDe(a.h - 1) : null; if (E) await visiere.chargerGens(E.id);
-    if (E ? E.station && sauves(partie.etat).length : rescapeIci(a.graine, partie.etat)) rescapesLa = await visiere.chargerGens('rescapes').then(() => true, () => false); // sans leur modèle, l'épave est simplement vide
+    const E = a.h ? habiteDe(a.h - 1) : null; if (E) await Promise.all(nefsDe(E.salles.flatMap((s) => s.gens)).map((n) => visiere.chargerGens(n)));
+    // Sans leur modèle, l'épave est simplement vide.
+    const la = E ? (E.station ? sauves(partie.etat, E.id) : []) : [rescapeIci(a.graine, partie.etat)].filter(Boolean);
+    rescapesLa = la.length ? await Promise.all(nefsDe(la).map((n) => visiere.chargerGens(n))).then(() => true, () => false) : false;
   }
   function demarrerPoste() {
     ex = partie.etat.expedition; graineVol = ex.abordage.graine; hoteVisiere.hidden = hotePoste.hidden = false; hotePoste.classList.remove('dedans');
@@ -278,7 +281,7 @@ export function creerEcranAbordage({ retour, barre = () => null }) {
   let revenu = false;
   async function rentrerABord(butin, mot) {
     if (revenu) return; revenu = true; stop?.(); stop = null; retirerAvant?.(); retirerAvant = null; ab = null; enVisiere = false; const j = jeton;
-    const n = butin.ferraille + butin.echantillons + butin.donnees + butin.journaux.length + butin.plans.length + butin.stimpak;
+    const n = butin.ferraille + butin.echantillons + butin.donnees + butin.journaux.length + butin.plans.length + butin.stimpak + (butin.minerai || 0) + (butin.batterie || 0);
     await poste.revenir(n ? Math.min(6, 1 + Math.floor(n / 12)) : 0, mot); hotePoste.classList.remove('dedans'); if (j === jeton) stop = horloge.chaqueImage((dt) => imagePoste(dt));
   }
 
@@ -305,13 +308,16 @@ export function creerEcranAbordage({ retour, barre = () => null }) {
     const { etat: e, persistant } = ab.exporter();
     Object.assign(ex.abordage, e);
     if (enVisiere) { ex.abordage.vis = visiere.position(); ex.abordage.memo = visiere.memoire(); } else { delete ex.abordage.vis; delete ex.abordage.memo; }
-    ex.epaves[String(p.graine)] = persistant;
+    ex.epaves[String(p.graine)] = { ...persistant, ...qui() };
   }
+  const qui = () => (epave.habite || !enVisiere ? {} : { r: epave.rescape || '' });
 
   // L'affaire de quelqu'un, au fond d'une caisse : dans la poche tout de suite, on ne la perd pas en tombant.
   function trouver(objet, r, genre) {
-    const q = genre === 'caisse' && enVisiere ? souvenirIci(epave, partie.etat) : null; if (!q || q.caisse !== objet.id) return;
-    partie.modifier((e) => lier(e, `${q.s.id}:trouve`)); r.souvenir = q.s; aSauver = true;
+    if (genre !== 'caisse') return; const e = partie.etat, note = (l) => { partie.modifier((x) => lier(x, l)); aSauver = true; };
+    const q = enVisiere ? souvenirIci(epave, e) : null; if (q?.caisse === objet.id) { note(`${q.s.id}:trouve`); r.souvenir = q.s; return; }
+    const P = enVisiere ? schemaIci(epave, e) : null; if (P?.caisse === objet.id) { note(`${P.s.id}:trouve`); r.schema = P.s; return; }
+    const c = trouvailleIci(epave, objet); if (!c) return; for (const [id, n] of Object.entries(c.gain)) r[id] = (r[id] || 0) + n; r.chose = { ...c, neuve: !lie(e, `chose-${c.id}`) }; if (r.chose.neuve) note(`chose-${c.id}:vu`);
   }
 
   function demarrer() {
@@ -339,7 +345,8 @@ export function creerEcranAbordage({ retour, barre = () => null }) {
         tir: (de, vers, genre) => rendu3D && rendu.tir(de, vers, genre),
         mort: (e) => { if (e.type === 'sentinelle') { partie.etat.palmares.sentinelles++; aSauver = true; } if (rendu3D) rendu.mort(e); },
         entree: () => { aSauver = true; },
-        ouvert: (objet, r, genre) => { trouver(objet, r, genre); if (rendu3D) rendu.ouvert(objet); },
+        trouver,
+        ouvert: (objet) => { if (rendu3D) rendu.ouvert(objet); },
         chute: () => chute(),
         sas: () => sortieSas(),
         changement: () => { aSauver = true; },
@@ -507,7 +514,7 @@ export function creerEcranAbordage({ retour, barre = () => null }) {
     const st = partie.etat.consommables?.stimpak || 0;
     if (st !== affichage.stimpak) { affichage.stimpak = st; nbStimpak.textContent = String(st); bStimpak.classList.toggle('vide', st <= 0); }
     const b = ab.butin;
-    const cle = `${b.ferraille}|${b.echantillons}|${b.donnees}|${b.stimpak}|${b.journaux.length}|${b.plans.length}`;
+    const cle = `${b.ferraille}|${b.echantillons}|${b.donnees}|${b.stimpak}|${b.minerai}|${b.batterie}|${b.journaux.length}|${b.plans.length}`;
     if (cle !== affichage.butin) {
       affichage.butin = cle;
       const lignes = [];
@@ -515,7 +522,9 @@ export function creerEcranAbordage({ retour, barre = () => null }) {
       if (b.ferraille) lignes.push(ligne('ferraille', 'Ferraille', b.ferraille));
       if (b.echantillons) lignes.push(ligne('echantillons', 'Échantillons', b.echantillons));
       if (b.donnees) lignes.push(ligne('donnees', 'Données', b.donnees));
+      if (b.minerai) lignes.push(ligne('minerai', 'Minerai', b.minerai));
       if (b.stimpak) lignes.push(ligne(null, 'Stimpaks', b.stimpak));
+      if (b.batterie) lignes.push(ligne(null, 'Batteries', b.batterie));
       if (b.journaux.length) lignes.push(ligne(null, 'Journaux', b.journaux.length));
       if (b.plans.length) lignes.push(ligne(null, 'Plans', b.plans.length));
       listeButin.replaceChildren(...(lignes.length ? lignes : [el('li', { class: 'ab-vide' }, TA.butinVide)]));
@@ -525,7 +534,8 @@ export function creerEcranAbordage({ retour, barre = () => null }) {
   // --- Fins de l'abordage ------------------------------------------------------------------
   function verserButin(etat, butin) {
     const x = etat.expedition;
-    for (const id of ['ferraille', 'echantillons', 'donnees']) x.cargaison[id] = (x.cargaison[id] || 0) + (butin[id] || 0);
+    for (const id of ['ferraille', 'minerai', 'echantillons', 'donnees']) x.cargaison[id] = (x.cargaison[id] || 0) + (butin[id] || 0);
+    if (butin.batterie) ajouterConsommable(etat, 'batterie', butin.batterie);
     if (butin.stimpak) ajouterConsommable(etat, 'stimpak', butin.stimpak); // E8 : plafonné
     etat.journaux = [...new Set([...(etat.journaux || []), ...butin.journaux])];
     etat.plans = [...new Set([...(etat.plans || []), ...butin.plans])];
@@ -549,7 +559,7 @@ export function creerEcranAbordage({ retour, barre = () => null }) {
     const butin = e.butin;
     partie.modifier((etat) => {
       const x = etat.expedition;
-      x.epaves[String(p.graine)] = persistant;
+      x.epaves[String(p.graine)] = { ...persistant, ...qui() };
       if (gagne) {
         verserButin(etat, butin);
         x.pvHeros = e.pv >= ab.heros.pvMax ? null : e.pv;
@@ -564,8 +574,8 @@ export function creerEcranAbordage({ retour, barre = () => null }) {
   function listeRapport(butin, signe = '+') {
     const l = [];
     const N = TA.nomsButin;
-    for (const id of ['ferraille', 'echantillons', 'donnees']) if (butin[id] > 0) l.push(el('li', { class: 'effet-gain' }, svg(ICONES[id], 'viewBox="0 0 24 24" class="icone"'), `${signe}${butin[id]} ${N[id]}`));
-    if (butin.stimpak > 0) l.push(el('li', { class: 'effet-gain' }, `${signe}${butin.stimpak} ${N.stimpak}`));
+    for (const id of ['ferraille', 'minerai', 'echantillons', 'donnees']) if (butin[id] > 0) l.push(el('li', { class: 'effet-gain' }, svg(ICONES[id], 'viewBox="0 0 24 24" class="icone"'), `${signe}${butin[id]} ${N[id]}`));
+    for (const id of ['stimpak', 'batterie']) if (butin[id] > 0) l.push(el('li', { class: 'effet-gain' }, `${signe}${butin[id]} ${N[id]}`));
     const maj = (t) => t.charAt(0).toUpperCase() + t.slice(1);
     for (const j of butin.journaux) l.push(el('li', { class: 'effet-gain' }, `${maj(N.journal)} : « ${JOURNAUX.find((x) => x.id === j)?.titre || j} »`));
     for (let k = 0; k < butin.plans.length; k++) l.push(el('li', { class: 'effet-gain' }, maj(N.plan)));
@@ -651,7 +661,7 @@ export function creerEcranAbordage({ retour, barre = () => null }) {
       const lancer = async () => {
         enVisiere = vueEpave() === 'visiere';
         if (enVisiere) {
-          try { await preparerVisiere(); if (vol && j === jeton) { creerLePoste(); await poste.preparer(visiere, (k) => sas?.avancer(0.6 + k * 0.4), { graine: x.abordage.graine, sorte: x.abordage.graine % 3, coque: modeleVaisseau(), passage: PASSAGES_ORDRE[(x.abordage.j || 0) - 1], chez: x.abordage.l === 1 && x.profondeur === 1 && x.dureeMs < 90000 ? batimentsDebout(partie.etat) : null, signal: x.abordage.j ? 'passage' : x.abordage.l ? 'large' : x.abordage.ob ? sceneIndice(x.abordage.ob) : x.abordage.n ? 'nid' : x.abordage.d ? 'debris' : SIGNAUX[(x.abordage.s || 0) - 1]?.id || '', lots: x.abordage.d?.l.length, boss: x.abordage.n > 1 ? GRANDS[x.abordage.n - 1] : '', nom: x.abordage.n > 1 ? TEXTES_BOSS.types[GRANDS[x.abordage.n - 1]].nom : '', nef: Boolean(x.abordage.h) && !habiteDe(x.abordage.h - 1).station, station: x.abordage.h ? habiteDe(x.abordage.h - 1).nom : '', espece: ESPECES_PAR_SECTEUR[Math.min(ESPECES_PAR_SECTEUR.length, lieuParGraine(x.graine)?.secteur || 1 + Math.floor((x.profondeur - 1) / 5)) - 1] }); await chargerLesGens(x.abordage); if (j === jeton) demarrerPoste(); return; } if (partie.etat.expedition?.abordage) await chargerLesGens(partie.etat.expedition.abordage); if (j === jeton) demarrer(); return; } catch (e) {
+          try { await preparerVisiere(); if (vol && j === jeton) { creerLePoste(); await poste.preparer(visiere, (k) => sas?.avancer(0.6 + k * 0.4), { graine: x.abordage.graine, sorte: x.abordage.graine % 3, coque: modeleVaisseau(), passage: PASSAGES_ORDRE[(x.abordage.j || 0) - 1], chez: x.abordage.l === 1 && x.profondeur === 1 && x.dureeMs < 90000 ? batimentsDebout(partie.etat) : null, signal: x.abordage.j ? 'passage' : x.abordage.l ? 'large' : x.abordage.ob ? sceneIndice(x.abordage.ob) : x.abordage.n ? 'nid' : x.abordage.d ? 'debris' : SIGNAUX[(x.abordage.s || 0) - 1]?.id || '', lots: x.abordage.d?.l.length, boss: x.abordage.n > 1 ? GRANDS[x.abordage.n - 1] : '', nom: x.abordage.n > 1 ? TEXTES_BOSS.types[GRANDS[x.abordage.n - 1]].nom : '', nef: Boolean(x.abordage.h) && !habiteDe(x.abordage.h - 1).station, station: x.abordage.h ? habiteDe(x.abordage.h - 1).nom : '', dehors: x.abordage.h ? habiteDe(x.abordage.h - 1).id : '', espece: ESPECES_PAR_SECTEUR[Math.min(ESPECES_PAR_SECTEUR.length, lieuParGraine(x.graine)?.secteur || 1 + Math.floor((x.profondeur - 1) / 5)) - 1] }); await chargerLesGens(x.abordage); if (j === jeton) demarrerPoste(); return; } if (partie.etat.expedition?.abordage) await chargerLesGens(partie.etat.expedition.abordage); if (j === jeton) demarrer(); return; } catch (e) {
             console.info('Visière :', e);
             visiereEnPanne = true; enVisiere = false; visiere?.liberer();
             if (j === jeton) { hoteVisiere.hidden = true; ecrans.refus(TV.echec, 5000); if (enSignal(x.abordage)) { renoncer(); retour(); return; } }

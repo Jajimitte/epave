@@ -14,13 +14,15 @@ import { boucle, eclos } from './coeur.js';
 import { deriver } from './alea.js';
 import { manqueReserves, noter } from './phareVivant.js';
 import { SOUVENIRS } from '../data/souvenirs.js';
+import { SCHEMAS } from '../data/schemas.js';
+import { TROUVAILLES } from '../data/trouvailles.js';
 
 export const PLACES_VISITEURS = 4;
 export const visite = (id) => VISITES.find((v) => v.id === id) || RENCONTRES.find((v) => v.id === id) || null;
 export const comptoirDepart = () => ({ visiteurs: [], faits: {}, tour: 0, liens: {} });
 
 // --- Ce qu'on a répondu aux gens croisés : 'sujet:réponse', une réponse par sujet ------------------------
-const LIENS = new Set([...Object.values(GENS).flatMap((G) => Object.values(G.n).flatMap((n) => n.choix)), ...RENCONTRES.flatMap((v) => v.choix)].map((c) => c.lien).filter(Boolean).concat(SOUVENIRS.map((s) => `${s.id}:trouve`)));
+const LIENS = new Set([...Object.values(GENS).flatMap((G) => Object.values(G.n).flatMap((n) => n.choix)), ...RENCONTRES.flatMap((v) => v.choix)].map((c) => c.lien).filter(Boolean).concat([...SOUVENIRS, ...SCHEMAS].map((s) => `${s.id}:trouve`), TROUVAILLES.map((s) => `chose-${s.id}:vu`)));
 const sujet = (l) => l.split(':')[0];
 // Lié à une réponse précise ('ade:oui') ou au sujet, quelle que soit la réponse ('ade').
 export const lie = (etat, l) => { const m = etat?.comptoir?.liens || {}; return l.includes(':') ? m[l] !== undefined : Object.keys(m).some((k) => sujet(k) === l); };

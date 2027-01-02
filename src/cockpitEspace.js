@@ -24,7 +24,7 @@ float fbm(vec3 p){float v=0.,a=.5;for(int i=0;i<7;i++){v+=a*br(p);p=p*2.03+vec3(
 
 const VIDE_ECH = 2.3; // le vaisseau du joueur, à la taille de ses pièces
 
-export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: coqueV = 'canonniere', signal = '', station = '' } = {}) {
+export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: coqueV = 'canonniere', signal = '', station = '', dehors = '' } = {}) {
   const { THREE, renderer, T } = A, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(74, 1, 0.4, 12000), al = creerAlea(graine), modele = station ? 'marchand' : `epave${sorte}`, aussi = graine !== LIEUX.graine, hv = creerAlea(deriver(graine, 17));
   // Chaque épave a son coin d'espace : le soleil tourne un peu, la nébuleuse n'est jamais la même.
@@ -116,7 +116,7 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
 
   // --- L'épave, et son collier d'amarrage : le même métal que ses coursives.
   const Dw = station ? { ...LIEUX.epave, ...LIEUX.station } : LIEUX.epave, epave = new THREE.Group(); epave.position.copy(W); epave.rotation.set(station ? 0 : 0.10, Dw.cap, station ? 0 : -0.12); scene.add(epave);
-  const lieu = creerLieux({ THREE, glow })[station ? 'marchand' : 'epave'](sorte); lieu.rotation.set(0, 0, 0); lieu.scale.setScalar(Dw.echelle); epave.add(lieu);
+  const lieu = creerLieux({ THREE, glow })[station ? 'marchand' : 'epave'](station ? dehors : sorte); lieu.rotation.set(0, 0, 0); lieu.scale.setScalar(Dw.echelle); epave.add(lieu);
   const coque = new THREE.Mesh(piece(modele, 'corps').geo, detail(matiere(modele, 'cockpit'), Dw.echelle)); { const v = lieu.children[0]; coque.add(...v.children); lieu.remove(v); lieu.add(coque); }
   for (const l of lieu.userData.lampes) { l.sprite.scale.multiplyScalar(0.42); l.base *= 0.5; }
   epave.updateMatrixWorld(true);

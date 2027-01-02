@@ -1,0 +1,43 @@
+// Ce qui traîne au fond des caisses, selon la pièce où l'on est : des choses de tous les jours, et ce qu'on peut en tirer.
+// Une caisse sur trois environ (CHANCE). gain : en plus du reste ; kael : ce qu'il en dit, la première fois seulement ('chose-<id>:vu').
+// salles : sortes de data/abordage.js ; sans « salles » : partout. destin : seulement dans ces épaves-là (data/destins.js).
+export const CHANCE = 0.34;
+const c = (id, nom, gain, salles, kael, destin) => ({ id, nom, gain, salles, kael, destin });
+export const TROUVAILLES = [
+  c('cuivre', 'Bobine de cuivre', { ferraille: 4 }, ['machines', 'soute', 'reserve'], "Du cuivre. Ça se vend partout, le cuivre."),
+  c('roulement', 'Roulement à billes', { ferraille: 3 }, ['machines'], "Il tourne encore tout seul. Je pourrais le regarder une heure."),
+  c('titane', 'Plaque de titane', { minerai: 5 }, ['machines', 'soute'], "Du titane. Ça, Maren va me faire la bise."),
+  c('lingot', 'Lingot marqué', { minerai: 7 }, ['soute', 'reserve'], "Un lingot, avec un tampon de la Régie. Il est tombé du camion, on va dire."),
+  c('cobalt', 'Sachet de cobalt', { minerai: 4 }, ['laboratoire', 'machines'], "C'est bleu et c'est lourd. Je lèche pas."),
+  c('quartz', 'Cristal de quartz', { minerai: 3, donnees: 1 }, ['laboratoire', 'passerelle'], "Y avait ça dans les vieilles radios. Il est même pas fêlé."),
+  c('fusible', 'Poignée de fusibles', { batterie: 1 }, ['machines', 'passerelle'], "Des fusibles. On en a jamais assez, et jamais les bons."),
+  c('pile', 'Pile de secours', { batterie: 1 }, ['quartiers', 'reserve'], "Scotchée sous l'étagère. Quelqu'un avait prévu le coup."),
+  c('trousse', 'Trousse de secours', { stimpak: 1 }, ['infirmerie', 'quartiers'], "Elle est pleine. Ils ont pas eu le temps de s'en servir."),
+  c('pansement', 'Pansements à motifs', { stimpak: 1 }, ['infirmerie'], "Des pansements avec des petits ours. Ça soigne pareil."),
+  c('seringue', 'Flacon étiqueté', { echantillons: 2 }, ['infirmerie', 'laboratoire'], "« Ne pas secouer. » J'ai un peu secoué. Ça va."),
+  c('lame', 'Lames de microscope', { echantillons: 2, donnees: 1 }, ['laboratoire'], "Y a quelque chose d'écrasé entre les deux verres. Vasko va adorer."),
+  c('carnet', 'Carnet de quarts', { donnees: 2 }, ['passerelle', 'quartiers'], "Qui dort quand, qui mange quand. Y en a un qui dort jamais."),
+  c('cartes', 'Vieille carte d\'étoiles', { donnees: 3 }, ['passerelle'], "Y a des ronds au crayon, et des « non » à côté de chaque rond."),
+  c('disque', 'Disque rayé', { donnees: 2 }, ['passerelle', 'quartiers'], "Ça saute toujours au même endroit. Juste avant le refrain."),
+  c('badge', 'Badge d\'accès', { donnees: 1, ferraille: 1 }, ['quartiers', 'passerelle'], "La photo lui ressemble sûrement pas. Les photos de badge, c'est jamais ressemblant."),
+  c('conserve', 'Conserve sans étiquette', { stimpak: 1 }, ['reserve', 'quartiers'], "Plus d'étiquette. Ce sera des pêches ou du cirage."),
+  c('cafe', 'Paquet de café', { ferraille: 5 }, ['reserve', 'quartiers'], "Du café. Du vrai. Je le vends. … Je le vends, j'ai dit."),
+  c('sel', 'Sac de sel', { ferraille: 3 }, ['reserve'], "Du sel. Perrine en demande toujours."),
+  c('bouteille', 'Bouteille bouchée à la cire', { ferraille: 6 }, ['reserve', 'quartiers'], "« Pour l'arrivée. » Ils sont pas arrivés, alors."),
+  c('jeu', 'Jeu de cartes incomplet', { ferraille: 2 }, ['quartiers'], "Il manque le sept de trèfle. Y avait un tricheur à bord."),
+  c('rasoir', 'Rasoir à main', { ferraille: 3 }, ['quartiers'], "Bien affûté. Il en prenait soin, lui."),
+  c('montures', 'Outils de précision', { ferraille: 4, donnees: 1 }, ['machines', 'laboratoire'], "Tous rangés par taille. Je vais pas y toucher. Enfin, si, mais je vais pas les mélanger."),
+  c('cable', 'Rouleau de câble', { ferraille: 4 }, ['soute', 'machines'], "Cinquante mètres. Ça sert toujours, disait mon père. Il avait raison une fois sur dix."),
+  c('bache', 'Bâche neuve', { ferraille: 3 }, ['soute'], "Une bâche encore pliée. C'est rare, le neuf."),
+  c('graisse', 'Pot de graisse', { ferraille: 3 }, ['machines', 'soute'], "De la graisse noire. Lothar en met sur ses tartines, d'après Garance."),
+  c('scelle', 'Scellé de la Régie', { donnees: 2 }, ['soute'], "Un scellé, coupé net. Y a un numéro. Ils notent vraiment tout."),
+  c('bordereau', 'Bordereau de livraison', { donnees: 2 }, ['soute', 'reserve'], "« Contenu : sans objet. » Trois pages pour dire ça."),
+  c('stalactite', 'Glaçon avec quelque chose dedans', { echantillons: 3 }, null, "Y a un truc pris dans la glace. Il est tout petit. Il a l'air en colère.", 'froid'),
+  c('couverture', 'Couverture de survie', { stimpak: 1 }, null, "Ils en avaient encore une. Personne a voulu la prendre, je parie.", 'froid'),
+  c('extincteur', 'Extincteur plein', { ferraille: 6 }, null, "Plein. Il en restait un de plein.", 'feu'),
+  c('verre', 'Verre fondu', { minerai: 4 }, null, "Un hublot, avant. C'est joli, maintenant. Ça devrait pas.", 'feu'),
+  c('bulletin', 'Urne avec des bulletins', { donnees: 3 }, null, "Ils avaient voté. J'ai compté, pour voir. Ils ont mal compté, eux.", 'lutte'),
+  c('douilles', 'Sac de douilles', { ferraille: 6 }, null, "Des douilles vides, ramassées une par une. Quelqu'un faisait le ménage entre deux.", 'lutte'),
+  c('racine', 'Racine qui bouge', { echantillons: 4 }, null, "Ça se tourne vers la lampe. On va le mettre dans un bocal. Un bocal épais.", 'chair'),
+  c('os', 'Petit os creux', { echantillons: 2, ferraille: 1 }, null, "C'est pas à un humain. J'ai compté les trous.", 'chair'),
+];

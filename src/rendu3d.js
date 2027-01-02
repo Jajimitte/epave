@@ -85,7 +85,7 @@ import { creerAlea, deriver } from './alea.js';
 import { attenuationBord, densiteEtoiles } from './galaxie.js';
 import { ALPHA_INCONNU } from './brouillard.js';
 import { TYPES_POI, SORTIES, FIN_GALAXIE, TIR } from '../data/galaxies.js';
-import { STATION } from '../data/equipages.js';
+import { STATION, habiteDe } from '../data/equipages.js';
 import { RENDU, ALLEGEMENT, NETTETE, FOND, CAMERA_3D, OBJETS, AMBIANCES, PELLICULE, VOILE, MATIERES, LISIBILITE } from '../data/rendu3d.js';
 
 const echelleType = (type) => OBJETS.echelles[type] ?? OBJETS.poi;
@@ -847,8 +847,8 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     const vus = new Set();
     for (const p of g.pois) {
       const graine = p.graine ?? p.i;
-      const k = p.type === 'epave' ? `epave${graine % 3}` : p.type;
-      if (!vus.has(k)) { vus.add(k); chauffe.add(o.poi(p.type, graine)); }
+      const k = p.type === 'epave' ? `epave${graine % 3}` : p.type, qui = p.equipage ? habiteDe(p.equipage)?.id : undefined;
+      if (!vus.has(k)) { vus.add(k); chauffe.add(o.poi(p.type, graine, qui)); }
     }
     for (const sortie of g.sorties) if (!vus.has(sortie.type)) { vus.add(sortie.type); chauffe.add(o.sortie(sortie.type)); }
     chauffe.add(o.inconnu());
@@ -1322,7 +1322,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
       const masque = masques.get(e.cle); // E9 : modèle remplacé par celui d'un boss (boss3d.js)
       const montre = voir && etat >= 2 && masque !== 'tout';
       if (montre && !e.groupe) {
-        e.groupe = genre === 'sortie' ? o.sortie(ref.type) : o.poi(ref.type, ref.graine ?? ref.i);
+        e.groupe = genre === 'sortie' ? o.sortie(ref.type) : o.poi(ref.type, ref.graine ?? ref.i, ref.equipage ? habiteDe(ref.equipage)?.id : undefined);
         e.groupe.rotation.y = ((ref.graine ?? ref.i * 977) % 628) / 100;
         scene.add(e.groupe);
       }

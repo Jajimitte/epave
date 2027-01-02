@@ -1,0 +1,36 @@
+// Les plans d'atelier : des dessins trouvés au fond des caisses, qu'un artisan d'une station sait fabriquer.
+// Une fois monté, le changement reste sur le vaisseau, quel que soit le modèle (source « schemas » de src/modificateurs.js).
+// id : sert de lien ('<id>:trouve', '<id>-fait:oui'), ne plus le changer ; chez : qui sait le faire ; kael : en le trouvant ;
+// t : ce qu'on dit à l'artisan ; fait : sa réponse ; cout : pris dans la cale ; bonus : en % ; effet : en clair.
+export const SCHEMAS = [
+  { id: 'plan-tole', chez: 'maude', nom: 'Plan d\'une tôle croisée', effet: 'Coque +8 %', bonus: { coqueMax: 8 }, cout: { ferraille: 30, donnees: 3 },
+    kael: "Un dessin de blindage. Deux tôles croisées, comme un plancher. C'est tellement bête que ça doit marcher.",
+    t: "J'ai le plan d'une tôle croisée", fait: "Croisée, oui. Ma grand-mère faisait pareil avec ses tartes. Recule. Encore. … Voilà, tape dessus. Plus fort. Tu vois ? C'est ta main qui a mal." },
+  { id: 'plan-tuyere', chez: 'maude', nom: 'Plan d\'une tuyère courte', effet: 'Vitesse +6 %', bonus: { vitesse: 6 }, cout: { ferraille: 34, donnees: 3 },
+    kael: "Une tuyère, dessinée au crayon. Dans la marge y a marqué « plus court, bon sang, plus court ».",
+    t: "J'ai le plan d'une tuyère courte", fait: "Plus court, ça pousse plus fort, et ça chauffe plus. Je te mets un col plus épais. Si ça devient blanc, tu ralentis. Si ça devient bleu, tu pries." },
+  { id: 'plan-culasse', chez: 'ivo', nom: 'Plan d\'une culasse à ressort', effet: 'Dégâts des armes du vaisseau +7 %', bonus: { degatsArmes: 7 }, cout: { ferraille: 28, donnees: 4 },
+    kael: "Une culasse, avec toutes les cotes. C'est beau, on dirait une montre.",
+    t: "J'ai le plan d'une culasse à ressort", fait: "Oh, un ressort double. Il y a que les vieux qui font ça. … Écoute. Clac, clac. Avant ça faisait clac-que. Tu entends pas ? Tes cibles, elles, vont entendre." },
+  { id: 'plan-canon', chez: 'ivo', nom: 'Plan d\'un canon de fusil', effet: 'Dégâts de Kael à pied +8 %', bonus: { degatsHeros: 8 }, cout: { ferraille: 24, donnees: 3 },
+    kael: "Ça, c'est pour mon fusil. Enfin, pour un fusil comme le mien, en mieux.",
+    t: "J'ai le plan d'un canon de fusil", fait: "Passe-moi le tien. Tu le nettoies avec quoi ? … Me dis pas. Voilà. Il est plus juste d'un demi-ton. Il tape plus fort aussi, mais ça c'est moins important." },
+  { id: 'plan-plancher', chez: 'ugo', nom: 'Plan d\'un double plancher', effet: 'Soute +12 %', bonus: { soute: 12 }, cout: { ferraille: 30, donnees: 2 },
+    kael: "Un plan de contrebandier. Un plancher, et un autre plancher en dessous. Malin.",
+    t: "J'ai le plan d'un double plancher", fait: "J'ai jamais fait ça de ma vie. … Bon, j'en ai fait onze. Tu mets ce que tu veux dedans, moi je demande rien. C'est ça, le service." },
+  { id: 'plan-verre', chez: 'solene', nom: 'Plan d\'une lentille polie', effet: 'Radar +10 %, scanner +10 %', bonus: { radarPortee: 10, scannerPortee: 10 }, cout: { donnees: 7, ferraille: 12 },
+    kael: "Comment polir un verre pendant quarante heures, sans s'arrêter. Y a des taches de café tout du long.",
+    t: "J'ai le plan d'une lentille polie", fait: "Quarante heures… J'en ai mis quarante et une. J'ai éternué. Regarde dedans. Non, pas comme ça, de l'autre côté. Voilà. Tu vois la petite tache, là-bas ? C'est chez toi." },
+  { id: 'plan-mousse', chez: 'abel', nom: 'Plan d\'un filtre à mousse', effet: 'La contamination monte 10 % moins vite', bonus: { contamination: -10 }, cout: { echantillons: 5, ferraille: 10 },
+    kael: "Un filtre, avec de la mousse dedans. De la vraie mousse, celle des bois.",
+    t: "J'ai le plan d'un filtre à mousse", fait: "De la mousse, j'en ai plein les tuyaux, depuis le temps que je râle ! Tiens. Tu l'arroses une fois par semaine. Et tu lui parles. C'est pas obligé, mais elle aime bien." },
+  { id: 'plan-relais', chez: 'garance', nom: 'Plan d\'un relais de bouclier', effet: 'Bouclier +8 %', bonus: { bouclierMax: 8 }, cout: { ferraille: 30, donnees: 5 },
+    kael: "Un relais de bouclier, modèle de la Régie. Quelqu'un a barré la moitié et refait mieux à côté.",
+    t: "J'ai le plan d'un relais de bouclier", fait: "Celui qui a corrigé ça savait ce qu'il faisait. C'est signé. … « G. » Ben oui. C'est moi. J'avais vingt ans et je l'avais perdu dans un bar. Allez, pousse-toi, je le monte." },
+  { id: 'plan-bobine', chez: 'lothar', nom: 'Plan d\'une bobine rapide', effet: 'Le bouclier se recharge 12 % plus vite', bonus: { bouclierRecharge: 12 }, cout: { ferraille: 26, donnees: 4 },
+    kael: "Une bobine. Mille tours de fil, à la main. Y a un trait tous les cent tours, pour pas se perdre.",
+    t: "J'ai le plan d'une bobine rapide", fait: "… Mille tours. Me parle pas. … … Huit cent douze. Je t'ai dit de pas me parler. … Voilà. Mille. J'ai plus de doigts, mais t'as une bobine." },
+  { id: 'plan-doublure', chez: 'garance', nom: 'Plan d\'une doublure de scaphandre', effet: 'Santé de Kael +8 %', bonus: { pvHeros: 8 }, cout: { ferraille: 20, echantillons: 4 },
+    kael: "Une doublure de scaphandre. C'est cousu, c'est pas soudé. Quelqu'un a pensé à celui qui est dedans.",
+    t: "J'ai le plan d'une doublure de scaphandre", fait: "Je soude mieux que je couds, tu l'auras compris. Tiens-toi droit. Lève le bras. … Ça gratte ? Parfait. Si ça gratte, c'est que t'es vivant." },
+];

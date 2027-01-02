@@ -12,6 +12,7 @@ import { partie } from './sauvegarde.js';
 import { studioDisponible } from './studio3d.js';
 import { vueEpave } from './ecranAbordage.js';
 import { CORPS, TEXTES_BASE_PIED as TB } from '../data/basePied.js';
+import { nefsAllure } from './visages.js';
 import { modeleVaisseau } from './vaisseau.js';
 import { infirmerieConstruite } from './baieEtat.js';
 import { icone, pastilles, texteManque, visage } from './phareVivantEcran.js';
@@ -129,7 +130,7 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
     for (const { id, n } of debout) {
       const p = prochain(etat, id), S = MODULES.some((m) => m.id === id) && occupant(etat, id), C = S && CORPS[S.id]; noms[id] = nomBatiment(id);
       bornes[id] = [noms[id].toUpperCase().slice(0, 24), `${TB.bornes.niveau} ${n} / ${NIVEAU_BASE_MAX}`, '', bloque(`module:${id}`, etat) ? TB.bornes.crise : arrivant(etat, id) ? TB.bornes.arrive : payable(etat, p?.cout) ? TB.bornes.pret : TB.bornes.ouvrir];
-      if (C) gens[id] = [{ qui: S.id, nom: S.nom, nef: C[0], modele: C[1] }];
+      if (C) gens[id] = [{ qui: S.id, nom: S.nom, nefs: nefsAllure(C), allure: C }];
     }
     const O = etatOrdre(etat);
     return { noms, bornes, gens, modele: modeleVaisseau(), regie: O ? { pret: Boolean(O.pret) } : null, porte: { nom: porteOuverte(etat) ? TC.nom : TC.porte, ouverte: Boolean(porteOuverte(etat)), force: Math.round(puissance(etat) / 10) / 10, verrous: verrous(etat).map((v) => (v.rompu ? 1 : 0)) },
@@ -306,7 +307,7 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
     return haute ??= import('./base3d.js').then((m) => m.creerBase3d(ecran, { surCadre: placerTout }));
   }
   // Le code de la scène se télécharge pendant l'écran titre : la base est là dès l'arrivée.
-  setTimeout(() => { if (aPiedPossible()) moteurPied().then((V) => Promise.all([...new Set(Object.entries(survivantsGardes()).filter(([, v]) => v === 'installe').map(([id]) => CORPS[id]?.[0]).filter(Boolean))].map((nef) => V.chargerGens(nef)))).catch(() => {}); else if (possible()) import('./base3d.js').then((m) => m.precharger()).catch(() => {}); }, 2500);
+  setTimeout(() => { if (aPiedPossible()) moteurPied().then((V) => Promise.all([...new Set(Object.entries(survivantsGardes()).filter(([, v]) => v === 'installe').flatMap(([id]) => (CORPS[id] ? nefsAllure(CORPS[id]) : [])))].map((nef) => V.chargerGens(nef)))).catch(() => {}); else if (possible()) import('./base3d.js').then((m) => m.precharger()).catch(() => {}); }, 2500);
   return {
     possible,
     ouvrir(id) { if (!actif) return false; choisir(id); return true; },
@@ -314,8 +315,8 @@ export function creerBaseEcran({ ecran, station, boutons, service, garder, journ
     async entrer() {
       if (!possible()) return false;
       try { const v = await choisirVue(); if (vue && vue !== v && actif) { vue.arreter(); actif = false; } vue = v; } catch (e) { console.warn('Base 3D indisponible', e); return false; }
+      if (ecrans.actuel !== 'phare') return true; // déjà reparti : la vue 3D est à l'écran d'après
       ecran.classList.toggle('base-pied', Boolean(vue.pied)); if (vue.pied) poserPied(ecran, ecran.firstChild);
-      if (ecrans.actuel !== 'phare') return true;
       if (!partie.etat.expedition && (partie.etat.comptoir?.tour || 0) < (partie.etat.expeditions || 0)) { let V = null; partie.modifier((e) => { V = accueillir(e); }); partie.sauverMaintenant(); if (V?.si) venu = V; }
       if (!partie.etat.expedition) partie.modifier((e) => { suivre(e); });
       if (!actif) { actif = true; ecran.classList.add('phare-base'); ecran.classList.remove('phare-forge'); maj(partie.etat); await pose; if (!actif) return true; ecran.classList.remove('base-attend'); vue.lancer(); vue.canvas.classList.add('prete');

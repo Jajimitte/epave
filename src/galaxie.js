@@ -273,14 +273,14 @@ export function genererGalaxie(graine, profondeur = 1) {
   });
   peuplerHabites(pois, particularite, graine, depart);
   // Une station, à la fin de la liste : les autres points gardent leur rang, et une partie en cours ses points visités.
-  if (particularite.poids.marchand !== 0 && (profondeur === 1 || deriver(graine, 97) % 2 === 0)) {
+  if (particularite.poids.marchand !== 0 && (profondeur === 1 || deriver(graine, 97) % 4 !== 0)) {
     let mieux = null, dm = -1;
     for (let k = 0; k < 24; k++) {
       const ang = ((deriver(graine, 98) % 360) / 360 + k / 24) * Math.PI * 2, r = 2200 + (k % 3) * 500, p = { x: depart.x + Math.cos(ang) * r, y: depart.y + Math.sin(ang) * r };
       if (Math.hypot(p.x, p.y) > R * 0.94) continue;
       const d2 = Math.min(1600, ...[...pois, ...sorties].map((q) => Math.hypot(q.x - p.x, q.y - p.y))); if (d2 > dm) { dm = d2; mieux = p; }
     }
-    if (mieux) { const s = deriver(graine, 99) % STATIONS.length; pois.push({ type: 'marchand', ...mieux, amas: 0, i: pois.length, graine: deriver(graine, 200, pois.length), nom: STATIONS[s].nom, equipage: STATION + s }); }
+    if (mieux) { const s = profondeur === 1 ? 0 : (profondeur - 1 + deriver(graine, 99) % 2) % STATIONS.length; /* la Carène d'abord, puis les autres à tour de rôle */ pois.push({ type: 'marchand', ...mieux, amas: 0, i: pois.length, graine: deriver(graine, 200, pois.length), nom: STATIONS[s].nom, equipage: STATION + s }); }
   }
 
   // 5. Décor : nuages de gaz (le cœur est au centre), bras spiraux.

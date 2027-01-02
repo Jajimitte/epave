@@ -33,7 +33,7 @@ export function genererHabite(rang, graine, etat = null) {
   let c = 0;
   const ajouter = (sorte, l, extra = {}) => { segments.push({ i: segments.length, sorte, pont: 0, c0: c, c1: c + l, x0: c * CASE, x1: (c + l) * CASE, cx: (c + l / 2) * CASE, caisses: [], console: null, haut: false, bas: false, fouillable: false, ...extra }); c += l; };
   ajouter('sas', 1); ajouter('couloir', 1);
-  for (const s of habite.salles) ajouter(SORTES[s.t], s.l, { fouillable: true, nom: s.nom, gens: s.gens });
+  for (const s of habite.salles) ajouter(SORTES[s.t] || 'couloir', s.l, { fouillable: true, nom: s.nom, gens: s.gens, lettre: s.lettre });
   return {
     graine, profondeur: 1, habite, taille: { id: 'petite', nom: habite.genre, ponts: 1 }, ponts: 1, colMin: 0, colMax: c, segments, sas: 0, parPont: [segments],
     voisins: segments.map((s) => [s.i - 1, s.i + 1].filter((i) => i >= 0 && i < segments.length)),
@@ -74,7 +74,7 @@ export function panneauHabite(p, api) {
   montrer([
     entete(vig, E.genre, null, connu ? { texte: T.connu, classe: 'etiquette-ok' } : null),
     el('p', {}, E.approche)], [
-    el('p', { class: 'texte-secondaire' }, E.station ? T.station.aide : T.aide),
+    el('p', { class: 'texte-secondaire' }, E.station ? E.aide || T.station.aide : T.aide),
     boutons([
       ...(E.station && vueEpave() === 'visiere' ? [{ texte: T.station.piloter, principal: true, touche: 'interagir', id: 'piloter', action: () => { fermer(); api.aborder(p, { poste: true }); } }] : []),
       { texte: E.station ? T.station.bouton : T.bouton, ...(E.station && vueEpave() === 'visiere' ? {} : { principal: true, touche: 'interagir' }), id: 'aborder', action: () => { fermer(); api.aborder(p); } },
@@ -124,7 +124,7 @@ export function creerDialogue({ enStation = () => false, hote, fait, noter, etat
     const A = N.atelier ? offres(e, N.atelier) : null; // ce qu'on peut faire monter, et tout ce qu'on peut dépenser
     if (A) cale.replaceChildren(`${T.atelier.bourse} : `, ...['ferraille', 'minerai', 'donnees'].flatMap((id, i) => [i ? ' · ' : '', el('b', {}, String(bourse(e, id))), ` ${T.noms[id]}`]));
     else cale.replaceChildren(`${T.cale} : `, ...RESSOURCES.flatMap((id, i) => [i ? ' · ' : '', el('b', {}, String(enCale(e, id))), ` ${T.noms[id]}`]));
-    const choix = [...(A || []), ...N.choix].filter((c) => !(c.id && fait(c.id)) && !(c.si && !fait(c.si)) && !(c.sauf && fait(c.sauf)) && !(c.lien && lie(e, c.lien.split(':')[0])) && !(c.siLien && !lie(e, c.siLien)) && !(c.aRendre && !aRendre(e)));
+    const choix = [...(A || []), ...N.choix].filter((c) => !(c.id && fait(c.id)) && !(c.si && !fait(c.si)) && !(c.sauf && fait(c.sauf)) && !(c.lien && lie(e, c.lien.split(':')[0])) && !(c.siLien && ![c.siLien].flat().every((q) => lie(e, q))) && !(c.aRendre && !aRendre(e))).slice(0, 8); // un chiffre par choix
     // Un cadeau qu'on vous tend : pas moyen de l'oublier en partant.
     force = choix.length === 1 && Boolean(choix[0].id && choix[0].gain && !choix[0].cout && !choix[0].vers);
     const bouton = (n, t, l, non, f, classe, detail) => el('button', { type: 'button', class: detail ? 'offre' : classe || '', 'data-n': String(n), 'aria-disabled': non ? 'true' : 'false', onclick: (ev) => { ev.stopPropagation(); if (non) { mot.textContent = non; return; } f(); } },
