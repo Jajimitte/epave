@@ -180,7 +180,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   ok(sauve.version === VERSION && sauve.expedition?.graine === e0.graine && sauve.expedition.profondeur === 1, 'expédition sauvegardée tout de suite (version courante, graine, profondeur 1)');
   // EC : on part de l'entrée du secteur ; la ligne dit le secteur au lieu de la profondeur.
   ok((await page.locator('.exp-nom').textContent()) === e0.nom && (await page.locator('.exp-meta').textContent()).includes('Cendres'), `nom, secteur, taille et particularité affichés (${await page.locator('.exp-meta').textContent()})`);
-  ok(e0.pois.every((p) => p.etat === 0 || Math.hypot(p.x - e0.x, p.y - e0.y) <= e0.rayonScanner + 1), 'au départ, seul ce qui est dans le scanner est visible');
+  ok(e0.pois.every((p) => p.etat === 0 || p.nom === 'La Carène' || Math.hypot(p.x - e0.x, p.y - e0.y) <= e0.rayonScanner + 1), 'au départ, seul ce qui est dans le scanner est visible, et la station qui s\'annonce');
   await page.waitForTimeout(400);
   ok(await vaisseauDegage(page), 'le vaisseau n\'est pas caché par l\'interface (390)');
   await verifierTailles(page, 'expédition 390');
