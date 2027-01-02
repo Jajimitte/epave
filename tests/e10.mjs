@@ -248,7 +248,7 @@ for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   if (!ex.quete) { console.log('choix', JSON.stringify(c), 'pois', ex.pois.map((q) => q.type + q.etat).join(' ')); await page.screenshot({ path: `${dossier}/e10-echec.png` }); }
   ok(c.active?.choix === 'remede' && ex.quete?.genre === 'poi', `${nom} : remède choisi (5 clics) : quête en cours, cible marquée (${ex.quete && ex.pois[ex.quete.i].type})`);
   ok(ex.pois[ex.quete.i].etat >= 2, `${nom} : la cible est identifiée (visible sur la carte)`);
-  ok(/souche saine/.test(await suivi.innerText()), `${nom} : la console affiche l'objectif`);
+  ok(/récupérer la souche/.test(await suivi.innerText()), `${nom} : la console affiche l'objectif`);
   await page.waitForTimeout(400);
   const repere = await page.locator('.exp-repere.repere-quete').count();
   ok(repere === 1, `${nom} : repère « Quête » au bord de l'écran`);
