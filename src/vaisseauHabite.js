@@ -99,8 +99,8 @@ const STYLE = `
 .dlg-choix button[aria-disabled=true]{opacity:.5;cursor:default;background:#1b1612;border-color:#3b2f24}
 .dlg-choix kbd{font:inherit;font-weight:700;color:#e8923a;min-width:1ch}.dlg-choix span{flex:1}
 .dlg-choix em{font-style:normal;font-size:.82em;text-align:right;color:#a8977f}.dlg-choix em i{display:block;font-style:normal}.dlg-choix em .plus{color:#a9d29a}.dlg-choix em .moins{color:#e8a878}
-.dlg-choix small{display:block;font-size:.84em;color:#a9d29a;white-space:nowrap}.dlg-choix em i{white-space:nowrap}
-.dlg-choix .offre{flex-wrap:wrap;row-gap:0}.dlg-choix .offre em{flex-basis:100%;display:flex;gap:14px;padding-left:calc(1ch + 12px);text-align:left}
+.dlg-choix small{display:block;font-size:max(16px,.84em);color:#a9d29a;white-space:nowrap}.dlg-choix em i{white-space:nowrap}
+.dlg-choix .offre{flex-wrap:wrap;row-gap:0}.dlg-choix .offre em{font-size:max(16px,.84em);flex-basis:100%;display:flex;gap:14px;padding-left:calc(1ch + 12px);text-align:left}
 .dlg-choix .partir{background:transparent;border-style:dashed}
 .dlg-mot:empty{display:none}.dlg-mot{margin:10px 0 0;color:#e8a878;font-size:.9em}`;
 
