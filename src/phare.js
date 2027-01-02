@@ -165,7 +165,7 @@ export function creerPhare({ partir, menu, chantier, atelier, baie }) {
     el('nav', { class: 'phare-bas', 'aria-label': 'Actions' }, bPartir, el('div', { class: 'phare-bas-secondaire' }, bOptions, bMenu)));
 
   // La base en 3D remplace la station dessinée (PC avec WebGL) ; sinon, l'ancien écran reste.
-  const base = creerBaseEcran({ ecran: element, station, boutons, partir, service: (id) => [id === 'archives' ? notesArchives(partie.etat) : null, blocService(id)],
+  const base = creerBaseEcran({ ecran: element, station, boutons, partir, registre: () => ouvrirJournal(), service: (id) => [id === 'archives' ? notesArchives(partie.etat) : null, blocService(id)],
     garder: garderModule, journal: () => ouvrirPhareVivant(), entrer: { chantier, atelier, baie, cartographie: () => ouvrirCartographie() } });
   let vueModule = null; // forgePhare.js, une fois chargé
   // --- Fenêtres ---------------------------------------------------------------------

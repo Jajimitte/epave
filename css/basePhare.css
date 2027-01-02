@@ -153,3 +153,11 @@
 .regie-lettre { margin: .2rem 0 .6rem; padding: 1.1rem 1.2rem .8rem; color: #2a241b; background: linear-gradient(178deg, #cfc6b0, #b5ab93); box-shadow: 0 6px 16px rgba(0, 0, 0, .45); font: 500 1.08rem/1.5 Georgia, 'Times New Roman', serif; }
 .regie-lettre footer { display: flex; align-items: center; gap: .5rem; margin-top: .8rem; padding-top: .5rem; border-top: 1px solid rgba(42, 36, 27, .35); font: 600 1rem/1.2 var(--police-ui); }
 .regie-lettre .regie-signe { width: 1.3rem; height: 1.3rem; fill: #7c2413; }
+
+/* À pied (src/basePied.js) : la vue prend tout l'écran ; on part par le sas ou avec X. */
+.base-pied .ab-visiere { z-index: 0; }
+.base-pied :is(.scene, .bouton-partir.bouton, .base-consigne, .regie-plaque) { display: none; }
+.base-salles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.base-salles .bouton { min-height: 48px; text-align: left; }
+@media (max-width: 1180px) { .base-pied .base-panneau { top: 8px; right: 8px; bottom: 8px; width: min(27rem, calc(100% - 16px)); } .base-pied .phare-haut-ligne { display: none; } .base-pied .phare-haut { padding: 6px 8px; } }
+body:has(#ecran-phare:not([hidden]).base-pied) #annonces { left: 18px; bottom: 18px; transform: none; width: min(24rem, 60vw); align-items: flex-start; }

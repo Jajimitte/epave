@@ -198,8 +198,6 @@ export const TEXTES = {
     couperSon: 'Couper le son',
     general: 'Général', // ES
     musique: 'Musique',
-    credits: 'Sons :', creditsLienNom: 'Oculus Audio Pack 01', creditsLien: 'https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/',
-    creditsSuite: ' par Oculus VR, LLC (CC BY 4.0, modifiés), Kenney et rubberduck (CC0)',
     effets: 'Effets',
     ambiance: 'Ambiance', // ES
     interface: 'Interface', // ES

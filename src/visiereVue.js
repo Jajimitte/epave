@@ -179,6 +179,9 @@ button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
 /* Vaisseau habité : pas d'arme, pas de résonateur. Pendant une conversation, seul le visage compte. */
 #app.habite :is(#bScan,#if,#il,#menace){display:none}
 /* chez des gens (src/vaisseauHabite.js) : rien à surveiller, donc ni jauges ni soins à l'écran */
+/* À la base, on n'a pas de casque : rien que la vue, le plan et le nom de la salle. */
+#app.chez-nous :is(#helmet,#visor,#bag,#bScan,#menace,#maphint){display:none}#app.chez-nous #mapw{top:84px;right:18px}#app.chez-nous #map{width:190px;height:190px}#app.chez-nous #acts{right:18px;bottom:18px}
+@media (max-width:1180px),(max-height:600px){#app.chez-nous #mapw{top:58px;right:auto;left:8px}#app.chez-nous #map{width:132px;height:132px}#app.chez-nous #acts{right:10px;bottom:10px}#app.chez-nous #help{display:none}}
 #app.paisible #stats,#app.paisible .row:has(#i1){display:none}#app.paisible #bag{top:7%}
 #app.parle :is(#stats,#bag,#mapw,#acts,#pad,#bUse,#prise,#radio,#ret,#tip,#hov,#mks,#top,#toast){display:none!important}
 `;

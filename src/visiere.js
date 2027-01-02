@@ -51,7 +51,7 @@ import { JOURNAUX } from '../data/textesAbordage.js';
 
 const K = 'KAEL';
 const FICHIERS = ['murs', 'baies', 'sols', 'portes', 'objets', 'arme', 'essaim', 'nid', 'equipement'];
-const fenetreOuverte = () => Boolean(document.querySelector('dialog[open]'));
+const fenetreOuverte = () => Boolean(document.querySelector('dialog[open],.base-panneau:not([hidden])')); // le panneau de la base se lit comme une fenêtre
 
 export async function chargerVisiere(hote, progres = () => {}) {
   const [THREE, { EffectComposer }, { RenderPass }, { GLTFLoader }, { UnrealBloomPass }, { OutputPass }, { ShaderPass }, { mergeGeometries }] = await Promise.all([
@@ -364,7 +364,7 @@ $('radio').addEventListener('click',()=>{if(!RC)return;if(rTyped<RC.text.length)
   // H : toutes les touches, lisibles, sur un panneau qui arrête le temps.
   function touches() {
     if (S.doc) { closeDoc(); return; } if (S.dead || S.fini) return;
-    const l = document.createElement('dl'); l.className = 'touches'; for (const [k, quoi] of N.habite ? TQ.touches : direct.actif ? TD.touches : TV.touches) { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = quoi; l.append(a, b); }
+    const l = document.createElement('dl'); l.className = 'touches'; for (const [k, quoi] of N.habite ? N.habite.touches || TQ.touches : direct.actif ? TD.touches : TV.touches) { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = quoi; l.append(a, b); }
     openDoc(TV.aideTitre, TV.aideNote, []); $('dx').replaceChildren(l); tenues.clear(); direct.lacher();
   }
   function closeDoc() { if (!S.doc) return; $('docov').classList.remove('on'); S.doc = false; $('app').focus({ preventScroll: true }); }
@@ -376,7 +376,7 @@ $('radio').addEventListener('click',()=>{if(!RC)return;if(rTyped<RC.text.length)
   let objT = 0, calmeT = 0; function direObj(t) { const e = $('obj'); if (e.textContent === t && objT > 0) return; e.textContent = t; objT = 10; e.style.opacity = 1; }
   function objTick(dt) { calmeT = S.marche > 0.1 || S.mt < 1 ? 0 : calmeT + dt; if (calmeT > 12 && objT <= 0) { objT = 6; $('obj').style.opacity = 1; calmeT = 0; } if (objT > 0) { objT -= dt; if (objT <= 0) $('obj').style.opacity = 0; } }
   function setObj() {
-    if (N.habite) { direObj(N.habite.station ? TQ.station.objectif : TQ.objectif); return; }
+    if (N.habite) { direObj(N.habite.objectif ? N.habite.objectif : N.habite.station ? TQ.station.objectif : TQ.objectif); return; }
     const reste = HOT.some((h) => !h.done && !h.hidden && h.pose.objet) || (N.verrou && !courant);
     direObj(!reste ? TV.objectifFini : S.flags.verrou && N.verrou && !courant ? TV.objectifCourant.replace('{salle}', zoneDe(N.machines).nom) : TV.objectif);
   }
@@ -524,10 +524,10 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
   function versSas() {
     if (gele() || fige() || S.parle) return;
     if (CB.on && lab(S.x, S.z) !== 'S') { toast(TD.sas); return; }
-    if (lab(S.x, S.z) !== 'S' && temps > tSortie) { tSortie = temps + 4; toast(N.habite ? TQ.sortir : doigt ? DOIGT.mots.sortir : 'Quitter l\'épave avec ton butin ? Appuie encore sur X'); $('bExit').classList.add('sur'); plusTard(() => $('bExit').classList.remove('sur'), 4000); return; }
+    if (lab(S.x, S.z) !== 'S' && temps > tSortie) { tSortie = temps + 4; toast(N.habite ? N.habite.sortir || TQ.sortir : doigt ? DOIGT.mots.sortir : 'Quitter l\'épave avec ton butin ? Appuie encore sur X'); $('bExit').classList.add('sur'); plusTard(() => $('bExit').classList.remove('sur'), 4000); return; }
     quitter();
   }
-  function quitter() { S.fini = true; S.pasFinal = lab(S.x, S.z) === 'S' ? 0 : 1; $('app').classList.add('part'); SFX.door(); ab.main.arriver(epave.sas); ab.sortir(); }
+  function quitter() { if (cmd.depart) { cmd.depart(); return; } S.fini = true; S.pasFinal = lab(S.x, S.z) === 'S' ? 0 : 1; $('app').classList.add('part'); SFX.door(); ab.main.arriver(epave.sas); ab.sortir(); }
 
   // --- Clavier : les touches de direction du jeu, les flèches, et R, L, 1, 2 ----------------------
   const FLECHES = { ArrowUp: 'f', ArrowDown: 'b', ArrowLeft: 'l', ArrowRight: 'r' };
@@ -620,7 +620,7 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
   // Ce qu'on peut faire ici, sans viser : l'objet utile (ou la créature endormie) le plus proche
   // devant soi. Le regard s'incline vers lui et un bouton le propose (touche « Interagir »).
   let cible = null, tCible = 0, penche = 0;
-  const utile = (h) => !h.hidden && !(h.done && ouvrable(h)) && !(h.done && ['grille', 'purge'].includes(h.pose.genre)) && (ouvrable(h) || ['sas', 'grille', 'purge', 'personne'].includes(h.pose.genre));
+  const utile = (h) => !h.hidden && !(h.done && ouvrable(h)) && !(h.done && ['grille', 'purge'].includes(h.pose.genre)) && (ouvrable(h) || ['sas', 'grille', 'purge', 'personne', 'borne'].includes(h.pose.genre));
   function visee(dt) {
     tCible -= dt;
     if (tCible <= 0) {
@@ -709,6 +709,7 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
     if (S.parle) return; S.parle = h; h.ecoute = true; S.path = []; tenues.clear(); S.vu.add(h.id); $('app').classList.add('parle'); SFX.radio(); dialogue.ouvrir(h.pose.qui);
   }
   function agir(h) {
+    if (h.pose.borne) { S.path = []; tenues.clear(); if (h.pose.genre === 'personne') SFX.radio(); else SFX.blip(); cmd.borne(h.pose.borne); return; } // à la base : le panneau s'ouvre
     if (h.pose.genre === 'personne') { parler(h); return; }
     if (h.done && ouvrable(h)) { toast(h.pose.genre === 'courant' ? 'Courant rétabli' : 'Déjà fouillé'); return; }
     const g = h.pose.genre, first = !h.done; h.done = true;
@@ -765,6 +766,7 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
   }
   let bagH = '';
   function updBag() {
+    if (N.habite?.base) return;
     if (N.habite) { const c = cmd.etat().expedition.cargaison, h = `<div><span>${TQ.cale}</span></div><div class="col">${['ferraille', 'echantillons', 'donnees'].map((id) => `<span>${TQ.noms[id]} <b>${Math.floor(c[id] || 0)}</b></span>`).join('')}</div>`; if (h !== bagH) { bagH = h; $('bag').innerHTML = h; } return; }
     const b = ab.butin, lignes = [['Ferraille', b.ferraille], ['Échantillons', b.echantillons], ['Données', b.donnees], ['Stimpaks', b.stimpak], ['Journaux', b.journaux.length], ['Plans', b.plans.length]].filter(([, n]) => n); if (direct.actif) lignes.push(['Munitions', S.munitions]);
     const tot = HOT.filter((h) => h.pose.objet && !h.pose.genre.startsWith('cache')), h = `<div>${lignes.length === (direct.actif ? 1 : 0) ? '<span>Rien ramassé</span>' : ''}${lignes.map(([n, v]) => `<span>${n} <b>${v}</b></span>`).join('')}</div><div class="col"><span>Fouillé <b>${tot.filter((o) => o.done).length}/${tot.length}</b></span></div>`;
@@ -1074,7 +1076,7 @@ function update(dt,t){
   etiquettes();
   // marqueurs des objets proches
   let mi=0;const L0=lab(S.x,S.z);
-  for(const h of HOT){if(S.parle||h.done||h.hidden||(!ouvrable(h)&&!['sas','grille','purge','personne'].includes(h.pose.genre)))continue;const c=tmpC.copy(hotCenter(h));const d=c.distanceTo(camera.position);if(d>7.5)continue;if(lab(h.cell[0],h.cell[1])!==L0&&d>4.6)continue;
+  for(const h of HOT){if(S.parle||h.done||h.hidden||(!ouvrable(h)&&!['sas','grille','purge','personne','borne'].includes(h.pose.genre)))continue;const c=tmpC.copy(hotCenter(h));const d=c.distanceTo(camera.position);if(d>7.5)continue;if(lab(h.cell[0],h.cell[1])!==L0&&d>4.6)continue;
     tmpD.copy(c).sub(camera.position).normalize();ray.set(camera.position,tmpD);ray.far=d-.3;occHits.length=0;if(ray.intersectObjects(blockers,false,occHits).length)continue;
     c.project(camera);if(c.z>1||Math.abs(c.x)>1||Math.abs(c.y)>1)continue;const e=marker(mi++);e.style.display='block';e.style.left=(c.x+1)/2*L.w+'px';e.style.top=(1-c.y)/2*L.h+'px'}
   for(;mi<mkPool.length;mi++)mkPool[mi].style.display='none';
@@ -1130,19 +1132,19 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
     atelier: { THREE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, ShaderPass, VISOR, renderer, canvas, racine, scene, X, KM, KP, M, T, G, kit, mesh, pieces, chargerArme, qualite, creerMonde, creerNiveauRegles: creerRegles, CELL, HT },
     chargerArme,
     chargerGens(nef) { gens[nef] ||= pieces(`equipage-${nef}`).catch((e) => { delete gens[nef]; throw e; }); return gens[nef]; },
-    charger({ epave: ep, ab: a, stats: s, reprise, memo, commandes, arme = '' }) {
+    charger({ epave: ep, ab: a, stats: s, reprise, memo, commandes, arme = '', niveau = null }) {
       visiere.liberer(true); jeton++;
       epave = ep; ab = a; stats = s; cmd = commandes; alea = creerAlea(deriver(ep.graine, 71, Date.now() & 0xffff));
-      N = creerNiveau(ep, a.ennemis); R = creerRegles(N); lab = N.lab; DOORS = N.portes;
+      N = niveau || creerNiveau(ep, a.ennemis); R = creerRegles(N); lab = N.lab; DOORS = N.portes;
       courant = Boolean(N.verrou) && a.ouverts.has('k900');
-      const habite = Boolean(N.habite); $('app').classList.toggle('paisible', habite); const eclaire = habite || courant || (!N.verrou && creerAlea(deriver(ep.graine, 72))() < 0.35);
+      const habite = Boolean(N.habite); $('app').classList.toggle('paisible', habite); $('app').classList.toggle('chez-nous', Boolean(N.habite?.base)); $('bExit').firstChild.textContent = N.habite?.partir || 'Retour au vaisseau'; const eclaire = habite || courant || (!N.verrou && creerAlea(deriver(ep.graine, 72))() < 0.35);
       monde = creerMonde(X, { niveau: N, regles: R, graine: ep.graine, ouverts: a.ouverts, courant }); scene.add(monde.world); monde.eclairage(eclaire);
       { const D = DESTINS[N.destin], A = D.air, U = dustMat.uniforms; patine.regler(D.patine); U.uAir.value.set(...(A?.couleur || [1, 0.92, 0.8])); U.uChute.value = A?.chute ?? 0.03; U.uPres.value = A?.presence ?? 0.03; }
       ({ HOT, MOBS, blockers } = monde); TOUTES = Object.values(monde.roomLights).flat();
       // Où : la case sauvegardée, sinon celle de la salle où était le héros, sinon le sas.
       const v = /^(\d+),(\d+),([0-3]),(\d+),(\d+)(?:,(\d+))?$/.exec(reprise || '')?.slice(1).map((q) => (q === undefined ? null : Number(q)));
       let { x, z, dir } = N.depart;
-      if (v && lab(v[0], v[1]) !== '.') [x, z, dir] = v; else { const i = segmentEn(ep, a.heros.x, a.heros.y); if (i >= 0 && i !== ep.sas) { [x, z] = N.caseDe(i); dir = 2; } }
+      if (v && lab(v[0], v[1]) !== '.') [x, z, dir] = v; else if (!niveau) { const i = segmentEn(ep, a.heros.x, a.heros.y); if (i >= 0 && i !== ep.sas) { [x, z] = N.caseDe(i); dir = 2; } }
       // La vue en coupe ignore les verrous : repris derrière la porte sans courant, le héros serait
       // enfermé. Il repart du sas.
       if (!courant && lab(x, z) === N.verrou) { ({ x, z, dir } = N.depart); a.main.arriver(ep.sas); }
@@ -1166,7 +1168,7 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
       scene.fog.color.copy(monde.FOGC[N.zones[S.zone].t]); lumiereCommune(); cadrerCarte(); monde.lotsMaj(x, z, true); setObj(); $('room').textContent = zoneDe(S.zone).nom; sons.salle(SALLES[zoneDe(S.zone).t]?.retour); updInv();
       camera.position.set(pos.x, 1.62, pos.z); mesure = 0; resize(); hud(); boussole();
       dialogue.fermer(); PQ.h = null; gun.visible = !habite; prendreArme(arme); direct.charger(habite ? 'tour' : reglages.valeurs.combatEpave, CB, arme); $('app').classList.remove('parle'); $('app').classList.toggle('habite', habite);
-      if (habite) { if (!reprise) say(...N.habite.accueil); } else if (!reprise) { say(K, auHasard(DESTINS[N.destin].arrivee || TV.salles.S)); plusTard(function ecoute() { if (CB.direct || direct.conseille) { plusTard(ecoute, 1500); return; } if (!CB.on) toast(doigt ? DOIGT.mots.ecoute : 'Avant d\'ouvrir une porte, écoute : Résonance (R)'); }, 2500); }
+      if (habite) { if (!reprise && N.habite.accueil) say(...N.habite.accueil); } else if (!reprise) { say(K, auHasard(DESTINS[N.destin].arrivee || TV.salles.S)); plusTard(function ecoute() { if (CB.direct || direct.conseille) { plusTard(ecoute, 1500); return; } if (!CB.on) toast(doigt ? DOIGT.mots.ecoute : 'Avant d\'ouvrir une porte, écoute : Résonance (R)'); }, 2500); }
       prechauffer(); cmd.changement(); $('app').focus({ preventScroll: true });
       // La souris a été prise dès le clic sur « Aborder » (ecranAbordage.js) : la visière la garde, on regarde tout de suite librement.
       voulue = Boolean(document.pointerLockElement);

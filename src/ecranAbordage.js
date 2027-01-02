@@ -63,6 +63,7 @@ import { TEXTES_ABORDAGE as TA, JOURNAUX } from '../data/textesAbordage.js';
 import { TEXTES } from '../data/textes.js';
 import { TAILLES_TEXTE } from '../data/regles.js';
 import { TEXTES_VISIERE as TV, TEMPS_EXPEDITION } from '../data/visiere.js';
+import { hotePied, poserPied, moteurPied } from './moteurPied.js';
 import { statsVaisseau } from './statsVaisseau.js';
 import { destinDe } from './visiereDestins.js';
 import { DESTINS } from '../data/destins.js';
@@ -166,10 +167,10 @@ export function creerEcranAbordage({ retour, barre = () => null }) {
     el('div', { class: 'ab-bloc metal ab-commandes' }, bStimpak, bReculer, bSortir),
     el('div', { class: 'ab-bloc metal ab-butin' }, el('h3', {}, TA.butin), listeButin, el('p', { class: 'ab-butin-aide' }, TA.butinAide)),
     el('div', { class: 'ab-bloc metal ab-bloc-journal' }, journal));
-  const hoteVisiere = el('div', { class: 'ab-visiere', hidden: true });
+  const hoteVisiere = hotePied(); // prêté aussi à la base (src/basePied.js)
   const voileRouge = el('div', { class: 'ab-voile-rouge', 'aria-hidden': 'true' });
   const hotePoste = el('div', { class: 'ab-poste', hidden: true });
-  const element = el('section', { id: 'ecran-abordage', class: 'ecran', 'aria-label': TA.titre }, scene, voileRouge, haut, bas, hoteVisiere, hotePoste);
+  const element = el('section', { id: 'ecran-abordage', class: 'ecran', 'aria-label': TA.titre }, scene, voileRouge, haut, bas, hotePoste);
   const doigt = auDoigt() && commandesDoigt({ racine: element, P: () => poste, V: () => (enVisiere && ab ? visiere : null), libre: () => message.hidden && !fenetreOuverte() }); // sans souris : manche et boutons (src/tactile.js)
 
   let rendu = null, chargement = null;
@@ -192,9 +193,9 @@ export function creerEcranAbordage({ retour, barre = () => null }) {
 
   let sas = null; // l'écran d'arrimage en cours
   function preparerVisiere() {
-    chargementVisiere ||= import('./visiere.js').then(({ chargerVisiere }) => chargerVisiere(hoteVisiere, (part) => {
+    chargementVisiere ||= moteurPied((part) => {
       sas?.avancer(partie.etat?.expedition?.abordage?.poste ? part * 0.6 : part);
-    })).then((v) => { visiere = v; return v; });
+    }).then((v) => { visiere = v; return v; });
     const arme = partie.etat?.heros?.equipement?.arme; chargementVisiere.then((v) => v.chargerArme?.(arme)).catch(() => {}); // en chemin : elle sera là en entrant
     chargementVisiere.catch(() => { chargementVisiere = null; });
     return chargementVisiere;
@@ -637,6 +638,7 @@ export function creerEcranAbordage({ retour, barre = () => null }) {
       if (enSignal(x.abordage) && vueEpave() !== 'visiere') { renoncer(); retour(); return; } // sans la vue 3D, un signal se traite sur la carte
       fond.mode?.('expedition');
       const j = ++jeton;
+      poserPied(element, hotePoste);
       message.hidden = false;
       const vol = Boolean(x.abordage.poste && !x.abordage.vis) && vueEpave() === 'visiere';
       const porte = vueEpave() === 'visiere' ? creerSas(vol ? enSignal(x.abordage) ? TP.sasSignal : TP.sas : TV.sas) : null;

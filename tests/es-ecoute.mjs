@@ -1,4 +1,5 @@
-// Écoute de l'étape ES : node tests/es-ecoute.mjs [dossier] [secondes] [--wav]
+// Écoute de l'étape ES : node tests/es-ecoute.mjs [dossier] [secondes] [--wav] [--part=1/4] (un morceau de l'essai,
+// à lancer à côté des autres avec un dossier et un EPAVE_PORT différents)
 // Rend hors temps réel (OfflineAudioContext, mêmes moteurs que le jeu) chaque situation
 // musicale, un enchaînement de situations, puis, si src/sons.js existe, chaque bruitage joué
 // à son rythme de jeu (le canon en tir automatique continu, les pas d'une marche...).
@@ -18,6 +19,8 @@ const libres = args.filter((a) => !a.startsWith('--'));
 const dossier = libres[0] || 'captures/ecoute';
 const secondes = Number(libres[1]) || 30;
 const avecWav = args.includes('--wav');
+const [part, parts] = (args.find((a) => a.startsWith('--part='))?.slice(7) || '1/1').split('/').map(Number);
+let rang = 0; const mien = () => rang++ % parts === part - 1;
 mkdirSync(dossier, { recursive: true });
 const PORT = Number(process.env.EPAVE_PORT) || 8799;
 const serveur = await demarrerServeur(PORT);
@@ -41,10 +44,11 @@ function noter(genre, nom, b64, ms) {
 // --- Musique -------------------------------------------------------------------------------
 const situations = ['phare', 'exploration', 'abordage', 'combat', 'boss', 'crise'];
 for (const s of situations) {
+  if (!mien()) continue;
   const r = await rendre(page, [[s, 0]], secondes, 2026);
   noter('musique', s, r.b64, r.ms);
 }
-{
+if (mien()) {
   const r = await rendre(page, [['exploration', 0], ['saut', 6]], 14, 2026);
   noter('musique', 'saut', r.b64, r.ms);
   const e = await rendre(page, [['phare', 0], ['exploration', 14], ['combat', 32], ['exploration', 50], ['boss', 62], ['exploration', 80], ['saut', 92], ['exploration', 95]], 108, 2026);
@@ -58,6 +62,7 @@ const sons = await page.evaluate(async () => {
 if (!sons) console.log('bruitages : aucun (src/sons.js absent : le jeu n\'a que sa musique)');
 else {
   for (const nom of sons) {
+    if (!mien()) continue;
     const r = await page.evaluate(async ({ nom, secondes }) => {
       const { rendreEcoute } = await import('/tests/es-page.js');
       return rendreEcoute(nom, secondes);

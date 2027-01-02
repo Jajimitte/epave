@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Épave, bruitages à choisir</title>
+<meta name="claude:search" content="Page d'écoute pour comparer les bruitages d'un jeu de vaisseau : propulseurs, départ en hyperespace, créatures, fusil, pas et portes. On clique pour écouter deux ou trois versions de chacun et on marque sa préférée. Fond sombre, tôle peinte, bandes orange.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&family=Saira+Stencil+One&family=Barlow+Semi+Condensed:wght@600&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;color-scheme:dark;background:#1d211c;color:#ece5d3;font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+header{background:#c65a24;color:#170d07;padding:34px max(18px,calc(50vw - 560px)) 26px;border-bottom:16px solid #170d07;border-image:repeating-linear-gradient(135deg,#e9a13a 0 18px,#170d07 18px 36px) 16}
+h1{font:400 clamp(34px,6vw,54px)/1.02 'Saira Stencil One',Impact,sans-serif;margin:0 0 10px}header p{margin:0;max-width:62ch;font-weight:500}
+main{max-width:1156px;margin:auto;padding:10px 18px 90px}section{padding:30px 0;border-bottom:2px solid #3a4138}
+h2{font:600 30px/1.1 'Barlow Semi Condensed',sans-serif;margin:0}section>p{margin:4px 0 16px;color:#b9b6a3}
+.v{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+article{background:#2a3029;padding:14px;display:grid;gap:10px;align-content:start;border:2px solid transparent}article.pris{border-color:#e9a13a}
+button{font:600 19px/1.2 'Barlow Semi Condensed',sans-serif;color:inherit;background:#3b443a;border:0;min-height:54px;padding:10px 14px;text-align:left;cursor:pointer;display:flex;gap:12px;align-items:center}button:hover{background:#4a554a}button:focus-visible{outline:3px solid #e9a13a;outline-offset:2px}
+button b{display:grid;place-items:center;width:34px;height:34px;background:#e9a13a;color:#170d07;font-size:20px;flex:none}.joue{background:#c65a24!important;color:#170d07}
+canvas{width:100%;height:64px;display:block;background:#161a15}article p{margin:0;color:#cfcab6}.choix{font-size:16px;min-height:44px;background:none;box-shadow:inset 0 0 0 1px #5b6659}.pris .choix{background:#e9a13a;color:#170d07}
+#bilan{position:sticky;bottom:0;background:#170d07;padding:12px max(18px,calc(50vw - 560px));font-weight:500}
+</style></head><body>
+<header><h1>Bruitages à choisir</h1><p>Tous les sons sont refaits de zéro. Écoute chaque version, au casque si tu peux, et garde celle que tu préfères. La version A est celle qui est dans le jeu en attendant.</p></header>
+<main id="m"></main><div id="bilan" aria-live="polite"></div>
+<script>{
+/*DONNEES*/
+const ctx={c:null},cache={};let joue=null,bouton=null;const CLE='epave-bruitages';let choix={};try{choix=JSON.parse(localStorage.getItem(CLE))||{}}catch{}
+function deplier(id){if(cache[id])return cache[id];const s=atob(SONS[id].d),n=SONS[id].n,d=new Float32Array(n);let p=0,k=0;for(let i=0;i<n;i++){const b=s.charCodeAt(i>>1),c=i&1?b>>4:b&15,e=PAS[k];let q=e>>3;if(c&4)q+=e;if(c&2)q+=e>>1;if(c&1)q+=e>>2;p=Math.max(-32768,Math.min(32767,p+(c&8?-q:q)));k=Math.max(0,Math.min(PAS.length-1,k+SAUTS[c&7]));d[i]=p/32768}return cache[id]=d}
+function dessiner(c,d){const l=c.width=c.clientWidth*devicePixelRatio||600,h=c.height=64*devicePixelRatio,g=c.getContext('2d');g.fillStyle='#8d9a86';for(let x=0;x<l;x+=3){let m=0;for(let i=Math.floor(x/l*d.length),f=Math.floor((x+3)/l*d.length);i<f;i+=4)m=Math.max(m,Math.abs(d[i]||0));const t=Math.max(1,m*h*.95);g.fillRect(x,(h-t)/2,2,t)}}
+function arreter(){if(joue){joue.onended=null;joue.stop();joue=null}if(bouton){bouton.classList.remove('joue');bouton.firstChild.textContent='▶';bouton=null}}
+function jouer(id,b){const meme=bouton===b;arreter();if(meme)return;ctx.c||=new AudioContext();ctx.c.resume();const d=deplier(id),t=ctx.c.createBuffer(1,d.length,SR);t.copyToChannel(d,0);joue=ctx.c.createBufferSource();joue.buffer=t;joue.connect(ctx.c.destination);joue.onended=arreter;joue.start();bouton=b;b.classList.add('joue');b.firstChild.textContent='■'}
+function bilan(){document.querySelectorAll('article').forEach(a=>{const p=choix[a.dataset.f]===a.dataset.k;a.classList.toggle('pris',p);a.lastChild.textContent=p?'Gardée':'Garder celle-ci'});const l=FAMILLES.filter(f=>choix[f.id]).map(f=>f.titre+' : '+choix[f.id]);document.getElementById('bilan').textContent=l.length?'À me dire dans la discussion : '+l.join(', '):'Tes choix s’afficheront ici. Il suffit de me les dire dans la discussion.'}
+const el=(t,o={},...k)=>{const e=Object.assign(document.createElement(t),o);e.append(...k);return e};
+for(const f of FAMILLES){const g=el('div',{className:'v'});document.getElementById('m').append(el('section',{},el('h2',{textContent:f.titre}),el('p',{textContent:f.quoi}),g));
+for(const v of f.versions){const id=f.id+v.k,c=el('canvas'),b=el('button',{type:'button',id:'j'+id},el('b',{textContent:'▶'}),`${v.k}. ${v.nom}`),q=el('button',{type:'button',id:'g'+id,className:'choix'}),a=el('article',{},b,c,el('p',{textContent:v.quoi}),q);a.dataset.f=f.id;a.dataset.k=v.k;b.onclick=()=>jouer(id,b);q.onclick=()=>{choix[f.id]=choix[f.id]===v.k?undefined:v.k;try{localStorage.setItem(CLE,JSON.stringify(choix))}catch{}bilan()};g.append(a);setTimeout(()=>dessiner(c,deplier(id)),30)}}
+bilan();}
+</script></body></html>

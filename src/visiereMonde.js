@@ -56,6 +56,7 @@ const OBJETS = {
   courant: { off: 1.4, nom: 'Disjoncteur principal', verbe: 'Rétablir le courant', ecran: [['DISJONCTEUR', 'ALIM. : 0 %', 'PORTES : VERROU', '> RÉTABLIR'], '#ff6a4a'] },
   grille: { off: 1.4, nom: 'Grille électrique du plancher', verbe: 'Armer', ecran: [['GRILLE PLANCHER', 'TENSION : 0', '', '> ARMER'], '#6fd6e0'] },
   purge: { off: 1.45, nom: 'Commande de purge de la soute', verbe: 'Armer', ecran: [['PURGE · SOUTE', 'SAS DE CHARGE', 'ÉTAT : FERMÉ', '> ARMER'], '#ff6a4a'] },
+  borne: { off: 1.4, nom: 'Borne', verbe: 'Utiliser', ecran: [['', '', '', ''], '#ffb347'] },
   sas: { off: 1.4, nom: 'Commande du sas', verbe: 'Quitter l\'épave', ecran: [['SAS', 'VAISSEAU : ARRIMÉ', 'PRESSION : OK', '> SORTIR'], '#7fffa8'] },
   decorConsole: { off: 1.4, ecran: [['NAVIGATION', 'CAP : ---', 'MOTEURS : 0 %', ''], '#ffb347'] },
   couchette: { off: 1.45, nom: 'Couchette', verbe: 'Examiner' },
@@ -74,7 +75,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   const { THREE, M, KP, kit, mesh, props, creatures, screenTex, decalTex, starMat, mergeGeometries, emit, SFX } = X;
   // Matière des ombres seules : elle ne dessine rien.
   const ombres = new Map(); function OMBRE(m) { if (!ombres.has(m)) { const q = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, map: m.name.startsWith('poil_') ? m.map : null, alphaTest: m.alphaTest, side: m.side }); q.shadowSide = m.shadowSide; ombres.set(m, q); } return ombres.get(m); }
-  const R = creerAlea(deriver(graine, 70));
+  let R = creerAlea(deriver(graine, 70)); // à la base, chaque mur a son propre hasard : bâtir ici ne change rien là-bas
   const world = new THREE.Group();
   const corbeille = [];                       // géométries, textures et matériaux de cette épave
   const jeter = (o) => { corbeille.push(o); return o; };
@@ -153,7 +154,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
 
   // --- Cases, murs, baies, portes ---
   const ecrits = new Map(N.ecrits.map((e) => [`${e.x},${e.z},${e.dir}`, e]));
-  const baies = new Set(N.baies.map((b) => b.join(',')));
+  const baies = new Set(N.baies.map(([x, z, d = 0]) => `${x},${z},${d}`)); // une baie regarde le nord, sauf à la base
   const milieuBaie = {};
   for (const [x, z] of N.baies) (milieuBaie[lab(x, z)] ||= []).push(x);
   // Le plafond, un peu plus haut que son modèle : ses goussets et ses tuyaux perçaient les plaques inclinées des murs.
@@ -197,9 +198,9 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
       const dg = new THREE.Group(); dg.position.copy(grp.position); dg.rotation.y = WROT[d]; deco.add(dg);
       if (e === 'mur') {
         const w = mesh(X.G.wall, WM[L], 0, HT / 2, 0, grp); w.visible = false; blockers.push(w);
-        if (d === 0 && baies.has(`${x},${z}`)) {
+        if (baies.has(`${x},${z},${d}`)) {
           const xs = milieuBaie[id], mil = xs.reduce((n, v) => n + v, 0) / xs.length;
-          const st = new THREE.Mesh(X.G.etoiles, starMat); st.position.set((mil - x) * CELL, HT / 2, -6); grp.add(st);
+          if (!N.habite?.base) { const st = new THREE.Mesh(X.G.etoiles, starMat); st.position.set((mil - x) * CELL, HT / 2, -6); grp.add(st); } // la base a un vrai dehors (src/basePied.js)
           const gl = mesh(X.G.vitre, M.winGlass, 0, 1.65, 0, grp); gl.castShadow = false;
           kitIn('mur_baie', grp.position.x, 0, grp.position.z, WROT[d], x, z, TEINTE.P);
           continue;
@@ -242,9 +243,9 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   function eclairage(power) {
     for (const id in roomLights) {
       const t = zones[id].t, th = TH[t];
-      for (const l of roomLights[id]) { l.color.set(power ? th.on : th.off); l.base = power ? (t === 'c' ? 4 : 7) : t === 'c' ? 1.6 : t === 'A' ? 4.5 : t === 'S' || t === 'd' ? 2.2 : 3.6; l.distance = power ? 15 : 13; l.base *= 0.35 + 0.65 * penombre; }
-      for (const p of plafonniers) if (p.zone === id) { p.color.set(power ? th.on : th.neon); if (power) p.vif = penombre; }
-      NEON[id].emissive.set(power ? th.on : th.neon); NEON[id].userData.base = (power ? 2.4 : 1.6) * (0.3 + 0.7 * penombre);
+      for (const l of roomLights[id]) { l.color.set(power ? th.on : th.off); l.base = power ? (t === 'c' ? 4 : 7) : t === 'c' ? 1.6 : t === 'A' ? 4.5 : t === 'S' || t === 'd' ? 2.2 : 3.6; l.distance = power ? 15 : 13; l.base *= (0.35 + 0.65 * penombre) * (zones[id].sombre ? 0.45 : 1); }
+      for (const p of plafonniers) if (p.zone === id) { p.color.set(power ? th.on : th.neon); if (power) p.vif = penombre * (zones[id].sombre ? 0.25 : 1); }
+      NEON[id].emissive.set(power ? th.on : th.neon); NEON[id].userData.base = (power ? 2.4 : 1.6) * (0.3 + 0.7 * penombre) * (zones[id].sombre ? 0.25 : 1);
     }
   }
 
@@ -290,10 +291,10 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   for (const p of N.poses) {
     if (p.genre === 'personne') { personne(p); continue; }
     const D = OBJETS[p.genre];
-    let o, nom = D.nom, verbe = D.verbe;
-    if (p.genre === 'sas' && N.habite) verbe = TEXTES_EQUIPAGES.sas;
+    let o, nom = p.nom || D.nom, verbe = p.verbe || D.verbe;
+    if (p.genre === 'sas' && N.habite) verbe = N.habite.verbeSas || TEXTES_EQUIPAGES.sas;
     if (p.genre === 'caisse') { o = kit(p.modele); if (p.modele === 'casier') { nom = 'Casier'; verbe = 'Ouvrir'; plaque(o); } if (p.scellee) { nom = 'Caisse scellée'; verbe = 'Forcer (bruyant)'; } }
-    else if (D.ecran) o = props.console(jeter(screenTex(...D.ecran)), jeter);
+    else if (D.ecran) o = props.console(jeter(screenTex(...(p.ecran || D.ecran))), jeter);
     else if (p.genre === 'cachePanneau') { o = kit('panneau'); o.rotation.order = 'YXZ'; }
     else if (p.genre === 'cacheTrappe') o = kit('trappe');
     else if (p.genre === 'cryo') o = props.cryo(jeter);
@@ -313,13 +314,13 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
   }
   // Quelqu'un de l'équipage : le corps respire, la tête suit celui qui approche. La machine de bord flotte.
   function personne(p) {
-    const o = new THREE.Group(), G = GENS[p.qui], ph = p.x * 3.1 + p.z; let tete, haut;
+    const o = new THREE.Group(), qui = p.modele || p.qui, G = GENS[qui], ph = p.x * 3.1 + p.z; let tete, haut;
     if (G.machine) { tete = new THREE.Group(); tete.position.y = haut = 1.5; tete.add(kit('intendant', 0.37)); o.add(tete); } else {
-      const c = COUS[p.qui], corps = kit(`eq_${p.qui}`); o.add(corps); tete = new THREE.Group(); tete.position.set(...c); tete.rotation.order = 'YXZ'; tete.add(kit(`et_${p.qui}`, 1 / AGRANDISSEMENT_TETE)); o.add(tete); haut = c[1] + 0.17;
+      const c = COUS[qui], corps = kit(`eq_${qui}`); o.add(corps); tete = new THREE.Group(); tete.position.set(...c); tete.rotation.order = 'YXZ'; tete.add(kit(`et_${qui}`, 1 / AGRANDISSEMENT_TETE)); o.add(tete); haut = c[1] + 0.17;
       anim.push((t) => { const r = Math.sin(t * 1.35 + ph); corps.scale.set(1 + r * 0.004, 1 + r * 0.0022, 1 + r * 0.007); tete.position.y = c[1] * (1 + r * 0.0022); });
     }
     o.position.set(p.x * CELL + p.libre[0], 0, p.z * CELL + p.libre[1]); o.rotation.y = p.face; ranger(o, [p.x, p.z]);
-    const h = hot(p, o, G.nom, TEXTES_EQUIPAGES.verbe), deLoin = [], dePres = [];
+    const h = hot(p, o, p.nom || G.nom, TEXTES_EQUIPAGES.verbe), deLoin = [], dePres = [];
     // De loin (art/blender/loin.mjs) : mêmes sommets, trois fois moins de triangles. Les ombres s'en contentent toujours :
     // de près, la version légère ne sert qu'à elles et n'écrit rien à l'image.
     o.traverse((m) => { if (m.isMesh && m.userData.loin) dePres.push(m); });
@@ -406,6 +407,7 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
       cocoon(p) { dk3('cocon', p, 0, 0, 0, 0.9 + R() * 0.25, R() * 6); },
     };
     for (const w of WALLS) {
+      if (N.habite?.base) { if (N.zones[lab(w.x, w.z)].nu) continue; R = creerAlea(deriver(graine, 70, w.x, w.z, w.d)); }
       if (R() > CH[w.L] * (foyer ? 0.4 : 1)) continue;
       const pool = propre ? POOL[w.L].filter((k) => !VIVANT.test(k)) : POOL[w.L], kind = DE.vivant && R() < DE.vivant ? CHAIR[Math.floor(R() * CHAIR.length)] : pool[Math.floor(R() * pool.length)], wd = WID[kind], dp = DEP[kind] || 0;
       const lx = (R() - 0.5) * Math.max(0, 3.4 - wd), [wx, wz] = wp(w, lx, dp + 0.2);
