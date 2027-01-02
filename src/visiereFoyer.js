@@ -82,7 +82,7 @@ export function creerFoyer({ THREE, KP, M, N, graine, dm, jeter, peindre, WALLS,
   function vaisseau(g, x, y, s, c) { g.strokeStyle = c; g.lineWidth = 6; g.beginPath(); g.ellipse(x, y, s, s * 0.36, 0, 0, 7); g.stroke(); for (const k of [-0.5, 0, 0.5]) { g.beginPath(); g.arc(x + k * s, y, s * 0.1, 0, 7); g.stroke(); } g.strokeStyle = '#b5792a'; for (const k of [-0.1, 0, 0.1]) { g.beginPath(); g.moveTo(x - s, y + k * s); g.lineTo(x - s * 1.4, y + k * s * 2); g.stroke(); } }
   const affiches = {};
   function matiereAffiche(nom) {
-    if (affiches[nom]) return affiches[nom]; const A = AFFICHES[nom], c = document.createElement('canvas'), l = c.width = 384, h = c.height = 512, g = c.getContext('2d'), t = jeter(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    if (affiches[nom]) return affiches[nom]; const A = { ...AFFICHES[nom] }; if (A.noms) { const la = N.habite?.retrouves || []; A.lignes = A.lignes.map((t) => (la.some((q) => A.noms[q] === t) ? '— — —' : t)); } /* un nom retrouvé est rayé du mur */ const c = document.createElement('canvas'), l = c.width = 384, h = c.height = 512, g = c.getContext('2d'), t = jeter(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     peindre(t, ['600 36px "Chakra Petch"', '40px "Saira Stencil One"'], () => {
       g.clearRect(0, 0, l, h); if (A.fond) { g.fillStyle = A.fond; g.fillRect(0, 0, l, h); }
       if (A.dessin) { g.lineCap = g.lineJoin = 'round'; DESSINS[A.dessin](g, l, h, A.encre); }

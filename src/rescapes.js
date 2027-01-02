@@ -11,7 +11,7 @@ import { deriver } from './alea.js';
 export const sauves = (etat) => RESCAPES.filter((q) => lie(etat, `${q}:sauve`));
 // Ceux qu'on a ramenés sont à table, à la cantine de la station.
 export function avecSauves(habite, etat) {
-  const la = habite.station && etat ? sauves(etat) : []; return la.length ? { ...habite, salles: habite.salles.map((s) => (s.t === 'Q' ? { ...s, gens: [...s.gens, ...la] } : s)) } : habite;
+  const la = habite.station && etat ? sauves(etat) : []; return la.length ? { ...habite, retrouves: la, salles: habite.salles.map((s) => (s.t === 'Q' ? { ...s, gens: [...s.gens, ...la] } : s)) } : habite;
 }
 export function rescapeIci(graine, etat) {
   if (deriver(graine, 131) % 3) return '';

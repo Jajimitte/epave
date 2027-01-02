@@ -76,6 +76,6 @@ export const AFFICHES = {
   chantier: { fond: '#c3bda9', encre: '#22251f', lignes: ['ON RÉPARE', '', 'Coques, pompes', 'Radars, soutes', 'Moteurs', '', 'Pas les regrets'] },
   consigne: { fond: '#b9ab8c', encre: '#6a2415', lignes: ['ARMURERIE', '', 'Canon vers le bas', 'Doigt dehors', 'Bouche fermée'] },
   menu: { fond: '#20292b', encre: '#dcd3b8', lignes: ['AUJOURD\'HUI', '', 'Soupe', '', 'DEMAIN', '', 'Soupe'] },
-  noms: { fond: '#cbbf9f', encre: '#2b2a25', lignes: ['ON CHERCHE', '', 'Ilan, 9 ans', 'Mme Rocher', 'L\'équipage du Gué', 'Paul', '', 'Merci'] },
+  noms: { fond: '#cbbf9f', encre: '#2b2a25', noms: { rocher: 'Mme Rocher', paul: 'Paul' }, lignes: ['ON CHERCHE', '', 'Ilan, 9 ans', 'Mme Rocher', 'L\'équipage du Gué', 'Paul', '', 'Merci'] },
   eclats: { fond: null, encre: '#e6dcc2', dessin: 'eclats' },
 };
