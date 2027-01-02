@@ -81,6 +81,7 @@
 // inconnu) ; le gardien du repaire abattu libère le secteur. L'onglet « Secteur » ouvre la
 // Cartographie des secteurs, l'onglet « Journal » (touche J) le journal du chapitre.
 
+import { enPoche } from './rescapes.js';
 import { el, svg, nombre, duree } from './outils.js';
 import { MINICARTE, FLUIDITE } from '../data/rendu3d.js';
 import { ecrans } from './ecrans.js';
@@ -737,7 +738,8 @@ export function creerExpedition({ terminer }) {
     const ligne = (a, b) => el('li', {}, el('span', { class: 'texte-secondaire' }, a), el('strong', {}, b)), L = TEXTES.carnet;
     const fermer = ecrans.fenetre({ titre: L.titre, contenu: el('div', { class: 'fiche-galaxie' }, el('ul', { class: 'liste-faits' },
       ligne(L.region, g.nom), ligne(T.tempsPasse, duree(ex.dureeMs)), ligne(L.contamination, `${Math.floor(ex.contamination)} %`), ligne(L.carburant, `${ex.carburant}/${capaciteSoute()}`),
-      RES_CARGO.map((id) => ligne(RESSOURCES.find((r) => r.id === id).nom, nombre(ex.cargaison[id] || 0))))),
+      RES_CARGO.map((id) => ligne(RESSOURCES.find((r) => r.id === id).nom, nombre(ex.cargaison[id] || 0))),
+      enPoche(partie.etat).map((q) => ligne(L.odile, q.nom)))),
       actions: [{ texte: L.options, action: (f) => { f(); ouvrirOptions(); } }, { texte: L.enquete, action: (f) => { f(); ouvrirJournal(); } }, { texte: TEXTES.phare.fermer, principal: true }] });
     return fermer;
   }

@@ -18,7 +18,7 @@ export const TEXTES = {
     avisRenduOk: 'Compris',
   },
   // La fenêtre ouverte depuis le poste de pilotage (touche B).
-  carnet: { titre: 'Carnet de bord', region: 'Où on est', contamination: 'Contamination', carburant: 'Carburant', options: 'Options', enquete: 'L\'enquête' },
+  carnet: { odile: 'À rendre à Odile, à la Carène', titre: 'Carnet de bord', region: 'Où on est', contamination: 'Contamination', carburant: 'Carburant', options: 'Options', enquete: 'L\'enquête' },
   phare: {
     partir: 'Partir en expédition',
     options: 'Options',

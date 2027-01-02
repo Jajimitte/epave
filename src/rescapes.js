@@ -26,4 +26,5 @@ export function souvenirIci(epave, etat) {
   const n = SOUVENIRS.length, r = deriver(g, 134) % n, s = Array.from({ length: n }, (_, i) => SOUVENIRS[(r + i) % n]).find((x) => !lie(etat, `${x.id}:trouve`));
   return s ? { s, caisse: caisses[deriver(g, 135) % caisses.length].id } : null;
 }
-export const aRendre = (etat) => SOUVENIRS.some((s) => lie(etat, `${s.id}:trouve`) && !lie(etat, `rendu-${s.id}`));
+export const enPoche = (etat) => SOUVENIRS.filter((s) => lie(etat, `${s.id}:trouve`) && !lie(etat, `rendu-${s.id}`)); // trouvées, pas encore rendues
+export const aRendre = (etat) => enPoche(etat).length > 0;
