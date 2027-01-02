@@ -375,7 +375,7 @@ $('radio').addEventListener('click',()=>{if(!RC)return;if(rTyped<RC.text.length)
   let objT = 0, calmeT = 0; function direObj(t) { const e = $('obj'); if (e.textContent === t && objT > 0) return; e.textContent = t; objT = 10; e.style.opacity = 1; }
   function objTick(dt) { calmeT = S.marche > 0.1 || S.mt < 1 ? 0 : calmeT + dt; if (calmeT > 12 && objT <= 0) { objT = 6; $('obj').style.opacity = 1; calmeT = 0; } if (objT > 0) { objT -= dt; if (objT <= 0) $('obj').style.opacity = 0; } }
   function setObj() {
-    if (N.habite) { direObj(TQ.objectif); return; }
+    if (N.habite) { direObj(N.habite.station ? TQ.station.objectif : TQ.objectif); return; }
     const reste = HOT.some((h) => !h.done && !h.hidden && h.pose.objet) || (N.verrou && !courant);
     direObj(!reste ? TV.objectifFini : S.flags.verrou && N.verrou && !courant ? TV.objectifCourant.replace('{salle}', zoneDe(N.machines).nom) : TV.objectif);
   }

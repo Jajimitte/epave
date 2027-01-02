@@ -483,9 +483,30 @@ def anselme():                                                # celui qui écout
     return C, tt
 
 
-GENS = dict(seraphin=seraphin, nour=nour, basile=basile, ade=ade, tomas=tomas, lise=lise, corvin=corvin, mirek=mirek, yse=yse, oriane=oriane, anselme=anselme)
+def garance():                                                # cheffe mécanicienne : combinaison, tablier de soudeuse, natte rousse
+    C = personne('garance', 'ceinture'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'toile_g', -.02, .020, plis=.012, gilet='cuir', col=False); jambes(C, 'toile_g', genoux='cuir_n'); gants(C, 'cuir'); pan(C, 'cuir', w + .05, .52, -42, 42, .03, 10, 4, 5.); ceinturon(C, w + .05, .07)
+    [sangle(C, [(s * .085, sh + .03), (s * .09, w + .26), (s * .10, w + .05)], .036, 'cuir_n', ep=.012) for s in (-1, 1)]; [poche(C, x, w - .05, .085, .12, 'cuir_n') for x in (-.17, .17)]; bracelets(C, 'cuir_n', 'tole_i'); epaule(C, -1, 'tole_i', .15)
+    for i, x in enumerate((-.13, -.105, -.08)): p = pose_sur(C, x, w + .02)[0]; tube((x, p.y - .034, w - .04), (x, p.y - .034, w + .09 + i * .014), .009, 'acier', 8, .002)
+    def tt(H): cheveux(H, 'chev_brun', .005, .004); chevelure(H, 'chatain', .13, 'arriere', 380, .018, haut=.012); sourcils(H, 'chatain'); E, u = H['E'], H['u']; natte([(0, H['arr'] - .004, E[2] + u * .5), (-.02, H['arr'] + .020, E[2] - u * .5), (-.055, H['arr'] + .004, E[2] - u * 1.7), (-.085, H['arr'] - .03, E[2] - u * 2.7)], .020, 'chev_brun', 'cuir')
+    return C, tt
 
-NEFS = dict(tardive=['seraphin', 'basile', 'nour'], quatrieme=['ade', 'tomas', 'lise'], constance=['corvin', 'mirek'], sommeil=['yse'], cadence=['oriane', 'anselme'])
+
+def lothar():                                                 # armurier : épaules de tôle, tablier court, crâne presque ras, barbe grise
+    C = personne('lothar', 'dos'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'toile_f', -.02, .020, plis=.010, gilet='cuir_n', col=False); jambes(C, 'toile_f', genoux='tole_i'); gants(C, 'cuir_n'); plastron(C, 'tole_i', .12, .11); [epaule(C, s, 'tole_i', .19) for s in (-1, 1)]; ceinturon(C, w + .03, .09); pan(C, 'cuir', w + .03, .36, -30, 30, .03, 9, 4, 7.)
+    [poche(C, s * .20, w - .04, .09, .12, 'cuir') for s in (-1, 1)]; bracelets(C, 'cuir', 'tole_i')
+    def tt(H): cheveux(H, 'chev_gris', .004, .003); barbe(H, 'gris', .045, 300, .013, menton=1.4); sourcils(H, 'gris', combien=60)
+    return C, tt
+
+
+def odile():                                                  # cantinière : laine, tablier clair, châle, cheveux gris ramenés
+    C = personne('odile', 'ceinture'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'laine', -.03, .024, plis=.014); jambes(C, 'toile_f'); gants(C, 'laine', nu=True); pan(C, 'toile_c', w + .07, .46, -48, 48, .05, 14, 5, 3.); ceinturon(C, w + .06, .05); poche(C, -.16, w - .05, .10, .12, 'toile_c'); bracelets(C, 'cuir'); mantelet(C, 'fourrure', .05, long=.05, combien=620)
+    def tt(H): cheveux(H, 'chev_gris', .005, .004); chevelure(H, 'gris', .12, 'arriere', 380, .018, haut=.014, onde=.03); sourcils(H, 'gris'); E, u = H['E'], H['u']; natte([(0, H['arr'] - .004, E[2] + u * .9), (.03, H['arr'] + .022, E[2] + u * .7), (.0, H['arr'] + .034, E[2] + u * .35), (-.03, H['arr'] + .022, E[2] + u * .7), (0, H['arr'] + .012, E[2] + u * 1.0)], .018, 'chev_gris', 'acier')
+    return C, tt
+
+
+GENS = dict(garance=garance, lothar=lothar, odile=odile, seraphin=seraphin, nour=nour, basile=basile, ade=ade, tomas=tomas, lise=lise, corvin=corvin, mirek=mirek, yse=yse, oriane=oriane, anselme=anselme)
+
+NEFS = dict(carene=['garance', 'lothar', 'odile'], tardive=['seraphin', 'basile', 'nour'], quatrieme=['ade', 'tomas', 'lise'], constance=['corvin', 'mirek'], sommeil=['yse'], cadence=['oriane', 'anselme'])
 
 
 def garder_meches(o):

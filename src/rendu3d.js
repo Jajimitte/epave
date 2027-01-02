@@ -85,11 +85,12 @@ import { creerAlea, deriver } from './alea.js';
 import { attenuationBord, densiteEtoiles } from './galaxie.js';
 import { ALPHA_INCONNU } from './brouillard.js';
 import { TYPES_POI, SORTIES, FIN_GALAXIE, TIR } from '../data/galaxies.js';
+import { STATION } from '../data/equipages.js';
 import { RENDU, ALLEGEMENT, NETTETE, FOND, CAMERA_3D, OBJETS, AMBIANCES, PELLICULE, VOILE, MATIERES, LISIBILITE } from '../data/rendu3d.js';
 
 const echelleType = (type) => OBJETS.echelles[type] ?? OBJETS.poi;
 // RT : une épave légendaire est plus grande ; emportée par le faisceau, elle rapetisse (ref.part).
-const echelleObjet = (ref) => echelleType(ref?.type) * (ref?.legende ? OBJETS.legende * (ref.part ?? 1) : 1);
+const echelleObjet = (ref) => echelleType(ref?.type) * (ref?.legende ? OBJETS.legende * (ref.part ?? 1) : ref?.equipage >= STATION ? OBJETS.station : 1);
 
 const CASE_ROCHERS = 1200;
 const ROCHERS_MAX = 1500; // réserve : le seuil de taille glisse au lieu de sauter
@@ -922,7 +923,7 @@ float fbmp(vec2 u,float per,float gr){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*
     et.l = et.racine.offsetWidth; et.h = et.racine.offsetHeight + 4;
     if (et.barre) { et.bl = et.barre.offsetWidth; et.bh = et.barre.offsetHeight; }
   }
-  const nomObjet = (genre, ref) => (genre === 'sortie' ? SORTIES.types[ref.type].nom : ref.type === 'planete' || ref.legende ? ref.nom : TYPES_POI[ref.type].nom);
+  const nomObjet = (genre, ref) => (genre === 'sortie' ? SORTIES.types[ref.type].nom : ref.type === 'planete' || ref.legende || ref.equipage >= STATION ? ref.nom : TYPES_POI[ref.type].nom);
   const VIE = { nid: 12, nidmere: 20, gardien: 30 }; // E3 : le gardien (la Source n'a pas de barre)
   // Combat (E4) : vie des points d'intérêt (part de 0 à 1) et nids éteints (détruits).
   const viesObjets = new Map(), eteints = new Set(), couches = [], masques = new Map();

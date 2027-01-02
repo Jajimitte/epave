@@ -96,6 +96,7 @@ import { creerConsole } from './console.js';
 import { creerMinicarte } from './minicarte.js';
 import { ouvrirOptions } from './options.js';
 import { radar, capaciteSoute, modeleVaisseau } from './vaisseau.js';
+import { STATION, TEXTES_EQUIPAGES as TE } from '../data/equipages.js';
 import { majConsoleVaisseau, kaelReagit } from './consoleVaisseau.js';
 import { statsVaisseau } from './statsVaisseau.js';
 import { creerDistorsion } from './distorsion.js';
@@ -377,7 +378,8 @@ export function creerExpedition({ terminer }) {
     brouillard = new Brouillard(g.rayon);
     if (ex.brouillard) brouillard.decoder(ex.brouillard);
     etatsPois = new Uint8Array(g.pois.length);
-    if (ex.pois.length === g.pois.length) for (let i = 0; i < g.pois.length; i++) etatsPois[i] = Number(ex.pois[i]);
+    // Une partie d'avant les stations a un point de moins (la station est le dernier) : ses points visités le restent.
+    if (ex.pois.length === g.pois.length || (ex.pois.length === g.pois.length - 1 && g.pois.at(-1).equipage >= STATION)) for (let i = 0; i < ex.pois.length; i++) etatsPois[i] = Number(ex.pois[i]);
     etatsSorties = new Uint8Array(g.sorties.length);
     if (ex.sorties.length === g.sorties.length) for (let i = 0; i < g.sorties.length; i++) etatsSorties[i] = Math.min(2, Number(ex.sorties[i]));
     // Position : partout, zone morte comprise ; remise au départ seulement si elle est absurde.
@@ -417,6 +419,8 @@ export function creerExpedition({ terminer }) {
     ihm.journal(TEXTES.console.arrivee.replace('{nom}', g.nom));
     // E3 : gardien et Source identifiés dès l'arrivée (bien visibles), profondeur affichée.
     for (const p of g.pois) if (SPECIAUX.includes(p.type) && etatsPois[p.i] < 2) { etatsPois[p.i] = 2; brouillard.reveler(p.x, p.y, g.rayonScanner * 0.8); }
+    // Une station émet pour qui veut l'entendre : on sait tout de suite où elle est.
+    for (const p of g.pois) if (p.equipage >= STATION && etatsPois[p.i] < 2) { etatsPois[p.i] = 2; brouillard.reveler(p.x, p.y, g.rayonScanner * 0.8); ihm.journal(TE.station.signale.replace('{nom}', p.nom), 'info'); }
     majOngletSecteur();
     tauxContamination = (CONTAMINATION.parMinute / 60) * palier(g.profondeur).contamination;
     if (repriseCombat) ihm.journal(TC.reprise, 'info');
@@ -1364,7 +1368,7 @@ export function creerExpedition({ terminer }) {
   let cleProche = '';
   const nomProche = ({ genre, ref }) => ((genre === 'poi' ? etatsPois : etatsSorties)[ref.i] < 2 ? T.inconnu : genre === 'poi' ? nomPoi(ref) : SORTIES.types[ref.type].nom);
   function nomPoi(p) {
-    return p.type === 'planete' || p.legende ? p.nom : TYPES_POI[p.type].nom;
+    return p.type === 'planete' || p.legende || p.equipage >= STATION ? p.nom : TYPES_POI[p.type].nom;
   }
 
   function examinerProche() {

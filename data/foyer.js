@@ -49,6 +49,15 @@ export const FOYER = {
     ],
     coursive: { murs: ['bougies', 'affiche:eclats', 'bougies'], fils: 0 },
   },
+  carene: {
+    salles: [
+      { murs: ['outils', 'rayon:boites', 'ballots', 'affiche:quai', 'rayon:boites', 'ballots'], fils: 0.4 },
+      { murs: ['etabli', 'outils', 'affiche:chantier', 'etabli', 'rayon:boites', 'outils'], fils: 1 },
+      { murs: ['ratelier', 'affiche:consigne', 'ratelier', 'etabli', 'rayon:boites'] },
+      { murs: ['marmite', 'rayon:bocaux', 'affiche:noms', 'rayon:lampes', 'affiche:menu', 'ballots'], devant: { odile: 'comptoir' }, tapis: 'carreaux', fils: 1 },
+    ],
+    coursive: { murs: ['affiche:noms', 'ballots', 'affiche:quai', 'outils'], fils: 0.7 },
+  },
   // Votre vaisseau : ses meubles sont dans src/cockpitCarre.js ; ici, seulement un lit fait.
   vaisseau: { salles: [], coursive: { murs: [] } },
 };
@@ -63,5 +72,10 @@ export const AFFICHES = {
   etoiles: { fond: '#cfc3a4', encre: '#27405e', dessin: 'etoiles' },
   maison: { fond: '#d3c8ab', encre: '#8a3b22', dessin: 'maison' },
   mains: { fond: '#cbbf9f', encre: '#3d5136', dessin: 'mains' },
+  quai: { fond: '#2a2f2b', encre: '#d9d2bd', lignes: ['LA CARÈNE', '', 'Quai 1 ...... occupé', 'Quai 2 ...... occupé', 'Quai 3 ...... vous', 'Quai 4 ...... fermé', '', 'MOTEURS COUPÉS'] },
+  chantier: { fond: '#c3bda9', encre: '#22251f', lignes: ['ON RÉPARE', '', 'Coques, pompes', 'Radars, soutes', 'Moteurs', '', 'Pas les regrets'] },
+  consigne: { fond: '#b9ab8c', encre: '#6a2415', lignes: ['ARMURERIE', '', 'Canon vers le bas', 'Doigt dehors', 'Bouche fermée'] },
+  menu: { fond: '#20292b', encre: '#dcd3b8', lignes: ['AUJOURD\'HUI', '', 'Soupe', '', 'DEMAIN', '', 'Soupe'] },
+  noms: { fond: '#cbbf9f', encre: '#2b2a25', lignes: ['ON CHERCHE', '', 'Ilan, 9 ans', 'Mme Rocher', 'L\'équipage du Gué', 'Paul', '', 'Merci'] },
   eclats: { fond: null, encre: '#e6dcc2', dessin: 'eclats' },
 };

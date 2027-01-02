@@ -52,6 +52,7 @@ export const OBJETS = {
   echelleExposant: 0.6, echelleMin: 0.8, echelleMax: 2,
   vaisseau: 12.2,         // facteur du modèle du vaisseau (son modèle mesure environ 12,5 x 15)
   legende: 1.45,          // RT : une épave légendaire, par rapport à une épave ordinaire
+  station: 1.7,           // une station où l'on accoste, par rapport à un vaisseau habité
   poi: 4,                 // facteur par défaut des modèles des points d'intérêt
   echelles: {
     epave: 10,            // environ 70 unités de modèle : presque six vaisseaux

@@ -18,14 +18,15 @@ import { creerSprites } from './dessins.js';
 import { CASE } from '../data/abordage.js';
 import { TEXTES } from '../data/textes.js';
 import { CONTAMINATION } from '../data/galaxies.js';
-import { EQUIPAGES, GENS, TEXTES_EQUIPAGES as T } from '../data/equipages.js';
+import { habiteDe, GENS, TEXTES_EQUIPAGES as T } from '../data/equipages.js';
+import { offres, bourse, empecheAchat, acheterOffre } from './atelierStation.js';
 import { lie, lier } from './comptoir.js'; // la base se souvient de certaines réponses
 
 const SORTES = { Q: 'quartiers', A: 'soute', M: 'machines', I: 'infirmerie', P: 'passerelle', L: 'laboratoire', R: 'reserve', S2: 'quartiers' };
 const RESSOURCES = ['ferraille', 'echantillons', 'donnees'], CONSOMMABLES = ['stimpak', 'batterie'];
 
 export function genererHabite(rang, graine) {
-  const habite = EQUIPAGES[rang % EQUIPAGES.length];
+  const habite = habiteDe(rang);
   const segments = [];
   let c = 0;
   const ajouter = (sorte, l, extra = {}) => { segments.push({ i: segments.length, sorte, pont: 0, c0: c, c1: c + l, x0: c * CASE, x1: (c + l) * CASE, cx: (c + l / 2) * CASE, caisses: [], console: null, haut: false, bas: false, fouillable: false, ...extra }); c += l; };
@@ -40,6 +41,7 @@ export function genererHabite(rang, graine) {
 // --- Échanges ---------------------------------------------------------------------------------
 const enCale = (etat, id) => (RESSOURCES.includes(id) ? etat.expedition.cargaison[id] : etat.consommables[id]) || 0;
 export function empeche(etat, ch) {
+  if (ch.achat) return empecheAchat(etat, ch);
   const manque = Object.entries(ch.cout || {}).filter(([id, n]) => enCale(etat, id) < n);
   if (manque.length) return T.impossible.replace('{quoi}', manque.map(([id, n]) => `${n - enCale(etat, id)} ${T.noms[id]}`).join(', '));
   // Rien n'est payé pour un objet qu'on ne peut pas porter.
@@ -47,6 +49,7 @@ export function empeche(etat, ch) {
   return null;
 }
 export function echanger(etat, ch) {
+  if (ch.achat) return acheterOffre(etat, ch);
   const raison = empeche(etat, ch);
   if (raison) return raison;
   if (ch.lien) lier(etat, ch.lien);
@@ -62,16 +65,16 @@ export function echanger(etat, ch) {
 let sprites = null;
 export function panneauHabite(p, api) {
   sprites ??= creerSprites(Math.min(window.devicePixelRatio || 1, 2));
-  const E = EQUIPAGES[p.equipage ?? 0], connu = Boolean(api.etatEpave(p));
+  const E = habiteDe(p.equipage ?? 0), connu = Boolean(api.etatEpave(p));
   api.marquerVisite(p);
   const vig = vignette((x) => { const s = sprites.marchand, t = s.taille * 1.3; x.drawImage(s, 32 - t / 2, 32 - t / 2, t, t); });
   const { montrer, fermer } = panneau(E.nom);
   montrer([
     entete(vig, E.genre, null, connu ? { texte: T.connu, classe: 'etiquette-ok' } : null),
     el('p', {}, E.approche)], [
-    el('p', { class: 'texte-secondaire' }, T.aide),
+    el('p', { class: 'texte-secondaire' }, E.station ? T.station.aide : T.aide),
     boutons([
-      { texte: T.bouton, principal: true, touche: 'interagir', id: 'aborder', action: () => { fermer(); api.aborder(p); } },
+      { texte: E.station ? T.station.bouton : T.bouton, principal: true, touche: 'interagir', id: 'aborder', action: () => { fermer(); api.aborder(p); } },
       { texte: TEXTES.panneaux.plusTard, action: fermer },
     ])]);
 }
@@ -105,6 +108,7 @@ export function creerDialogue({ hote, fait, noter, etat, echange, soigner, fini,
 
   function prix(ch) {
     const l = [];
+    if (ch.detail) l.push(['plus', ch.detail]);
     for (const [id, n] of Object.entries(ch.cout || {})) l.push(['moins', `−${n} ${T.noms[id]}`]);
     if (ch.cout || !ch.vers) for (const [id, n] of Object.entries(ch.gain || {})) l.push(['plus', `+${n} ${T.noms[id]}`]);
     if (ch.effet?.contamination) l.push([ch.effet.contamination > 0 ? 'moins' : 'plus', `${ch.effet.contamination > 0 ? '+' : '−'}${Math.abs(ch.effet.contamination)} % ${T.contamination}`]);
@@ -113,21 +117,26 @@ export function creerDialogue({ hote, fait, noter, etat, echange, soigner, fini,
   }
   function dessiner() {
     const e = etat(), N = GENS[qui].n[noeud];
-    cale.replaceChildren(`${T.cale} : `, ...RESSOURCES.flatMap((id, i) => [i ? ' · ' : '', el('b', {}, String(enCale(e, id))), ` ${T.noms[id]}`]));
-    const choix = N.choix.filter((c) => !(c.id && fait(c.id)) && !(c.si && !fait(c.si)) && !(c.sauf && fait(c.sauf)) && !(c.lien && lie(e, c.lien.split(':')[0])));
+    const A = N.atelier ? offres(e, N.atelier) : null; // ce qu'on peut faire monter, et tout ce qu'on peut dépenser
+    if (A) cale.replaceChildren(`${T.atelier.bourse} : `, ...['ferraille', 'minerai', 'donnees'].flatMap((id, i) => [i ? ' · ' : '', el('b', {}, String(bourse(e, id))), ` ${T.noms[id]}`]));
+    else cale.replaceChildren(`${T.cale} : `, ...RESSOURCES.flatMap((id, i) => [i ? ' · ' : '', el('b', {}, String(enCale(e, id))), ` ${T.noms[id]}`]));
+    const choix = [...(A || []), ...N.choix].filter((c) => !(c.id && fait(c.id)) && !(c.si && !fait(c.si)) && !(c.sauf && fait(c.sauf)) && !(c.lien && lie(e, c.lien.split(':')[0])));
     // Un cadeau qu'on vous tend : pas moyen de l'oublier en partant.
     force = choix.length === 1 && Boolean(choix[0].id && choix[0].gain && !choix[0].cout && !choix[0].vers);
     const bouton = (n, t, l, non, f, classe) => el('button', { type: 'button', class: classe || '', 'data-n': String(n), 'aria-disabled': non ? 'true' : 'false', onclick: (ev) => { ev.stopPropagation(); if (non) { mot.textContent = non; return; } f(); } },
       el('kbd', {}, String(n)), el('span', {}, t), l.length ? el('em', {}, l.map(([k, v]) => el('i', { class: k }, v))) : null);
     liste.replaceChildren(...choix.map((c, i) => bouton(i + 1, c.t, prix(c), empeche(e, c), () => choisir(c))), ...(force ? [] : [bouton(choix.length + 1, T.partir, [], null, fermer, 'partir')]));
   }
+  // Plus rien à monter : on le dit, au lieu de proposer une liste vide.
+  const texteDe = () => { const N = GENS[qui].n[noeud]; return N.atelier && !offres(etat(), N.atelier).length ? (N.atelier === 'plein' ? `${T.atelier.dejaPlein}.` : T.atelier.tout) : N.texte; };
   function aller(n) { noeud = n; ecrit = 0; texte.textContent = ''; mot.textContent = ''; dessiner(); }
   function choisir(c) {
-    const raison = c.cout || c.gain || c.effet || c.lien ? echange(c) : null;
+    const raison = c.cout || c.gain || c.effet || c.lien || c.achat ? echange(c) : null;
     if (raison) { mot.textContent = raison; dessiner(); return; }
     if (c.id) noter(c.id);
     if (c.effet?.soin) soigner(c.effet.soin);
     son(c.cout || c.gain ? 'ramasse' : 'survol');
+    if (c.achat) { aller(noeud); ecrit = 1e9; texte.textContent = texteDe(); return; } // on reste à l'établi
     if (c.vers) aller(c.vers); else fermer();
   }
   function ouvrir(id) {
@@ -140,13 +149,13 @@ export function creerDialogue({ hote, fait, noter, etat, echange, soigner, fini,
     element, ouvrir, fermer,
     get ouvert() { return qui; },
     get noeud() { return noeud; },
-    avancer(dt) { if (!qui) return; const t = GENS[qui].n[noeud].texte; if (ecrit < t.length) { ecrit = Math.min(t.length, ecrit + dt * 62); texte.textContent = t.slice(0, Math.ceil(ecrit)); } },
+    avancer(dt) { if (!qui) return; const t = texteDe(); if (ecrit < t.length) { ecrit = Math.min(t.length, ecrit + dt * 62); texte.textContent = t.slice(0, Math.ceil(ecrit)); } },
     // Clavier : un chiffre choisit, Échap s'en va, Espace affiche toute la phrase.
     touche(code) {
       if (!qui) return false;
       const n = /^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1];
       if (n) liste.querySelector(`[data-n="${n}"]`)?.click();
-      else if (code === 'Escape' || code === 'KeyX') { if (force) liste.querySelector('button').click(); else fermer(); } else if (code === 'Space' || code === 'Enter') { const t = GENS[qui].n[noeud].texte; if (ecrit < t.length) { ecrit = t.length; texte.textContent = t; } else return false; } else return false;
+      else if (code === 'Escape' || code === 'KeyX') { if (force) liste.querySelector('button').click(); else fermer(); } else if (code === 'Space' || code === 'Enter') { const t = texteDe(); if (ecrit < t.length) { ecrit = t.length; texte.textContent = t; } else return false; } else return false;
       return true;
     },
   };
@@ -154,7 +163,7 @@ export function creerDialogue({ hote, fait, noter, etat, echange, soigner, fini,
 
 // --- Sans 3D (vue en coupe) : l'équipage dans une fenêtre ----------------------------------------
 export function conversationsSansVue(p, ex) {
-  const E = EQUIPAGES[p.equipage ?? 0], gens = E.salles.flatMap((s) => s.gens), cle = String(p.graine);
+  const E = habiteDe(p.equipage ?? 0), gens = E.salles.flatMap((s) => s.gens), cle = String(p.graine);
   ex.epaves ||= {};
   const E0 = (ex.epaves[cle] ||= { c: 0, v: '', o: '', m: '', f: 0 });
   const faits = () => new Set(E0.o ? E0.o.split(';') : []);

@@ -1,10 +1,11 @@
 // Vaisseaux habités : règles (dialogues, échanges, galaxies), puis une vraie visite dans la visière et une
 // autre en vue en coupe, et ce que ça change à la base. node tests/habite.mjs [regles|visite|coupe|suite]
+// RANG=0..4 : un équipage ; RANG=90 : la première station (visite, atelier, sauvegarde).
 import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
 const partie1 = process.argv[2];
-let ko = 0; const ok = (c, t) => { console.log(`${c ? 'ok ' : 'KO '} ${t}`); if (!c) ko++; };
-const { EQUIPAGES, GENS, COUS } = await import('../data/equipages.js');
+let ko = 0, avantStations = null; const ok = (c, t) => { console.log(`${c ? 'ok ' : 'KO '} ${t}`); if (!c) ko++; };
+const { EQUIPAGES, STATIONS, STATION, habiteDe, GENS, COUS } = await import('../data/equipages.js');
 
 if (!partie1 || partie1 === 'regles') {
   const { genererGalaxie } = await import('../src/galaxie.js');
@@ -22,7 +23,19 @@ if (!partie1 || partie1 === 'regles') {
   }
   const { PARTICULARITES } = await import('../data/galaxies.js'); let sans = 0, n = 0, morte = 0, double = 0; const vus = new Set();
   for (let g = 1; g <= 60; g++) { const G = genererGalaxie(g * 7919, 1 + (g % 8)), l = G.pois.filter((p) => p.type === 'marchand'); if (G.particularite.id === 'morte') { morte += l.length; continue; } n++; if (!l.length) sans++; if (new Set(l.map((p) => p.equipage)).size !== l.length) double++; l.forEach((p) => { if (p.equipage !== undefined) vus.add(p.equipage); }); }
-  ok(PARTICULARITES.length > 0 && sans === 0, `un vaisseau habité dans chaque galaxie vivante (${n - sans}/${n})`); ok(double === 0, 'jamais deux fois le même équipage dans une galaxie'); ok(morte === 0, 'aucun dans une galaxie morte'); ok(vus.size === EQUIPAGES.length, 'tous les équipages se rencontrent');
+  ok(PARTICULARITES.length > 0 && sans === 0, `un vaisseau habité dans chaque galaxie vivante (${n - sans}/${n})`); ok(double === 0, 'jamais deux fois le même équipage dans une galaxie'); ok(morte === 0, 'aucun dans une galaxie morte'); ok(vus.size === EQUIPAGES.length + STATIONS.length, 'tous les équipages se rencontrent');
+  // Les stations : toujours une dans la première galaxie, toujours le dernier point ; l'atelier paie juste, une seule fois.
+  let mal = 0, premieres = 0, ecart = Infinity; const P1 = Array.from({ length: 40 }, (_, k) => genererGalaxie(k * 104729 + 11, 1));
+  for (const G of P1) { const i = G.pois.findIndex((p) => p.equipage >= STATION), vif = G.particularite.id !== 'morte'; if (!vif) { if (i >= 0) mal++; continue; } premieres++; if (i < 0 || i !== G.pois.length - 1) { mal++; continue; } const q = G.pois[i]; ecart = Math.min(ecart, ...G.pois.slice(0, i).map((p) => Math.hypot(p.x - q.x, p.y - q.y))); }
+  ok(!mal && premieres > 10, `première galaxie : une station, à la fin de la liste (${premieres} galaxies, ${mal} en défaut)`); ok(ecart > 400, `jamais collée à un autre lieu (${Math.round(ecart)} km au plus près)`);
+  const { offres, acheterOffre, bourse } = await import('../src/atelierStation.js'), { vaisseauDepart, statsVaisseau } = await import('../src/statsVaisseau.js');
+  const e = { vaisseau: vaisseauDepart(), ressources: { ferraille: 400, minerai: 200, donnees: 20 }, expedition: { carburant: 1, cargaison: { ferraille: 10 } } };
+  const total = () => ['ferraille', 'minerai', 'donnees'].reduce((n, id) => n + bourse(e, id), 0), coque = offres(e, 'modules').find((o) => o.achat === 'coque'), t0 = total(), cale0 = statsVaisseau(e).coqueMax;
+  ok(acheterOffre(e, coque) === null && e.vaisseau.niveaux.coque === 2 && statsVaisseau(e).coqueMax > cale0 && t0 - total() === Object.values(coque.cout).reduce((a, b) => a + b, 0) && e.expedition.cargaison.ferraille === 0, `coque au niveau 2 : ${cale0} puis ${statsVaisseau(e).coqueMax}, la cale paie d'abord`);
+  e.ressources = { ferraille: 0, minerai: 0, donnees: 0 }; const gele = JSON.stringify(e); ok(/manque/.test(acheterOffre(e, coque) || '') && JSON.stringify(e) === gele, 'sans de quoi payer, rien ne bouge');
+  e.ressources.ferraille = 50; const plein = offres(e, 'plein')[0]; ok(acheterOffre(e, plein) === null && e.expedition.carburant === statsVaisseau(e).soute && !offres(e, 'plein').length && acheterOffre(e, plein) !== null, 'le plein se paie une fois');
+  e.ressources = { ferraille: 9999, minerai: 9999, donnees: 999 }; for (const g of ['modules', 'tourelles']) for (let k = 0; k < 60 && offres(e, g).length; k++) acheterOffre(e, offres(e, g)[0]);
+  ok(Object.values(e.vaisseau.niveaux).every((n) => n === 5) && !offres(e, 'modules').length && !offres(e, 'tourelles').length, 'tout monte au niveau 5, puis plus rien à vendre');
   if (partie1) process.exit(ko ? 1 : 0);
 }
 
@@ -41,7 +54,7 @@ async function arriver(vueEpave) {
 const voler = (p) => p.waitForFunction(() => window.EPAVE.expedition.pret && window.EPAVE.ecrans.actuel === 'expedition', null, { timeout: 90000 });
 // Se pose à côté du vaisseau habité (rang : l'équipage voulu), clique dessus et monte à bord.
 async function monter(p, rang) {
-  const w = await p.evaluate((r) => { const x = window.EPAVE.expedition, v = x.etat.pois.find((q) => q.nom === r); x.teleporter(v.x + 160, v.y); x.combat?.essai?.vider?.(); x.combat.essai.invulnerable = 1e9; return { x: v.x, y: v.y }; }, EQUIPAGES[rang].nom);
+  const w = await p.evaluate((r) => { const x = window.EPAVE.expedition, v = x.etat.pois.find((q) => q.nom === r); x.teleporter(v.x + 160, v.y); x.combat?.essai?.vider?.(); x.combat.essai.invulnerable = 1e9; return { x: v.x, y: v.y }; }, habiteDe(rang).nom);
   await p.waitForTimeout(700); const e = await p.evaluate((v) => window.EPAVE.expedition.versEcran(v.x, v.y), w);
   await p.mouse.click(e.x, e.y); await p.locator('dialog[open] button[data-id="aborder"]').click();
 }
@@ -55,7 +68,7 @@ if (!partie1 || partie1 === 'visite') {
   const rang = Number(process.env.RANG || 0), p = await arriver('visiere');
   await monter(p, rang); await attendre(p); await p.setViewportSize(process.env.PHOTOS ? { width: 1600, height: 900 } : { width: 800, height: 450 }); await V(p, (v) => { v.rendu = 0.4; }); await p.waitForTimeout(2500);
   ok(await V(p, (v) => v.prise), 'la souris est prise dès l\'entrée, sans autre clic');
-  const E = EQUIPAGES[rang], gens = E.salles.flatMap((s) => s.gens);
+  const E = habiteDe(rang), gens = E.salles.flatMap((s) => s.gens);
   const l = await V(p, (v) => v.objets.filter((h) => h.pose.genre === 'personne').map((h) => ({ qui: h.pose.qui, x: h.o.position.x, z: h.o.position.z, c: h.cell })));
   ok(l.length === gens.length && gens.every((g) => l.some((q) => q.qui === g)), `${E.nom} : tout l'équipage est là (${l.map((q) => q.qui).join(', ')})`);
   ok(await V(p, (v) => v.mobs.length === 0 && v.objets.every((h) => !h.pose.objet)), 'ni créature, ni caisse à piller');
@@ -80,10 +93,26 @@ if (!partie1 || partie1 === 'visite') {
     ok(await V(p, (v) => v.objets.filter((h) => h.pose.genre === 'personne').length) === 3, 'après un rechargement, on est encore à bord');
     await V(p, (v) => v.parler('basile')); await p.waitForTimeout(200); ok(await V(p, (v) => v.dialogue.noeud) === 'encore', 'il se souvient de nous');
     await V(p, (v) => v.dialogue.fermer());
+  } else if (rang >= STATION) {
+    const niv = () => p.evaluate(() => { const e = window.EPAVE.partie.etat; return { ...e.vaisseau.niveaux, f: (e.ressources.ferraille || 0) + (e.expedition.cargaison.ferraille || 0), c: e.expedition.carburant }; });
+    await p.evaluate(() => window.EPAVE.partie.modifier((e) => { e.ressources.ferraille = 300; e.ressources.minerai = 200; e.ressources.donnees = 9; e.expedition.carburant = 1; }));
+    const dans = (f) => p.evaluate(`(${f})(document.querySelector('.ab-visiere').shadowRoot)`), n = () => dans((r) => r.querySelectorAll('.dlg [data-n]').length);
+    await p.keyboard.press('Digit1'); await p.waitForTimeout(300); const a = await niv(), nb = await n();
+    ok(nb === 7, `l'atelier propose les six modules (${nb} choix)`); await photo(p, `${rang}-atelier`);
+    await p.setViewportSize({ width: 1280, height: 720 }); await p.waitForTimeout(300);
+    ok(await dans((r) => [...r.querySelectorAll('.dlg [data-n]')].every((b) => { const q = b.getBoundingClientRect(); return q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth; })), 'et tous tiennent à l\'écran en 1280 × 720'); await p.setViewportSize({ width: 800, height: 450 });
+    await p.keyboard.press('Digit1'); await p.waitForTimeout(300); const b = await niv(); ok(b.coque === a.coque + 1 && b.f === a.f - 20, `coque : niveau ${a.coque} puis ${b.coque}, ferraille ${a.f} puis ${b.f}`); ok(await n() === 7, 'on reste à l\'établi');
+    await V(p, (v) => v.dialogue.fermer()); await V(p, (v) => v.parler('lothar')); await p.waitForTimeout(200); await p.keyboard.press('Digit1'); await p.waitForTimeout(200); await p.keyboard.press('Digit1'); await p.waitForTimeout(200); ok((await niv()).tourelles === a.tourelles + 1, 'l\'armurier monte une tourelle');
+    await V(p, (v) => v.dialogue.fermer()); await V(p, (v) => v.parler('garance')); await p.waitForTimeout(200); await p.keyboard.press('Digit2'); await p.waitForTimeout(200); await p.keyboard.press('Digit1'); await p.waitForTimeout(200); ok((await niv()).c > 1, `le plein est fait (${(await niv()).c})`); await V(p, (v) => v.dialogue.fermer());
+    // Une partie d'avant les stations : un point de moins dans la sauvegarde, et rien d'oublié.
+    const points = await p.evaluate(() => { const x = window.EPAVE.partie.etat.expedition, n = window.EPAVE.expedition.etat.pois.length; window.EPAVE.partie.modifier((e) => { e.expedition.pois = `3${'0'.repeat(n - 2)}`; }); window.EPAVE.partie.sauverMaintenant(); return { n, garde: x.pois.length }; });
+    await p.setViewportSize({ width: 640, height: 400 }); await p.reload(); await p.waitForFunction(() => window.EPAVE?.pret); await p.getByRole('button', { name: 'Continuer' }).click(); await attendre(p); avantStations = points;
+    ok((await niv()).coque === b.coque && (await V(p, (v) => v.objets.filter((h) => h.pose.genre === 'personne').length)) === gens.length, 'après un rechargement : toujours à la station, et l\'amélioration aussi');
   } else await V(p, (v) => v.dialogue.fermer());
   await p.waitForTimeout(300); await p.keyboard.press('KeyX'); await p.waitForTimeout(200); if (await p.evaluate(() => window.EPAVE.ecrans.actuel === 'abordage')) await p.keyboard.press('KeyX');
   await p.waitForFunction(() => window.EPAVE.ecrans.actuel === 'expedition', null, { timeout: 20000 }).catch(() => {});
   ok(await p.evaluate(() => window.EPAVE.ecrans.actuel === 'expedition' && !window.EPAVE.partie.etat.expedition.abordage), 'X ramène au vaisseau');
+  if (avantStations) { await voler(p); const q = await p.evaluate(() => window.EPAVE.expedition.etat.pois.map((x) => x.etat)); ok(avantStations.garde === avantStations.n - 1 && q.length === avantStations.n && q[0] === 3, `partie d'avant les stations (${avantStations.garde} points sur ${avantStations.n}) : ce qui était visité le reste`); await p.waitForTimeout(500); if (process.env.PHOTOS) { await p.setViewportSize({ width: 1600, height: 900 }); await p.waitForTimeout(2500); await p.screenshot({ path: `${process.env.PHOTOS}/hb-${rang}-dehors.png` }); } }
   await p.context().close();
 }
 if (!partie1 || partie1 === 'coupe') {

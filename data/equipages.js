@@ -1,6 +1,7 @@
 // Vaisseaux habités : les équipages qu'on croise, ce qu'ils disent et ce qu'ils échangent.
 // Modèles 3D : art/blender/decor/equipage.py (eq_<id> et et_<id>).
 //
+// STATIONS : pareil, pour les stations (rang + STATION dans p.equipage) ; habiteDe(rang) : l'un ou l'autre.
 // EQUIPAGES : { id, nom, genre, approche (panneau), accueil: [qui, texte] (radio, au sas), salles }
 //   salles : [{ t (sorte, src/visiereNiveau.js), l (largeur en cases), nom, gens: [ids de GENS] }],
 //   dans l'ordre depuis le sas.
@@ -12,6 +13,8 @@
 //   Les numéros sont uniques dans un vaisseau ; ils sont sauvegardés (k<numéro>) avec l'épave.
 //     lien: 'sujet:réponse' : une réponse que la base n'oubliera pas (data/rencontres.js). On ne répond
 //     qu'une fois par sujet, même en recroisant l'équipage dans une autre galaxie.
+//   Un nœud « atelier: 'modules' | 'tourelles' | 'plein' » propose ce qu'on peut faire monter sur le vaisseau
+//   (src/atelierStation.js) avant ses propres choix.
 //   liens : { 'sujet:réponse' ou 'sujet': nœud } : par où commence la conversation si on a déjà répondu.
 
 export const TEXTES_EQUIPAGES = {
@@ -27,10 +30,15 @@ export const TEXTES_EQUIPAGES = {
   plein: 'Tu n\'as plus de place pour ça',
   cale: 'En cale',
   touches: [['Z Q S D', 'marcher'], ['Souris', 'regarder'], ['Clic ou E', 'parler'], ['X', 'rentrer au vaisseau'], ['Échap', 'rendre la souris']],
-  noms: { ferraille: 'ferraille', echantillons: 'échantillons', donnees: 'données', stimpak: 'stimpak', batterie: 'batterie' },
+  noms: { ferraille: 'ferraille', echantillons: 'échantillons', donnees: 'données', stimpak: 'stimpak', batterie: 'batterie', minerai: 'minerai', carburant: 'carburant', noyaux: 'noyaux' },
   contamination: 'contamination',
   soin: 'soins',
   sansVue: 'À bord',
+  station: { signale: 'Balise reçue : {nom}, chantier naval. On peut y accoster.', bouton: 'Accoster', aide: 'Un chantier, une cantine, du monde. On peut y faire améliorer son vaisseau, et revenir quand on veut.', objectif: 'Faire un tour · X pour rentrer au vaisseau' },
+  atelier: {
+    niveau: '{nom}, niveau {n}', effet: '{nom} : {a} → {b}', plein: 'Faire le plein', dejaPlein: 'Tes réservoirs sont déjà pleins', autre: 'Autre chose',
+    tout: 'Tout ce que je sais monter est déjà dessus. Tu voles avec ce qui se fait de mieux.', bourse: 'Cale et réserves',
+  },
 };
 
 // Base du cou de chaque modèle (equipage.py l'affiche) ; les têtes sont stockées agrandies (textures plus fines).
@@ -38,6 +46,18 @@ export const AGRANDISSEMENT_TETE = 2.4;
 export const COUS = {
   seraphin: [0.0, 1.4863, 0.0385], nour: [-0.0009, 1.3617, 0.0109], basile: [-0.0027, 1.5269, 0.0133], ade: [0.0, 1.4021, 0.0258], tomas: [0.0016, 1.5023, 0.0144], lise: [0.0008, 1.353, 0.0183], corvin: [0.0, 1.4982, 0.0133], mirek: [-0.0012, 1.3537, 0.0159], yse: [0.0, 1.2995, 0.0313], oriane: [0.0, 1.3419, 0.0714], anselme: [0.0015, 1.4952, 0.0124],
 };
+
+// Les stations : on y accoste, on s'y promène, on y fait travailler sur son vaisseau.
+export const STATION = 90;
+export const STATIONS = [
+  {
+    id: 'carene', nom: 'La Carène', genre: 'Chantier naval', station: true,
+    approche: "Un chantier accroché à un rocher, des grues au bout des bras, des coques ouvertes sous les projecteurs. Un feu vert clignote devant un quai libre.",
+    accueil: ['GARANCE', "Ici la Carène, quai trois. Coupe tes moteurs avant mes vitres, pas après. L'atelier est au bout de la coursive."],
+    salles: [{ t: 'A', l: 3, nom: 'Hangar', gens: [] }, { t: 'M', l: 3, nom: 'Atelier', gens: ['garance'] }, { t: 'R', l: 2, nom: 'Armurerie', gens: ['lothar'] }, { t: 'Q', l: 3, nom: 'Cantine', gens: ['odile'] }],
+  },
+];
+export const habiteDe = (rang) => (rang >= STATION ? STATIONS[(rang - STATION) % STATIONS.length] : EQUIPAGES[rang % EQUIPAGES.length]);
 
 export const EQUIPAGES = [
   {
@@ -73,6 +93,37 @@ export const EQUIPAGES = [
 ];
 
 export const GENS = {
+  // ------------------------------------------------------------------ La Carène
+  garance: {
+    nom: 'Garance', role: 'Dirige l\'atelier', debut: 'debut', retour: 'encore',
+    n: {
+      debut: { texte: "C'est toi, le bruit de casserole dans mon quai ? J'ai entendu ta pompe gauche avant de voir tes feux. Pose-toi, je regarde ce qu'on peut sauver.", choix: [{ t: 'Améliorer le vaisseau', vers: 'monter' }, { t: 'Faire le plein', vers: 'plein' }, { t: 'Il est si mal en point ?', vers: 'etat' }] },
+      encore: { texte: "Te revoilà, et la coque aussi. Les deux en un morceau, je suis presque fière.", choix: [{ t: 'Améliorer le vaisseau', vers: 'monter' }, { t: 'Faire le plein', vers: 'plein' }, { t: 'Tu en vois passer beaucoup ?', vers: 'passage' }] },
+      monter: { atelier: 'modules', texte: "Choisis ce qui te fait le plus peur de perdre, et commence par ça. C'est monté le temps d'un café.", choix: [{ t: 'Autre chose', vers: 'encore' }] },
+      plein: { atelier: 'plein', texte: "Le carburant, je le distille ici. Il sent mauvais, il brûle bien.", choix: [{ t: 'Autre chose', vers: 'encore' }] },
+      etat: { texte: "Il vole, c'est déjà une opinion. Celui qui l'a soudé savait ce qu'il faisait, celui qui l'a repeint beaucoup moins. Je ne touche à rien sans te demander.", choix: [{ t: 'Améliorer le vaisseau', vers: 'monter' }] },
+      passage: { texte: "Moins qu'avant. Ceux qui reviennent ont des trous que je ne connais pas. Je les rebouche, je ne pose pas de questions, et le soir j'y pense.", choix: [{ t: 'Améliorer le vaisseau', vers: 'monter' }] },
+    },
+  },
+  lothar: {
+    nom: 'Lothar', role: 'Armurier', debut: 'debut', retour: 'encore',
+    n: {
+      debut: { texte: "On ne court pas dans mon armurerie. Tu as des tourelles, à ce qu'on dit. Elles tirent toutes seules : tant mieux, tu as l'air de quelqu'un qui cligne des yeux.", choix: [{ t: 'Voir mes tourelles', vers: 'monter' }, { t: 'Un conseil ?', vers: 'conseil' }] },
+      encore: { texte: "Tu as encore tous tes doigts. Bien. Qu'est-ce que je règle ?", choix: [{ t: 'Voir mes tourelles', vers: 'monter' }, { t: 'Un conseil ?', vers: 'conseil' }] },
+      monter: { atelier: 'tourelles', texte: "Une tourelle de plus, c'est un angle mort de moins. Le reste, c'est du réglage.", choix: [{ t: 'Autre chose', vers: 'encore' }] },
+      conseil: { texte: "Laisse-les faire. Ceux qui reprennent les commandes en plein combat reviennent avec la coque en dentelle et l'estomac dans les bottes.", choix: [{ t: 'Voir mes tourelles', vers: 'monter' }] },
+    },
+  },
+  odile: {
+    nom: 'Odile', role: 'Tient la cantine', debut: 'debut', retour: 'encore',
+    n: {
+      debut: { texte: "Assieds-toi, tu as la tête de ceux qui mangent debout. Il y a de la soupe. Ne demande pas à quoi, demande si elle est chaude.", choix: [{ t: 'Prendre un bol', id: 1, effet: { soin: 0.5 }, vers: 'bol' }, { t: 'Qui vient ici ?', vers: 'gens' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
+      encore: { texte: "Ta place est libre. Enfin, elle l'est redevenue quand on t'a vu entrer.", choix: [{ t: 'Prendre un bol', id: 1, effet: { soin: 0.5 }, vers: 'bol' }, { t: 'Qui vient ici ?', vers: 'gens' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
+      bol: { texte: "Voilà. Tu as repris une couleur. Je ne dirai pas laquelle.", choix: [{ t: 'Qui vient ici ?', vers: 'gens' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
+      gens: { texte: "Des ferrailleurs, des familles, des gens qui ont perdu quelqu'un. Ils accrochent un mot au mur, près de la porte. Quand un nom est retrouvé, on enlève le mot. Le mur se remplit plus vite qu'il ne se vide.", choix: [{ t: 'Acheter de quoi tenir', vers: 'etal' }] },
+      etal: { texte: "Ce n'est pas un comptoir, c'est ce qui me reste. Le prix est celui que je l'ai payé.", choix: [{ t: 'Un stimpak', cout: { ferraille: 14 }, gain: { stimpak: 1 }, vers: 'etal' }, { t: 'Une batterie', cout: { ferraille: 7 }, gain: { batterie: 1 }, vers: 'etal' }] },
+    },
+  },
   // ------------------------------------------------------------------ La Tardive
   seraphin: {
     nom: 'Séraphin', role: 'Tient le comptoir', debut: 'debut', retour: 'encore', liens: { 'tardive:quai': 'voisin' },
