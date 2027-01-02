@@ -45,7 +45,7 @@ import { fond } from './fond.js';
 import { creerFluidite, renduLogiciel } from './fluidite.js';
 import { reglages } from './reglages.js';
 import { genererEpave, segmentEn } from './abordageGen.js';
-import { habiteDe } from '../data/equipages.js';
+import { habiteDe, TEXTES_EQUIPAGES } from '../data/equipages.js';
 import { genererHabite, echanger } from './vaisseauHabite.js';
 import { creerAbordage, butinVide, dernierMot, texteButin } from './abordage.js';
 import { statsHeros, equiper, utiliserConsommable, ajouterConsommable, consommable } from './heros.js';
@@ -202,7 +202,7 @@ export function creerEcranAbordage({ retour }) {
   let poste = null, sorties = 0; // la première sortie est toujours tranquille
   function creerLePoste() {
     return poste ||= creerPoste({
-      indice: () => DESTINS[destinDe({ graine: graineVol })].releve,
+      indice: () => (rescapeIci(graineVol, partie.etat) ? TEXTES_EQUIPAGES.rescape : DESTINS[destinDe({ graine: graineVol })].releve),
       racine: hotePoste, sonsDehors: true, calme: () => reglages.valeurs.combatEpave !== 'direct', enPause: () => fenetreOuverte() || document.hidden || !message.hidden || Boolean(doigt && doigt.debout),
       // Une caisse accrochée dehors : dans la cargaison tout de suite, et notée pour cette épave (elle ne revient pas).
       prime: (n) => partie.modifier((etat) => { const c = etat.expedition.cargaison; c.ferraille = (c.ferraille || 0) + n; }), // la tôle arrachée à ceux qui nous suivaient
@@ -248,9 +248,10 @@ export function creerEcranAbordage({ retour }) {
     partie.modifier((etat) => { etat.expedition.abordage = null; }); partie.sauverMaintenant();
   }
   // Ceux qu'on va rencontrer : l'équipage, ou celui qui attend dans l'épave ; à la station, aussi ceux qu'on a ramenés.
+  let rescapesLa = false;
   async function chargerLesGens(a) {
     const E = a.h ? habiteDe(a.h - 1) : null; if (E) await visiere.chargerGens(E.id);
-    if (E ? E.station && sauves(partie.etat).length : rescapeIci(a.graine, partie.etat)) await visiere.chargerGens('rescapes');
+    if (E ? E.station && sauves(partie.etat).length : rescapeIci(a.graine, partie.etat)) rescapesLa = await visiere.chargerGens('rescapes').then(() => true, () => false); // sans leur modèle, l'épave est simplement vide
   }
   function demarrerPoste() {
     ex = partie.etat.expedition; graineVol = ex.abordage.graine; hoteVisiere.hidden = hotePoste.hidden = false; hotePoste.classList.remove('dedans');
@@ -300,8 +301,8 @@ export function creerEcranAbordage({ retour }) {
     ex = partie.etat.expedition;
     const a = ex.abordage;
     p = { graine: a.graine, i: a.poi };
-    epave = a.h ? genererHabite(a.h - 1, a.graine, partie.etat) : genererEpave(a.graine, ex.profondeur);
-    if (!a.h && enVisiere) epave.rescape = rescapeIci(a.graine, partie.etat);
+    epave = a.h ? genererHabite(a.h - 1, a.graine, rescapesLa ? partie.etat : null) : genererEpave(a.graine, ex.profondeur);
+    if (!a.h && enVisiere && rescapesLa) epave.rescape = rescapeIci(a.graine, partie.etat);
     const persistant = ex.epaves?.[String(a.graine)] || { c: Math.floor(ex.contamination), v: '', o: '', m: '', f: 0 };
     ex.epaves ||= {};
     ex.epaves[String(a.graine)] = persistant;

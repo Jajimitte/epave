@@ -21,15 +21,14 @@ import { TEXTES } from '../data/textes.js';
 import { CONTAMINATION } from '../data/galaxies.js';
 import { habiteDe, GENS, TEXTES_EQUIPAGES as T } from '../data/equipages.js';
 import { offres, bourse, empecheAchat, acheterOffre } from './atelierStation.js';
-import { sauves } from './rescapes.js';
+import { avecSauves } from './rescapes.js';
 import { lie, lier } from './comptoir.js'; // la base se souvient de certaines réponses
 
 const SORTES = { Q: 'quartiers', A: 'soute', M: 'machines', I: 'infirmerie', P: 'passerelle', L: 'laboratoire', R: 'reserve', S2: 'quartiers' };
 const RESSOURCES = ['ferraille', 'echantillons', 'donnees'], CONSOMMABLES = ['stimpak', 'batterie'];
 
 export function genererHabite(rang, graine, etat = null) {
-  let habite = habiteDe(rang); const la = habite.station && etat ? sauves(etat) : []; // ceux qu'on a ramenés sont à table
-  if (la.length) habite = { ...habite, salles: habite.salles.map((s) => (s.t === 'Q' ? { ...s, l: 3, gens: [...s.gens, ...la] } : s)) };
+  const habite = avecSauves(habiteDe(rang), etat);
   const segments = [];
   let c = 0;
   const ajouter = (sorte, l, extra = {}) => { segments.push({ i: segments.length, sorte, pont: 0, c0: c, c1: c + l, x0: c * CASE, x1: (c + l) * CASE, cx: (c + l / 2) * CASE, caisses: [], console: null, haut: false, bas: false, fouillable: false, ...extra }); c += l; };

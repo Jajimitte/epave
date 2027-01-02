@@ -18,6 +18,8 @@ import { vueEpave } from './ecranAbordage.js';
 import { LAMPE } from '../data/abordage.js';
 import { DESTINS } from '../data/destins.js';
 import { destinDe } from './visiereDestins.js';
+import { rescapeIci } from './rescapes.js';
+import { TEXTES_EQUIPAGES } from '../data/equipages.js';
 
 const T = TEXTES.panneaux;
 let sprites = null;
@@ -37,7 +39,7 @@ export function panneauEpave(p, api) {
   const batteries = Math.round(statsHeros(partie.etat).batteries * LAMPE.secondesParCharge); // charges (E8) -> secondes
   montrer([
     entete(vig, T.sousTitres.epave, null, etiquette),
-    el('p', {}, description), releve && el('p', {}, releve)].filter(Boolean), [
+    el('p', {}, description), releve && el('p', {}, releve), !fouillee && vueEpave() === 'visiere' && rescapeIci(p.graine, partie.etat) && el('p', {}, TEXTES_EQUIPAGES.rescape)].filter(Boolean), [
     el('p', { class: 'texte-secondaire' }, TA.tailleEpave.replace('{taille}', taille.nom).replace('{ponts}', taille.ponts), ' ',
       fouillee ? TA.fouilleeTexte : entamee ? TA.entameeTexte : TA.aborderAide.replace('{s}', batteries)),
     boutons([
