@@ -1,8 +1,8 @@
 // Le jeu sans la carte (2 janvier) : on part, on choisit sa route depuis le poste, on change de galaxie, on crève un
-// gardien, on rentre. CAS=route|boss|indices (chacun une minute environ). EPAVE_THREE comme les autres.
+// gardien, on rentre. CAS=route|boss|indices|doigt (chacun une minute environ). EPAVE_THREE comme les autres.
 import { demarrerServeur } from './serveur.mjs'; import { lancerNavigateur } from './navigateur.mjs';
-const CAS = process.env.CAS || 'route', PORT = Number(process.env.EPAVE_PORT) || 8971 + ['route', 'boss', 'indices'].indexOf(CAS), D = process.env.CAP;
-await demarrerServeur(PORT); const nav = await lancerNavigateur(), p = await (await nav.newContext({ sansCarte: true, viewport: { width: 960, height: 540 } })).newPage(), erreurs = []; let rate = 0;
+const CAS = process.env.CAS || 'route', PORT = Number(process.env.EPAVE_PORT) || 8971 + ['route', 'boss', 'indices', 'doigt'].indexOf(CAS), D = process.env.CAP;
+await demarrerServeur(PORT); const nav = await lancerNavigateur(), p = await (await nav.newContext({ sansCarte: true, ...(CAS === 'doigt' ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } : { viewport: { width: 960, height: 540 } }) })).newPage(), erreurs = []; let rate = 0;
 p.on('pageerror', (e) => erreurs.push(e.stack.slice(0, 400)));
 p.on('console', (m) => { if (m.type() === 'error' && !/fonts|ERR_/.test(m.text())) erreurs.push(m.text().slice(0, 300)); });
 await p.addInitScript(() => localStorage.setItem('epave.options', JSON.stringify({ version: 2, champ: 1100, vueEpave: 'visiere', combatEpave: 'direct' })));
@@ -26,6 +26,13 @@ if (CAS === 'route') {
   await choisir(-2); ok(await clic('sauter') && await clic('confirmer'), 'le passage dit où il mène et ce qu\'il coûte'); await arriver(); const q = await etat(); ok(q.etape === 'passage' && q.a.j, `le passage est devant (${q.etape})`); await photo('passage');
   await av(1); await p.keyboard.press('e'); await av(45); await attendre(1500); await pret(); await attendre(1800); await av(3); const s = await etat(); ok(s.graine !== d.graine && s.profondeur === 2 && s.etape === 'route' && s.a.l === 1, `de l'autre côté, on choisit encore (profondeur ${s.profondeur})`);
   await choisir(-1); ok(await clic(), 'rentrer demande confirmation'); await av(7); await attendre(1500); ok(await E(() => window.EPAVE.ecrans.actuel === 'bilan' && !window.EPAVE.partie.etat.expedition), 'retour à la base : le bilan');
+} else if (CAS === 'doigt') { // le même chemin, téléphone couché, sans toucher au clavier
+  const vus = () => E(() => [...document.querySelectorAll('#doigt button, .poste-coin button, .poste-geste.on')].filter((b) => b.checkVisibility({ visibilityProperty: true, opacityProperty: true })).map((b) => { const r = b.getBoundingClientRect(); return { t: b.innerText.replace(/\s+/g, ' ').trim(), x: r.x + r.width / 2, y: r.y + r.height / 2, l: Math.round(r.width), h: Math.round(r.height), dedans: r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; }));
+  const toucher = async (re) => { const b = (await vus()).find((x) => re.test(x.t)); if (!b) { ok(false, `bouton ${re} (${(await vus()).map((x) => x.t).join(' · ')})`); return; } await p.touchscreen.tap(b.x, b.y); await attendre(300); };
+  const v = await vus(); console.log(JSON.stringify(v)); ok(v.every((b) => b.l >= 44 && b.h >= 44 && b.dedans), 'chaque bouton fait 44 px et tient à l\'écran'); await photo('doigt-route');
+  await toucher(/Carnet/); ok(await E(() => /Carburant/.test(document.querySelector('dialog[open]')?.innerText || '')), 'le carnet s\'ouvre au doigt'); await p.screenshot({ path: `${D || '/tmp'}/barre-doigt-carnet.png` }); await E(() => document.querySelector('dialog[open] .fenetre-fermer, dialog[open] [aria-label=Fermer]')?.click()); await attendre(200);
+  await av(0.3); await toucher(/^Aller :/); await arriver(); ok((await etat()).etape === 'epave', `un doigt suffit pour partir (${(await etat()).etape})`); await photo('doigt-epave'); console.log((await vus()).map((x) => x.t).join(' · '));
+  await toucher(/ailleurs/i); await attendre(1800); await av(1); ok((await etat()).etape === 'route', 'aller ailleurs au doigt'); await photo('doigt-ailleurs');
 } else if (CAS === 'boss') {
   const i = await E(() => window.EPAVE.expedition.galaxie.pois.find((x) => x.type === 'nidmere').i); await E((k) => { const P = window.EPAVE.abordage.poste; P.etat.escales.unshift({ i: k, d: 9, nom: 'Nid-mère' }); }, i); await av(0.3); await choisir(0); await arriver(); const e = await etat();
   ok(e.etape === 'nid' && e.a.n === 2, `le nid-mère est devant (${e.etape}, ${JSON.stringify(e.a)})`); await photo('boss'); console.log(e.dits.join(' / '));

@@ -8,7 +8,7 @@
 // PLANETE_EVENEMENTS : courts événements possibles en fouillant un champ de débris (même format
 //   qu'un résultat). Les ressources de ces événements suivent les multiplicateurs.
 // DESCRIPTIONS : ce qu'on voit en s'approchant, une variante tirée par point d'intérêt.
-// A_VENIR : la mention de l'étape où la mécanique arrivera.
+// A_VENIR : ce qu'on dit quand il n'y a rien à y faire.
 
 export const SIGNAUX = [
   {
@@ -121,8 +121,8 @@ export const DESCRIPTIONS = {
 // Ce qui n'est pas encore jouable (nid : panneau de combat, src/panneaux.js ; nid-mère :
 // data/textesCombat.js).
 export const A_VENIR = {
-  epave: "Abordage à l'étape E5.",
-  anomalie: "L'étude des anomalies arrivera dans une prochaine étape.",
+  epave: 'Il faut aller voir de plus près.',
+  anomalie: "Les instruments n'y comprennent rien. On n'a pas de quoi l'étudier à bord.",
 };
 
 export const SORTIES_TEXTES = {

@@ -224,6 +224,7 @@ export const TEXTES = {
     convoi: 'Je captais un seul signal, mais il y a trois vaisseaux. Ils sont collés ensemble.', phare: 'La lumière vient de s\'éteindre. Je crois qu\'ils nous ont vus.', nid: 'C\'est un nid. On reste à distance, d\'accord ?', ravitailleur: 'Un ravitailleur. Les réservoirs sont pleins et il y a personne dedans.', parasite: 'Là, regardez. Ça bouge.',
   },
   gestes: {
+    rester: 'Rester ici',
     prendrearme: 'Prendre : {arme}', armeprete: '{arme} : prêt à partir',
     moteurs: 'Tenir pour pousser les moteurs', tasse: 'Boire un coup', trophees: 'Regarder l\'étagère', radio: 'Écouter la radio', radio2: 'Changer de fréquence', dormir: 'Dormir jusqu\'à l\'arrivée', hublot: 'Regarder dehors', machines: 'Regarder',
     aller: 'Aller', changer: 'Z S : changer', scanner: 'Scanner', couper: 'Tout couper', rallumer: 'Rallumer',

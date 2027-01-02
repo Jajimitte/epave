@@ -28,7 +28,7 @@ export const TEXTES_PROFONDEUR = {
     laissesAucun: 'aucun',
     annuler: 'Annuler',
     confirmer: 'Sauter',
-    piloter: 'Aux commandes (essai)',
+    piloter: 'Aux commandes',
   },
   ressources: { carburant: ['carburant', 'carburant'], donnees: ['donnée', 'données'] },
   saut: {
@@ -47,7 +47,7 @@ export const TEXTES_PROFONDEUR = {
     titre: 'Gardien',
     sousTitre: 'Il garde le passage',
     texte: 'Une forme énorme, immobile dans les débris. Le scanner n\'en voit pas le bout. Tous les instruments tremblent.',
-    aVenir: 'Combat contre le gardien à l\'étape E9.',
+    aVenir: 'Il ne bouge pas. Pour l\'instant.',
     balise: 'Balise posée : vous pourrez repartir de la profondeur {n} depuis la Cartographie du Phare.',
   },
   source: {

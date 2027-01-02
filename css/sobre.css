@@ -46,3 +46,4 @@
 #ecran-titre .bouton-titre.bouton-principal:is(:hover, :focus-visible) { padding-left: 1.5rem; color: #1f0b02; }
 #ecran-titre .bouton-titre:focus-visible { outline: 2px solid #ffcf9a; outline-offset: 2px; }
 #ecran-titre .titre-jeu { text-shadow: none; }
+#ecran-titre .titre-sous:empty { display: none; }

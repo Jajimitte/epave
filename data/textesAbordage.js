@@ -3,7 +3,7 @@
 
 export const TEXTES_ABORDAGE = {
   aborder: 'Aborder',
-  piloter: 'Y aller aux commandes (essai)',
+  piloter: 'Y aller aux commandes',
   aborderAide: 'Le héros entre seul par le sas. Sa lampe a {s} s d\'autonomie.',
   tailleEpave: 'Épave de taille {taille} : {ponts} ponts.',
   fouillee: 'Fouillée',
