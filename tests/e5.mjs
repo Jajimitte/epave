@@ -194,7 +194,7 @@ const sansDefilement = (page) => page.evaluate(() => document.scrollingElement.s
   a = await A(page);
   ok(vide >= normal * 1.4, `lampe vide : un même coup fait ${vide} au lieu de ${normal}`);
   ok(a.lampe < lampeAvant * 0.5, `lampe vide : la lumière faiblit (${a.lampe.toFixed(1)} contre ${lampeAvant.toFixed(1)})`);
-  ok(/Lampe vide/.test(await page.locator('.ab-jauge-lampe').textContent()) && /Lampe vide/.test(await page.locator('.ab-journal').textContent()), 'jauge et journal : lampe vide');
+  ok(/Lampe vide/.test(await page.locator('.ab-jauge-lampe').textContent()) && /Plus de lampe/.test(await page.locator('.ab-journal').textContent()), 'jauge et journal : lampe vide');
   await page.screenshot({ path: `${dossier}/e5-lampe-vide.png` });
   // 8 bis. Avec une batterie de rechange, elle est changée d'elle-même quand la lampe s'éteint.
   await page.evaluate(() => { window.EPAVE.partie.etat.consommables.batterie = 2; window.EPAVE.abordage.ab.essai.batterie(0); });
