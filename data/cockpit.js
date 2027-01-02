@@ -24,6 +24,8 @@ export const LIEUX = {
 };
 
 export const ECOUTE = { delai: 6, trait: 14, vitesse: 700, portee: 3200 };  // secondes entre deux écoutes, durée des repères
+// Où aller ensuite : combien de lieux à l'écran, à quelle distance (km) on est déjà sur place, le départ (secondes).
+export const ESCALES = { nombre: 3, ici: 260, ecoute: 1.3, duree: 5.5, loin: 620, inconnu: 'Écho inconnu' };
 export const PASSAGE = { duree: 34, tolerance: 5 };                         // le grand passage, secondes de grâce
 export const PANNE = { delai: 9, geste: 1.6, air: 90 };                     // l'incident : après le départ ; tenir la touche ; secondes d'air
 
@@ -124,7 +126,7 @@ export const TEXTES = {
     passage: ['LE PASSAGE', 'Droit dedans'],
     nid: ['LE NID', 'Approchez'],
     signal: ['LE SIGNAL', 'Touche R : scanner'], suivre: ['TROIS ÉCHOS', 'Un seul appelle'], dehors: ['SUR LA COQUE', 'Le sas, à droite'], sasdebris: ['LES DÉBRIS', 'Le sas, à droite'], debris: ['LES DÉBRIS', ''], coque: ['SUR LA COQUE', ''],
-    chasse: ['ILS ARRIVENT', 'Les tourelles tirent'], tourelle: ['LA TOURELLE', ''], silence: ['SILENCE', 'Touche F'], vide: ['LE VIDE', ''], fin: ['RENTRER', ''], route: ['LA CARTE', 'Touche E'],
+    chasse: ['ILS ARRIVENT', 'Les tourelles tirent'], tourelle: ['LA TOURELLE', ''], silence: ['SILENCE', 'Touche F'], vide: ['LE VIDE', ''], fin: ['RENTRER', ''], route: ['OÙ ALLER', 'Z S choisir · E partir'],
   },
   dire: {
     manuel: 'Commandes en main.', auto: 'Je reprends les commandes. Choisissez où aller.', arrive: 'On y est. Je tiens la position.',
@@ -146,7 +148,7 @@ export const TEXTES = {
     surnous: 'Dix mètres à peine. Ça vient de notre coque.',
     surnous2: 'Je coupe les moteurs. Il faut aller voir, dehors.',
     dehors: 'Le câble est accroché. C\'est à l\'arrière, sur le dos du vaisseau.',
-    apres: 'On ne reste pas ici.',
+    apres: 'On ne reste pas ici.', escales: 'J\'ai de quoi faire autour. Choisissez, je nous y mène.', enroute: 'Accrochez-vous.',
     debris: 'Garé au plus près. Le sas est à droite, au fond de la coursive.',
     grappin: 'Le câble est accroché. Regardez une caisse, le grappin fait le reste.',
     encorecaisse: 'Encore {n}. Écoutez, elles répondent.',
@@ -216,7 +218,7 @@ export const TEXTES = {
     hublotstation: ['Des grues, des projecteurs, des gens. On en oublierait le reste.', 'Quelqu\'un fait signe derrière une vitre. Vous répondez.'],
     hublotepave: ['Elle grossit. Pas une lampe allumée à bord.', 'Son flanc est ouvert. Quelque chose est sorti par là, ou entré.'],
     route: ['Le cap est bon. Vous pouvez lâcher la vitre des yeux.', 'La coque travaille. C\'est normal, elle est vieille.', 'Encore un peu. Profitez-en pour souffler.'] },
-  ecrans: { ou: 'OÙ ALLER', echo: 'ÉCHO', nid: 'LE NID', passage: 'LE PASSAGE', oreille: 'OREILLE', coque: 'COQUE', air: 'AIR', gaz: 'GAZ', vitesse: 'm/s', projecteur: 'PROJECTEUR', moteurs: 'MOTEURS', coupe: 'COUPÉ', marche: 'MARCHE', balise: 'BALISE', epave: 'ÉPAVE', inconnu: '???', caisse: 'CAISSE', bat: 'ÇA BAT', mort: 'TÔLE', poche: 'POCHE' },
+  ecrans: { carte: 'LA CARTE', ou: 'OÙ ALLER', echo: 'ÉCHO', nid: 'LE NID', passage: 'LE PASSAGE', oreille: 'OREILLE', coque: 'COQUE', air: 'AIR', gaz: 'GAZ', vitesse: 'm/s', projecteur: 'PROJECTEUR', moteurs: 'MOTEURS', coupe: 'COUPÉ', marche: 'MARCHE', balise: 'BALISE', epave: 'ÉPAVE', inconnu: '???', caisse: 'CAISSE', bat: 'ÇA BAT', mort: 'TÔLE', poche: 'POCHE' },
   fin: ['Fin de l\'essai', 'Vous êtes sorti de la ceinture en un seul morceau. Dites ce qui vous a plu, ce qui vous a gêné, et ce qui manque.'],
   tombe: ['Vous êtes tombé dans l\'épave', 'Le vaisseau est toujours arrimé dehors. Recommencez depuis le début.'],
   erreur: ['La vue 3D n\'a pas pu démarrer', 'Rechargez la page. Si ça recommence, envoyez une capture de cet écran.'],

@@ -28,6 +28,7 @@ import { sonsAbordage } from './sonsJeu.js'; // ES
 import { jouerSon } from './sons.js';
 import { creerSas } from './ecranSas.js';
 import { creerPoste } from './poste.js';
+import { prochaines } from './escales.js';
 import { commandesDoigt, auDoigt } from './tactile.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TYPES_POI } from '../data/galaxies.js';
@@ -216,6 +217,7 @@ export function creerEcranAbordage({ retour }) {
         const a = ex?.abordage; if (!a?.j) return; partie.modifier((etat) => { const x = etat.expedition; x.signalFait = { i: a.poi, s: 0, k: 0, j: 1 }; x.abordage = null; }); partie.sauverMaintenant(); },
       nidCreve: () => { // noté tout de suite : la carte le détruit au retour, avec son butin
         const a = ex?.abordage; if (!a?.n) return; partie.modifier((etat) => { const x = etat.expedition; x.signalFait = { i: a.poi, s: 0, k: 0, n: 1 }; x.abordage = null; }); partie.sauverMaintenant(); },
+      escales: () => prochaines(partie.etat), rejoindre: (i) => { renoncer(); partie.modifier((etat) => { etat.expedition.escale = i; }); partie.sauverMaintenant(); }, // la carte fait le trajet (src/expedition.js, escaler)
       fin: () => { renoncer(); retour(); },
     });
   }

@@ -96,6 +96,7 @@ import { creerConsole } from './console.js';
 import { creerMinicarte } from './minicarte.js';
 import { ouvrirOptions } from './options.js';
 import { radar, capaciteSoute, modeleVaisseau } from './vaisseau.js';
+import { optionsPoste } from './escales.js';
 import { STATION, TEXTES_EQUIPAGES as TE } from '../data/equipages.js';
 import { majConsoleVaisseau, kaelReagit } from './consoleVaisseau.js';
 import { statsVaisseau } from './statsVaisseau.js';
@@ -667,6 +668,13 @@ export function creerExpedition({ terminer }) {
     if (p?.type === 'planete' && !f.s) api.marquerVisite(p); // des débris fouillés à la main : tout est déjà versé
     if (p?.type === 'signal' && c) { const e = appliquerSignal(p, c, api); if (e?.[1]) ihm.journal(`${TEXTES.panneaux.revele} : ${e[1].nom || TYPES_POI[e[1].type].nom}.`, 'info'); }
     partie.sauverMaintenant();
+  }
+
+  // La suite de la route, choisie aux commandes (src/escales.js) : le même trajet qu'à la carte, sans la regarder passer.
+  function escaler() {
+    const i = ex.escale, p = g.pois[i]; if (i === undefined) return; partie.modifier(() => { delete ex.escale; }); const o = p && !saut && !chuteEnCours && !(p.type === 'nid' && combat.nidDetruitId(i)) ? optionsPoste(p, api) : null; if (!o) return;
+    const s = Math.hypot(p.x - v.x, p.y - v.y) / (vitesseBase * VAISSEAU.croisiere.multiplicateur); ex.dureeMs += s * 1000; api.changerContamination(tauxContamination * crisesExp.facteurContamination * s);
+    Object.assign(v, { x: p.x - 160, y: p.y, vx: 0, vy: 0 }); if (etatsPois[i] < 2) etatsPois[i] = 2; brouillard.reveler(p.x, p.y, g.rayonScanner * 0.6); api.aborder(p, o);
   }
 
   // --- Scanner ----------------------------------------------------------------------
@@ -2047,7 +2055,7 @@ export function creerExpedition({ terminer }) {
         demarrer();
         calibrer();
         messageScene.hidden = true;
-        signalTraite();
+        signalTraite(); escaler();
       }, (erreur) => {
         if (j !== jeton || !enCours) return;
         afficherErreurRendu(erreur);

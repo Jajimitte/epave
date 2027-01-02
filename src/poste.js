@@ -20,7 +20,7 @@ import { jouerSon, sonContinu } from './sons.js';
 import { SONS } from '../data/sons.js';
 import { entree } from './entree.js';
 import { creerAlea, deriver } from './alea.js';
-import { VOL, LIEUX, ECOUTE, PASSAGE, PANNE, PARTIE, VIDE, CHASSE, TOURELLE_VUE, CAMERA_COQUE, SIGNAL, DEBRIS, NID, PASSAGES, TEXTES as TX } from '../data/cockpit.js';
+import { VOL, LIEUX, ECOUTE, ESCALES, PASSAGE, PANNE, PARTIE, VIDE, CHASSE, TOURELLE_VUE, CAMERA_COQUE, SIGNAL, DEBRIS, NID, PASSAGES, TEXTES as TX } from '../data/cockpit.js';
 import { EQUIPEMENT } from '../data/heros.js';
 
 const CSS = `.poste-bord{position:absolute;inset:0;pointer-events:none;color:#ffe0b0;text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.8)}.poste-bord[hidden]{display:none}
@@ -63,7 +63,7 @@ const phrase = (cle) => (St && TX.station.dire[cle]) || TX.dire[cle];
 function dire(cle) { file.push(phrase(cle) || cle); }
 function paroles(dt) { tParole -= dt; if (tParole > 0) return; if (file.length) { const t = file.shift(); elParole.textContent = t; dits.push(t); if (dits.length > 8) dits.shift(); elParole.classList.add('on'); tParole = Math.max(3.2, t.length * 0.062); } else elParole.classList.remove('on'); }
 const bref = (cle) => { if (file.length || (tParole > 0 && elParole.textContent === phrase(cle))) return; tParole = 0; dire(cle); };
-function tache(cle) { etat.tache = cle; const t = (St && TX.station.taches[cle]) || TX.taches[cle]; elTache.children[0].textContent = t[0]; elTache.children[1].textContent = t[1]; }
+function tache(cle) { etat.tache = cle; const t = etat.tacheMots = (St && TX.station.taches[cle]) || TX.taches[cle]; elTache.children[0].textContent = t[0]; elTache.children[1].textContent = t[1]; }
 
 // --- Mise en place ----------------------------------------------------------------------------------------------
 async function preparer(v, progres = () => {}, lieu = {}) {
@@ -170,7 +170,19 @@ function partir() {
 }
 
 // Dans la partie : plus rien ne retient, on rentre à la carte quand on veut.
-function route() { const s = etat; s.etape = 'route'; tache('route'); }
+function route() {
+  const s = etat; s.etape = 'route'; tache('route'); s.escales = null; s.choix = 0;
+  setTimeout(() => { if (etat !== s || s.etape !== 'route') return; s.onde = 0; jouerSon('sonde', { hauteur: -3 }); }, 300);
+  setTimeout(() => { if (etat !== s || s.etape !== 'route') return; s.escales = o.escales?.() || []; if (s.escales.length) { jouerSon('contact'); dire('escales'); } }, 300 + ESCALES.ecoute * 1000);
+}
+// La suite de la route, sans passer par la carte : il se tourne vers le vide, pousse, et l'hôte fait le trajet.
+function cingler(e) {
+  const s = etat; if (s.etape !== 'route' || s.auto) return; s.etape = 'manoeuvre'; s.tete = [0, 0]; file.length = 0; tParole = 0; dire('enroute'); jouerSon('courant', { hauteur: -4, volume: 0.6 });
+  const pres = Sg ? Sg.nid?.pos || Sg.passage?.pos || viser()?.pos || Sg.centre || null : E.contacts.epave.pos, u = pres ? s.p.clone().sub(pres).setY(0) : new THREE.Vector3(0, 0, -1).applyQuaternion(qs()); if (u.lengthSq() < 1) u.set(0, 0, -1); u.normalize();
+  let voile = false, sonne = false; s.auto = { t: 0, plonge: true, duree: ESCALES.duree, p0: s.p.clone(), p1: s.p.clone().addScaledVector(u, 20), p2: s.p.clone().addScaledVector(u, ESCALES.loin), q0: qs().clone(), q1: cap(u), suit(k) {
+    s.boost = k * k; s.secousse = Math.max(s.secousse, 0.5 * k ** 3); if (!sonne && k > 0.4) { sonne = true; jouerSon('distorsion-depart'); } if (!voile && k > 0.9) { voile = true; noir.classList.add('on'); }
+  }, fin() { s.v.set(0, 0, 0); s.etape = 'cycle'; setTimeout(() => { if (etat !== s) return; o.rejoindre(e.i); o.fin('route'); }, 260); } };
+}
 // Accoster d'où qu'on soit : le couloir devant l'épave est dégagé.
 // Un signal : le premier passage libre vers l'écho, puis on s'arrête devant.
 function viser() { const s = etat; if (Sg?.passage) return s.etape === 'passage' ? { pos: Sg.passage.pos, r: Sg.passage.r } : null; if (!Sg || Sg.surNous || !['suivre', 'nid'].includes(s.etape)) return null; if (Sg.nid && s.p.distanceTo(Sg.nid.pos) < NID.prise) return null; if (s.sur) return Sg.vrai; let m = null, dm = Infinity; for (const c of Sg.sites) { const d = c.pos.distanceTo(s.p); if (s.entendus.has(c.nom) && !s.morts.has(c.nom) && d < dm) { m = c; dm = d; } } return m; }
@@ -200,6 +212,7 @@ function destinations() {
   else if (Sg.passage) { if (s.etape === 'passage') L.push({ nom: T.passage, d: loin(Sg.passage.pos), go: passer }); }
   else if (Sg.nid) { const c = viser(); if (c) L.push({ nom: T.nid, d: loin(c.pos), go: () => approcher(c) }); }
   else if (s.etape === 'suivre') Sg.sites.forEach((c, i) => { if (s.entendus.has(c.nom) && !s.morts.has(c.nom) && loin(c.pos) > c.r + SIGNAL.portee && !(s.sur && !c.vrai && !c.caisse)) L.push({ nom: c.vrai && s.sur ? T.bat : `${T.echo} ${i + 1}`, d: loin(c.pos), go: () => approcher(c) }); });
+  if (s.etape === 'route' && s.assis && s.escales && o.rejoindre) { for (const e of s.escales) L.push({ nom: e.nom.toUpperCase(), km: e.d, go: () => cingler(e) }); L.push({ nom: T.carte, go: () => o.fin('route') }); }
   s.choix = borne(s.choix, 0, Math.max(0, L.length - 1)); return L;
 }
 const seLever = () => { const s = etat; return s.assis && s.siege > 0.98 && !s.tour && !s.vide && !['cycle', 'ombre'].includes(s.etape) && (s.auto ? !s.auto.plonge : s.v.length() < 3 || !s.main); };
@@ -401,7 +414,7 @@ function gestes() {
     if (s.etape === 'suivre') for (const c of Sg.sites) { if ((!c.vrai && !c.caisse) || c.pos.distanceTo(s.p) > c.r + SIGNAL.portee) continue; if (s.v.length() > SIGNAL.lent) { bref('lent'); continue; }
       return c.vrai ? { t: G.examiner, fn: () => o.examiner(Sg.id) } : { t: G.tole, fn: () => { Sg.prendre(c); s.morts.add(c.nom); I.butin(borne(I.nButin + 1, 0, 6)); jouerSon('tracteur-clic'); jouerSon('ramasse'); s.secousse = 0.3; o.trouve?.(c.n, Sg.sites.indexOf(c)); tParole = 0; dire(TX.dire.tole.replace('{n}', `+${c.n}`)); } }; }
     if (s.etape === 'partir') return { t: G.partir, fn: partir };
-    if (s.etape === 'route') return { t: G.route, fn: () => o.fin('route') };
+    if (s.etape === 'route' && !s.dest.length) return { t: G.route, fn: () => o.fin('route') };
     if (s.dest.length) { const c = s.dest[s.choix]; return { t: `${G.aller} : ${c.nom}${s.dest.length > 1 ? ` · ${G.changer}` : ''}`, fn: () => { c.go(); s.choix = 0; } }; }
     if (!s.main && !s.coupe && s.delai <= 0 && ['ecouter', 'signal'].includes(s.etape)) return { t: G.scanner, touche: 'R', fn: () => ecouter() }; // la première chose à faire, avant de se lever
     return s.v.length() < 3 || !s.main || s.amarre || s.alerte ? { t: G.lever, fn: lever, muet: s.main && !s.amarre && !s.alerte } : null;
@@ -525,7 +538,7 @@ function eclairer() { if (!Sg) { const d = Math.min(E.quai.porte.distanceTo(etat
 function dessiner() {
   const s = etat, dt = o.enPause() ? 0 : s.dt || 0, dehors = s.assis || s.siege > 0 || s.z < 6.5; R.taille(); if (s.vide || s.tour || s.hors) { E.image(dt, temps, { projecteur: s.pk, px: R.pr }); R.U.uT.value = temps; R.U.uFrost.value = 0; R.dessiner(true, true); return; } E.image(dt, temps, { projecteur: s.pk, px: R.pr, ...eclairer() });
   if ((tCale -= dt) < 0) { tCale = 0.5; I.soute.manifeste(o.cale?.() || { lignes: [[TX.caisses, I.nButin]], total: I.nButin, place: 6 }); }
-  I.image(dt, temps, { secousse: s.secousse, coupe: s.coupe, alerte: s.alerte, assis: s.assis, amarre: s.amarre, vitesse: s.auto?.nez ? s.allure : s.v.length(), dest: s.assis ? s.dest || [] : [], choix: s.choix, gaz: s.gaz, coque: s.coque, air: s.air, projecteur: s.projecteur, onde: s.onde, echos: s.liste || [], pretEcoute: s.delai <= 0, tache: s.auto?.nez ? TX.taches.voyage : TX.taches[s.tache], but: s.but, jouer: (n) => jouerSon(n, { volume: 0.7 }) });
+  I.image(dt, temps, { secousse: s.secousse, coupe: s.coupe, alerte: s.alerte, assis: s.assis, amarre: s.amarre, vitesse: s.auto?.nez ? s.allure : s.v.length(), dest: s.assis ? s.dest || [] : [], choix: s.choix, gaz: s.gaz, coque: s.coque, air: s.air, projecteur: s.projecteur, onde: s.onde, echos: s.liste || [], pretEcoute: s.delai <= 0, tache: s.auto?.nez ? TX.taches.voyage : s.tacheMots || TX.taches[s.tache], but: s.but, jouer: (n) => jouerSon(n, { volume: 0.7 }) });
   R.U.uT.value = temps; R.U.uFrost.value = 0; R.dessiner(dehors);
 }
 

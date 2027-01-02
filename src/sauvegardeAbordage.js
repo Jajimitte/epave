@@ -74,6 +74,7 @@ export function validerExpeditionAbordage(x) {
   }
   // Le choix fait aux commandes devant un signal, appliqué au retour sur la carte : { i : point, s : événement + 1, k : choix }.
   const f = x.signalFait, fait = f && [f.i, f.s, f.k].every((v) => Number.isInteger(v) && v >= 0 && v < 1000) ? { signalFait: { i: f.i, s: f.s, k: f.k, ...(f.n ? { n: 1 } : {}), ...(f.j ? { j: 1 } : {}) } } : {};
+  if (Number.isInteger(x.escale) && x.escale >= 0 && x.escale < 1000) fait.escale = x.escale; // en route vers le lieu choisi au poste
   const pv = x.pvHeros;
   return { ...fait, abordage, epaves, pvHeros: pv !== null && pv !== undefined && Number.isFinite(Number(pv)) && Number(pv) > 0 ? Number(pv) : null };
 }
