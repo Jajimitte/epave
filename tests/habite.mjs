@@ -1,5 +1,5 @@
 // Vaisseaux habités : règles (dialogues, échanges, galaxies), puis une vraie visite dans la visière et une
-// autre en vue en coupe, et ce que ça change à la base. node tests/habite.mjs [regles|visite|coupe|suite]
+// autre en vue en coupe, et ce que ça change à la base. node tests/habite.mjs [regles|visite|coupe|suite|vol]
 // RANG=0..4 : un équipage ; RANG=90 : la première station (visite, atelier, sauvegarde).
 import { demarrerServeur } from './serveur.mjs';
 import { lancerNavigateur } from './navigateur.mjs';
@@ -40,7 +40,7 @@ if (!partie1 || partie1 === 'regles') {
 }
 
 
-const PORT = partie1 === 'coupe' ? 8842 : partie1 === 'suite' ? 8843 : 8841 + Number(process.env.RANG || 0) * 10;
+const PORT = partie1 === 'coupe' ? 8842 : partie1 === 'suite' ? 8843 : partie1 === 'vol' ? 8844 : 8841 + Number(process.env.RANG || 0) * 10;
 const serveur = await demarrerServeur(PORT), nav = await lancerNavigateur(), erreurs = [];
 async function arriver(vueEpave) {
   const c = await nav.newContext({ viewport: { width: 1280, height: 720 } }), p = await c.newPage();
@@ -53,10 +53,10 @@ async function arriver(vueEpave) {
 }
 const voler = (p) => p.waitForFunction(() => window.EPAVE.expedition.pret && window.EPAVE.ecrans.actuel === 'expedition', null, { timeout: 90000 });
 // Se pose à côté du vaisseau habité (rang : l'équipage voulu), clique dessus et monte à bord.
-async function monter(p, rang) {
+async function monter(p, rang, comment = 'aborder') {
   const w = await p.evaluate((r) => { const x = window.EPAVE.expedition, v = x.etat.pois.find((q) => q.nom === r); x.teleporter(v.x + 160, v.y); x.combat?.essai?.vider?.(); x.combat.essai.invulnerable = 1e9; return { x: v.x, y: v.y }; }, habiteDe(rang).nom);
   await p.waitForTimeout(700); const e = await p.evaluate((v) => window.EPAVE.expedition.versEcran(v.x, v.y), w);
-  await p.mouse.click(e.x, e.y); await p.locator('dialog[open] button[data-id="aborder"]').click();
+  await p.mouse.click(e.x, e.y); await p.locator(`dialog[open] button[data-id="${comment}"]`).click();
 }
 const attendre = (p) => p.waitForFunction(() => window.EPAVE.abordage.pret && window.EPAVE.abordage.visiere?.essai.S.pos, null, { timeout: 120000 });
 const V = (p, f, a) => p.evaluate(`(${f})(window.EPAVE.abordage.visiere.essai, ${JSON.stringify(a ?? null)})`);
@@ -133,6 +133,18 @@ if (!partie1 || partie1 === 'suite') { // dire oui à Adé, rentrer : le Quatri�
   ok(/Adé/.test(await s.textContent()) && await p.evaluate(() => document.querySelector('.visite-qui img')?.naturalWidth > 300), 'à la base : Adé, avec son visage'); if (process.env.PHOTOS) await p.screenshot({ path: `${process.env.PHOTOS}/hb-suite.png` });
   await s.locator('.visite-choix button').nth(1).click(); await p.waitForFunction(() => 'familles:faille' in window.EPAVE.partie.etat.comptoir.liens, null, { timeout: 5000 }).catch(() => {});
   ok(await p.evaluate(() => 'familles:faille' in window.EPAVE.partie.etat.comptoir.liens && !window.EPAVE.partie.etat.comptoir.visiteurs.length), 'ma réponse compte à son tour'); ok(await s.isVisible() && /dormi tout de suite/.test(await s.textContent()), 'et on lit ce qu\'elle donne'); if (process.env.PHOTOS) await p.screenshot({ path: `${process.env.PHOTOS}/hb-suite2.png` }); await s.locator('[data-action="fin"]').click(); ok(await s.isHidden(), 'la fiche se ferme');
+  await p.context().close();
+}
+if (!partie1 || partie1 === 'vol') { // jusqu'à la station depuis le poste : voler, s'arrimer, entrer, revenir à bord
+  const p = await arriver('visiere'), P = (f, x) => p.evaluate(`(${f})(window.EPAVE.abordage.poste, ${JSON.stringify(x ?? null)})`);
+  await monter(p, STATION, 'piloter'); await p.waitForFunction(() => window.EPAVE.abordage.poste?.etat && !document.querySelector('.ab-message:not([hidden])'), null, { timeout: 120000 });
+  const clic = async (n) => { if (process.env.PHOTOS) { await p.setViewportSize({ width: 1280, height: 720 }); await p.waitForTimeout(1500); await p.screenshot({ path: `${process.env.PHOTOS}/hb-vol-${n}.png` }); await p.setViewportSize({ width: 640, height: 400 }); } };
+  await p.waitForTimeout(800); ok(await P((q) => !q.etat.tordu && !q.etat.sort && q.etat.dest?.[0]?.nom === 'LA CARÈNE' && !q.etat.dest[0].note), `à l'écran : ${await P((q) => q.etat.dest?.[0]?.nom)}`); await clic('loin');
+  await p.keyboard.press('KeyE'); await p.waitForFunction(() => window.EPAVE.abordage.poste.etat.auto || window.EPAVE.abordage.poste.etat.amarre, null, { timeout: 8000 }); const avancer = (n) => P((q, n) => { for (let i = 0; i < n * 20; i++) { if (q.etat.amarre) break; q.avancer(0.05); } }, n); await avancer(20); await clic('approche'); for (let i = 0; i < 12 && !(await P((q) => q.etat.amarre)); i++) { await avancer(6); await p.waitForTimeout(60); }
+  ok(await P((q) => q.etat.amarre && q.etat.etape === 'sas'), 'arrimé au quai'); await clic('quai');
+  await P((q) => q.entrer()); await attendre(p); ok(await V(p, (v) => v.objets.filter((h) => h.pose.genre === 'personne').length) === 3, 'dans la station, tout le monde est là'); await p.waitForTimeout(600);
+  await p.keyboard.press('KeyX'); await p.waitForTimeout(300); await p.waitForFunction(() => window.EPAVE.abordage.poste && !window.EPAVE.abordage.poste.dedans, null, { timeout: 20000 }).catch(() => {});
+  ok(await p.evaluate(() => window.EPAVE.ecrans.actuel === 'abordage' && !window.EPAVE.abordage.poste?.dedans && !window.EPAVE.partie.etat.expedition.abordage), 'X ramène dans notre sas, pas sur la carte'); await clic('retour');
   await p.context().close();
 }
 ok(!erreurs.length, `aucune erreur${erreurs.length ? ` : ${erreurs.slice(0, 3).join(' | ')}` : ''}`);

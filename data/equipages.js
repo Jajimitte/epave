@@ -34,7 +34,7 @@ export const TEXTES_EQUIPAGES = {
   contamination: 'contamination',
   soin: 'soins',
   sansVue: 'À bord',
-  station: { signale: 'Balise reçue : {nom}, chantier naval. On peut y accoster.', bouton: 'Accoster', aide: 'Un chantier, une cantine, du monde. On peut y faire améliorer son vaisseau, et revenir quand on veut.', objectif: 'Faire un tour · X pour rentrer au vaisseau' },
+  station: { signale: 'Balise reçue : {nom}, chantier naval. On peut y accoster.', piloter: 'Y aller', bouton: 'Accoster tout de suite', aide: 'Un chantier, une cantine, du monde. On peut y faire améliorer son vaisseau, et revenir quand on veut.', objectif: 'Faire un tour · X pour rentrer au vaisseau' },
   atelier: {
     niveau: '{nom}, niveau {n}', effet: '{nom} : {a} → {b}', plein: 'Faire le plein', dejaPlein: 'Tes réservoirs sont déjà pleins', autre: 'Autre chose',
     tout: 'Tout ce que je sais monter est déjà dessus. Tu voles avec ce qui se fait de mieux.', bourse: 'Cale et réserves',

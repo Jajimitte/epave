@@ -15,6 +15,7 @@ import { partie } from './sauvegarde.js';
 import { panneau, entete, vignette, boutons } from './panneaux.js';
 import { ajouterConsommable, consommable } from './heros.js';
 import { creerSprites } from './dessins.js';
+import { vueEpave } from './ecranAbordage.js';
 import { CASE } from '../data/abordage.js';
 import { TEXTES } from '../data/textes.js';
 import { CONTAMINATION } from '../data/galaxies.js';
@@ -74,7 +75,8 @@ export function panneauHabite(p, api) {
     el('p', {}, E.approche)], [
     el('p', { class: 'texte-secondaire' }, E.station ? T.station.aide : T.aide),
     boutons([
-      { texte: E.station ? T.station.bouton : T.bouton, principal: true, touche: 'interagir', id: 'aborder', action: () => { fermer(); api.aborder(p); } },
+      ...(E.station && vueEpave() === 'visiere' ? [{ texte: T.station.piloter, principal: true, touche: 'interagir', id: 'piloter', action: () => { fermer(); api.aborder(p, { poste: true }); } }] : []),
+      { texte: E.station ? T.station.bouton : T.bouton, ...(E.station && vueEpave() === 'visiere' ? {} : { principal: true, touche: 'interagir' }), id: 'aborder', action: () => { fermer(); api.aborder(p); } },
       { texte: TEXTES.panneaux.plusTard, action: fermer },
     ])]);
 }

@@ -24,9 +24,9 @@ float fbm(vec3 p){float v=0.,a=.5;for(int i=0;i<7;i++){v+=a*br(p);p=p*2.03+vec3(
 
 const VIDE_ECH = 2.3; // le vaisseau du joueur, à la taille de ses pièces
 
-export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: coqueV = 'canonniere', signal = '' } = {}) {
+export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: coqueV = 'canonniere', signal = '', station = '' } = {}) {
   const { THREE, renderer, T } = A, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(74, 1, 0.4, 12000), al = creerAlea(graine), modele = `epave${sorte}`, aussi = graine !== LIEUX.graine, hv = creerAlea(deriver(graine, 17));
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(74, 1, 0.4, 12000), al = creerAlea(graine), modele = station ? 'marchand' : `epave${sorte}`, aussi = graine !== LIEUX.graine, hv = creerAlea(deriver(graine, 17));
   // Chaque épave a son coin d'espace : le soleil tourne un peu, la nébuleuse n'est jamais la même.
   const ciel0 = aussi ? V(hv() * 40, hv() * 40, hv() * 40) : V(), soleil = V(...LIEUX.soleil).applyAxisAngle(V(0, 1, 0), aussi ? (hv() - 0.5) * 1.5 : 0).normalize(), astre = V(-0.62, -0.34, -0.7).normalize();
   scene.fog = new THREE.FogExp2(0x0b0d0c, 0.00088);
@@ -115,8 +115,8 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
   const feu = glow(0xffa040, 9, 1), feuL = new THREE.PointLight(0xffa040, 0, 60, 1.4); feu.position.y = feuL.position.y = 3.7; balise.add(feu, feuL);
 
   // --- L'épave, et son collier d'amarrage : le même métal que ses coursives.
-  const Dw = LIEUX.epave, epave = new THREE.Group(); epave.position.copy(W); epave.rotation.set(0.10, Dw.cap, -0.12); scene.add(epave);
-  const lieu = creerLieux({ THREE, glow })['epave'](sorte); lieu.rotation.set(0, 0, 0); lieu.scale.setScalar(Dw.echelle); epave.add(lieu);
+  const Dw = station ? { ...LIEUX.epave, ...LIEUX.station } : LIEUX.epave, epave = new THREE.Group(); epave.position.copy(W); epave.rotation.set(station ? 0 : 0.10, Dw.cap, station ? 0 : -0.12); scene.add(epave);
+  const lieu = creerLieux({ THREE, glow })[station ? 'marchand' : 'epave'](sorte); lieu.rotation.set(0, 0, 0); lieu.scale.setScalar(Dw.echelle); epave.add(lieu);
   const coque = new THREE.Mesh(piece(modele, 'corps').geo, detail(matiere(modele, 'cockpit'), Dw.echelle)); { const v = lieu.children[0]; coque.add(...v.children); lieu.remove(v); lieu.add(coque); }
   for (const l of lieu.userData.lampes) { l.sprite.scale.multiplyScalar(0.42); l.base *= 0.5; }
   epave.updateMatrixWorld(true);
@@ -127,7 +127,8 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
     const tube = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.9, 9, 12, 1, false).rotateX(Math.PI / 2), detail(new THREE.MeshStandardMaterial({ color: 0x4a443c, roughness: 0.6, metalness: 0.7 }), 1)); tube.position.z = 1.5; collier.add(tube);
     for (const z of [1.5, 3.6, 5.7]) { const a = new THREE.Mesh(new THREE.TorusGeometry(2.62, 0.2, 8, 24), A.M.metal); a.position.z = z; collier.add(a); }
     const f = A.kit('cadre'); f.position.set(0, -1.45, 5.95); f.scale.setScalar(0.98); collier.add(f); for (const [n, x] of [['vantail_g', -0.4], ['vantail_d', 0.4]]) { const v = A.kit(n); v.position.set(x, -1.45, 5.95); collier.add(v); }
-    const feux = [-1.9, 1.9].map((x) => { const s = glow(0xff4a2a, 2.4, 0.9); s.position.set(x, 1.9, 6.1); collier.add(s); return s; }); const l = new THREE.PointLight(0xffb060, 26, 26, 1.7); l.position.set(0, 2.2, 8); collier.add(l); quai.feux = feux; quai.lampe = l;
+    const feux = [-1.9, 1.9].map((x) => { const s = glow(station ? 0x62e36c : 0xff4a2a, 2.4, 0.9); // rouge : rien ne répond ; vert : quai libre
+      s.position.set(x, 1.9, 6.1); collier.add(s); return s; }); const l = new THREE.PointLight(0xffb060, 26, 26, 1.7); l.position.set(0, 2.2, 8); collier.add(l); quai.feux = feux; quai.lampe = l;
   }
   collier.updateMatrixWorld(true);
   // Le vaisseau arrimé : son flanc droit (le sas, +x) contre la porte du collier.
@@ -230,7 +231,7 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
     lancer(p, q) { const av = V(0, 0, -1).applyQuaternion(q).setY(0).normalize(), dr = V(-av.z, 0, av.x); this.de.copy(p).addScaledVector(av, 60).addScaledVector(dr, -760).add(V(0, 60, 0)); this.vers.copy(p).addScaledVector(av, 420).addScaledVector(dr, 900).add(V(0, 130, 0)); this.t = 0; this.regard = 0; geant.visible = true; } };
 
   const croiseurs = signal ? null : await creerCroiseurs({ THREE, scene, glow, detail, graine });
-  const contacts = { balise: { nom: 'balise', pos: B, r: 3, la: true }, epave: { nom: 'epave', pos: W, r: 60, la: true } };
+  const contacts = { balise: { nom: 'balise', pos: B, r: 3, la: true }, epave: { nom: 'epave', mot: station.toUpperCase(), pos: W, r: 60, la: true } };
   const rc = new THREE.Raycaster(), a = V(), b = V(), ax = V(), sphere = new THREE.Sphere(); let tr = 0, dCoque = Infinity;
   // Ce qu'il y a devant : la sphère d'un rocher, ou la coque de l'épave (un rayon, une image sur trois).
   function obstacle(p, d, portee) {

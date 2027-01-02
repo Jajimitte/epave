@@ -58,14 +58,16 @@ const tenues = new Set();
 // --- Paroles, gestes, repères -----------------------------------------------------------------------------------
 let tParole = 0; const file = [];
 const dits = []; // les dernières paroles, pour les essais
-function dire(cle) { const t = TX.dire[cle] || cle; file.push(t); }
+let St = ''; // le nom de la station où l'on va, ou rien : une épave
+const phrase = (cle) => (St && TX.station.dire[cle]) || TX.dire[cle];
+function dire(cle) { file.push(phrase(cle) || cle); }
 function paroles(dt) { tParole -= dt; if (tParole > 0) return; if (file.length) { const t = file.shift(); elParole.textContent = t; dits.push(t); if (dits.length > 8) dits.shift(); elParole.classList.add('on'); tParole = Math.max(3.2, t.length * 0.062); } else elParole.classList.remove('on'); }
-const bref = (cle) => { if (file.length || (tParole > 0 && elParole.textContent === TX.dire[cle])) return; tParole = 0; dire(cle); };
-function tache(cle) { etat.tache = cle; elTache.children[0].textContent = TX.taches[cle][0]; elTache.children[1].textContent = TX.taches[cle][1]; }
+const bref = (cle) => { if (file.length || (tParole > 0 && elParole.textContent === phrase(cle))) return; tParole = 0; dire(cle); };
+function tache(cle) { etat.tache = cle; const t = (St && TX.station.taches[cle]) || TX.taches[cle]; elTache.children[0].textContent = t[0]; elTache.children[1].textContent = t[1]; }
 
 // --- Mise en place ----------------------------------------------------------------------------------------------
 async function preparer(v, progres = () => {}, lieu = {}) {
-  const cle = `${lieu.graine ?? ''},${lieu.sorte ?? 0},${lieu.coque || ''},${lieu.espece || ''},${lieu.signal || ''},${lieu.lots ?? ''},${lieu.passage || ''}`; if (R && cle === cleEspace) { progres(1); return; }
+  const cle = `${lieu.graine ?? ''},${lieu.sorte ?? 0},${lieu.coque || ''},${lieu.espece || ''},${lieu.signal || ''},${lieu.lots ?? ''},${lieu.passage || ''},${lieu.station || ''}`; St = lieu.station || ''; if (R && cle === cleEspace) { progres(1); return; }
   if (!visiere) { visiere = v; A = v.atelier; THREE = A.THREE; const style = document.createElement('style'); style.textContent = '#app.nu>:not(canvas#gl){display:none!important}'; A.racine.append(style); }
   const [{ creerEspace }, { creerInterieur }] = await Promise.all([import('./cockpitEspace.js'), import('./cockpitDecor.js')]), { creerTourelle } = await import('./cockpitTourelle.js'); progres(0.1);
   const neufE = await creerEspace(A, lieu); progres(0.6); Tr?.liberer(); E?.liberer(); E = neufE; Sg = lieu.signal === 'passage' ? { id: 'passage', sites: [], passage: await (await import('./cockpitPassage.js')).creerPassage(A, E, { type: lieu.passage, graine: lieu.graine }), image(dt, t) { this.passage.image(dt, t); } } : lieu.signal ? await (await import('./cockpitSignal.js')).creerSignal(A, E, { id: lieu.signal, graine: lieu.graine, sorte: lieu.sorte, n: lieu.lots }) : null; Tr = creerTourelle(A, E, { espece: lieu.espece }); await Tr.pret(); if (I) I.espace(E); else I = await creerInterieur(A, E, 77); progres(0.8);
@@ -194,7 +196,7 @@ function versEpave() {
 }
 function destinations() {
   const s = etat, L = []; if (s.main || s.auto || s.coupe || s.amarre || s.vide || s.tour || s.nid || s.alerte) return L; const loin = (p) => p.distanceTo(s.p), T = TX.ecrans;
-  if (!Sg) { if (s.etape === 'balise') { if (loin(E.contacts.balise.pos) > LIEUX.balise.portee) L.push({ nom: T.balise, d: loin(E.contacts.balise.pos), go: versBalise }); if (s.connus) L.push({ nom: T.epave, d: loin(E.quai.approche), go: versEpave, note: o.indice?.() }); } else if (s.etape === 'epave') L.push({ nom: T.epave, d: loin(E.quai.approche), go: versEpave, note: o.indice?.() }); }
+  if (!Sg) { if (s.etape === 'balise') { if (loin(E.contacts.balise.pos) > LIEUX.balise.portee) L.push({ nom: T.balise, d: loin(E.contacts.balise.pos), go: versBalise }); if (s.connus) L.push({ nom: St ? St.toUpperCase() : T.epave, d: loin(E.quai.approche), go: versEpave, note: St ? '' : o.indice?.() }); } else if (s.etape === 'epave') L.push({ nom: St ? St.toUpperCase() : T.epave, d: loin(E.quai.approche), go: versEpave, note: St ? '' : o.indice?.() }); }
   else if (Sg.passage) { if (s.etape === 'passage') L.push({ nom: T.passage, d: loin(Sg.passage.pos), go: passer }); }
   else if (Sg.nid) { const c = viser(); if (c) L.push({ nom: T.nid, d: loin(c.pos), go: () => approcher(c) }); }
   else if (s.etape === 'suivre') Sg.sites.forEach((c, i) => { if (s.entendus.has(c.nom) && !s.morts.has(c.nom) && loin(c.pos) > c.r + SIGNAL.portee && !(s.sur && !c.vrai && !c.caisse)) L.push({ nom: c.vrai && s.sur ? T.bat : `${T.echo} ${i + 1}`, d: loin(c.pos), go: () => approcher(c) }); });
@@ -407,14 +409,14 @@ function gestes() {
   if (s.alerte) for (const f of I.panne.feux) if (f.force > 0 && Math.hypot(s.x - f.pos.x, s.z - f.pos.z) < 2.3) return { t: f.sorte === 'feu' ? G.eteindre : G.vanne, tenir: (dt) => { f.force = Math.max(0, f.force - dt / PANNE.geste); s.bruitE = (s.bruitE || 0) - dt; if (s.bruitE <= 0) { s.bruitE = 0.7; jouerSon(f.sorte === 'feu' ? 'purge' : 'grincement', { volume: 0.7, hauteur: 5 }); } if (f.force <= 0.02) { f.force = 0; jouerSon('courant'); } }, k: () => 1 - f.force };
   if (pres(0, 1.9, 0.95)) return { t: G.asseoir, fn: asseoir };
   if (s.etape === 'dehors' && pres(5.3, 8, 1.1)) return { t: Sg.debris ? G.sortir : G.dehors, fn: () => sortirVide() };
-  if (pres(5.3, 8, 1.1)) return s.amarre && s.etape === 'sas' ? s.tordu ? { t: G.vide, fn: () => sortirVide() } : { t: G.sas, fn: entrer } : { t: G.porte, fn: () => { bref('verrou'); jouerSon('refus'); } };
+  if (pres(5.3, 8, 1.1)) return s.amarre && s.etape === 'sas' ? s.tordu ? { t: G.vide, fn: () => sortirVide() } : { t: St ? TX.station.sas : G.sas, fn: entrer } : { t: G.porte, fn: () => { bref('verrou'); jouerSon('refus'); } };
   if (pres(-4, 12.6, 1.5)) return { t: G.butin, fn: () => { tParole = 0; dire(I.nButin ? TX.lignes.butin : TX.lignes.vide); } };
   // À bord, pendant qu'il se conduit : pousser les moteurs, regarder dehors, souffler.
   const face = (x, z) => { const d = Math.hypot(x - s.x, z - s.z) || 1; return ((x - s.x) * -Math.sin(s.regard[0]) + (z - s.z) * -Math.cos(s.regard[0])) / d > 0.6; };
   const une = (nom) => () => { const L = TX.lignes[nom], n = s.dits[nom] = (s.dits[nom] ?? -1) + 1; tParole = 0; dire(L[n % L.length]); };
   if (pres(4.3, 12, 1.7) && face(4.3, 12)) return s.auto?.nez && !s.auto.pousse ? { t: G.moteurs, tenir: (dt) => { const m = s.auto; if (!m) return; m.main = (m.main || 0) + dt / 1.4; s.secousse = Math.max(s.secousse, 0.05 * m.main); s.bruitE = (s.bruitE || 0) - dt; if (s.bruitE <= 0) { s.bruitE = 0.45; jouerSon('courant', { hauteur: -8 + m.main * 6, volume: 0.6 }); } if (m.main >= 1) { m.pousse = true; s.secousse = 0.25; tParole = 0; dire(TX.lignes.pousse); jouerSon('coque-plie', { volume: 0.5 }); } }, k: () => s.auto?.main || 0 } : { t: G.machines, fn: () => { tParole = 0; dire(TX.lignes.machines); } };
   if (pres(-0.9, 2.8, 1.15) && face(-0.9, 2.8)) return { t: G.tasse, fn: () => { jouerSon('ramasse', { volume: 0.4 }); une('tasse')(); } };
-  if (pres(-3.7, 3, 1.2) && face(s.x, 0)) return { t: G.hublot, fn: une(s.etape === 'epave' ? 'hublotepave' : 'hublot') };
+  if (pres(-3.7, 3, 1.2) && face(s.x, 0)) return { t: G.hublot, fn: une(s.etape !== 'epave' ? 'hublot' : St ? 'hublotstation' : 'hublotepave') };
   if (I.carre.etagere.x - s.x < 1.8) { const id = I.carre.visee(I.camera); if (id) { const a = ARMES.get(id), prete = id === I.carre.portee; return { t: (prete ? G.armeprete : G.prendrearme).replace('{arme}', a.nom), fn: () => { if (!prete && (o.armer ? o.armer(id) === false : false)) return; if (!prete) { jouerSon('chargeur'); s.secousse = Math.max(s.secousse, 0.03); ratelier(id); } tParole = 0; dire(`${a.nom}. ${a.tir}.`); } }; } }
   { const e = I.carre.etagere, dz = Math.abs(s.z - e.z); if (e.x - s.x < 1.35 && dz < 1.5 && face(e.x, s.z)) { const n = palmares.volants + palmares.sentinelles + palmares.nids; // la radio est au bout, à droite
     if (s.z - e.z > 0.5) return { t: I.carre.allumee ? G.radio2 : G.radio, fn: () => { I.carre.radio(true); jouerSon('radio'); une('radio')(); } };
@@ -481,7 +483,7 @@ function poser(dt) {
 const elReps = new Map(), pt = { v: null };
 function reperes(dt) {
   const s = etat, vus = new Set(), bords = { g: [], d: [] }; pt.v ||= new THREE.Vector3(); let liste = [];
-  for (const nom in s.echos) { const c = s.echos[nom]; c.vif -= dt / ECOUTE.trait * 1.3; if (s.auto?.nez && s.auto.pos && c.pos.distanceTo(s.auto.pos) < 200) c.vif = Math.max(c.vif, Math.min(0.62, (s.p.distanceTo(s.auto.pos) - 160) / 150)); /* là où l'on va reste affiché tout le trajet */ if (c.vif <= 0) { delete s.echos[nom]; continue; } const r = relatif(c.pos); liste.push({ nom, vif: c.vif, ...r }); if ((!s.assis && !s.vide) || s.coupe) continue;
+  for (const nom in s.echos) { const c = s.echos[nom]; c.vif -= dt / ECOUTE.trait * 1.3; if (s.auto?.nez && s.auto.pos && c.pos.distanceTo(s.auto.pos) < 200) c.vif = Math.max(c.vif, Math.min(0.62, (s.p.distanceTo(s.auto.pos) - 160) / 150)); /* là où l'on va reste affiché tout le trajet */ if (c.vif <= 0) { delete s.echos[nom]; continue; } const r = relatif(c.pos); liste.push({ nom, vif: c.vif, mot: c.mot, ...r }); if ((!s.assis && !s.vide) || s.coupe) continue;
     vus.add(nom); let el = elReps.get(nom); if (!el) { el = document.createElement('div'); el.className = 'poste-rep'; el.append(document.createElement('span')); q('reps').append(el); elReps.set(nom, el); }
     pt.v.copy(c.pos).project(E.camera); const der = pt.v.z > 1; let x = pt.v.x, y = pt.v.y; if (der) { x = r.cap > 0 ? 1 : -1; y = 0; } const hors = der || Math.abs(x) > 0.92; const vif = nom[0] === 'x'; if (vif && !hors && (r.d < 170 || nom[1] === 'p')) { el.style.opacity = 0; continue; } x = borne(x, -0.92, 0.92); y = borne(y, -0.55, x < -0.55 ? Math.max(0, 1 - 250 / racine.clientHeight) : 0.8); /* en haut à gauche, la tâche en cours garde sa place */ if (hors) bords[x > 0 ? 'd' : 'g'].push({ el, d: r.d, x, y, ennemi: vif }); el.style.transform = `translate(${(x + 1) / 2 * racine.clientWidth}px,${(1 - y) / 2 * racine.clientHeight}px)`; el.style.opacity = Math.min(vif && !hors ? 0.55 : 1, c.vif * 1.6); el.classList.toggle('gauche', x > 0.4); const t = vif && !hors ? '' : `${c.mot ? `${c.mot} · ` : ''}${hors ? (r.cap > 0 ? '› ' : '‹ ') : ''}${r.d > 999 ? `${(r.d / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(r.d)} m`}`; if (el.firstChild.textContent !== t) el.firstChild.textContent = t; }
   for (const [n, el] of elReps) if (!vus.has(n)) { el.remove(); elReps.delete(n); }
@@ -573,7 +575,7 @@ function commencer(quoi, { contamination = 0, calme = false, pris = null } = {})
   A.racine.getElementById('app').classList.add('nu'); partie = quoi !== 'essai'; neuf(); accrocher(); Tr.armer(o.tourelles?.()); R.oublier(); bord.hidden = false; sansSouris = 0; if (quoi === 'signal') { commencerSignal(calme, pris); return; }
   if (!partie) { etat.tordu = true; etat.sort = 'chasse'; for (const c of E.vide.butins) c.pris = false; dire('debut'); return; }
   const s = etat, h = creerAlea(deriver(Number(cleEspace.split(',')[0]) || 0, 91)), d = E.arrivee; s.p.copy(d.pos); s.yaw = d.yaw + (h() - 0.5) * 0.5; s.tang = d.tang; s.visee = [s.yaw, s.tang]; poser(0);
-  E.prendre(); s.etape = 'epave'; tache('epave'); s.vue.epave = 1; dire('arrivee'); const n = h(), pa = PARTIE.avarie, po = PARTIE.passage + PARTIE.passageContamine * contamination / 100; s.tordu = !calme && h() < VIDE.chance; for (const [i, c] of E.vide.butins.entries()) c.pris = Boolean(pris?.(i)); s.sort = calme ? '' : n < pa ? 'panne' : n < pa + po ? 'ombre' : n < pa + po + PARTIE.chasse ? 'chasse' : '';
+  E.prendre(); s.etape = 'epave'; tache('epave'); s.vue.epave = 1; dire('arrivee'); const n = h(), pa = PARTIE.avarie, po = PARTIE.passage + PARTIE.passageContamine * contamination / 100; s.tordu = !calme && !St && h() < VIDE.chance; for (const [i, c] of E.vide.butins.entries()) c.pris = Boolean(pris?.(i)); s.sort = calme || St ? '' : n < pa ? 'panne' : n < pa + po ? 'ombre' : n < pa + po + PARTIE.chasse ? 'chasse' : '';
 }
 return {
   preparer, commencer, image, avancer, dessiner, regarder, ecouter, couper, revenir, arreter, prendre, son, seul, traite,

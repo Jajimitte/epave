@@ -17,6 +17,7 @@ export const LIEUX = {
   graine: 4127,
   balise: { pos: [150, -28, -520], portee: 30, lent: 16 },
   epave: { modele: 'epave0', pos: [-980, 60, -1390], cap: 0.55, echelle: 3.4, portee: 110, lent: 22 },
+  station: { modele: 'marchand', echelle: 7 },                                 // à la place de l'épave, quand on va à une station
   rochers: { n: 130, proche: 90, loin: 1500, taille: [4, 46] },
   debris: { toles: 90, gros: 5, couloir: 24, loin: 520 },
   soleil: [0.62, 0.3, -0.72],
@@ -183,6 +184,15 @@ export const TEXTES = {
     lent: 'Trop vite. Ralentissez.', verrou: 'De l\'autre côté, c\'est le vide.', assis: 'Il faut être assis aux commandes.',
     encore: 'L\'écoute se recharge.', rien: 'Rien de nouveau.', rallume: 'Tout se rallume.', noir: 'Tout est coupé.',
   },
+  // Quand on va à une station plutôt qu'à une épave, ces phrases remplacent les autres.
+  station: {
+    dire: {
+      arrivee: 'La station est droit devant. Lumières allumées, radio ouverte. Ça change.', vue: 'Ils nous ont vus. Un quai vient de passer au vert.',
+      amarre: 'Arrimés. On nous attend. Le sas est à droite, au fond de la coursive.', revenu: 'De retour à bord. On repart quand vous voulez.', bredouille: 'De retour à bord. On repart quand vous voulez.',
+    },
+    taches: { epave: ['LA STATION', 'On y va'] },
+    sas: 'Entrer dans la station',
+  },
   // Ce qu'on dit en voyant ce qui appelait, selon l'événement (data/evenements.js).
   vues: {
     detresse: 'Une capsule. Son sas est ouvert.', chant: 'Ce n\'est pas une épave. Ça respire.', capsule: 'Une capsule fermée. Il y a de la lumière au hublot.',
@@ -203,6 +213,7 @@ export const TEXTES = {
     reveil: 'Vous avez dormi. Pour une fois, sans rêver.',
     radio: ['« …quai trois, on a de la place pour deux. Apportez de la tôle, on n\'en a plus. »', '« …si quelqu\'un m\'entend. On est onze. On a de l\'air pour neuf. »', '« La Régie rappelle que toute épave est sa propriété. La Régie vous remercie. »', 'Rien. Puis une respiration, très lente. Vous changez de fréquence.', '« …il chantait, je vous dis. Le cargo chantait. On n\'est pas restés. »', '« Un, deux. Un, deux. Ici personne. Terminé. »'],
     hublot: ['De la tôle, des pierres, et rien qui appelle.', 'Les tourelles balaient le noir. Vous dormez mieux depuis qu\'elles sont là.', 'Quelqu\'un vivait là-dessous, avant.'],
+    hublotstation: ['Des grues, des projecteurs, des gens. On en oublierait le reste.', 'Quelqu\'un fait signe derrière une vitre. Vous répondez.'],
     hublotepave: ['Elle grossit. Pas une lampe allumée à bord.', 'Son flanc est ouvert. Quelque chose est sorti par là, ou entré.'],
     route: ['Le cap est bon. Vous pouvez lâcher la vitre des yeux.', 'La coque travaille. C\'est normal, elle est vieille.', 'Encore un peu. Profitez-en pour souffler.'] },
   ecrans: { ou: 'OÙ ALLER', echo: 'ÉCHO', nid: 'LE NID', passage: 'LE PASSAGE', oreille: 'OREILLE', coque: 'COQUE', air: 'AIR', gaz: 'GAZ', vitesse: 'm/s', projecteur: 'PROJECTEUR', moteurs: 'MOTEURS', coupe: 'COUPÉ', marche: 'MARCHE', balise: 'BALISE', epave: 'ÉPAVE', inconnu: '???', caisse: 'CAISSE', bat: 'ÇA BAT', mort: 'TÔLE', poche: 'POCHE' },
