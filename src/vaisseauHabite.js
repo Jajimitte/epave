@@ -100,6 +100,7 @@ const STYLE = `
 .dlg-choix kbd{font:inherit;font-weight:700;color:#e8923a;min-width:1ch}.dlg-choix span{flex:1}
 .dlg-choix em{font-style:normal;font-size:.82em;text-align:right;color:#a8977f}.dlg-choix em i{display:block;font-style:normal}.dlg-choix em .plus{color:#a9d29a}.dlg-choix em .moins{color:#e8a878}
 .dlg-choix small{display:block;font-size:.84em;color:#a9d29a;white-space:nowrap}.dlg-choix em i{white-space:nowrap}
+.dlg-choix .offre{flex-wrap:wrap;row-gap:0}.dlg-choix .offre em{flex-basis:100%;display:flex;gap:14px;padding-left:calc(1ch + 12px);text-align:left}
 .dlg-choix .partir{background:transparent;border-style:dashed}
 .dlg-mot:empty{display:none}.dlg-mot{margin:10px 0 0;color:#e8a878;font-size:.9em}`;
 
@@ -126,7 +127,7 @@ export function creerDialogue({ enStation = () => false, hote, fait, noter, etat
     const choix = [...(A || []), ...N.choix].filter((c) => !(c.id && fait(c.id)) && !(c.si && !fait(c.si)) && !(c.sauf && fait(c.sauf)) && !(c.lien && lie(e, c.lien.split(':')[0])) && !(c.siLien && !lie(e, c.siLien)));
     // Un cadeau qu'on vous tend : pas moyen de l'oublier en partant.
     force = choix.length === 1 && Boolean(choix[0].id && choix[0].gain && !choix[0].cout && !choix[0].vers);
-    const bouton = (n, t, l, non, f, classe, detail) => el('button', { type: 'button', class: classe || '', 'data-n': String(n), 'aria-disabled': non ? 'true' : 'false', onclick: (ev) => { ev.stopPropagation(); if (non) { mot.textContent = non; return; } f(); } },
+    const bouton = (n, t, l, non, f, classe, detail) => el('button', { type: 'button', class: detail ? 'offre' : classe || '', 'data-n': String(n), 'aria-disabled': non ? 'true' : 'false', onclick: (ev) => { ev.stopPropagation(); if (non) { mot.textContent = non; return; } f(); } },
       el('kbd', {}, String(n)), el('span', {}, t, detail ? el('small', {}, detail) : null), l.length ? el('em', {}, l.map(([k, v]) => el('i', { class: k }, v))) : null);
     liste.replaceChildren(...choix.map((c, i) => bouton(i + 1, c.t, prix(c), empeche(e, c), () => choisir(c), '', c.detail)), ...(force ? [] : [bouton(choix.length + 1, T.partir, [], null, fermer, 'partir')]));
   }

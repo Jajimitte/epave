@@ -128,7 +128,7 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
     for (const z of [1.5, 3.6, 5.7]) { const a = new THREE.Mesh(new THREE.TorusGeometry(2.62, 0.2, 8, 24), A.M.metal); a.position.z = z; collier.add(a); }
     const f = A.kit('cadre'); f.position.set(0, -1.45, 5.95); f.scale.setScalar(0.98); collier.add(f); for (const [n, x] of [['vantail_g', -0.4], ['vantail_d', 0.4]]) { const v = A.kit(n); v.position.set(x, -1.45, 5.95); collier.add(v); }
     const feux = [-1.9, 1.9].map((x) => { const s = glow(station ? 0x62e36c : 0xff4a2a, 2.4, 0.9); // rouge : rien ne répond ; vert : quai libre
-      s.position.set(x, 1.9, 6.1); collier.add(s); return s; }); const l = new THREE.PointLight(0xffb060, 26, 26, 1.7); l.position.set(0, 2.2, 8); collier.add(l); quai.feux = feux; quai.lampe = l;
+      s.position.set(x, 1.9, 6.1); collier.add(s); return s; }); const l = station ? new THREE.PointLight(0xffc98a, 240, 120, 1.45) : new THREE.PointLight(0xffb060, 26, 26, 1.7); l.position.set(0, station ? 7 : 2.2, station ? 17 : 8); if (station) for (const [x, y] of [[-8, 8], [8, 8], [0, 12]]) { const s = glow(0xffe0b0, 5, 0.9), m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0x3a332a, roughness: 0.8, metalness: 0.5 })); s.position.set(x, y, 12); m.position.set(x, y, 5.8); collier.add(s, m); } /* un chantier éclaire son quai */ collier.add(l); quai.feux = feux; quai.lampe = l;
   }
   collier.updateMatrixWorld(true);
   // Le vaisseau arrimé : son flanc droit (le sas, +x) contre la porte du collier.

@@ -25,7 +25,7 @@ export const LIEUX = {
 
 export const ECOUTE = { delai: 6, trait: 14, vitesse: 700, portee: 3200 };  // secondes entre deux écoutes, durée des repères
 // Où aller ensuite : combien de lieux à l'écran, à quelle distance (km) on est déjà sur place, le départ (secondes).
-export const ESCALES = { nombre: 3, ici: 260, ecoute: 1.3, duree: 5.5, loin: 620, inconnu: 'Écho inconnu' };
+export const ESCALES = { nombre: 3, ici: 260, ecoute: 1.3, duree: 5.5, loin: 620, inconnu: 'Écho inconnu', echos: { epave: 'Masse de métal', planete: 'Masse énorme', signal: 'Signal faible', nid: 'Écho qui remue' } };
 export const PASSAGE = { duree: 34, tolerance: 5 };                         // le grand passage, secondes de grâce
 export const PANNE = { delai: 9, geste: 1.6, air: 90 };                     // l'incident : après le départ ; tenir la touche ; secondes d'air
 
