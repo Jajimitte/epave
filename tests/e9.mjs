@@ -1,10 +1,10 @@
 // Essai de l'étape E9 « comme un vrai joueur » : node tests/e9.mjs [dossier-captures]
 // Nids-mères et gardiens : panneau à l'approche, « Affronter » (clics frénétiques compris),
 // nid-mère abattu au seul tir automatique (carapace puis cœur exposé), galaxie éteinte
-// (message, teinte, ennemis affaiblis) et 1 noyau dans les réserves du Phare ; gardien de la
+// (message, teinte, ennemis affaiblis) et 1 noyau dans les réserves de la base ; gardien de la
 // profondeur 5 : pas de balise à l'arrivée, rechargement en plein combat (vie et phase
 // gardées), phase 2, abattu, balise posée et gardée ; chute pendant un combat de boss puis
-// retour au Phare et nouvelle sortie ; captures des quatre boss (1366 x 768 et 1920 x 1080) ;
+// retour à la base et nouvelle sortie ; captures des quatre boss (1366 x 768 et 1920 x 1080) ;
 // barre du boss sans chevauchement ; fluidité pendant un combat de boss (processeur normal
 // puis ralenti 4 fois) ; console sans erreur. Lance aussi l'équilibrage (tests/e9-equilibre.mjs).
 // Compte les échecs, ne s'arrête pas.
@@ -138,7 +138,7 @@ const barreSaine = (page) => page.evaluate(() => {
   ok(e.eteinte && !e.barreBoss, `${nom} : galaxie éteinte, barre retirée`);
   const victoire = await page.locator('.boss-victoire').textContent();
   ok(await page.locator('.boss-victoire').isVisible() && victoire.includes('Galaxie éteinte') && victoire.includes('+1 noyau'), `${nom} : grand message « Galaxie éteinte · +1 noyau »`);
-  ok((await page.evaluate(() => window.EPAVE.partie.etat.ressources.noyaux)) === 1, `${nom} : 1 noyau dans les réserves du Phare`);
+  ok((await page.evaluate(() => window.EPAVE.partie.etat.ressources.noyaux)) === 1, `${nom} : 1 noyau dans les réserves de la base`);
   ok((await journal(page)).includes('+1 noyau'), `${nom} : journal du noyau`);
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${dossier}/e9-${nom}-galaxie-eteinte.png` });
@@ -231,7 +231,7 @@ const barreSaine = (page) => page.evaluate(() => {
   await ctx.close();
 }
 
-// --- 3. Chute pendant un combat de boss, retour au Phare, nouvelle sortie ---------------------
+// --- 3. Chute pendant un combat de boss, retour à la base, nouvelle sortie ---------------------
 {
   const nom = '1366 chute';
   const { ctx, page } = await ouvrir({ largeur: 1366, hauteur: 768 });
@@ -245,12 +245,12 @@ const barreSaine = (page) => page.evaluate(() => {
   await page.waitForSelector('.combat-chute.visible', { timeout: 8000 }).catch(() => {});
   ok(await page.locator('.combat-chute').isVisible(), `${nom} : vaincu par le gardien : écran « Vaisseau perdu »`);
   ok(!(await etat(page)).barreBoss, `${nom} : barre du boss retirée pendant la chute`);
-  await page.locator('.combat-chute').getByRole('button', { name: 'Retour au Phare' }).click();
+  await page.locator('.combat-chute').getByRole('button', { name: 'Retour à la base' }).click();
   await page.waitForTimeout(500);
   ok(await page.locator('#ecran-bilan').isVisible(), `${nom} : bilan`);
-  await page.getByRole('button', { name: 'Retour au Phare' }).click();
+  await page.getByRole('button', { name: 'Retour à la base' }).click();
   const ap = await page.evaluate(() => window.EPAVE.partie.etat);
-  ok(ap.expedition === null && !(ap.descente?.balises || []).includes(5), `${nom} : retour au Phare, pas de balise`);
+  ok(ap.expedition === null && !(ap.descente?.balises || []).includes(5), `${nom} : retour à la base, pas de balise`);
   await page.evaluate((g) => window.EPAVE.partir(g, 5), GRAINE);
   await pret(page);
   b = await bossDe(page, 'ruche');

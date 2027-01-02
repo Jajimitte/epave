@@ -195,7 +195,7 @@ const { ctx, page } = await ouvrir();
   ok(await entendu(page, 'achat', a0, 2000), 'achat accepté : son de confirmation');
   await page.screenshot({ path: `${dossier}/es-1366-chantier.png` });
   await page.getByRole('button', { name: /Retour|Phare/ }).first().click().catch(() => page.keyboard.press('Escape'));
-  // Crise au Phare : alerte sobre.
+  // Crise à la base : alerte sobre.
   const k0 = await joues(page, 'crise');
   // Même exemplaire du module que le jeu (adresse avec sa version).
   await page.evaluate(async () => { const { ouvrirCrise } = await import(performance.getEntriesByType('resource').map((e) => e.name).find((n) => n.includes('/src/crisesEcran.js')) || './src/crisesEcran.js').catch(() => ({})); window.__ouvrirCrise = ouvrirCrise; });

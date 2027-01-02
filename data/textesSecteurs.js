@@ -1,5 +1,5 @@
 // Textes de l'étape EC : sauvegardes blindées, secteurs, chapitres, Cartographie des
-// secteurs, journal de chapitre, faisceaux du Phare. Les modifier ici ne demande aucun
+// secteurs, journal de chapitre, faisceaux de la base. Les modifier ici ne demande aucun
 // changement de code. Les récits propres à chaque secteur sont dans data/secteurs.js.
 
 export const TEXTES_SECTEURS = {
@@ -13,8 +13,8 @@ export const TEXTES_SECTEURS = {
     copies: 'Copies de secours',
     fichierEtCopies: 'Fichier et copies de secours',
     fichierEtCopiesBouton: 'Fichier et copies',
-    copiesAide: 'Une copie est prise à chaque retour au Phare ; les trois dernières sont gardées sur cet appareil.',
-    copiesAucune: 'Aucune copie pour l\'instant : la première sera prise au prochain retour au Phare.',
+    copiesAide: 'Une copie est prise à chaque retour à la base ; les trois dernières sont gardées sur cet appareil.',
+    copiesAucune: 'Aucune copie pour l\'instant : la première sera prise au prochain retour à la base.',
     copie: 'Copie du {date}',
     copieResume: '{expeditions} expédition{s} · Kael niv. {niveau} · secteur {secteur}',
     copieIllisible: 'Copie illisible',
@@ -58,8 +58,8 @@ export const TEXTES_SECTEURS = {
     fermer: 'Fermer',
     continuer: 'Continuer',
     contamination: 'Contamination +{n}',
-    noyau: '+{n} noyau (réserves du Phare)',
-    noyaux: '+{n} noyaux (réserves du Phare)',
+    noyau: '+{n} noyau (réserves de la base)',
+    noyaux: '+{n} noyaux (réserves de la base)',
     versCargaison: 'Le reste est dans votre soute.',
     repere: 'Indice',
     // Annonces et journal.
@@ -71,7 +71,7 @@ export const TEXTES_SECTEURS = {
     secretTitre: 'Coordonnées trouvées',
     secretTexte: 'Une galaxie secrète : {nom}. On y va par une porte de {hote}.',
     navireTitre: 'Un navire se réveille',
-    navireTexte: '{nom} a démarré toute seule et vous suit. Elle sera au hangar du Phare.',
+    navireTexte: '{nom} a démarré toute seule et vous suit. Elle sera au hangar de la base.',
     epaveCle: 'Épave clé ({titre}) : fouillez-la entièrement pour l\'indice.',
     nidmereCle: 'Ce nid-mère est un des indices ({titre}).',
     arriveeTitre: '{secteur} · {nom}',
@@ -91,9 +91,9 @@ export const TEXTES_SECTEURS = {
     inconnue: 'Galaxie inconnue',
     // Gardien abattu.
     libereTitre: '{nom} abattu',
-    libereTexte: 'Le secteur est à nous. Un faisceau se rallume au Phare.',
+    libereTexte: 'Le secteur est à nous. Un faisceau se rallume à la base.',
     libereSuivant: '{nom} est ouverte : il y a une faille pour y aller, dans cette galaxie.',
-    journalLibere: 'Secteur repris : {secteur}. Le Phare rallume un faisceau.',
+    journalLibere: 'Secteur repris : {secteur}. La base rallume un faisceau.',
   },
   carto: {
     titre: 'Cartographie des secteurs',
@@ -106,7 +106,7 @@ export const TEXTES_SECTEURS = {
     ferme: 'Coupé par l\'essaim',
     faisceau: 'Faisceau rallumé',
     menace: 'Menace',
-    fermeAide: 'Coupé du Phare par l\'essaim.',
+    fermeAide: 'Coupé de la base par l\'essaim.',
     fermeTexte: 'Abattez le gardien du secteur « {nom} » pour rouvrir la route.',
     ici: 'Vous êtes ici',
     depart: 'Point de départ',
@@ -129,7 +129,7 @@ export const TEXTES_SECTEURS = {
     partirIci: 'Partir d\'ici',
     departChoisi: 'Départ choisi',
     pasVisitee: 'Pas encore visitée : on ne peut pas encore en partir.',
-    enExpedition: 'Le changement vaudra pour le prochain départ du Phare.',
+    enExpedition: 'Le changement vaudra pour le prochain départ de la base.',
     indices: 'Indices',
     indicesSur: '{n} / {requis} (sur {t} à trouver)',
     galaxiesFaites: 'Galaxies terminées',
@@ -153,14 +153,14 @@ export const TEXTES_SECTEURS = {
     migrationGarde: 'Tout le reste est gardé : ressources, modules, vaisseau, héros, Baie.',
     migrationOk: 'Voir la Cartographie',
     migrationPlusTard: 'Plus tard',
-    faisceauTitre: 'Le Phare rallume un faisceau',
+    faisceauTitre: 'La base rallume un faisceau',
     faisceauTexte: '{nom} est à nous. Une lumière {couleur} sort de la faille et éclaire le secteur. Ça faisait des années.',
     question: 'La question',
     reponseProvisoire: 'Réponse provisoire',
     suivant: 'La route est ouverte : {nom}. Son entrée, {entree}, est un départ possible à la Cartographie.',
     dernier: 'C\'était la dernière route. Toutes les autres restent ouvertes, vous pouvez continuer autant que vous voulez.',
     finTitre: 'La Source s\'est tue',
-    finTexte: 'Le dernier faisceau s\'allume, une lumière {couleur} qui va jusqu\'au fond. Au Phare, tout le monde s\'est tu pour regarder.',
+    finTexte: 'Le dernier faisceau s\'allume, une lumière {couleur} qui va jusqu\'au fond. À la base, tout le monde s\'est tu pour regarder.',
     finBilan: 'Votre voyage',
     finTemps: 'Temps passé', finExpeditions: 'Expéditions', finSurvivants: 'Survivants ramenés', finIndices: 'Indices trouvés', finGalaxies: 'Galaxies atteintes', finEpaves: 'Épaves à quai',
     voirCarto: 'Voir la Cartographie',
@@ -192,7 +192,7 @@ export const TEXTES_SECTEURS = {
     mysteres: 'Ce que l\'on sait',
     pasDeReponse: 'Sans réponse, pour l\'instant.',
     fait: 'Fait',
-    ferme: 'Ce secteur est encore coupé du Phare.',
+    ferme: 'Ce secteur est encore coupé de la base.',
     ici: 'Vous êtes ici',
   },
 };

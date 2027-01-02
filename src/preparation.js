@@ -1,4 +1,4 @@
-// Écran « Préparer l'expédition » (étape E7a), entre le bouton de départ du Phare et
+// Écran « Préparer l'expédition » (étape E7a), entre le bouton de départ de la base et
 // l'expédition. Trois choses à vérifier, puis Partir :
 // - le point de départ (profondeurDepart(etat) : champ etat.depart, propriété de la
 //   Cartographie ; « Profondeur 1 » s'il n'existe pas ou n'est plus permis). Il n'est que rappelé ici, avec un lien vers la Cartographie ;
@@ -11,7 +11,7 @@
 //   le Chantier.
 //
 // - creerPreparation({ partir, retour, chantier }) -> écran { element, entrer }
-//   partir() lance l'expédition ; retour() ramène au Phare ; chantier() ouvre le Chantier.
+//   partir() lance l'expédition ; retour() ramène à la base ; chantier() ouvre le Chantier.
 //   Le bouton Cartographie ouvre sa fenêtre (cartographie.js) par-dessus la préparation : le
 //   départ choisi s'y affiche dès qu'on la ferme.
 // - monterArme(i, id) : monte l'arme id (ou null : vide) sur l'emplacement i ; enregistré.

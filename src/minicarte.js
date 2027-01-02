@@ -132,7 +132,7 @@ export function creerMinicarte(canvas, { designer }) {
         ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(px, py, 4, a + Math.PI / 2, a - Math.PI / 2, true); ctx.stroke();
       }
-      // RT : faisceau du Phare qui attend l'épave remorquée (cercle ambre, au bord s'il est loin).
+      // RT : faisceau de la base qui attend l'épave remorquée (cercle ambre, au bord s'il est loin).
       if (e.faisceau) {
         let [px, py] = versCarte(e.faisceau.x, e.faisceau.y);
         px = Math.min(L - 7, Math.max(7, px)); py = Math.min(H - 7, Math.max(7, py));

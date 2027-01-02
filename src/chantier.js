@@ -3,7 +3,7 @@
 // Chiffres, textes et prix : data/chantier.js. Statistiques : src/statsVaisseau.js.
 //
 // - creerChantier({ retour }) -> écran { element, entrer(onglet) } ; ecrans.afficher('chantier',
-//   'armement') ouvre directement l'onglet Armement. retour() ramène au Phare (bouton, Échap).
+//   'armement') ouvre directement l'onglet Armement. retour() ramène à la base (bouton, Échap).
 // - acheterNiveau(id) -> { ok, niveau } ou { ok: false, manque: { id: quantité } | null }
 // - acheterArme(id) -> { ok, emplacement (index monté d'office, ou -1) } ou { ok: false, manque }
 //   Acheter ajoute l'arme à armesPossedees et la monte d'office sur le premier emplacement vide.
@@ -22,7 +22,7 @@ import { ICONES } from './icones.js';
 import { creerPlan, ICONES_ARMES } from './planVaisseau.js';
 import { hangarSurPlan } from './hangar3d.js';
 import { statsVaisseau, niveauxVaisseau, coutNiveau, manque } from './statsVaisseau.js';
-import { remiseChantier, serviceActif, remiseMecanique } from './phareVivant.js'; // Phare vivant : la remise d'Orvel
+import { remiseChantier, serviceActif, remiseMecanique } from './phareVivant.js'; // Vie de la base : la remise d'Orvel
 import { TEXTES_PHARE_VIVANT } from '../data/phareVivant.js';
 import { MODULES_VAISSEAU, ARMES_CHANTIER, NIVEAU_MAX, TEXTES_CHANTIER as T } from '../data/chantier.js';
 import { RESSOURCES } from '../data/ressources.js';
@@ -58,7 +58,7 @@ export function acheterNiveau(id) {
   const e = partie.etat;
   if (!e) return { ok: false, manque: null };
   const n = niveauxVaisseau(e)[id];
-  const cout = remiseChantier(e, coutNiveau(id, n)); // Phare vivant : Orvel installé, -15 %
+  const cout = remiseChantier(e, coutNiveau(id, n)); // Vie de la base : Orvel installé, -15 %
   if (!cout) return { ok: false, manque: null };
   const m = manque(e.ressources, cout);
   if (Object.keys(m).length) return { ok: false, manque: m };
@@ -105,7 +105,7 @@ function texteValeur(m, effet, n) {
 export function creerChantier({ retour }) {
   // --- En-tête : retour, titre, ressources --------------------------------------------
   const valeurs = {};
-  const barre = el('div', { class: 'ch-ressources', role: 'group', 'aria-label': 'Réserves du Phare' },
+  const barre = el('div', { class: 'ch-ressources', role: 'group', 'aria-label': 'Réserves de la base' },
     RES_CHANTIER.map((id) => {
       valeurs[id] = el('span', { class: 'ch-res-valeur' }, '0');
       return el('span', { class: `ch-res ch-res-${id}`, title: RESSOURCES.find((r) => r.id === id).nom },
@@ -197,7 +197,7 @@ export function creerChantier({ retour }) {
 
   function dessinerModule(m, etat, n) {
     const carte = cartes.get(m.id);
-    const cout = remiseChantier(etat, coutNiveau(m.id, n)); // Phare vivant : Orvel installé, -15 %
+    const cout = remiseChantier(etat, coutNiveau(m.id, n)); // Vie de la base : Orvel installé, -15 %
     const max = n >= NIVEAU_MAX;
     const crans = el('span', { class: 'ch-crans', 'aria-hidden': 'true' },
       Array.from({ length: NIVEAU_MAX }, (_, k) => el('i', { class: k < n ? 'plein' : '' })));

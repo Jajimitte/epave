@@ -1,6 +1,6 @@
 // Essai de la Source (E11, boss final) : node tests/e11.mjs [dossier]. Port 8815. 1. Règles ;
 // 2. arrivée, panneau, combat par ses trois phases, rechargement en plein combat, victoire ;
-// 3. fin au Phare (quatrième faisceau, bilan du voyage), puis le jeu continue. L'équilibre est
+// 3. fin à la base (quatrième faisceau, bilan du voyage), puis le jeu continue. L'équilibre est
 // dans tests/e9-equilibre.mjs. Compte les échecs, ne s'arrête pas.
 import { mkdirSync } from 'node:fs';
 import { demarrerServeur } from './serveur.mjs';
@@ -91,11 +91,11 @@ try {
   ok(e.ressources.noyaux === noyaux + 3 && e.secteurs.gardiens.join() === '1,2,3,4' && !e.descente.balises.includes(20), 'victoire : 3 noyaux, dernier secteur repris');
   await simuler(3); await fermer(); await page.waitForTimeout(3000); await fermer(); await photo('e11-6-eteinte');
 
-  // --- Fin au Phare ---
-  await page.getByRole('button', { name: 'Rentrer au Phare' }).click();
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
+  // --- Fin à la base ---
+  await page.getByRole('button', { name: 'Rentrer à la base' }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).click();
   await page.evaluate(() => window.EPAVE.partie.modifier((e) => { e.tempsJeuMs = 19 * 3600000; e.expeditions = 40; }));
-  await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour au Phare' }).click();
+  await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour à la base' }).click();
   await page.waitForSelector('dialog.fenetre-faisceau[open]', { timeout: 15000 });
   await page.waitForTimeout(500);
   const fin = await page.locator('dialog.fenetre-faisceau[open]').textContent();

@@ -3,7 +3,7 @@
 // fois, chacune une fois), Nécrose déclenchée par la contamination, saut bloqué, les trois
 // choix (remède par une quête, attente payée qui revient, sacrifice confirmé), les trois
 // sortes de quête (point marqué, nid marqué détruit au combat, galaxie marquée par une
-// sortie), suivi dans la console et au Phare, modules du Phare tenus (Chantier, Cartographie),
+// sortie), suivi dans la console et à la base, modules de la base tenus (Chantier, Cartographie),
 // Brèche qui bloque la distorsion, rechargement en pleine quête, clics frénétiques, migration
 // d'une sauvegarde v7, coût d'une image avec une crise suivie, zéro erreur console, captures
 // en 1366 x 768 et 1920 x 1080. Compte les échecs, ne s'arrête pas.
@@ -73,7 +73,7 @@ const MIN = 60000;
   e.vaisseau.niveaux.soute = 1;
   choisir(e, 'sacrifice');
   ok(e.ressources.ferraille === 28 && e.ressources.minerai === 4, `sacrifice au niveau 1 : ressources à la place (ferraille ${e.ressources.ferraille}, minerai ${e.ressources.minerai})`);
-  // Passager (épaves, au Phare) puis IA (temps de jeu) et son sacrifice (données).
+  // Passager (épaves, à la base) puis IA (temps de jeu) et son sacrifice (données).
   e = base();
   for (let k = 0; k < 3; k++) compterEpave(e);
   ok(verifier(e, { enExpedition: false })?.id === 'passager' && bloque('module:cartographie', e), 'trois épaves visitées : Passager, Cartographie tenue');
@@ -283,7 +283,7 @@ for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   await ouvrirPoi(page, cibleAvant);
   c = await crise(page);
   ok(!c.active && c.resolues[0]?.id === 'necrose' && c.resolues[0].par === 'remede', `${nom} : point marqué atteint : Nécrose guérie`);
-  ok(await page.evaluate(() => window.EPAVE.partie.etat.ressources.echantillons) === avant + 4, `${nom} : récompense dans les réserves du Phare`);
+  ok(await page.evaluate(() => window.EPAVE.partie.etat.ressources.echantillons) === avant + 4, `${nom} : récompense dans les réserves de la base`);
   await page.keyboard.press('Escape'); // ferme le panneau du point ; l'écran de fin suit
   await simuler(page, 1.5);
   await dialogue(page, 'fenetre-crise-fin').waitFor({ timeout: 20000 });
@@ -298,7 +298,7 @@ for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   ok(!page.erreurs.length, `${nom} : console sans erreur (${page.erreurs.slice(0, 3).join(' | ')})`);
 }
 
-// --- 2. Attente au Phare, retour de la crise, sacrifice confirmé ------------------------------
+// --- 2. Attente à la base, retour de la crise, sacrifice confirmé ------------------------------
 {
   const page = await ouvrir();
   await nouvelle(page, { expeditions: 3, ressources: { echantillons: 5 }, niveaux: { moteurs: 3 }, crise: { id: 'necrose', vue: false } });
@@ -345,14 +345,14 @@ for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   ok(!page.erreurs.length, `attente et sacrifice : console sans erreur (${page.erreurs.slice(0, 3).join(' | ')})`);
 }
 
-// --- 3. IA parasite au Phare : Chantier tenu, quête « galaxie » par un saut --------------------
+// --- 3. IA parasite à la base : Chantier tenu, quête « galaxie » par un saut --------------------
 for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   const nom = `${L}`;
   const page = await ouvrir(L, H);
   await nouvelle(page, { expeditions: 3, minutes: 80, ressources: { donnees: 1 } });
   await page.evaluate(() => window.EPAVE.ecrans.afficher('phare'));
   await ecranCrise(page).waitFor({ timeout: 20000 });
-  ok(/IA PARASITE/i.test(await ecranCrise(page).innerText()), `${nom} : 80 min de jeu : l'IA parasite se déclare au Phare`);
+  ok(/IA PARASITE/i.test(await ecranCrise(page).innerText()), `${nom} : 80 min de jeu : l'IA parasite se déclare à la base`);
   ok(await sansDefilement(page), `${nom} : écran sans défilement`);
   await page.screenshot({ path: `${dossier}/e10-${nom}-phare-ia.png` });
   await page.getByRole('button', { name: 'Décider plus tard' }).click();
@@ -395,7 +395,7 @@ for (const [L, H] of [[1366, 768], [1920, 1080]]) {
   await simuler(page, 1.5);
   await fermerTout(page);
   await rentrer(page);
-  ok(!/Bloqué/i.test(await chantier.innerText()), `${nom} : au Phare, le Chantier est rendu`);
+  ok(!/Bloqué/i.test(await chantier.innerText()), `${nom} : à la base, le Chantier est rendu`);
   ok(!page.erreurs.length, `${nom} : IA : console sans erreur (${page.erreurs.slice(0, 3).join(' | ')})`);
 }
 

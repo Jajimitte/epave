@@ -1,5 +1,5 @@
-// Journal du chapitre (étape EC) : touche J (au Phare et en expédition), bouton « Journal »
-// du Phare et onglet « Journal » de l'expédition.
+// Journal du chapitre (étape EC) : touche J (à la base et en expédition), bouton « Journal »
+// de la base et onglet « Journal » de l'expédition.
 //
 // ouvrirJournal({ secteurVu }) : le secteur en cours (celui de l'expédition, sinon celui du
 // départ), ou secteurVu. En tête : le chapitre, son récit et sa menace. À gauche, les
@@ -106,7 +106,7 @@ export function ouvrirJournal({ secteurVu = null } = {}) {
   return fermer;
 }
 
-// Touche J : au Phare et en expédition (pas pendant un abordage ni sur les autres écrans).
+// Touche J : à la base et en expédition (pas pendant un abordage ni sur les autres écrans).
 entree.surAction('journal', (e) => {
   if (!['phare', 'expedition'].includes(ecrans.actuel) || document.querySelector('dialog[open]')) return;
   e?.preventDefault?.();

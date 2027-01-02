@@ -1,5 +1,5 @@
 // Fiche du héros (étape E8) : portrait, niveau et XP, statistiques, voies de compétences,
-// équipement et consommables. Ouverte depuis le Phare (Atelier, et le module lui-même) et
+// équipement et consommables. Ouverte depuis la base (Atelier, et le module lui-même) et
 // depuis la console de l'expédition (portrait du héros). Les morceaux servent aussi à l'Atelier.
 //
 // - ouvrirFicheHeros({ atelier }) : fenêtre ; atelier() (facultatif) ouvre l'Atelier (bouton).

@@ -1,6 +1,6 @@
 // Essai de l'étape E12 (musique : vrais instruments, assemblée en direct) : node tests/e12.mjs [dossier-captures] [--minutes=N] [--heure]
 // - aucun son avant le premier geste ; timbres préparés sans longue tâche (pas d'image figée) ;
-// - situations détectées depuis l'état du jeu : Phare, crise (au Phare), exploration, combat
+// - situations détectées depuis l'état du jeu : Phare, crise (à la base), exploration, combat
 //   (et son maintien), boss, abordage (vrai abordage d'E5, combat à pied), saut (vrai saut
 //   par une sortie), retour ;
 // - fondus enchaînés : gains qui montent et descendent sans saut, morceau éteint libéré ;
@@ -128,30 +128,30 @@ const { ctx, page } = await ouvrir();
   const longues = (await page.evaluate(() => window.__longues)).slice(longuesAvant);
   ok(prep < 15000, `fragments prêts ${prep} ms après le premier clic (décodés hors du fil principal)`);
   info(`tâches de plus de 50 ms après le premier clic, jeu compris : ${JSON.stringify(longues)}`);
-  ok(await situation(page, 'phare'), 'Phare : musique du Phare');
+  ok(await situation(page, 'phare'), 'Phare : musique de la base');
   const e = await etatMusique(page);
   ok(e.audio.contexte === 'running', `contexte audio en marche (${e.audio.contexte})`);
   await attendre(6000);
   const e2 = await etatMusique(page);
-  ok(e2.voix > 0 && e2.voix <= MIXAGE.voixMax, `le Phare joue : ${e2.voix} voix (au plus ${MIXAGE.voixMax})`);
+  ok(e2.voix > 0 && e2.voix <= MIXAGE.voixMax, `la base joue : ${e2.voix} voix (au plus ${MIXAGE.voixMax})`);
   const g = await gainBus(page);
   ok(Math.abs(g.musique - 0.49) < 0.02 && Math.abs(g.effets - 0.64) < 0.02, `volumes par défaut : musique 70 % (gain ${g.musique.toFixed(2)}), effets 80 % (gain ${g.effets.toFixed(2)})`);
 }
 
-// --- 2. Crise en cours au Phare ---------------------------------------------------------------
+// --- 2. Crise en cours à la base ---------------------------------------------------------------
 {
   ok(await page.evaluate(() => window.EPAVE.partie.etat.crise?.active === null), 'nouvelle partie : aucune crise active');
   const active = (choix) => page.evaluate((choix) => window.EPAVE.partie.modifier((e) => {
     e.crise.active = { id: 'necrose', depuis: e.expeditions, vue: true, choix, attentes: choix === 'attente' ? 1 : 0, jusqua: choix === 'attente' ? e.expeditions + 3 : 0, revenue: false, quete: null };
   }), choix);
   await active(null);
-  ok(await situation(page, 'crise', 5000), 'crise active (E10) : musique de crise au Phare');
+  ok(await situation(page, 'crise', 5000), 'crise active (E10) : musique de crise à la base');
   await active('attente');
-  ok(await situation(page, 'phare', 5000), 'crise mise en attente (gêne levée) : retour au Phare');
+  ok(await situation(page, 'phare', 5000), 'crise mise en attente (gêne levée) : retour à la base');
   await active(null);
   ok(await situation(page, 'crise', 5000), 'crise de nouveau active : musique de crise');
   await page.evaluate(() => window.EPAVE.partie.modifier((e) => { e.crise.active = null; }));
-  ok(await situation(page, 'phare', 5000), 'crise finie : retour à la musique du Phare');
+  ok(await situation(page, 'phare', 5000), 'crise finie : retour à la musique de la base');
 }
 
 // --- 3. Options : son, volumes séparés, coupure -------------------------------------------------
@@ -228,7 +228,7 @@ const { ctx, page } = await ouvrir();
 
 // --- 5. Exploration, fondu enchaîné ------------------------------------------------------------
 {
-  ok(await situation(page, 'phare'), 'retour au Phare après rechargement');
+  ok(await situation(page, 'phare'), 'retour à la base après rechargement');
   await attendre(5000);
   await page.evaluate(() => window.EPAVE.partir(1063));
   await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 120000 });
@@ -240,7 +240,7 @@ const { ctx, page } = await ouvrir();
   // Sur une machine chargée, le fondu commence plus tard (décodage) : on lui laisse le temps de finir.
   let e = await etatMusique(page);
   for (let k = 0; k < 16 && e.morceaux.length > 1; k++) { await attendre(500); e = await etatMusique(page); }
-  ok(e.situation === 'exploration' && e.morceaux.length === 1 && e.morceaux[0].gain > 0.99, `fondu fini, morceau du Phare libéré (${JSON.stringify(e.morceaux)})`);
+  ok(e.situation === 'exploration' && e.morceaux.length === 1 && e.morceaux[0].gain > 0.99, `fondu fini, morceau de la base libéré (${JSON.stringify(e.morceaux)})`);
 }
 
 // --- 6. Combat, maintien, retour ----------------------------------------------------------------

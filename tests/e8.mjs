@@ -61,7 +61,7 @@ for (const [largeur, hauteur] of [[1366, 768], [1920, 1080]]) {
   let e = await etatPartie(page);
   ok(JSON.stringify(e.heros) === JSON.stringify({ niveau: 1, experience: 0, points: 0, voies: { combat: 0, technique: 0, psi: 0 }, equipement: { arme: 'pistolet', armure: 'combinaison', outil: 'pince', lampe: 'frontale' }, pvMax: 100, possedes: ['pistolet', 'combinaison', 'pince', 'frontale'] }),
     `${nom} : champ heros du contrat (${JSON.stringify(e.heros)})`);
-  ok(JSON.stringify(e.consommables) === '{"stimpak":2,"batterie":1,"kit":1}', `${nom} : consommables au Phare ${JSON.stringify(e.consommables)}`);
+  ok(JSON.stringify(e.consommables) === '{"stimpak":2,"batterie":1,"kit":1}', `${nom} : consommables à la base ${JSON.stringify(e.consommables)}`);
   const s0 = await stats(page);
   ok(JSON.stringify(s0) === '{"pvMax":100,"degats":10,"defense":0,"porteeLampe":4,"batteries":2,"vitesse":100}', `${nom} : statsHeros au départ ${JSON.stringify(s0)}`);
   const m0 = await page.evaluate(async () => (await import('./src/modificateurs.js')).modificateurs(window.EPAVE.partie.etat));
@@ -145,7 +145,7 @@ for (const [largeur, hauteur] of [[1366, 768], [1920, 1080]]) {
 
   // --- 5. Expédition : XP en combat, niveau gagné, fiche, point, effet --------------------
   await page.keyboard.press('Escape');
-  ok(await ecran(page) === 'phare', `${nom} : Échap : retour au Phare`);
+  ok(await ecran(page) === 'phare', `${nom} : Échap : retour à la base`);
   await modifier(page, 'e.heros.experience = 50');
   await page.evaluate((g) => window.EPAVE.partir(g), VITRINE);
   await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 90000 });

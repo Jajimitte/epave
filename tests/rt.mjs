@@ -5,7 +5,7 @@
 // 2. Nouvelle partie : le grappin de bord ramasse les débris près d'une épave, une seule fois
 //    (rechargement compris).
 // 3. Sans le plan : l'épave légendaire est repérée, son panneau dit pourquoi elle ne vient pas.
-// 4. Plan construit au Phare (payé), remorquage : pas de distorsion ni de saut, lâcher puis
+// 4. Plan construit à la base (payé), remorquage : pas de distorsion ni de saut, lâcher puis
 //    reprendre, rechargement en route, vagues de Rejetons, prise par le faisceau.
 // 5. Le vaisseau tombe juste après : l'épave est quand même à quai (fenêtre, journal, bonus,
 //    silhouette, liste), une seule fois ; elle n'est plus dans sa galaxie.
@@ -145,7 +145,7 @@ await fermer(page);
 {
   await partirVers(page, 's1c');
   const t = await approcher(page);
-  ok(t?.id === 'veuve' && (await partie(page)).phare.quais.veuve === 'vue', 'La Veuve : repérée, notée au Phare');
+  ok(t?.id === 'veuve' && (await partie(page)).phare.quais.veuve === 'vue', 'La Veuve : repérée, notée à la base');
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${dossier}/rt-2-veuve.png` });
   await ouvrirLegende(page);
@@ -226,7 +226,7 @@ await partirVers(page, 's1c');
   await page.waitForTimeout(300);
   await page.locator('.repere-indice').click();
   x = await exp(page);
-  ok(x.cible && Math.hypot(x.cible.x - f.x, x.cible.y - f.y) < 1 && x.distorsion === 'arret', 'repère « Faisceau du Phare » : le pilote y mène, sans distorsion');
+  ok(x.cible && Math.hypot(x.cible.x - f.x, x.cible.y - f.y) < 1 && x.distorsion === 'arret', 'repère « Faisceau de la base » : le pilote y mène, sans distorsion');
   await page.evaluate(() => { window.EPAVE.expedition.combat.essai.vider(); });
   let fin = false;
   for (let k = 0; k < 60 && !fin; k++) {
@@ -238,7 +238,7 @@ await partirVers(page, 's1c');
     }, f);
     if (fin === 'vue') { fin = false; await page.waitForTimeout(400); await page.screenshot({ path: `${dossier}/rt-8-faisceau.png` }); }
   }
-  ok(fin, 'arrivée : le faisceau du Phare prend l\'épave');
+  ok(fin, 'arrivée : le faisceau de la base prend l\'épave');
   await simuler(page, 1.7);
   ok((await exp(page)).proche === null || (await exp(page)).proche !== `poi${(await exp(page)).tracteur.legende.i}`, 'faisceau : plus rien à examiner pendant la prise');
   await page.waitForTimeout(300);
@@ -261,10 +261,10 @@ await partirVers(page, 's1c');
   await page.screenshot({ path: `${dossier}/rt-10-arrivee.png` });
   await fermer(page);
   await page.waitForTimeout(700);
-  ok(await page.locator('.module[data-id="quai-veuve"]').isVisible(), 'quai : silhouette amarrée au Phare');
+  ok(await page.locator('.module[data-id="quai-veuve"]').isVisible(), 'quai : silhouette amarrée à la base');
   await page.screenshot({ path: `${dossier}/rt-11-phare.png` });
   let e = await partie(page);
-  ok(e.phare.quais.veuve === 'amarree' && e.phare.journal.filter((l) => /La Veuve est à quai/.test(l.t)).length === 1, 'quai : journal du Phare');
+  ok(e.phare.quais.veuve === 'amarree' && e.phare.journal.filter((l) => /La Veuve est à quai/.test(l.t)).length === 1, 'quai : journal de la base');
   const mods = () => page.evaluate(async () => (await import('./src/modificateurs.js')).modificateurs(window.EPAVE.partie.etat));
   ok((await mods()).butin === 10, 'quai : bonus de La Veuve (butin +10 %)');
   await recharger(page);
@@ -305,12 +305,12 @@ await partirVers(page, 's1c');
   await ouvrirLegende(page);
   await page.locator('dialog[open]').getByRole('button', { name: 'Remorquer' }).click();
   await simuler(page, 5);
-  await page.getByRole('button', { name: 'Rentrer au Phare' }).click();
+  await page.getByRole('button', { name: 'Rentrer à la base' }).click();
   ok(/La Veuve est encore en remorque/.test(await page.locator('dialog[open]').textContent()), 'rentrer en remorque : prévenu');
   await page.screenshot({ path: `${dossier}/rt-15-rentrer.png` });
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).click();
   await page.locator('#ecran-bilan:not([hidden])').waitFor({ timeout: 20000 });
-  await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour au Phare' }).click();
+  await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour à la base' }).click();
   await page.waitForTimeout(500);
   await fermer(page);
   ok((await partie(page)).phare.quais.veuve === 'vue', 'rentré en remorque : rien à quai');
@@ -318,7 +318,7 @@ await partirVers(page, 's1c');
   const u = (await exp(page)).tracteur.legende;
   ok(!u.absente && Math.hypot(u.x - t.x, u.y - t.y) < 1, 'nouvelle expédition : l\'épave a repris sa place');
 }
-// --- 7. Sauvegarde v15 (Phare vivant) avec une expédition en cours : tout est gardé --------------------
+// --- 7. Sauvegarde v15 (Vie de la base) avec une expédition en cours : tout est gardé --------------------
 {
   await page.evaluate(() => window.EPAVE.partie.sauverMaintenant());
   const avant = await page.evaluate(() => {

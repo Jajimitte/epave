@@ -4,8 +4,8 @@
 // l'histoire sera écrite : on peut changer un nom, un récit ou une récompense sans toucher
 // au code.
 //
-// Un secteur : coupé du Phare par l'essaim. Le reprendre = son chapitre.
-// - couleur : teinte du secteur (carte, journal, faisceau rallumé du Phare).
+// Un secteur : coupé de la base par l'essaim. Le reprendre = son chapitre.
+// - couleur : teinte du secteur (carte, journal, faisceau rallumé de la base).
 // - menace : la menace dominante (nom, texte) ; poids multiplie les poids de tirage des
 //   points d'intérêt de ses galaxies (par exemple plus de nids).
 // - indicesRequis : indices à trouver pour révéler la position du gardien.
@@ -28,7 +28,7 @@
 // retrouver un survivant, dans un champ de débris ; debris : retrouver des débris, sur une
 // anomalie), titre, recit (ce que le panneau raconte), indice (1 par défaut : ce que l'objectif
 // rapporte vers le gardien), recompense (ressources de l'expédition ; noyaux : versés tout de
-// suite aux réserves du Phare, comme ceux des nids-mères), revele (id d'un secret), vaisseau (id de
+// suite aux réserves de la base, comme ceux des nids-mères), revele (id d'un secret), vaisseau (id de
 // data/vaisseaux.js : l'objectif fait, il attend au hangar).
 
 export const SECTEURS = [
@@ -37,7 +37,7 @@ export const SECTEURS = [
     nom: 'Les Cendres d\'Arkhal',
     court: 'Cendres',
     couleur: '#ef9354',
-    recit: 'C\'est juste autour de l\'étoile. Les cargos du Phare passaient par là avant l\'essaim.',
+    recit: 'C\'est juste autour de l\'étoile. Les cargos de la base passaient par là avant l\'essaim.',
     menace: { nom: 'Les Rejetons', texte: 'Il y a des nids partout, et ils chassent en groupe.', poids: { nid: 1.6 } },
     indicesRequis: 6,
     recompense: 1,
@@ -48,10 +48,10 @@ export const SECTEURS = [
     galaxies: [
       {
         id: 's1a', nom: 'Vael-Cendre', graine: 1590120001, profondeur: 1, taille: 'petite', particularite: 'lourde', x: 16, y: 62,
-        recit: 'La plus proche du Phare. On y croise encore des bouts de cargos sur l\'ancienne route.',
+        recit: 'La plus proche de la base. On y croise encore des bouts de cargos sur l\'ancienne route.',
         objectifs: [
-          { id: 's1a-epave', type: 'epave', titre: 'Le ravitailleur Opale', recit: 'C\'est le dernier vaisseau à être parti du Phare. Son journal de bord dit où il allait.', recompense: { ferraille: 22, donnees: 2 } },
-          { id: 's1a-signal', type: 'signal', titre: 'La balise de route', recit: 'Une vieille balise émet encore avec les codes du Phare. Elle a enregistré quelque chose de très gros.', recompense: { donnees: 3, carburant: 1 } },
+          { id: 's1a-epave', type: 'epave', titre: 'Le ravitailleur Opale', recit: 'C\'est le dernier vaisseau à être parti de la base. Son journal de bord dit où il allait.', recompense: { ferraille: 22, donnees: 2 } },
+          { id: 's1a-signal', type: 'signal', titre: 'La balise de route', recit: 'Une vieille balise émet encore avec les codes de la base. Elle a enregistré quelque chose de très gros.', recompense: { donnees: 3, carburant: 1 } },
           { id: 's1a-nid', type: 'nid', titre: 'Le nid du relais', recit: 'Un nid s\'est collé sur le relais. Tant qu\'il est là, rien ne passe.', recompense: { ferraille: 14, echantillons: 4 } },
         ],
       },
@@ -68,7 +68,7 @@ export const SECTEURS = [
         id: 's1c', nom: 'Halo de Tessk', graine: 1590120003, profondeur: 3, taille: 'moyenne', particularite: 'morte', x: 66, y: 58,
         recit: 'Il n\'y a presque rien ici, et c\'était déjà comme ça avant l\'essaim. Pourtant on capte des trucs.',
         objectifs: [
-          { id: 's1c-debris', type: 'debris', titre: 'Les débris du Veilleur', recit: 'Des plaques aux couleurs du Phare. Elles viennent d\'une navette de garde qui n\'est jamais rentrée.', recompense: { ferraille: 18, donnees: 2 } },
+          { id: 's1c-debris', type: 'debris', titre: 'Les débris du Veilleur', recit: 'Des plaques aux couleurs de la base. Elles viennent d\'une navette de garde qui n\'est jamais rentrée.', recompense: { ferraille: 18, donnees: 2 } },
           { id: 's1c-signal', type: 'signal', titre: 'Le chant du halo', recit: 'Un signal lent, calé sur le bruit de votre moteur. Il vient de très loin.', recompense: { donnees: 4 } },
           { id: 's1c-nidmere', type: 'nidmere', titre: 'Le nid-mère de Tessk', recit: 'Il n\'y a que lui de vivant par ici. Il a poussé tranquille.', recompense: { echantillons: 6 } },
         ],
@@ -78,10 +78,10 @@ export const SECTEURS = [
       recit: 'C\'est là que la Ruche s\'est installée. Ça tire fort vers le centre.' },
     secrets: [
       { id: 's1x', nom: 'La Forge muette', graine: 1590120011, profondeur: 4, taille: 'petite', particularite: 'morte', x: 62, y: 16, revele: 'porte', hote: 's1c',
-        recit: 'Une vieille usine en orbite, plus vieille que le Phare. Elle n\'est sur aucune carte. On y va par une porte du Halo de Tessk.',
+        recit: 'Une vieille usine en orbite, plus vieille que la base. Elle n\'est sur aucune carte. On y va par une porte du Halo de Tessk.',
         objectifs: [
           { id: 's1x-epave', type: 'epave', titre: 'La forge elle-même', recit: 'Les ateliers sont en bon état. Les ouvriers, non.', recompense: { ferraille: 40, minerai: 25, noyaux: 1 } },
-          { id: 's1x-debris', type: 'debris', titre: 'Les moules de coque', recit: 'Des moules avec un logo que personne ne connaît. Les murs du Phare ont été coulés ici.', recompense: { donnees: 4, ferraille: 12 } },
+          { id: 's1x-debris', type: 'debris', titre: 'Les moules de coque', recit: 'Des moules avec un logo que personne ne connaît. Les murs de la base ont été coulés ici.', recompense: { donnees: 4, ferraille: 12 } },
         ] },
     ],
   },
@@ -95,15 +95,15 @@ export const SECTEURS = [
     indicesRequis: 6,
     recompense: 1.4,
     question: {
-      texte: 'Où est passé l\'équipage du Phare ?',
-      reponse: 'Il y avait quarante lits dans la cale du Croiseur, avec les noms de l\'équipage du Phare. Tous vides, tous bien faits. Ils ne se sont pas enfuis. On les a fait monter un par un, et le Croiseur est parti vers la Source.',
+      texte: 'Où est passé l\'équipage de la base ?',
+      reponse: 'Il y avait quarante lits dans la cale du Croiseur, avec les noms de l\'équipage de la base. Tous vides, tous bien faits. Ils ne se sont pas enfuis. On les a fait monter un par un, et le Croiseur est parti vers la Source.',
     },
     galaxies: [
       {
         id: 's2a', nom: 'Vesper-Ossuaire', graine: 1590120101, profondeur: 6, taille: 'moyenne', particularite: 'nebuleuse', x: 14, y: 46,
         recit: 'Le centre du cimetière. Les vaisseaux sont empilés les uns sur les autres, dans une espèce de brouillard tiède.',
         objectifs: [
-          { id: 's2a-epave', type: 'epave', titre: 'Le transport Isonde', recit: 'Un transport de personnel aux couleurs du Phare. Les ceintures sont attachées, mais il n\'y a personne.', recompense: { ferraille: 24, donnees: 3 } },
+          { id: 's2a-epave', type: 'epave', titre: 'Le transport Isonde', recit: 'Un transport de personnel aux couleurs de la base. Les ceintures sont attachées, mais il n\'y a personne.', recompense: { ferraille: 24, donnees: 3 } },
           { id: 's2a-signal', type: 'signal', titre: 'Le registre des morts', recit: 'Une radio lit des noms de vaisseaux, avec la date où ils ont disparu. Il y en a un sans date.', recompense: { donnees: 3 }, revele: 's2x' },
           { id: 's2a-nidmere', type: 'nidmere', titre: 'Le nid-mère de l\'Ossuaire', recit: 'Il mange les épaves, plaque par plaque.', recompense: { echantillons: 6 } },
         ],
@@ -112,16 +112,16 @@ export const SECTEURS = [
         id: 's2b', nom: 'Les Quais noyés', graine: 1590120102, profondeur: 7, taille: 'petite', particularite: 'nebuleuse', x: 40, y: 72,
         recit: 'Un ancien chantier de réparation, en morceaux. Il y a encore des vaisseaux accrochés aux grues.',
         objectifs: [
-          { id: 's2b-survivant', type: 'survivant', titre: 'Le mécanicien Orvel', recit: 'Un homme vit dans un caisson de réparation, au milieu de débris gelés. Il connaît tous les vaisseaux qui sont passés au Phare.', recompense: { ferraille: 16, minerai: 14 } },
+          { id: 's2b-survivant', type: 'survivant', titre: 'Le mécanicien Orvel', recit: 'Un homme vit dans un caisson de réparation, au milieu de débris gelés. Il connaît tous les vaisseaux qui sont passés à la base.', recompense: { ferraille: 16, minerai: 14 } },
           { id: 's2b-nid', type: 'nid', titre: 'Le nid de la grue', recit: 'Un nid pend au bout de la grande grue.', recompense: { ferraille: 16, echantillons: 4 } },
-          { id: 's2b-epave', type: 'epave', titre: 'La navette du capitaine', recit: 'C\'est la navette du capitaine du Phare. Il n\'est pas dedans.', recompense: { ferraille: 22, donnees: 3 } },
+          { id: 's2b-epave', type: 'epave', titre: 'La navette du capitaine', recit: 'C\'est la navette du capitaine de la base. Il n\'est pas dedans.', recompense: { ferraille: 22, donnees: 3 } },
         ],
       },
       {
         id: 's2c', nom: 'Drahn-9', graine: 1590120103, profondeur: 8, taille: 'moyenne', particularite: 'lourde', x: 66, y: 34,
         recit: 'Une énorme étoile qui attire tout. Les épaves tombent dessus, très lentement.',
         objectifs: [
-          { id: 's2c-debris', type: 'debris', titre: 'Le canot de la vigie', recit: 'Le canot du veilleur du Phare, avec son carnet. La dernière nuit, ils ont appelé à l\'aide et c\'est le Croiseur qui a répondu.', recompense: { donnees: 4, ferraille: 10 } },
+          { id: 's2c-debris', type: 'debris', titre: 'Le canot de la vigie', recit: 'Le canot du veilleur de la base, avec son carnet. La dernière nuit, ils ont appelé à l\'aide et c\'est le Croiseur qui a répondu.', recompense: { donnees: 4, ferraille: 10 } },
           { id: 's2c-epave', type: 'epave', titre: 'La frégate Sans-Nom', recit: 'Une frégate sans numéro, blindée de partout.', recompense: { ferraille: 30, minerai: 12 } },
           { id: 's2c-nidmere', type: 'nidmere', titre: 'Le nid-mère de Drahn', recit: 'La gravité l\'a tassé sur lui-même. Il est devenu énorme.', recompense: { donnees: 2, echantillons: 4 } },
         ],
@@ -139,7 +139,7 @@ export const SECTEURS = [
       { id: 's2y', nom: 'Le Camp de Lisse', graine: 1590120112, profondeur: 9, taille: 'petite', particularite: 'lourde', x: 64, y: 84, revele: 'baie', hote: 's2b',
         recit: 'Des survivants sont cachés là. Il faut une sortie de la Baie dans le secteur pour capter leur signal.',
         objectifs: [
-          { id: 's2y-survivant', type: 'survivant', titre: 'Le camp', recit: 'Ils sont douze. Ils partagent leurs réserves si on leur donne des nouvelles du Phare.', recompense: { echantillons: 10, minerai: 20, noyaux: 1 } },
+          { id: 's2y-survivant', type: 'survivant', titre: 'Le camp', recit: 'Ils sont douze. Ils partagent leurs réserves si on leur donne des nouvelles de la base.', recompense: { echantillons: 10, minerai: 20, noyaux: 1 } },
           { id: 's2y-nid', type: 'nid', titre: 'Le nid qui guette', recit: 'Il y a un nid juste à côté du camp. Ils n\'osent pas y toucher.', recompense: { ferraille: 20 } },
         ] },
     ],
@@ -155,7 +155,7 @@ export const SECTEURS = [
     recompense: 1.8,
     question: {
       texte: 'Qui est vraiment Kael ?',
-      reponse: 'L\'Écho parlait avec la voix de Kael, et il savait des choses que Kael ne savait pas. Kael n\'est pas né au Phare. On l\'a trouvé il y a trente ans, tout seul dans une capsule qui venait de Morrow. Et Morrow s\'en souvient.',
+      reponse: 'L\'Écho parlait avec la voix de Kael, et il savait des choses que Kael ne savait pas. Kael n\'est pas né à la base. On l\'a trouvé il y a trente ans, tout seul dans une capsule qui venait de Morrow. Et Morrow s\'en souvient.',
     },
     galaxies: [
       {
@@ -171,7 +171,7 @@ export const SECTEURS = [
         id: 's3b', nom: 'Hélice-Grise', graine: 1590120202, profondeur: 12, taille: 'petite', particularite: 'lourde', x: 34, y: 70,
         recit: 'Une spirale très serrée. Les épaves y tournent en rond.',
         objectifs: [
-          { id: 's3b-debris', type: 'debris', titre: 'La sonde du Phare', recit: 'Une sonde partie du Phare il y a trente ans. Sa mission : « ramener l\'enfant ».', recompense: { donnees: 5 } },
+          { id: 's3b-debris', type: 'debris', titre: 'La sonde de la base', recit: 'Une sonde partie de la base il y a trente ans. Sa mission : « ramener l\'enfant ».', recompense: { donnees: 5 } },
           { id: 's3b-nid', type: 'nid', titre: 'Le nid tisseur', recit: 'Il a tendu des fils entre les épaves.', recompense: { ferraille: 18, echantillons: 5 } },
           { id: 's3b-epave', type: 'epave', titre: 'Le chasseur de primes', recit: 'Un chasseur de primes. Il y a une photo sur son contrat.', recompense: { ferraille: 28, minerai: 14 } },
         ],
@@ -217,7 +217,7 @@ export const SECTEURS = [
     recompense: 2.2,
     question: {
       texte: 'Qu\'y a-t-il au fond ?',
-      reponse: 'C\'est un cœur. Le même que le nôtre, qui bat pareil, coincé dans la chair sous une lanterne de phare. Autour, il y a quarante lits bien faits. L\'équipage du Phare l\'empêchait de se réveiller. L\'essaim ne nous attaquait pas, il cherchait l\'autre cœur, et il suivait notre lumière. Cette nuit, au Phare, la faille a clignoté une fois de trop.',
+      reponse: 'C\'est un cœur. Le même que le nôtre, qui bat pareil, coincé dans la chair sous une vieille lanterne. Autour, il y a quarante lits bien faits. L\'équipage de la base l\'empêchait de se réveiller. L\'essaim ne nous attaquait pas, il cherchait l\'autre cœur, et il suivait notre lumière. Cette nuit, à la base, la faille a clignoté une fois de trop.',
     },
     galaxies: [
       {
@@ -244,12 +244,12 @@ export const SECTEURS = [
         objectifs: [
           { id: 's4c-debris', type: 'debris', titre: 'Un morceau de racine', recit: 'Un filament coupé, encore chaud. Ça bat.', recompense: { echantillons: 10 } },
           { id: 's4c-signal', type: 'signal', titre: 'Le pouls', recit: 'On entend la Source battre. On pourrait compter.', recompense: { donnees: 5 } },
-          { id: 's4c-nidmere', type: 'nidmere', titre: 'Le nid-mère des Racines', recit: 'Il est la racine.', recompense: { echantillons: 10 } },
+          { id: 's4c-nidmere', type: 'nidmere', titre: 'Le nid-mère des Racines', recit: 'Tous les fils partent de lui.', recompense: { echantillons: 10 } },
         ],
       },
       {
         id: 's4d', nom: 'L\'Œil', graine: 1590120304, profondeur: 19, taille: 'petite', particularite: 'lourde', x: 80, y: 30,
-        recit: 'Une galaxie ronde et pâle. Elle est tournée vers le Phare.',
+        recit: 'Une galaxie ronde et pâle. Elle est tournée vers la base.',
         objectifs: [
           { id: 's4d-epave', type: 'epave', titre: 'Le Croiseur, encore', recit: 'Le même vaisseau que le Croiseur. Il y en avait deux.', recompense: { ferraille: 34, donnees: 4 } },
           { id: 's4d-nid', type: 'nid', titre: 'La paupière', recit: 'Un nid qui se referme sur tout ce qui approche.', recompense: { ferraille: 24, echantillons: 8 } },
@@ -260,10 +260,10 @@ export const SECTEURS = [
     repaire: { id: 's4g', nom: 'La Source', graine: 1590120309, profondeur: 20, taille: 'moyenne', particularite: 'morte', x: 92, y: 62,
       recit: 'C\'est le fond. On ne va pas plus loin.', source: true },
     secrets: [
-      { id: 's4x', nom: 'Le Phare jumeau', graine: 1590120311, profondeur: 19, taille: 'petite', particularite: 'morte', x: 56, y: 14, revele: 'porte', hote: 's4b',
-        recit: 'Il y a un deuxième phare ici, éteint. Il clignotait comme le nôtre. On y va par une porte de la Gorge Ardente.',
+      { id: 's4x', nom: 'La base jumelle', graine: 1590120311, profondeur: 19, taille: 'petite', particularite: 'morte', x: 56, y: 14, revele: 'porte', hote: 's4b',
+        recit: 'Il y a une deuxième base ici, éteinte. Elle clignotait comme la nôtre. On y va par une porte de la Gorge Ardente.',
         objectifs: [
-          { id: 's4x-epave', type: 'epave', titre: 'Le phare jumeau', recit: 'Les couloirs sont exactement les mêmes qu\'au Phare.', recompense: { ferraille: 50, donnees: 6, noyaux: 1 } },
+          { id: 's4x-epave', type: 'epave', titre: 'La base jumelle', recit: 'Les couloirs sont exactement les mêmes qu\'à la base.', recompense: { ferraille: 50, donnees: 6, noyaux: 1 } },
           { id: 's4x-signal', type: 'signal', titre: 'Sa lanterne', recit: 'La lanterne s\'allume quand on approche. Elle éclaire vers la Source.', recompense: { donnees: 6 } },
         ] },
     ],

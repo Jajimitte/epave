@@ -48,10 +48,10 @@ await essai('I1', () => {
     const enregistree = JSON.parse(stock.get('epave.partie'));
     ok(enregistree.secteurs.objectifs.includes(id), 'I1 : nid-mère abattu, indice enregistré tout de suite');
     ok(!annonces.length && minuteurs.some((m) => m.ms === 4500), 'I1 : l\'annonce attend la fin de la victoire');
-    ex = null; // retour au Phare avant l'annonce
+    ex = null; // retour à la base avant l'annonce
     let erreur = null;
     for (const m of minuteurs.splice(0)) { try { m.fn(); } catch (e) { erreur = e; } }
-    ok(!erreur, `I1 : retour au Phare avant l'annonce, aucune erreur (${erreur?.message || ''})`);
+    ok(!erreur, `I1 : retour à la base avant l'annonce, aucune erreur (${erreur?.message || ''})`);
   } finally { globalThis.setTimeout = vrai; }
 });
 

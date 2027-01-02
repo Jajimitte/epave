@@ -17,7 +17,7 @@
 export const MIXAGE = {
   musiqueMaxDb: 0,   // musique au curseur à 100 % (le curseur suit une courbe au carré)
   effetsMaxDb: 0,
-  ambianceMaxDb: -2, // ES : ambiance (station du Phare, air de l'épave, réacteur au repos)
+  ambianceMaxDb: -2, // ES : ambiance (station de la base, air de l'épave, réacteur au repos)
   interfaceMaxDb: -6, // ES : sons de la console (survol, clic, achat, refus...)
   passeHaut: { effets: 32, ambiance: 45, interface: 220 }, // ES : Hz, rien de grave inutile
   // ES : la musique baisse un peu sous les gros bruitages (explosions, boss, saut), puis remonte.
@@ -64,7 +64,7 @@ export const FONDUS = {
 const serie = (nom, n) => Array.from({ length: n }, (_, i) => `${nom}${i + 1}`);
 
 export const SITUATIONS = {
-  // Le Phare : un piano droit et un violoncelle dans une pièce vide. Le seul endroit où une
+  // La base : un piano droit et un violoncelle dans une pièce vide. Le seul endroit où une
   // mélodie va jusqu'au bout ; la ferraille travaille encore, loin derrière.
   phare: {
     niveau: 0.32,

@@ -173,7 +173,7 @@ export function creerBoss3D(rendu, combat) {
         }
         if (!mort) lueur(b.x, b.y, 30, (90 + ouvert * 120 + ry * 140) * e * (0.85 + 0.2 * pouls), 0.9 + ry, 1.2 + ry, 1.5 + ry);
       } else if (b.type === 'source') {
-        // Trois éclats, une pause : le rythme de la lanterne du Phare. Éteinte une fois abattue.
+        // Trois éclats, une pause : le rythme de la lanterne de la base. Éteinte une fois abattue.
         const c3 = (t * (combat ? 1.1 : 0.7)) % 4, eclat = mort || c3 > 3 ? 0 : Math.max(0, Math.sin((c3 % 1) * Math.PI)) ** 2;
         const voulu = mort ? 1 : b.phase / 2;
         m.ouvert += (voulu - m.ouvert) * Math.min(1, dt * 1.4);

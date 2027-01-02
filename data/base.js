@@ -1,4 +1,4 @@
-// La base du Phare, un comptoir creusé dans un astéroïde : terrains, bâtiments et niveaux. Aucune logique ici (src/base.js), aucun
+// La base de la base, un comptoir creusé dans un astéroïde : terrains, bâtiments et niveaux. Aucune logique ici (src/base.js), aucun
 // modèle (art/blender/base) : on équilibre en changeant ces valeurs.
 //
 // - TERRAINS : centres des douze terrains (x vers la droite, z vers le joueur, hauteur) : les six

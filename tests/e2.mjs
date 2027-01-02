@@ -186,16 +186,16 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   await verifierTailles(page, 'expédition 390');
   await page.screenshot({ path: `${dossier}/390-exp-depart.png` });
   // Rentrer tout de suite : la sortie suivante repart de la même galaxie (EC : départ choisi).
-  await page.getByRole('button', { name: 'Rentrer au Phare' }).tap();
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).tap();
-  ok(await page.locator('#ecran-bilan').isVisible(), 'Rentrer au Phare (confirmé) : écran de retour');
-  await page.getByRole('button', { name: 'Retour au Phare' }).tap();
+  await page.getByRole('button', { name: 'Rentrer à la base' }).tap();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).tap();
+  ok(await page.locator('#ecran-bilan').isVisible(), 'Rentrer à la base (confirmé) : écran de retour');
+  await page.getByRole('button', { name: 'Retour à la base' }).tap();
   await page.getByRole('button', { name: /Partir en expédition/ }).tap();
   await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   ok((await etat(page)).graine === e0.graine, 'EC : chaque sortie repart de la galaxie de départ choisie (galaxie fixe du secteur)');
-  await page.getByRole('button', { name: 'Rentrer au Phare' }).tap();
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).tap();
-  await page.getByRole('button', { name: 'Retour au Phare' }).tap();
+  await page.getByRole('button', { name: 'Rentrer à la base' }).tap();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).tap();
+  await page.getByRole('button', { name: 'Retour à la base' }).tap();
 
   // Galaxie choisie : moyenne, gravité lourde.
   const G = graine('moyenne', 'lourde');
@@ -358,22 +358,22 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${dossier}/390-exp-apres-rechargement.png` });
 
-  // Retour au Phare avec cargaison.
-  await page.getByRole('button', { name: 'Rentrer au Phare' }).tap();
+  // Retour à la base avec cargaison.
+  await page.getByRole('button', { name: 'Rentrer à la base' }).tap();
   await page.waitForTimeout(250);
   await page.screenshot({ path: `${dossier}/390-exp-confirmer-retour.png` });
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).tap();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).tap();
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${dossier}/390-bilan.png` });
   await verifierTailles(page, 'bilan 390');
   const bilan = await page.locator('#ecran-bilan').textContent();
   ok(bilan.includes(apres.nom) && bilan.includes('Temps passé') && bilan.includes('Champ de débris') && bilan.includes('Signal'), 'écran de retour : galaxie, temps, points visités');
   ok(bilan.includes(`+${apres.cargaison.ferraille}`), `écran de retour : ressources rapportées (+${apres.cargaison.ferraille} ferraille)`);
-  await page.getByRole('button', { name: 'Retour au Phare' }).tap();
+  await page.getByRole('button', { name: 'Retour à la base' }).tap();
   const res = await page.evaluate(() => window.EPAVE.partie.etat);
   ok(res.expedition === null && res.ressources.ferraille === avant.ferraille + apres.cargaison.ferraille && res.ressources.echantillons === avant.echantillons + apres.cargaison.echantillons,
-    'la cargaison rejoint les réserves du Phare, l\'expédition est close');
-  ok((await page.locator('.ressource-ferraille .ressource-valeur').textContent()) === String(res.ressources.ferraille), 'réserves du Phare à jour');
+    'la cargaison rejoint les réserves de la base, l\'expédition est close');
+  ok((await page.locator('.ressource-ferraille .ressource-valeur').textContent()) === String(res.ressources.ferraille), 'réserves de la base à jour');
   await page.getByRole('button', { name: /Partir en expédition/ }).tap();
   await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   ok((await etat(page)).contamination < 1 && Object.values((await etat(page)).cargaison).every((x) => x === 0), 'nouvelle sortie : contamination à 0, cargaison vide');
@@ -430,8 +430,8 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
     await page.focus('.exp-carte');
     await page.keyboard.press('Escape');
     ok(!(await panneauOuvert(page)), 'Échap sur la carte : rien ne s\'ouvre (Échap sert à fermer)');
-    await page.getByRole('button', { name: 'Rentrer au Phare' }).click();
-    ok(await page.locator('dialog[open] h2').textContent() === 'Rentrer au Phare ?', '« Rentrer au Phare » demande confirmation');
+    await page.getByRole('button', { name: 'Rentrer à la base' }).click();
+    ok(await page.locator('dialog[open] h2').textContent() === 'Rentrer à la base ?', '« Rentrer à la base » demande confirmation');
     if (taille === 'petite') {
       await page.locator('dialog[open]').getByRole('button', { name: 'Rester' }).click();
       ok(!(await panneauOuvert(page)), '« Rester » garde l\'expédition');
@@ -441,10 +441,10 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
       await page.waitForTimeout(600);
       await page.screenshot({ path: `${dossier}/1366-petite-coeur.png` });
       await verifierTailles(page, 'expédition 1366');
-      await page.getByRole('button', { name: 'Rentrer au Phare' }).click();
+      await page.getByRole('button', { name: 'Rentrer à la base' }).click();
     }
-    await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
-    await page.getByRole('button', { name: 'Retour au Phare' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).click();
+    await page.getByRole('button', { name: 'Retour à la base' }).click();
   }
 
   // Clics frénétiques : carte, panneaux, aller-retours.
@@ -463,9 +463,9 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   await page.screenshot({ path: `${dossier}/1366-infos-galaxie.png` });
   await page.keyboard.press('Escape');
   for (let i = 0; i < 6; i++) {
-    await page.getByRole('button', { name: 'Rentrer au Phare' }).click();
-    await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
-    await page.getByRole('button', { name: 'Retour au Phare' }).click();
+    await page.getByRole('button', { name: 'Rentrer à la base' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).click();
+    await page.getByRole('button', { name: 'Retour à la base' }).click();
     await page.getByRole('button', { name: /Partir en expédition/ }).click();
     await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   }
@@ -514,8 +514,8 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   await fermerPanneau(page);
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${dossier}/844-exp-sortie.png` });
-  await page.getByRole('button', { name: 'Rentrer au Phare' }).tap();
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).tap();
+  await page.getByRole('button', { name: 'Rentrer à la base' }).tap();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).tap();
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${dossier}/844-bilan.png` });
   await verifierTailles(page, 'bilan 844');
@@ -535,9 +535,9 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   await page.reload();
   await page.waitForFunction(() => window.EPAVE?.pret);
   await page.getByRole('button', { name: /Continuer/ }).click();
-  ok(await page.locator('#ecran-phare').isVisible(), 'sauvegarde d\'E1 : Continuer ouvre le Phare');
+  ok(await page.locator('#ecran-phare').isVisible(), 'sauvegarde d\'E1 : Continuer ouvre la base');
   const d = await page.evaluate(() => { window.EPAVE.partie.sauverMaintenant(); return JSON.parse(localStorage.getItem('epave.partie')); });
-  ok(d.version === VERSION && d.expedition === null && d.ressources.ferraille === 31 && d.ressources.noyaux === 3 && d.expeditions === 5 && !('carburant' in d.ressources), 'migration v1 -> actuelle : ressources gardées (sans carburant au Phare), aucune expédition en cours');
+  ok(d.version === VERSION && d.expedition === null && d.ressources.ferraille === 31 && d.ressources.noyaux === 3 && d.expeditions === 5 && !('carburant' in d.ressources), 'migration v1 -> actuelle : ressources gardées (sans carburant à la base), aucune expédition en cours');
   // Expédition abîmée dans la sauvegarde : ignorée proprement.
   await page.evaluate(() => {
     window.EPAVE.partie.etat = null;
@@ -548,7 +548,7 @@ async function allerVers(page, tactile, cible, distance = 0.8) {
   await page.reload();
   await page.waitForFunction(() => window.EPAVE?.pret);
   await page.getByRole('button', { name: /Continuer/ }).click();
-  ok(await page.locator('#ecran-phare').isVisible(), 'expédition illisible : retour au Phare sans erreur');
+  ok(await page.locator('#ecran-phare').isVisible(), 'expédition illisible : retour à la base sans erreur');
   ok(!page.erreurs.filter((x) => !x.includes('Sauvegarde illisible')).length, `console sans erreur (migration) ${page.erreurs.join(' | ')}`);
   await ctx.close();
 }

@@ -9,7 +9,7 @@
 // État de la partie : etat.secteurs = {
 //   depart: id du lieu de départ choisi à la Cartographie,
 //   visites: lieux déjà atteints, objectifs: objectifs faits, secrets: secrets connus,
-//   gardiens: secteurs dont le gardien est abattu, faisceaux: faisceaux déjà montrés au Phare,
+//   gardiens: secteurs dont le gardien est abattu, faisceaux: faisceaux déjà montrés à la base,
 //   annonce: null | { record, balises, gardiens } (message de migration, montré une fois) }.
 // Le reste se déduit : un secteur est ouvert si c'est le premier ou si le gardien du
 // précédent est abattu ; les indices d'un secteur sont ses objectifs faits ; le gardien est
@@ -273,7 +273,7 @@ export function completer(etat, objId) {
   return { nouveau: true, revele: !avant && gardienRevele(etat, o.secteur), secrets, indices: indices(etat, o.secteur), requis: secteur(o.secteur).indicesRequis };
 }
 
-// Gardien abattu : le secteur est libéré, le suivant s'ouvre (le faisceau sera montré au Phare).
+// Gardien abattu : le secteur est libéré, le suivant s'ouvre (le faisceau sera montré à la base).
 export function liberer(etat, sid) {
   const s = etat.secteurs || (etat.secteurs = secteursDepart());
   if (s.gardiens.includes(Number(sid))) return { nouveau: false, suivant: null };

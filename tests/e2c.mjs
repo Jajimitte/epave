@@ -592,9 +592,9 @@ for (const [l, h] of [[390, 844], [844, 390]]) {
   await page.waitForFunction(() => !window.EPAVE.expedition.etat.zoneMorte, null, { timeout: 30000 }).catch(() => {});
   ok(!(await etat(page)).zoneMorte, `retour dans la galaxie en suivant le repère, en distorsion (${l})`);
   // Écran Commandes au doigt.
-  await page.getByRole('button', { name: 'Rentrer au Phare' }).tap();
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).tap();
-  await page.getByRole('button', { name: 'Retour au Phare' }).tap();
+  await page.getByRole('button', { name: 'Rentrer à la base' }).tap();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).tap();
+  await page.getByRole('button', { name: 'Retour à la base' }).tap();
   await page.getByRole('button', { name: 'Options' }).tap();
   await page.getByRole('button', { name: 'Régler les touches' }).tap();
   await page.waitForTimeout(250);

@@ -362,15 +362,15 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
   // Retour et bilan.
   await ajouter(page, { carburant: -1 });
   e = await etat(page);
-  await page.getByRole('button', { name: 'Rentrer au Phare' }).click();
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
+  await page.getByRole('button', { name: 'Rentrer à la base' }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).click();
   await page.locator('#ecran-bilan:not([hidden])').waitFor();
   const lire = (id) => page.locator(`#ecran-bilan [data-id="${id}"] strong`).textContent();
   const bilan = { galaxies: await lire('galaxies'), plus: await lire('plus-profond'), carburant: await lire('carburant') };
   ok(bilan.galaxies === '2' && bilan.plus === '5' && bilan.carburant === `${e.carburant}/4`, `bilan : galaxies traversées ${bilan.galaxies}, profondeur la plus basse ${bilan.plus}, carburant ${bilan.carburant}`);
   await page.waitForTimeout(450); // fin du fondu d'ouverture
   await page.screenshot({ path: `${dossier}/1920-bilan.png` });
-  await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour au Phare' }).click();
+  await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour à la base' }).click();
   // EC : sous les réserves, le secteur en cours et la galaxie de départ (plus de record).
   const rec = await page.locator('.phare-record').textContent();
   ok(rec.includes('Secteur 1') && rec.includes('Départ : Vael-Cendre'), `Phare : « ${rec.trim()} »`);
@@ -391,9 +391,9 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
   await pret(page);
   const d1 = await etat(page);
   ok(d1.profondeur === 1 && d1.nom === 'Vael-Cendre', `départ : ${d1.nom}, galaxie de l'entrée du secteur`);
-  await page.getByRole('button', { name: 'Rentrer au Phare' }).click();
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
-  await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour au Phare' }).click();
+  await page.getByRole('button', { name: 'Rentrer à la base' }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).click();
+  await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour à la base' }).click();
   await page.locator('.bouton-partir').click();
   await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   await pret(page);
@@ -436,9 +436,9 @@ const verifierArrivee = (e, dest, msg) => ok(e.nom === dest.nom && e.profondeur 
   await page.waitForTimeout(450); // fin du fondu d'ouverture
   await page.screenshot({ path: `${dossier}/1366-descente.png` });
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Rentrer au Phare' }).click();
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
-  await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour au Phare' }).click();
+  await page.getByRole('button', { name: 'Rentrer à la base' }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).click();
+  await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour à la base' }).click();
   await page.evaluate(() => window.EPAVE.partie.modifier((x) => { x.secteurs.gardiens = [1, 2]; x.secteurs.faisceaux = [1, 2]; x.secteurs.visites.push('s3a', 's3b'); }));
   await page.locator('.module[data-id="cartographie"]').click(); if (await page.locator('.phare-base').count()) await page.locator('.base-entrer').click();
   await page.locator('dialog[open] .secteur-onglet[data-secteur="3"]').click();

@@ -1,17 +1,17 @@
-// Les faisceaux rallumés du Phare (étape EC), et les fenêtres d'arrivée au Phare qui vont
+// Les faisceaux rallumés de la base (étape EC), et les fenêtres d'arrivée à la base qui vont
 // avec.
 //
 // - creerFaisceaux() -> { element, entrer(lanterne), sortir(), allumer(sid) } : un canvas
 //   par-dessus le ciel (sous l'interface), où chaque secteur repris envoie depuis la lanterne
 //   un faisceau fixe à sa couleur, qui respire doucement. Dessiné à 20 images/s au plus,
-//   seulement quand le Phare est affiché et qu'un faisceau est rallumé (sinon rien ne tourne). allumer(sid) : le faisceau d'un secteur qu'on vient
+//   seulement quand la base est affiché et qu'un faisceau est rallumé (sinon rien ne tourne). allumer(sid) : le faisceau d'un secteur qu'on vient
 //   de reprendre apparaît en fondu, une fois les fenêtres fermées.
-// - fenetresSecteurs({ faisceaux }) : à l'entrée au Phare, montre ce qui attend : le message
+// - fenetresSecteurs({ faisceaux }) : à l'entrée à la base, montre ce qui attend : le message
 //   de migration (etat.secteurs.annonce, une seule fois), puis pour chaque gardien abattu dont
-//   le faisceau n'a pas été montré (etat.secteurs.faisceaux), « Le Phare rallume un
+//   le faisceau n'a pas été montré (etat.secteurs.faisceaux), « La base rallume un
 //   faisceau » avec la réponse provisoire à la question du secteur et le secteur suivant.
 //   Renvoie true si une fenêtre s'ouvre (ou attend) : apres() est appelé quand tout est vu
-//   (le Phare y vérifie sa crise).
+//   (la base y vérifie sa crise).
 // - texteSecteurPhare(etat) -> { long, court, depart } : la ligne sous les réserves.
 
 import { derniersMots } from './coeur.js';

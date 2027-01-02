@@ -1,4 +1,4 @@
-// Le coeur du Phare : ce qu'on tire de lui, ses verrous, la boucle, l'éclosion. Module pur
+// Le coeur de la base : ce qu'on tire de lui, ses verrous, la boucle, l'éclosion. Module pur
 // (aucun DOM). Données : data/coeur.js ; écran : src/baseEcran.js (la porte, au fond de la faille).
 //
 // État de la partie : etat.coeur = { boucle (0 à BOUCLE_MAX), ne (l'éclosion a eu lieu), faits

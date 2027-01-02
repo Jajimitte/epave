@@ -1,7 +1,7 @@
 // Fond spatial dessiné sur un canvas plein écran, derrière l'interface.
 //
 // fond.mode('titre' | 'phare' | 'expedition') change la scène :
-// - titre (aussi les écrans du Phare) : la nébuleuse (assets/phare/nebuleuse.webp), assombrie ;
+// - titre (aussi les écrans de la base) : la nébuleuse (assets/phare/nebuleuse.webp), assombrie ;
 //   une seule image, puis plus rien à redessiner.
 // - phare : même ciel, plus le faisceau du phare qui balaie lentement ; son origine est
 //   donnée par fond.sourceFaisceau(() => ({ x, y })) (pixels écran), fournie par phare.js.

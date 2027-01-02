@@ -66,7 +66,7 @@ const auditTailles = (page) => page.evaluate(() => {
   ok(await page.locator('text=Continuer').isHidden(), 'sans sauvegarde, pas de bouton Continuer');
   await page.screenshot({ path: `${dossier}/390-titre.png` });
   await page.getByRole('button', { name: 'Nouvelle partie' }).tap();
-  ok(await page.locator('#ecran-phare').isVisible(), 'Nouvelle partie ouvre le Phare');
+  ok(await page.locator('#ecran-phare').isVisible(), 'Nouvelle partie ouvre la base');
   await page.waitForTimeout(600);
   const sauve = await page.evaluate(() => JSON.parse(localStorage.getItem('epave.partie')));
   ok(sauve?.version === VERSION && sauve.ressources.ferraille === 25, 'sauvegarde écrite avec numéro de version');
@@ -80,7 +80,7 @@ const auditTailles = (page) => page.evaluate(() => {
   await page.screenshot({ path: `${dossier}/390-phare.png` });
 
   // Chaque module ouvre sa fenêtre.
-  // E7a : le Chantier ouvre son écran ; son bouton Phare ramène au Phare.
+  // E7a : le Chantier ouvre son écran ; son bouton Phare ramène à la base.
   await page.locator('.module[data-id="chantier"]').tap();
   ok(await page.locator('#ecran-chantier').isVisible(), 'module chantier : écran du Chantier');
   await page.locator('#ecran-chantier .ch-retour').tap();
@@ -101,7 +101,7 @@ const auditTailles = (page) => page.evaluate(() => {
 
   // Barre des ressources.
   await page.locator('.barre-ressources').tap();
-  // E2b : le carburant n'est plus une réserve du Phare (soute du vaisseau).
+  // E2b : le carburant n'est plus une réserve de la base (soute du vaisseau).
   ok((await page.locator('dialog[open] li').count()) === 5, 'réserves : 5 ressources détaillées (minerai depuis E2f.2)');
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${dossier}/390-reserves.png` });
@@ -118,7 +118,7 @@ const auditTailles = (page) => page.evaluate(() => {
   await page.screenshot({ path: `${dossier}/390-phare-texte-tres-grand.png` });
 
   // Expédition au tactile (l'écran complet est testé par tests/e2.mjs) : toucher un point,
-  // joystick qui apparaît sous le pouce, retour au Phare (avec confirmation).
+  // joystick qui apparaît sous le pouce, retour à la base (avec confirmation).
   await page.getByRole('button', { name: /Partir en expédition/ }).tap();
   await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 60000 });
@@ -156,10 +156,10 @@ const auditTailles = (page) => page.evaluate(() => {
   await page.evaluate(() => window.__finJoy());
   const x1 = (await page.evaluate(() => window.EPAVE.expedition.etat)).x;
   ok(x1 < x0 - 40, 'joystick : le vaisseau part à gauche');
-  await page.getByRole('button', { name: 'Rentrer au Phare' }).tap();
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).tap();
-  await page.getByRole('button', { name: 'Retour au Phare' }).tap();
-  ok(await page.locator('#ecran-phare').isVisible(), 'Rentrer au Phare');
+  await page.getByRole('button', { name: 'Rentrer à la base' }).tap();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).tap();
+  await page.getByRole('button', { name: 'Retour à la base' }).tap();
+  ok(await page.locator('#ecran-phare').isVisible(), 'Rentrer à la base');
   ok(!page.erreurs.length, `console sans erreur (390) ${page.erreurs.join(' | ')}`);
 
   // --- 2. Continuer, absence, export / import ----------------------------------------
@@ -177,7 +177,7 @@ const auditTailles = (page) => page.evaluate(() => {
     window.EPAVE.horloge.surRattrapage((ms, raison) => ok({ ms, raison }));
     document.querySelector('#ecran-titre .bouton-principal').click();
   }));
-  ok(await page.locator('#ecran-phare').isVisible(), 'Continuer ouvre le Phare');
+  ok(await page.locator('#ecran-phare').isVisible(), 'Continuer ouvre la base');
   ok(recu.raison === 'ouverture' && recu.ms >= 3 * 3600e3 + 12 * 60e3 && recu.ms < 3 * 3600e3 + 13 * 60e3, `horloge : temps hors du jeu calculé (${Math.round(recu.ms / 60000)} min)`);
   ok(await page.locator('.annonce', { hasText: 'absent 3 h 12 min' }).isVisible(), 'annonce « Vous étiez absent 3 h 12 min »');
   ok((await page.locator('.ressource-noyaux .ressource-valeur').textContent()) === '3', 'ressources rechargées depuis la sauvegarde');
@@ -270,9 +270,9 @@ const auditTailles = (page) => page.evaluate(() => {
 
   // Clics frénétiques : aller-retours, fenêtres, options.
   const rentrer = async () => {
-    await page.getByRole('button', { name: 'Rentrer au Phare' }).click();
-    await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
-    await page.getByRole('button', { name: 'Retour au Phare' }).click();
+    await page.getByRole('button', { name: 'Rentrer à la base' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).click();
+    await page.getByRole('button', { name: 'Retour à la base' }).click();
   };
   for (let i = 0; i < 12; i++) {
     await rentrer();
@@ -338,7 +338,7 @@ const auditTailles = (page) => page.evaluate(() => {
   const exp = await mesurer();
   // E2d : l'expédition est en 3D ; sans carte graphique, les essais l'affichent par un WebGL
   // logiciel (calculé par le processeur) : son chiffre est donné à titre indicatif, mesuré en
-  // détail par tests/e2d.mjs. Le titre et le Phare (2D) restent jugés ici.
+  // détail par tests/e2d.mjs. Le titre et la base (2D) restent jugés ici.
   console.log(`     CPU x4 — titre ${titre.ips} i/s (pire ${titre.pire} ms), Phare ${phare.ips} i/s (pire ${phare.pire} ms), expédition 3D en WebGL logiciel ${exp.ips} i/s (pire ${exp.pire} ms)`);
   ok(phare.ips >= 50 && titre.ips >= 50, 'titre et Phare fluides avec un processeur 4 fois plus lent');
   await ctx.close();

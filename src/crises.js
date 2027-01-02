@@ -1,6 +1,6 @@
 // Crises de campagne (étape E10). Module pur : aucune dépendance au DOM (les essais Node
 // l'importent directement). Données : data/crises.js. Interface : src/crisesEcran.js
-// (écran de crise, suivi au Phare et dans la console) ; branchement en expédition :
+// (écran de crise, suivi à la base et dans la console) ; branchement en expédition :
 // src/crisesExpedition.js.
 //
 // État : champ crise de la partie (sauvegarde.js, version 8) :
@@ -17,7 +17,7 @@
 // API :
 // - brancherEtat(fn) : fn() renvoie la partie chargée (crisesEcran.js y met partie.etat).
 // - bloque(action, etat?) -> texte ou null. action : 'saut', 'distorsion', 'module:<id>'.
-//   (Contrat de la vague 2 : le saut et le Phare l'appellent.)
+//   (Contrat de la vague 2 : le saut et la base l'appellent.)
 // - criseDepart(), validerCrise(x) : champ neuf ; champ propre d'une sauvegarde.
 // - criseActive(etat) -> { def, a, statut } ou null ; statut : 'nouvelle' (aucun choix),
 //   'quete', 'attente' (gêne levée), 'revenue' (attente finie : les trois choix reviennent).
@@ -26,12 +26,12 @@
 //   verifier(etat, { enExpedition, contamination, profondeur }) -> def déclenchée ou null.
 //   À appeler dans partie.modifier (change etat.crise), seulement si candidate() répond.
 // - choisir(etat, choix, { enExpedition }) -> { ok, raison?, manque?, pertes? } ; choix :
-//   'remede' (la quête commence), 'attente' (paie le coût dans les réserves du Phare),
+//   'remede' (la quête commence), 'attente' (paie le coût dans les réserves de la base),
 //   'sacrifice' (perte définitive, fin de la crise).
 // - prixAttente(etat), apercuSacrifice(etat) : ce que coûteraient l'attente et le sacrifice.
 // - choisirCible(etat, g, info) -> cible de quête pour la galaxie g ({ genre, i, x, y }) ou
 //   null, enregistrée dans a.quete. info = { x, y (vaisseau), etatPoi(i), nidDetruit(i) }.
-// - guerir(etat) -> def : quête réussie, récompense versée aux réserves du Phare.
+// - guerir(etat) -> def : quête réussie, récompense versée aux réserves de la base.
 // - compterEpave(etat).
 // La source « crises » des modificateurs (src/modificateurs.js) donne les modificateurs de
 // la gêne tant qu'elle s'applique.

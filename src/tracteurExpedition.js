@@ -1,5 +1,5 @@
 // Le rayon tracteur en expédition (étape RT) : débris ramassés par le grappin de bord, épave
-// légendaire repérée, panneau, remorquage jusqu'au faisceau du Phare. expedition.js crée cet
+// légendaire repérée, panneau, remorquage jusqu'au faisceau de la base. expedition.js crée cet
 // objet et l'appelle à quelques moments précis (comme chapitreExpedition.js) ; les règles sont
 // dans src/tracteur.js, les nombres et les textes dans data/tracteur.js.
 //
@@ -9,7 +9,7 @@
 //   encartChange() (l'encart apparaît ou disparaît),
 //   viser(x, y) (destination du pilote automatique), arreterDistorsion(), renfort(k, n, d).
 // - t.arrivee() : après le chargement d'une galaxie (débris, épave remise où on l'a lâchée,
-//   épave déjà au Phare retirée). t.maj(dt, { distorsion }) : à chaque pas de jeu.
+//   épave déjà à la base retirée). t.maj(dt, { distorsion }) : à chaque pas de jeu.
 // - t.exporter(ex) : recopie l'état dans l'expédition, avant chaque écriture.
 // - t.ouvrir(p) -> true si p est l'épave légendaire (son panneau s'ouvre).
 // - t.bloque(action) -> texte si la remorque empêche 'distorsion' ou 'saut', sinon null.

@@ -1,9 +1,9 @@
-// Cartographie des secteurs (étape EC) : elle remplace La descente. Une fenêtre, au Phare
+// Cartographie des secteurs (étape EC) : elle remplace La descente. Une fenêtre, à la base
 // (module Cartographie, bouton du secteur sous les réserves, préparation) et en expédition
 // (onglet « Secteur »).
 //
 // ouvrirCartographie({ actuelle, secteurVu }) : actuelle = graine de la galaxie de
-// l'expédition en cours (« Vous êtes ici »), ou rien au Phare.
+// l'expédition en cours (« Vous êtes ici »), ou rien à la base.
 // - En haut, les quatre secteurs (ouvert, repris, fermé), un clic montre sa carte.
 // - La carte du secteur : ses galaxies principales (anneau des objectifs faits), le repaire du
 //   gardien (« ? » tant qu'il n'est pas localisé), les galaxies secrètes (« ? » tant

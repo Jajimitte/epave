@@ -4,7 +4,7 @@
 // fourni par expedition.js.
 // E4 : après une chute (b.chute), le titre devient « Vaisseau perdu » et la cargaison perdue
 // (b.perdu) est listée à la place des ressources rapportées ; b.coqueReparee : la coque,
-// abîmée, a été réparée au Phare (gratuitement).
+// abîmée, a été réparée à la base (gratuitement).
 
 import { el, svg, nombre, duree } from './outils.js';
 import { fond } from './fond.js';

@@ -95,7 +95,7 @@ export const JOURNAL_BAIE = {
   ],
   bordure: [
     "C'est calme, dans la Bordure. {nom} trouve ça louche.",
-    "D'ici, on voit encore la lumière du Phare.",
+    "D'ici, on voit encore la lumière de la base.",
   ],
   abysses: [
     "On voit plus rien dans les Abysses. {nom} vole aux instruments.",

@@ -1,4 +1,4 @@
-// Modules du Phare. colonne : 'gauche' ou 'droite' ; rang : 0 (en haut) à 3 (en bas).
+// Modules de la base. colonne : 'gauche' ou 'droite' ; rang : 0 (en haut) à 3 (en bas).
 // role : sous-titre affiché quand la place le permet.
 // cout : noyaux nécessaires pour construire (0 = construit dès le début).
 // bientot : ce que la fenêtre provisoire annonce (null : le module a déjà son écran).
@@ -12,7 +12,7 @@ export const MODULES = [
     bientot: null, // écran du Chantier (src/chantier.js)
   },
   {
-    id: 'atelier', role: 'Équipement du héros', nom: 'Atelier', colonne: 'gauche', rang: 1, cout: 0,
+    id: 'atelier', role: 'Équipement de Kael', nom: 'Atelier', colonne: 'gauche', rang: 1, cout: 0,
     description: "L'établi. On prépare l'arme, l'armure, l'outil et la lampe avant de partir.",
     bientot: null, // écran de l'Atelier (src/atelier.js, E8)
   },

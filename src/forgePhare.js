@@ -1,4 +1,4 @@
-// Le Phare en vraie 3D (refonte visuelle, 24 déc.) : la tour, sa lanterne, son rocher et un
+// La base en vraie 3D (refonte visuelle, 24 déc.) : la tour, sa lanterne, son rocher et un
 // bâtiment par module, photographiés UNE fois à la taille de l'écran (comme la console,
 // forgeConsole.js) puis posés derrière les boutons. Rien n'est recalculé à chaque image.
 //
@@ -251,7 +251,7 @@ export function forgerPhare({ ecran, station, construits, modele, dpr = Math.min
   }
   g.updateMatrixWorld();
   const photo = photographier(g, L, H, dpr, feu);
-  // Où est chaque bâtiment sur la photo : les fenêtres du Phare en montrent un morceau (vueModule).
+  // Où est chaque bâtiment sur la photo : les fenêtres de la base en montrent un morceau (vueModule).
   zones = { photo, dpr, m: Object.fromEntries(mods.map((m) => [m.id, { x: m.s < 0 ? m.x0 - W - 6 : m.x1 - 10, y: (m.y0 + m.y1) / 2, l: W + 16 }])) };
   photo.className = 'phare-image'; photo.setAttribute('aria-hidden', 'true');
   ecran.querySelector('.phare-image')?.remove();

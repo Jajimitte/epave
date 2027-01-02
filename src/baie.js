@@ -3,7 +3,7 @@
 // temps réel, un objet confié). Logique pure : src/baieEtat.js ; chiffres et textes :
 // data/baie.js ; phrases du journal : data/journalBaie.js.
 //
-// - creerBaie({ retour }) -> écran { element, entrer(), sortir() } ; retour() ramène au Phare.
+// - creerBaie({ retour }) -> écran { element, entrer(), sortir() } ; retour() ramène à la base.
 //   À gauche, le quai : une couchette par récupérateur (portrait, trait, état, barre de
 //   progression) et les couchettes libres (recruter). À droite, le récupérateur choisi :
 //   préparation de la sortie (au quai), journal horodaté (dehors ou au repos), rappel.
@@ -223,7 +223,7 @@ function remplirJournal(liste, recrue, sortie, lignes) {
 // --- Écran -----------------------------------------------------------------------------------
 export function creerBaie({ retour }) {
   const valeurs = {};
-  const barre = el('div', { class: 'ch-ressources', role: 'group', 'aria-label': 'Réserves du Phare' },
+  const barre = el('div', { class: 'ch-ressources', role: 'group', 'aria-label': 'Réserves de la base' },
     RES.map((id) => {
       valeurs[id] = el('span', { class: 'ch-res-valeur' }, '0');
       return el('span', { class: `ch-res ch-res-${id}`, title: RESSOURCES.find((r) => r.id === id).nom },

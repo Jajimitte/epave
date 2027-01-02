@@ -47,13 +47,13 @@ export const SIGNAUX = [
     texte: "Trois cargos donnent leur code en même temps, du même endroit. Mais le radar ne voit qu'un seul truc, et il est énorme.",
     choix: [
       { texte: 'Suivre la position', resultat: { texte: "Il n'y a plus rien quand vous arrivez. Juste des débris, et une direction dans les relevés.", ressources: { ferraille: 3 }, reveler: true } },
-      { texte: 'Copier les codes', resultat: { texte: "Trois noms de vaisseaux. Les Archives du Phare sauront peut-être.", ressources: { donnees: 1 } } },
+      { texte: 'Copier les codes', resultat: { texte: "Trois noms de vaisseaux. Les Archives de la base sauront peut-être.", ressources: { donnees: 1 } } },
     ],
   },
   {
     id: 'phare',
-    titre: 'Un autre phare',
-    texte: "Une lumière clignote au loin, exactement comme celle du Phare. Personne n'a jamais parlé d'un deuxième phare.",
+    titre: 'Une autre base',
+    texte: "Une lumière clignote au loin, exactement comme celle de la base. Personne n'a jamais parlé d'une deuxième base.",
     choix: [
       { texte: 'Répondre', resultat: { texte: "Elle s'éteint dès que vous répondez. Et votre radio a envoyé un message que vous n'avez pas écrit.", ressources: { donnees: 2 }, contamination: 4 } },
       { texte: 'Noter la position', resultat: { texte: "Le scanner a trouvé l'endroit. Ce n'est pas là que ça clignotait.", reveler: true } },

@@ -2,7 +2,7 @@
 // - débris : plaques tordues qui tournent lentement, avec un petit reflet pour les repérer ;
 // - rayon : gaine froide et cœur clair, étirés du vaisseau au débris (fin) ou à l'épave
 //   (large, avec des anneaux qui remontent vers le vaisseau) ;
-// - faisceau du Phare : colonne de lumière ambre où l'épave est attendue, qui grossit quand
+// - faisceau de la base : colonne de lumière ambre où l'épave est attendue, qui grossit quand
 //   elle s'y élève ; feu à sa couleur sur une épave légendaire.
 // Pools fixes, rien de créé par image. scene : src/tracteurExpedition.js (t.scene).
 //
@@ -40,7 +40,7 @@ export function creerTracteur3D(rendu, scene) {
     for (const m of r) { m.visible = false; m.frustumCulled = false; m.renderOrder = 43; monde.add(m); }
     return r;
   });
-  // Colonne du Phare : cylindre ouvert, lumineux en bas et sur les bords, qui s'efface en haut.
+  // Colonne de la base : cylindre ouvert, lumineux en bas et sur les bords, qui s'efface en haut.
   const uCol = { uA: { value: 0 }, uT: { value: 0 }, uC: { value: new THREE.Color(1, 0.72, 0.38) } };
   const colonne = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 40, 1, true).translate(0, 0.5, 0), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: uCol,
@@ -123,7 +123,7 @@ export function creerTracteur3D(rendu, scene) {
       lueur(L.p.x, L.p.y, h, 520 * e * (L.p.part ?? 1), r * 0.3 * s, g * 0.3 * s, b * 0.3 * s);
       lueur(L.p.x, L.p.y, h + 10, 90 * e, r * 2.2 * s, g * 2.2 * s, b * 2.2 * s);
     }
-    // Faisceau du Phare.
+    // Faisceau de la base.
     const f = scene.faisceau;
     colonne.visible = Boolean(f) && Math.abs(f.x - camMonde.x) < demi * 2 && Math.abs(f.y - camMonde.y) < demi * 2;
     if (colonne.visible) {

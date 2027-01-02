@@ -40,7 +40,7 @@ export const VISITES = [
       { texte: 'Ne pas répondre', resultat: 'Il est reparti. Il reviendra peut-être. La Régie perd beaucoup de contrôleurs, en ce moment.' }] },
   { id: 'barre', titre: 'Une barre est tombée', vaisseau: null, une: true, min: 0.1, boucle: [0, 0],
     texte: 'Une des barres de la porte est tombée par terre. Elle est pas cassée, elle a été poussée. Il y a des noms gravés à l\'intérieur, à la main, et une date : il y a soixante ans.',
-    choix: [{ texte: 'Relever les noms', gain: { donnees: 4 }, resultat: 'Il y a quarante noms. Les Archives n\'en connaissent qu\'un : celui du capitaine du Phare.' },
+    choix: [{ texte: 'Relever les noms', gain: { donnees: 4 }, resultat: 'Il y a quarante noms. Les Archives n\'en connaissent qu\'un : celui du capitaine de la base.' },
       { texte: 'La faire fondre', gain: { ferraille: 30 }, resultat: 'C\'est du bon métal. Il a fallu le passer trois fois au four, il voulait pas chauffer.' }] },
   { id: 'veines', titre: 'Des veines dans la roche', vaisseau: null, une: true, min: 0, boucle: [1, 1],
     texte: 'Elles ont poussé cette nuit, sous la terrasse. Quand on les coupe, elles repoussent. Et quand on les branche, ça fait du courant.',

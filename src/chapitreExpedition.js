@@ -25,7 +25,7 @@ import { partie } from './sauvegarde.js';
 import { panneau, entete, vignette, boutons } from './panneaux.js';
 import { creerSprites } from './dessins.js';
 import { ICONES } from './icones.js';
-import { survivantDeObjectif, planDeObjectif } from './phareVivant.js'; // Phare vivant
+import { survivantDeObjectif, planDeObjectif } from './phareVivant.js'; // Vie de la base
 import { TEXTES_PHARE_VIVANT as TPV } from '../data/phareVivant.js';
 import { lieuParGraine, lieu, secteur, objectif, visiter, completer, liberer, verrouSortie, secretConnu, recompense, indices, gardienBattu } from './secteurs.js';
 import { RESSOURCES } from '../data/ressources.js';
@@ -51,7 +51,7 @@ export function creerChapitreExpedition(hote) {
   const fait = (id) => partie.etat?.secteurs?.objectifs?.includes(id);
   const pointsObjectifs = () => (hote.galaxie()?.pois || []).filter((p) => p.objectif);
 
-  // Récompense : ressources dans la cargaison, noyaux tout de suite aux réserves du Phare.
+  // Récompense : ressources dans la cargaison, noyaux tout de suite aux réserves de la base.
   function verser(res) {
     if (!hote.expedition()) return { faits: {}, noyaux: 0 }; // plus d'expédition : plus de soute
     const cargo = {}, noyaux = res.noyaux || 0;
@@ -89,7 +89,7 @@ export function creerChapitreExpedition(hote) {
       plusTard(r.revele ? 7200 : 5200, () => hote.annoncer(T.secretTitre, T.secretTexte.replace('{nom}', x.nom).replace('{hote}', lieu(x.hote).nom), 6500));
       hote.journal(T.secretTexte.replace('{nom}', x.nom).replace('{hote}', lieu(x.hote).nom), 'sortie');
     }
-    // Phare vivant : un survivant monte à bord, un plan est retrouvé ; ils arrivent au Phare au retour.
+    // Vie de la base : un survivant monte à bord, un plan est retrouvé ; ils arrivent à la base au retour.
     const sv = survivantDeObjectif(objId), pl = planDeObjectif(objId);
     const tard = r.revele ? 7200 : 5200;
     if (sv) {
@@ -102,7 +102,7 @@ export function creerChapitreExpedition(hote) {
       hote.journal(t, 'gain');
       plusTard(sv ? tard + 6200 : tard, () => hote.annoncer(TPV.planTitre, t, 6000));
     }
-    // 0.22 : un vaisseau de l'histoire suit le nôtre jusqu'au Phare.
+    // 0.22 : un vaisseau de l'histoire suit le nôtre jusqu'à la base.
     if (navire) {
       const t = T.navireTexte.replace('{nom}', navire.nom);
       hote.journal(t, 'gain');

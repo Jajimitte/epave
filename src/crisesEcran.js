@@ -3,16 +3,16 @@
 //
 // - ouvrirCrise({ enExpedition, apres }) : écran de crise (fenêtre modale sobre, rouge sombre,
 //   bandeau d'alerte) : récit, effet, puis trois choix côte à côte (remède par une quête,
-//   attente payée dans les réserves du Phare, sacrifice définitif, qui demande une
+//   attente payée dans les réserves de la base, sacrifice définitif, qui demande une
 //   confirmation). « Décider plus tard » ferme sans rien changer. apres(choix, resultat) est
 //   appelé après un choix accepté (l'expédition y marque la cible de la quête). Sans crise
 //   active : rien. Renvoie fermer() ou null.
 // - ouvrirFinCrise(def, par, pertes) : courte fenêtre de fin (guérison ou sacrifice).
 // - creerSuiviCrise(classe) -> { element, maj(etat) } : encart d'alerte (bouton) qui nomme la
 //   crise, son effet ou l'objectif de la quête ; caché sans crise ; un clic ouvre l'écran.
-//   L'expédition le pose sous la contamination, le Phare sous les réserves.
-// - garderModule(id) : si une crise bloque ce module du Phare, ouvre une courte fenêtre qui le
-//   dit (avec « Voir la crise ») et renvoie true ; sinon false. Le Phare, la préparation et la
+//   L'expédition le pose sous la contamination, la base sous les réserves.
+// - garderModule(id) : si une crise bloque ce module de la base, ouvre une courte fenêtre qui le
+//   dit (avec « Voir la crise ») et renvoie true ; sinon false. La base, la préparation et la
 //   Cartographie l'appellent avant d'ouvrir un module.
 // Branche crises.js sur la partie chargée (bloque(action) sans argument).
 

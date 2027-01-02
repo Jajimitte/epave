@@ -1,7 +1,7 @@
 // Essai de l'étape E2f « comme un vrai joueur » : node tests/e2f.mjs [dossier-captures]
 // E2f.1 : nouveau vaisseau (tourelle, bouches des canons). E2f.2 : tir sur les astéroïdes
 // (bouton Tir et touche G, visée du plus proche, minerai, cible lâchée trop loin, pas de tir
-// en distorsion, rochers détruits gardés au rechargement, minerai déchargé au Phare, clics
+// en distorsion, rochers détruits gardés au rechargement, minerai déchargé à la base, clics
 // frénétiques, appels de dessin). Depuis E4, seul le laser minier mine : il est monté ici en
 // modifiant la sauvegarde (l'achat d'armes viendra avec le Chantier). PC seulement pour le moment (demande d'Andreas du 6 déc.). Compte les échecs, ne s'arrête pas.
 import { mkdirSync } from 'node:fs';
@@ -165,10 +165,10 @@ const boutonTir = (page) => page.locator('.cmd-bouton[data-id="tir"]');
   const e2 = await etat(page);
   ok(t.detruits === detruits && e2.cargaison.minerai === minerai && !t.actif, `rechargement : ${t.detruits} rochers détruits gardés, minerai ${e2.cargaison.minerai}, tir coupé`);
 
-  // --- 6. Retour au Phare : minerai déchargé ----------------------------------------------
+  // --- 6. Retour à la base : minerai déchargé ----------------------------------------------
   const resAvant = await page.evaluate(() => window.EPAVE.partie.etat.ressources.minerai);
-  await page.getByRole('button', { name: 'Rentrer au Phare' }).click();
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
+  await page.getByRole('button', { name: 'Rentrer à la base' }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).click();
   await page.waitForTimeout(600);
   const resApres = await page.evaluate(() => window.EPAVE.partie.etat.ressources.minerai);
   ok(resApres === resAvant + minerai, `Phare : minerai déchargé (${resAvant} -> ${resApres})`);

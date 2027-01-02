@@ -1,16 +1,16 @@
-// Essai du Phare vivant « comme un vrai joueur » : node tests/pv.mjs [dossier-captures]
+// Essai de la base vivant « comme un vrai joueur » : node tests/pv.mjs [dossier-captures]
 // Port 8796, un navigateur à la fois (jamais en parallèle d'un autre essai).
 // 1. Sauvetage : un survivant retrouvé en expédition (la mineuse de Sel-4, à Orra Brisée)
-//    monte à bord, rentre au Phare avec le vaisseau, la fenêtre de sauvetage le présente.
-// 2. Installation : « Installer au Phare » ; il occupe son emplacement, le module affiche
-//    son nom et son service, le journal du Phare garde l'arrivée et l'installation.
+//    monte à bord, rentre à la base avec le vaisseau, la fenêtre de sauvetage le présente.
+// 2. Installation : « Installer à la base » ; il occupe son emplacement, le module affiche
+//    son nom et son service, le journal de la base garde l'arrivée et l'installation.
 // 3. Services utilisables : troc de Maren (refusé puis fait), remise d'Orvel au Chantier,
 //    stimpak de Hesse (une fois par retour), relevés d'Aron (scanner), journaux d'Ilse.
-// 4. Plan construit : un plan retrouvé apparaît au Phare, la construction refusée dit ce qui
+// 4. Plan construit : un plan retrouvé apparaît à la base, la construction refusée dit ce qui
 //    manque, puis rouvre la serre (récolte au retour, une seule fois) ; le rayon tracteur
 //    rouvre le quai (la suite dans tests/rt.mjs).
 // 5. Faisceaux : éteint, vacillant quand le gardien est repéré, allumé quand il tombe (avec la
-//    fenêtre d'EC « Le Phare rallume un faisceau ») ; secteur 4 jamais allumé.
+//    fenêtre d'EC « La base rallume un faisceau ») ; secteur 4 jamais allumé.
 // 6. Migration d'une vraie sauvegarde de main (v14, tests/donnees/sauvegarde-main-v14.json :
 //    expédition et abordage en cours) : copie brute avant migration, tout gardé, abordage
 //    repris, migration idempotente (rechargements), survivants et plan au retour.
@@ -57,10 +57,10 @@ async function fermerFenetres(page) {
 }
 async function rentrer(page) {
   await fermerFenetres(page);
-  await page.getByRole('button', { name: 'Rentrer au Phare' }).click();
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
+  await page.getByRole('button', { name: 'Rentrer à la base' }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).click();
   await page.locator('#ecran-bilan:not([hidden])').waitFor({ timeout: 20000 });
-  await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour au Phare' }).click();
+  await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour à la base' }).click();
   await page.waitForFunction(() => window.EPAVE.ecrans.actuel === 'phare');
   await page.waitForTimeout(500);
 }
@@ -73,7 +73,7 @@ async function ouvrirPoi(page, p) {
   await page.waitForSelector('dialog[open]', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(150);
 }
-// Recharge la page et reprend la partie (le Phare s'ouvre ; ses fenêtres d'arrivée suivent).
+// Recharge la page et reprend la partie (la base s'ouvre ; ses fenêtres d'arrivée suivent).
 async function continuer(page) {
   await page.reload();
   await page.waitForFunction(() => window.EPAVE?.pret);
@@ -99,7 +99,7 @@ async function installerArrivees(page) {
     if (!(await d.count())) break;
     if (await page.locator('dialog.fenetre-sauvetage[open]').count()) {
       const ids = await page.locator('dialog.fenetre-sauvetage[open] .pv-sauvetage').getAttribute('data-survivants');
-      await page.locator('dialog.fenetre-sauvetage[open]').getByRole('button', { name: /installer au Phare/i }).click();
+      await page.locator('dialog.fenetre-sauvetage[open]').getByRole('button', { name: /installer à la base/i }).click();
       n += ids.split(' ').length;
       page.fenetresSauvetage++;
     } else await page.keyboard.press('Escape');
@@ -114,7 +114,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   const { ctx, page } = await ouvrir();
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
   await page.waitForTimeout(300);
-  ok(await page.locator('[data-id="phare-vivant"]').count() === 1 && /0\/12/.test(await page.locator('[data-id="phare-vivant"]').textContent()), 'Phare : bouton « Le Phare 0/12 » sous les réserves');
+  ok(await page.locator('[data-id="phare-vivant"]').count() === 1 && /0\/12/.test(await page.locator('[data-id="phare-vivant"]').textContent()), 'Phare : bouton « La base 0/12 » sous les réserves');
   ok(await page.locator('.pv-voyants .pv-voyant').count() === 4, 'Phare : quatre voyants de faisceaux sous la lanterne');
   // Départ d'Orra Brisée (visitée), comme choisi à la Cartographie.
   await modifier(page, (e) => { e.secteurs.visites.push('s1b'); e.secteurs.depart = 's1b'; });
@@ -130,7 +130,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   await page.waitForTimeout(400);
   let e = await partie(page);
   const journalExp = await page.evaluate(() => document.body.textContent);
-  ok(e.secteurs.objectifs.includes('s1b-survivant') && !e.phare.survivants.maren, 'sauvetage : objectif fait, Maren à bord (pas encore au Phare)');
+  ok(e.secteurs.objectifs.includes('s1b-survivant') && !e.phare.survivants.maren, 'sauvetage : objectif fait, Maren à bord (pas encore à la base)');
   ok(/Maren est à bord/.test(journalExp), 'sauvetage : « Maren est à bord » dans le journal de l\'expédition');
   await page.waitForTimeout(5600);
   await page.screenshot({ path: `${dossier}/pv-a-bord.png` });
@@ -140,24 +140,24 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   ok(/Maren/.test(txt) && /Mineuse de Sel-4/.test(txt) && /Troc/.test(txt), 'sauvetage : au retour, fenêtre « Sauvetage » de Maren (histoire, service)');
   await page.screenshot({ path: `${dossier}/pv-sauvetage.png` });
   e = await partie(page);
-  ok(e.phare.survivants.maren === 'attend' && e.phare.journal.some((l) => /Maren compte ses pas/.test(l.t)), 'sauvetage : Maren arrive au Phare (journal : arrivée)');
+  ok(e.phare.survivants.maren === 'attend' && e.phare.journal.some((l) => /Maren compte ses pas/.test(l.t)), 'sauvetage : Maren arrive à la base (journal : arrivée)');
   // 2. Installation.
-  await page.locator('dialog.fenetre-sauvetage[open]').getByRole('button', { name: 'Installer au Phare' }).click();
+  await page.locator('dialog.fenetre-sauvetage[open]').getByRole('button', { name: 'Installer à la base' }).click();
   await page.waitForTimeout(500);
   e = await partie(page);
   ok(e.phare.survivants.maren === 'installe', 'installation : Maren installée');
   ok(/Maren · Troc/.test(await etatModule(page, 'marche')), `installation : le Marché affiche « Maren · Troc » (${await etatModule(page, 'marche')})`);
-  ok(e.phare.journal.some((l) => /Maren s'installe \(comptoir du marché\)\. Troc : ouvert\./.test(l.t)), 'installation : ligne du journal du Phare');
-  ok(/1\/12/.test(await page.locator('[data-id="phare-vivant"]').textContent()), 'installation : « Le Phare 1/12 »');
+  ok(e.phare.journal.some((l) => /Maren s'installe \(comptoir du marché\)\. Troc : ouvert\./.test(l.t)), 'installation : ligne du journal de la base');
+  ok(/1\/12/.test(await page.locator('[data-id="phare-vivant"]').textContent()), 'installation : « La base 1/12 »');
   await page.locator('[data-id="phare-vivant"]').evaluate((b) => b.click());
   await page.waitForSelector('dialog.fenetre-phare-vivant[open]');
   ok(await page.locator('[data-emplacement="comptoir"]').getAttribute('data-etat') === 'occupe'
     && await page.locator('[data-emplacement="archives"]').getAttribute('data-etat') === 'vide'
-    && /Archiviste du Phare/.test(await page.locator('[data-emplacement="archives"]').textContent()), 'emplacements : comptoir occupé ; les archives vides disent ce qu\'elles attendent');
+    && /Archiviste de la base/.test(await page.locator('[data-emplacement="archives"]').textContent()), 'emplacements : comptoir occupé ; les archives vides disent ce qu\'elles attendent');
   const nbEmpl = await page.locator('dialog[open] li.pv-emplacement').count();
   ok(nbEmpl === EMPLACEMENTS_PHARE.length && EMPLACEMENTS_PHARE.length === 12, `emplacements : nombre fixe (${nbEmpl} sur 12)`);
   ok(await page.locator('[data-emplacement="quai"]').getAttribute('data-etat') === 'ferme', 'emplacements : le quai attend son plan');
-  ok(await page.evaluate(() => { const l = [...document.querySelectorAll('dialog[open] .pv-loin')]; return l.length > 0 && l.every((x) => !x.querySelector('.pv-indice')) && !/Vesper|Morrow/.test(document.querySelector('dialog[open]').textContent); }), 'fenêtre du Phare : les secteurs coupés ne sont ni nommés ni racontés');
+  ok(await page.evaluate(() => { const l = [...document.querySelectorAll('dialog[open] .pv-loin')]; return l.length > 0 && l.every((x) => !x.querySelector('.pv-indice')) && !/Vesper|Morrow/.test(document.querySelector('dialog[open]').textContent); }), 'fenêtre de la base : les secteurs coupés ne sont ni nommés ni racontés');
   await page.screenshot({ path: `${dossier}/pv-phare-1366.png` });
   await fermerFenetres(page);
   await continuer(page);
@@ -244,8 +244,8 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   await modifier(page, (e) => { e.secteurs.objectifs.push('s1b-epave'); e.ressources = { ferraille: 10, minerai: 10, echantillons: 0, donnees: 0, noyaux: 0 }; });
   await continuer(page);
   let e = await partie(page);
-  ok(e.phare.plans.serre === 'trouve' && e.phare.journal.some((l) => /Plan retrouvé : Serre hydroponique/.test(l.t)), 'plan : retrouvé dans la barge Kessel, il apparaît au Phare (journal)');
-  ok(await page.locator('[data-id="phare-vivant"] .pv-bouton-point:not([hidden])').count() === 1, 'plan : le bouton du Phare signale qu\'il attend');
+  ok(e.phare.plans.serre === 'trouve' && e.phare.journal.some((l) => /Plan retrouvé : Serre hydroponique/.test(l.t)), 'plan : retrouvé dans la barge Kessel, il apparaît à la base (journal)');
+  ok(await page.locator('[data-id="phare-vivant"] .pv-bouton-point:not([hidden])').count() === 1, 'plan : le bouton de la base signale qu\'il attend');
   await page.locator('[data-id="phare-vivant"]').evaluate((b) => b.click());
   await page.waitForSelector('dialog.fenetre-phare-vivant[open]');
   const serre = page.locator('[data-emplacement="serre"]');
@@ -300,15 +300,15 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   await modifier(page, (e) => { e.secteurs.gardiens.push(1); });
   await continuer(page);
   await page.waitForSelector('dialog.fenetre-faisceau[open]', { timeout: 6000 }).catch(() => {});
-  ok(await page.locator('dialog.fenetre-faisceau[open]').count() === 1, 'faisceau : la fenêtre d\'EC « Le Phare rallume un faisceau » s\'ouvre');
+  ok(await page.locator('dialog.fenetre-faisceau[open]').count() === 1, 'faisceau : la fenêtre d\'EC « La base rallume un faisceau » s\'ouvre');
   await installerArrivees(page); // la fenêtre du faisceau, puis Ilse (épave de l'Opale)
   ok(await voyant(1) === 'allume' && await voyant(2) === 'eteint', 'faisceau : secteur 1 allumé, secteur 2 éteint');
   const e = await partie(page);
-  ok(e.phare.faisceaux.join() === '1' && e.secteurs.faisceaux.join() === '1' && e.phare.journal.some((l) => /faisceau orangé marche de nouveau : Les Cendres d'Arkhal/.test(l.t)), 'faisceau : journal du Phare, cohérent avec les secteurs d\'EC');
+  ok(e.phare.faisceaux.join() === '1' && e.secteurs.faisceaux.join() === '1' && e.phare.journal.some((l) => /faisceau orangé marche de nouveau : Les Cendres d'Arkhal/.test(l.t)), 'faisceau : journal de la base, cohérent avec les secteurs d\'EC');
   await page.locator('[data-id="phare-vivant"]').evaluate((b) => b.click());
   await page.waitForSelector('dialog.fenetre-phare-vivant[open]');
   const etats = await page.locator('.pv-faisceau').evaluateAll((l) => l.map((x) => x.dataset.etat).join());
-  ok(etats === 'allume,eteint,eteint,eteint', `faisceaux : fenêtre du Phare (${etats})`);
+  ok(etats === 'allume,eteint,eteint,eteint', `faisceaux : fenêtre de la base (${etats})`);
   await page.screenshot({ path: `${dossier}/pv-faisceaux.png` });
   await fermerFenetres(page);
   // Tous les gardiens : trois faisceaux allumés, la Source jamais.
@@ -374,7 +374,7 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   }, SAUVEGARDE_MAIN);
   ok(avecPhare.r.ok && avecPhare.p.survivants.maren === 'installe' && avecPhare.p.plans.serre === 'construit' && avecPhare.p.journal[0].t === 'Ligne gardée.' && JSON.stringify(avecPhare.p) === JSON.stringify(avecPhare.p2),
     'migration : un champ phare déjà présent est gardé tel quel (idempotente)');
-  // Sortie de l'épave, retour au Phare : Maren et le plan de la serre arrivent.
+  // Sortie de l'épave, retour à la base : Maren et le plan de la serre arrivent.
   await poser(page, SAUVEGARDE_MAIN);
   await page.waitForFunction(() => window.EPAVE.ecrans.actuel === 'abordage' && window.EPAVE.abordage.pret, null, { timeout: 90000 }).catch(() => {});
   await page.waitForTimeout(800);
@@ -402,22 +402,22 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   ok(copies.length === 1 && copies[0].json === SAUVEGARDE_V4 && copies[0].de === 4, 'migration v4 : copie brute gardée avant');
   ok(e.version === VERSION_SAUVEGARDE && JSON.stringify(e.phare.survivants) === '{}' && JSON.stringify(e.ressources) === JSON.stringify(v4.ressources)
     && e.expedition.graine === v4.expedition.graine && JSON.stringify(e.expedition.cargaison) === JSON.stringify(v4.expedition.cargaison) && e.expedition.pois === v4.expedition.pois,
-    `migration v4 -> v${e.version} : expédition en cours, cargaison et réserves gardées, Phare vivant neuf`);
+    `migration v4 -> v${e.version} : expédition en cours, cargaison et réserves gardées, Vie de la base neuf`);
   await rentrer(page);
   await page.waitForTimeout(600);
-  ok(!(await page.locator('dialog.fenetre-sauvetage[open]').count()) && /0\/12/.test(await page.locator('[data-id="phare-vivant"]').textContent()), 'migration v4 : retour au Phare, aucun survivant inventé');
+  ok(!(await page.locator('dialog.fenetre-sauvetage[open]').count()) && /0\/12/.test(await page.locator('[data-id="phare-vivant"]').textContent()), 'migration v4 : retour à la base, aucun survivant inventé');
   // E1 (v1) : la toute première sauvegarde.
   const v1 = JSON.stringify({ version: 1, creeLe: 1764800000000, derniereHeure: 1764800000000, tempsJeuMs: 120000, ressources: { ferraille: 7, carburant: 3, echantillons: 1, donnees: 0, noyaux: 0 }, modules: { chantier: { construit: true } }, expeditions: 2 });
   await poser(page, v1);
   await page.waitForTimeout(800);
   const e1 = await partie(page);
   const c1 = await page.evaluate(() => JSON.parse(localStorage.getItem('epave.partie.avant-migration') || '[]'));
-  ok(e1.version === VERSION_SAUVEGARDE && e1.ressources.ferraille === 7 && e1.expeditions === 2 && e1.phare && c1.some((c) => c.json === v1), 'migration v1 : partie gardée, copie brute avant, Phare vivant neuf');
+  ok(e1.version === VERSION_SAUVEGARDE && e1.ressources.ferraille === 7 && e1.expeditions === 2 && e1.phare && c1.some((c) => c.json === v1), 'migration v1 : partie gardée, copie brute avant, Vie de la base neuf');
   ok(!page.erreurs.length, `migrations anciennes : console sans erreur ${page.erreurs.join(' | ')}`);
   await ctx.close();
 }
 
-// --- Capture en 1920 x 1080 : Phare et fenêtre du Phare avec un peu de vie ---------------------------
+// --- Capture en 1920 x 1080 : Phare et fenêtre de la base avec un peu de vie ---------------------------
 {
   const { ctx, page } = await ouvrir({ largeur: 1920, hauteur: 1080 });
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
@@ -438,18 +438,18 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
   await ctx.close();
 }
 
-// Téléphone debout : le bouton « Le Phare » est le seul accès, il ne doit jamais être caché.
+// Téléphone debout : le bouton « La base » est le seul accès, il ne doit jamais être caché.
 {
   const { ctx, page } = await ouvrir({ largeur: 390, hauteur: 844 });
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
   await page.waitForFunction(() => window.EPAVE.ecrans.actuel === 'phare');
   const b = page.locator('[data-id="phare-vivant"]');
-  ok(await b.isVisible(), 'téléphone (390x844) : le bouton « Le Phare » est visible');
+  ok(await b.isVisible(), 'téléphone (390x844) : le bouton « La base » est visible');
   if (await b.isVisible()) {
     await b.click();
     await page.waitForSelector('dialog.fenetre-phare-vivant[open]');
     await page.waitForTimeout(300);
-    ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.pv-fenetre *')].every((x) => x.getBoundingClientRect().right <= innerWidth + 1)), 'téléphone : la fenêtre du Phare tient en largeur');
+    ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.pv-fenetre *')].every((x) => x.getBoundingClientRect().right <= innerWidth + 1)), 'téléphone : la fenêtre de la base tient en largeur');
     await page.screenshot({ path: `${dossier}/pv-fenetre-390.png` });
   }
   ok(!page.erreurs.length, `téléphone : console sans erreur ${page.erreurs.join(' | ')}`);
@@ -458,5 +458,5 @@ const etatModule = (page, id) => page.locator(`.module[data-id="${id}"] .module-
 
 await navigateur.close();
 serveur.close();
-console.log(echecs ? `${echecs} échec(s)` : 'Tous les essais du Phare vivant passent.');
+console.log(echecs ? `${echecs} échec(s)` : 'Tous les essais de la base vivant passent.');
 process.exit(echecs ? 1 : 0);

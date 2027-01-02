@@ -4,7 +4,7 @@
 // dépenser). Même charte que le Chantier (en-tête, panneaux de métal riveté, pastilles de coût).
 //
 // - creerAtelier({ retour }) -> écran { element, entrer(onglet) } ; onglets 'equipement',
-//   'consommables', 'competences'. retour() ramène au Phare (bouton, Échap).
+//   'consommables', 'competences'. retour() ramène à la base (bouton, Échap).
 // - Désigner un objet (survol, focus) montre à gauche les statistiques qu'il donnerait
 //   (« 12 → 18 »). Acheter ou fabriquer l'équipe d'office ; un refus dit ce qui manque.
 // Logique (prix, stock, effets) : src/heros.js ; chiffres : data/heros.js.
@@ -73,7 +73,7 @@ function apercu(etat, o) {
 
 export function creerAtelier({ retour }) {
   const valeurs = {};
-  const barre = el('div', { class: 'ch-ressources', role: 'group', 'aria-label': 'Réserves du Phare' },
+  const barre = el('div', { class: 'ch-ressources', role: 'group', 'aria-label': 'Réserves de la base' },
     RES.map((id) => {
       valeurs[id] = el('span', { class: 'ch-res-valeur' }, '0');
       return el('span', { class: `ch-res ch-res-${id}`, title: nomRes(id) }, icone(id), el('span', { class: 'ch-res-nom' }, nomRes(id)), valeurs[id]);

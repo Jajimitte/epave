@@ -1,4 +1,4 @@
-// Le coeur du Phare, sa boucle et ce qu'elle raconte. Aucune logique ici (src/coeur.js).
+// Le coeur de la base, sa boucle et ce qu'elle raconte. Aucune logique ici (src/coeur.js).
 //
 // Au fond de l'astéroïde, derrière une porte soudée, dort ce que presque personne ne connaît.
 // Tout ce qu'on répare tire sur lui. Les quatre gardiens étaient ses verrous : le dernier
@@ -28,7 +28,7 @@ export const TEXTES_COEUR = {
   boucle: 'Boucle {n}',
   // Ce que dit la porte, selon les gardiens abattus (première boucle), puis selon la boucle.
   etats: [
-    'Il y a une porte au fond de la faille, plus vieille que le Phare. Elle est soudée, et de ce côté-ci. Un peu de lumière passe dessous. Toute la base tourne là-dessus, et personne ne sait ce que c\'est.',
+    'Il y a une porte au fond de la faille, plus vieille que la base. Elle est soudée, et de ce côté-ci. Un peu de lumière passe dessous. Toute la base tourne là-dessus, et personne ne sait ce que c\'est.',
     'Depuis que vous avez tué le premier gardien, la porte s\'est ouverte d\'un doigt. Il fait chaud derrière. La lumière clignote : trois fois, puis une pause.',
     'Deux des trois barres sont tombées toutes seules cette nuit. Et les machines marchent mieux que jamais.',
     'On entend battre depuis les quais, maintenant. Les marchands aiment bien, ils disent que ça berce.',
@@ -40,7 +40,7 @@ export const TEXTES_COEUR = {
     'Il y a de la carapace sur le cadre de la porte. On la gratte le matin, et le soir elle est revenue. Hesse dit que ça cicatrise.',
     'C\'est plus vraiment une lumière. Ça vous regarde. Quand on lui parle, ça bat moins vite.',
   ],
-  ne: 'La salle est vide. Les anneaux sont ouverts vers l\'extérieur et il fait froid. Le Phare tourne encore, avec ce qu\'elle a laissé.',
+  ne: 'La salle est vide. Les anneaux sont ouverts vers l\'extérieur et il fait froid. La base tourne encore, avec ce qu\'elle a laissé.',
   pret: 'Le cœur est prêt',
   // Le choix, une fois les quatre verrous rompus.
   choixTitre: 'Il vous attend',
@@ -50,7 +50,7 @@ export const TEXTES_COEUR = {
     'Il prend l\'énergie tout seul, maintenant. Toutes les machines tournent pour lui. C\'est le dernier passage, et le plus profond.',
     'Il n\'y a plus de passage à ouvrir. Il y en avait pas besoin, en fait. Il veut juste que vous lui donniez de l\'énergie une dernière fois.',
   ],
-  garde: 'Vous gardez tout : la base, le vaisseau, le héros, l\'équipage et les ressources. Les secteurs recommencent, plus difficiles et plus riches. Une copie de la partie est faite avant.',
+  garde: 'Vous gardez tout : la base, le vaisseau, Kael, l\'équipage et les ressources. Les secteurs recommencent, plus difficiles et plus riches. Une copie de la partie est faite avant.',
   gardeFin: 'Vous gardez tout, et la partie continue. Une copie est faite avant.',
   nourrir: 'Le nourrir',
   brider: 'Le brider encore',
@@ -61,7 +61,7 @@ export const TEXTES_COEUR = {
   // Après le passage.
   passages: [
     null,
-    { titre: 'De l\'autre côté', texte: 'La lumière est passée à travers tout, et puis elle est revenue. Le Phare est entier, tout le monde va bien. Sur les cartes, les quatre gardiens sont de nouveau là. Et la roche autour de la porte est devenue rose.' },
+    { titre: 'De l\'autre côté', texte: 'La lumière est passée à travers tout, et puis elle est revenue. La base est entière, tout le monde va bien. Sur les cartes, les quatre gardiens sont de nouveau là. Et la roche autour de la porte est devenue rose.' },
     { titre: 'Plus loin encore', texte: 'Cette fois, personne n\'a crié. Les marchands étaient revenus avant le matin, encore plus nombreux. Ils disent qu\'on voit la lumière de partout.' },
     { titre: 'Le fond du fond', texte: 'Il bat en même temps que votre cœur. Et les gardiens qui restent sont tous tournés vers chez nous.' },
   ],
@@ -69,8 +69,8 @@ export const TEXTES_COEUR = {
     'Les anneaux s\'ouvrent sans bruit. C\'était pas une étoile. Ça se déplie.',
     'Il y a une plaque au fond de la salle, sous la suie : « Quatre gardes. Quatre verrous. Ne la réveillez pas. » En dessous, quatre noms. Ce sont ceux des vaisseaux que vous avez détruits.',
     'La Ruche, le Croiseur, l\'Écho, la Source. Ils ne nous attaquaient pas, ils voulaient nous empêcher de la nourrir. L\'essaim n\'avait pas de reine. Maintenant il en a une.',
-    'Elle passe au-dessus du Phare. Elle est immense, et elle ne vous fait rien. Elle vous connaît, c\'est vous qui l\'avez nourrie. Puis elle part vers les secteurs habités.',
-  ], suite: 'La partie continue. Elle est dehors, et le Phare est toujours à vous.', fermer: 'Regarder la lumière partir' },
+    'Elle passe au-dessus de la base. Elle est immense, et elle ne vous fait rien. Elle vous connaît, c\'est vous qui l\'avez nourrie. Puis elle part vers les secteurs habités.',
+  ], suite: 'La partie continue. Elle est dehors, et la base est toujours à vous.', fermer: 'Regarder la lumière partir' },
   journal: { nourri: 'Le cœur a été nourri. Boucle {n}.', ne: 'Le cœur est vide. Ce qui en est sorti est parti vers les secteurs habités.' },
   dureTitre: 'Secteurs plus durs',
   dure: 'Ennemis {force} % plus forts et {nombre} % plus nombreux, butin +{butin} %.',
@@ -78,7 +78,7 @@ export const TEXTES_COEUR = {
 
 // Ce que disent les gardiens en tombant : un doute à la première boucle, un aveu à la dernière.
 export const DERNIERS_MOTS = {
-  1: ['Dans la Ruche, les pilotes avaient tous le dos tourné au Phare. Comme s\'ils le protégeaient.',
+  1: ['Dans la Ruche, les pilotes avaient tous le dos tourné à la base. Comme s\'ils la protégeaient.',
     'La Ruche ne visait pas votre vaisseau. Elle visait la route pour rentrer chez vous.',
     'On a reçu un message radio, une très vieille voix : « Elle grandit. Coupez-lui la lumière. »',
     'La Ruche ne s\'est presque pas défendue. Son dernier message, c\'était : « Encore. »'],

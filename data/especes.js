@@ -12,19 +12,19 @@
 //   tir : le point d'où part le projectile du garde (il s'allume avant le tir).
 export const ESPECES = {
   essaim: {
-    premier: 'Ça court sur le vide comme sur un sol.',
+    premier: "Ils courent sur la coque, dehors, sans rien pour respirer.",
     bord: [0.7, 0.12, 0.06], lueur: [2.4, 0.26, 0.08], oeil: [2.9, 0.5, 0.14],
     essaim: { taille: 11, yeux: [[2.0, 0.42, 0.34, 0.7], [2.0, 0.42, -0.34, 0.7]] },
     garde: { taille: 17, yeux: [[1.5, 0.95, 0.5, 0.6], [1.5, 0.95, -0.5, 0.6]], tir: [3.5, 0.2, 0] },
   },
   squatteurs: {
-    premier: 'Ce débris vient de déplier ses pattes.',
+    premier: "Je croyais que c'était un débris. Il a sorti des pattes.",
     bord: [0.6, 0.3, 0.08], lueur: [2.1, 0.42, 0.08], oeil: [2.8, 1.1, 0.2],
     essaim: { taille: 11.5, yeux: [[1.6, 0.4, 0.32, 0.6], [1.6, 0.4, -0.32, 0.6]] },
     garde: { taille: 19, yeux: [[1.8, 0.2, 0.6, 0.6], [1.8, 0.2, -0.6, 0.6]], tir: [3.3, 1.75, 0] },
   },
   abyssaux: {
-    premier: 'Cette lampe n’était pas une lampe.',
+    premier: "C'était pas une lampe.",
     bord: [0.12, 0.85, 1.1], lueur: [0.25, 1.5, 2.1], oeil: [0.9, 2.2, 2.6],
     essaim: { taille: 11, yeux: [[1.45, 0.55, 0.6, 0.6], [1.45, 0.55, -0.6, 0.6]] },
     garde: { taille: 20, yeux: [[1.45, 0.6, 0.7, 0.5], [1.45, 0.6, -0.7, 0.5]], tir: [3.0, 1.35, 0] },

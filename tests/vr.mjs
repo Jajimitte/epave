@@ -76,7 +76,7 @@ try {
   await page.waitForSelector('dialog.fenetre-sauvetage[open]');
   await page.waitForTimeout(400);
   await photo('vr-1-sauvetage');
-  await page.locator('dialog[open]').getByRole('button', { name: 'Les installer au Phare' }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Les installer à la base' }).click();
   let e = await etat();
   ok(e.phare.survivants.vasko === 'installe' && e.phare.survivants.rhea === 'installe', 'sauvetage : Vasko et Rhéa installés');
   await page.waitForTimeout(700);

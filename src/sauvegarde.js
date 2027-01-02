@@ -13,7 +13,7 @@
 // Code d'export : « EPAVE<version>-<base64 url du JSON>-<somme de contrôle> ».
 // EC : le même code sert de fichier de sauvegarde (Options : « Exporter un fichier »,
 // « Importer un fichier »). Copies de secours (CLE_COPIES) : les COPIES_MAX dernières, une à
-// chaque retour au Phare (partie.copieDeSecours(), appelée par main.js) ; partie.copies()
+// chaque retour à la base (partie.copieDeSecours(), appelée par main.js) ; partie.copies()
 // les liste (la plus récente d'abord), partie.restaurerCopie(i) en recharge une d'un clic ;
 // partie.etatStockage() dit si la sauvegarde principale est illisible (écran titre), ou
 // 'plus-recente' : écrite par une version plus récente du jeu (onglet resté ouvert pendant une
@@ -36,7 +36,7 @@ import { validerPrises } from './prises.js';
 import { ECHANTILLONS_PAR_GREFFE } from '../data/prises.js';
 import { secteursDepart, validerSecteurs, migrerSecteurs, tousObjectifs } from './secteurs.js'; // EC
 import { vaisseauxHistoire } from './flotte.js';
-import { phareDepart, validerPhare } from './phareVivant.js'; // Phare vivant
+import { phareDepart, validerPhare } from './phareVivant.js'; // Vie de la base
 import { validerTracteur } from './tracteur.js'; // RT
 import { baseDepart, validerBase } from './base.js'; // la base
 import { coeurDepart, validerCoeur } from './coeur.js'; // le coeur et sa boucle
@@ -50,7 +50,7 @@ const CLE = 'epave.partie';
 const CLE_SECOURS = 'epave.partie.secours';
 const CLE_COPIES = 'epave.partie.copies'; // EC : copies de secours
 const COPIES_MAX = 3;
-// Phare vivant : copie brute d'une sauvegarde juste avant qu'elle ne soit migrée (les
+// Vie de la base : copie brute d'une sauvegarde juste avant qu'elle ne soit migrée (les
 // MIGRATION_COPIES_MAX dernières versions différentes, jamais effacées par le jeu). Relue
 // seulement à la main (Options, essais) : rien ne se perd, même si une migration se trompait.
 const CLE_AVANT_MIGRATION = 'epave.partie.avant-migration';
@@ -58,7 +58,7 @@ const MIGRATION_COPIES_MAX = 3;
 
 // Migrations : MIGRATIONS[n] transforme une sauvegarde de version n en version n + 1.
 // v1 (E1) -> v2 (E2) : ajout de l'expédition en cours (aucune en E1).
-// v2 (E2) -> v3 (E2b) : le carburant quitte les réserves du Phare pour la soute du vaisseau
+// v2 (E2) -> v3 (E2b) : le carburant quitte les réserves de la base pour la soute du vaisseau
 //   (remplie) ; une expédition en cours est gardée (graine, cargaison, contamination, durée),
 //   mais sa galaxie a été agrandie et ses points d'intérêt replacés : le vaisseau garde sa
 //   place relative (même fraction du rayon), la carte est à redécouvrir (brouillard et états
@@ -85,7 +85,7 @@ const MIGRATION_COPIES_MAX = 3;
 // v7 (E7a) -> v8 (E10) : crises de campagne. Nouveau champ crise (crises.js : aucune crise
 //   active, aucune résolue, épaves visitées comptées à partir de 0).
 // v8 (E10) -> v9 (E8) : héros complet (heros.js, validerHeros : niveau et XP gardés, voies à 0,
-//   équipement de départ) et consommables gardés au Phare ({ stimpak: 2, batterie: 1, kit: 1 }).
+//   équipement de départ) et consommables gardés à la base ({ stimpak: 2, batterie: 1, kit: 1 }).
 // v9 (E8) -> v10 (E5) : abordage. Nouveaux champs de la partie : journaux et plans trouvés
 //   (vides) ; une expédition en cours est gardée, sans épave abordée (ses champs abordage,
 //   epaves et pvHeros : sauvegardeAbordage.js). Les consommables sont ceux d'E8 (heros.js).
@@ -97,15 +97,15 @@ const MIGRATION_COPIES_MAX = 3;
 //   (aucun choix en attente) , retirés en v19.
 // v13 (E6) -> v14 (EC) : secteurs et chapitres. Nouveau champ secteurs (src/secteurs.js,
 //   migrerSecteurs) : le record de palier devient un avancement de secteur (gardiens abattus
-//   = secteurs libérés, galaxies de profondeur atteinte visitées), expliqué une fois au Phare.
+//   = secteurs libérés, galaxies de profondeur atteinte visitées), expliqué une fois à la base.
 //   Tout le reste est gardé tel quel ; une expédition en cours continue dans sa galaxie.
-// v14 (EC) -> v15 (Phare vivant) : nouveau champ phare (src/phareVivant.js : survivants,
-//   plans, faisceaux notés, journal du Phare). Idempotente : un champ phare déjà là est
+// v14 (EC) -> v15 (Vie de la base) : nouveau champ phare (src/phareVivant.js : survivants,
+//   plans, faisceaux notés, journal de la base). Idempotente : un champ phare déjà là est
 //   gardé (validé). Les survivants et plans des objectifs déjà faits ne sont pas inventés
-//   ici : ils arrivent au prochain passage au Phare (synchroniser), comme en jeu ; une
+//   ici : ils arrivent au prochain passage à la base (synchroniser), comme en jeu ; une
 //   expédition ou un abordage en cours continuent tels quels. Une copie brute de la
 //   sauvegarde est gardée avant (CLE_AVANT_MIGRATION).
-// v15 (Phare vivant) -> v16 (RT) : épaves légendaires à quai (phare.quais, vide) ; une expédition
+// v15 (Vie de la base) -> v16 (RT) : épaves légendaires à quai (phare.quais, vide) ; une expédition
 //   en cours gagne tracteur (aucune épave en remorque) et debris (aucun ramassé). Rien d'autre
 //   ne bouge : un plan de rayon tracteur déjà retrouvé devient simplement constructible.
 // v16 (RT) -> v17 (la base) : nouveau champ base (src/base.js : niveaux et terrains, vides). Tout ce
@@ -220,7 +220,7 @@ function nouvelEtat() {
     crise: criseDepart(), // E10
     baie: baieDepart(nouvelleGraine()), // E7b
     secteurs: secteursDepart(), // EC
-    phare: phareDepart(), // Phare vivant
+    phare: phareDepart(), // Vie de la base
     base: baseDepart(),
     coeur: coeurDepart(), comptoir: comptoirDepart(), regie: regieDepart(), palmares: validerPalmares(),
   };
@@ -262,7 +262,7 @@ function valider(d) {
     ...validerPartieAbordage(d), // E5 : journaux, plans
     baie: validerBaie(d.baie), // E7b : récupérateurs, sorties, signaux
     secteurs: validerSecteurs(d.secteurs), // EC : secteurs et chapitres
-    phare: validerPhare(d.phare), // Phare vivant : survivants, plans, faisceaux, journal
+    phare: validerPhare(d.phare), // Vie de la base : survivants, plans, faisceaux, journal
     base: validerBase(d.base), // niveaux et terrains des bâtiments
     coeur: validerCoeur(d.coeur), comptoir: validerComptoir(d.comptoir), regie: validerRegie(d.regie), palmares: validerPalmares(d.palmares), // la boucle, les visiteurs, les ordres, les trophées
   };
@@ -342,7 +342,7 @@ function validerExpedition(x, capacite = capaciteSoute()) {
   };
 }
 
-// Phare vivant : avant de migrer une sauvegarde lue dans le stockage, sa copie brute est
+// Vie de la base : avant de migrer une sauvegarde lue dans le stockage, sa copie brute est
 // gardée (une fois par contenu différent, les MIGRATION_COPIES_MAX dernières).
 function garderAvantMigration(brut, donnees) {
   const v = Number(donnees?.version) || 1;
@@ -531,7 +531,7 @@ export const partie = {
   },
 
   // --- EC : copies de secours, fichier de sauvegarde -----------------------------------
-  // Copie de l'état actuel (au retour au Phare) ; on garde les COPIES_MAX dernières.
+  // Copie de l'état actuel (au retour à la base) ; on garde les COPIES_MAX dernières.
   copieDeSecours() {
     if (!partie.etat) return false;
     try {
@@ -582,7 +582,7 @@ export const partie = {
     return { nom: `epave-${j.getFullYear()}-${deux(j.getMonth() + 1)}-${deux(j.getDate())}-${deux(j.getHours())}h${deux(j.getMinutes())}.epave`, texte: `${code}\n` };
   },
 
-  // Phare vivant : copies brutes gardées avant une migration, la plus récente d'abord :
+  // Vie de la base : copies brutes gardées avant une migration, la plus récente d'abord :
   // [{ i, le, de, vers, lisible }] ; restaurerAvantMigration(i) recharge l'une d'elles (migrée).
   copiesAvantMigration() {
     try {

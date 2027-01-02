@@ -66,10 +66,10 @@ async function chercherEnnemi(page, type) {
 
 async function nouvellePartieJusquAuDepart(page, nom) {
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
-  ok(await ecran(page) === 'phare', `${nom} : nouvelle partie, on arrive au Phare`);
+  ok(await ecran(page) === 'phare', `${nom} : nouvelle partie, on arrive à la base`);
   const e = await partieEtat(page);
   note(`${nom} : réserves au départ ${JSON.stringify(e.ressources)}`);
-  // Chantier : par le module du Phare.
+  // Chantier : par le module de la base.
   await page.locator('#ecran-phare .module[data-id="chantier"]').click(); if (await page.locator('.phare-base').count()) await page.locator('.base-entrer').click();
   ok(await ecran(page) === 'chantier', `${nom} : le module Chantier ouvre le Chantier`);
   await page.waitForTimeout(400);
@@ -84,7 +84,7 @@ async function nouvellePartieJusquAuDepart(page, nom) {
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${dossier}/${nom}-chantier-armement.png` });
   await page.locator('#ecran-chantier .ch-retour').click();
-  ok(await ecran(page) === 'phare', `${nom} : retour au Phare`);
+  ok(await ecran(page) === 'phare', `${nom} : retour à la base`);
   await page.screenshot({ path: `${dossier}/${nom}-phare.png` });
   await page.locator('.bouton-partir').click();
   ok(await ecran(page) === 'preparation', `${nom} : « Partir en expédition » ouvre « Préparer l'expédition »`);
@@ -329,21 +329,21 @@ for (const graine of graines) {
   // Retour et bilan.
   const cargo = (await ex(page)).cargaison;
   await page.locator('.cmd-bouton[data-id="rentrer"]').click();
-  await page.getByRole('button', { name: 'Rentrer au Phare', exact: true }).last().click();
-  ok(await ecran(page) === 'bilan', `${nom} : bilan après « Rentrer au Phare »`);
+  await page.getByRole('button', { name: 'Rentrer à la base', exact: true }).last().click();
+  ok(await ecran(page) === 'bilan', `${nom} : bilan après « Rentrer à la base »`);
   const texteBilan = (await page.locator('#ecran-bilan').textContent()).replace(/\s+/g, ' ');
   ok(/Galaxies traversées/i.test(texteBilan), `${nom} : bilan : ${texteBilan.slice(0, 260)}`);
   await page.screenshot({ path: `${dossier}/${nom}-bilan.png` });
   await page.locator('#ecran-bilan .bouton-principal').click();
-  // EC : le gardien abattu rallume un faisceau du Phare, annoncé par une fenêtre.
+  // EC : le gardien abattu rallume un faisceau de la base, annoncé par une fenêtre.
   const faisceau = await page.locator('dialog[open].fenetre-faisceau').waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
-  ok(faisceau, `${nom} : au Phare, la fenêtre « faisceau rallumé »`);
+  ok(faisceau, `${nom} : à la base, la fenêtre « faisceau rallumé »`);
   if (faisceau) await page.locator('dialog[open].fenetre-faisceau').getByRole('button', { name: 'Continuer' }).click();
   await page.waitForTimeout(300);
-  // Phare vivant : les survivants retrouvés pendant le chapitre arrivent après le faisceau.
+  // Vie de la base : les survivants retrouvés pendant le chapitre arrivent après le faisceau.
   if (await page.locator('dialog.fenetre-sauvetage[open]').waitFor({ timeout: 2500 }).then(() => true).catch(() => false)) {
-    note(`${nom} : sauvetage au Phare (${await page.locator('dialog.fenetre-sauvetage[open] .pv-sauvetage').getAttribute('data-survivants')})`);
-    await page.locator('dialog.fenetre-sauvetage[open]').getByRole('button', { name: /installer au Phare/i }).click();
+    note(`${nom} : sauvetage à la base (${await page.locator('dialog.fenetre-sauvetage[open] .pv-sauvetage').getAttribute('data-survivants')})`);
+    await page.locator('dialog.fenetre-sauvetage[open]').getByRole('button', { name: /installer à la base/i }).click();
     await page.waitForTimeout(300);
   }
   const r = (await partieEtat(page)).ressources;

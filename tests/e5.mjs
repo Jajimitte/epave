@@ -254,7 +254,7 @@ const sansDefilement = (page) => page.evaluate(() => document.scrollingElement.s
   await page.evaluate(() => window.EPAVE.abordage.ab.essai.blesser(9999));
   await page.waitForSelector('dialog[open]', { timeout: 10000 });
   const chute = await page.locator('dialog[open]').textContent();
-  ok(/Héros à terre/.test(chute) && /Perdu dans l'épave/.test(chute), 'chute : écran « Héros à terre », ce qui est perdu');
+  ok(/Kael est tombé/.test(chute) && /Perdu dans l'épave/.test(chute), 'chute : écran « Kael est tombé », ce qui est perdu');
   await page.screenshot({ path: `${dossier}/e5-chute.png` });
   await page.getByRole('button', { name: 'Retour au vaisseau' }).click();
   await page.waitForFunction(() => window.EPAVE.expedition.pret && window.EPAVE.ecrans.actuel === 'expedition', null, { timeout: 60000 });

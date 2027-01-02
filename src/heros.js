@@ -9,7 +9,7 @@
 //   experience : XP accumulée dans le niveau actuel ; points : points de compétence pas encore
 //   dépensés ; voies : rang de chaque voie (points investis) ; pvMax : celui de statsHeros,
 //   recopié à chaque changement (lecture rapide pour l'abordage).
-// Champ consommables : { stimpak, batterie, kit } (gardés au Phare, emportés en expédition).
+// Champ consommables : { stimpak, batterie, kit } (gardés à la base, emportés en expédition).
 //
 // API :
 // - statsHeros(etat) -> { pvMax, degats, defense, porteeLampe, batteries, vitesse } (base,

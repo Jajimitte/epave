@@ -44,7 +44,7 @@ export const BAIE = {
   signauxMax: 50, // notes gardées dans les Archives
 };
 
-// Escorte de Rhéa (survivante du Phare, data/survivants.js) : multiplicateurs, comme un trait.
+// Escorte de Rhéa (survivante de la base, data/survivants.js) : multiplicateurs, comme un trait.
 export const ESCORTE = { risque: 0.6, butin: 1.2 };
 
 // Traits : un par récupérateur. Multiplicateurs (absents = 1). ressources : multiplie une ressource.
@@ -57,7 +57,7 @@ export const TRAITS = [
   { id: 'mineur', nom: { f: 'Ancienne mineuse', m: 'Ancien mineur' }, description: 'Sait lire la roche : bien plus de minerai.', ressources: { minerai: 1.6 } },
 ];
 
-// Objets confiés : pris dans les consommables du Phare (champ consommables, E8) au départ.
+// Objets confiés : pris dans les consommables de la base (champ consommables, E8) au départ.
 // rendu : rendu au retour s'il n'a pas servi. Multiplicateurs comme les traits.
 export const OBJETS_BAIE = [
   { id: 'stimpak', effet: 'Soigne une blessure sur place : repos bien plus court. Rendu s\'il ne sert pas.', reposBlesse: 0.4, rendu: true },
@@ -75,8 +75,8 @@ export const NOMS_BAIE = {
 export const TEXTES_BAIE = {
   titre: "Baie d'expédition",
   sousTitre: 'Récupérateurs : {n} sur {max}',
-  retour: 'Phare',
-  retourAide: 'Revenir au Phare (Échap)',
+  retour: 'Base',
+  retourAide: 'Revenir à la base (Échap)',
   quai: 'Le quai',
   couchetteLibre: 'Couchette libre',
   recruter: 'Recruter',

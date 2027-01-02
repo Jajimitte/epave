@@ -48,7 +48,7 @@ export const RANG_MAX_VOIE = 10;
 export const VOIES = [
   {
     id: 'combat', nom: 'Combat', couleur: '#e2853f',
-    description: 'Encaisser plus longtemps que ce qu\'il y a dans les épaves.',
+    description: 'Prendre des coups et rester debout.',
     competences: [
       { rang: 1, id: 'poigne', nom: 'Poigne ferme', bonus: { degatsHeros: 10 } },
       { rang: 2, id: 'cuir', nom: 'Cuir épais', bonus: { pvHeros: 10 } },
@@ -91,13 +91,13 @@ export const VOIES = [
       { rang: 3, id: 'onde', nom: 'Onde', active: true, recharge: 20, duree: 3, effet: 'repousser',
         description: 'Une onde repousse et étourdit ce qui vous entoure pendant trois secondes.' },
       { rang: 4, id: 'instinct', nom: 'Instinct', bonus: { defenseHeros: 10 } },
-      { rang: 5, id: 'regard', nom: 'Regard sans fond', bonus: { porteeLampe: 15 } },
+      { rang: 5, id: 'regard', nom: 'Œil de fond', bonus: { porteeLampe: 15 } },
       { rang: 6, id: 'calme', nom: 'Calme', bonus: { contamination: -10 } },
       { rang: 7, id: 'briser', nom: 'Briser l\'Écho', active: true, recharge: 40, duree: 5, effet: 'reveler', bonus: { degatsHeros: 40 },
         description: 'Ce qui se cache hors de la lumière apparaît cinq secondes et souffre (+40 %).' },
       { rang: 8, id: 'sixieme', nom: 'Sixième sens', bonus: { xp: 10 } },
       { rang: 9, id: 'volonte', nom: 'Volonté', bonus: { pvHeros: 10 } },
-      { rang: 10, id: 'abime', nom: 'Abîme apprivoisé', bonus: { contamination: -15, butin: 5 } },
+      { rang: 10, id: 'abime', nom: 'Habitué au noir', bonus: { contamination: -15, butin: 5 } },
     ],
   },
 ];
@@ -105,7 +105,7 @@ export const VOIES = [
 // Noms lisibles des bonus (fiche du héros, Atelier).
 export const NOMS_BONUS = {
   degatsArmes: 'armes du vaisseau', bouclierMax: 'bouclier', coqueMax: 'coque', vitesse: 'vitesse',
-  degatsHeros: 'dégâts du héros', pvHeros: 'points de vie', defenseHeros: 'défense', butin: 'butin',
+  degatsHeros: 'dégâts de Kael', pvHeros: 'points de vie', defenseHeros: 'défense', butin: 'butin',
   contamination: 'contamination', porteeLampe: 'portée de la lampe', batteries: 'batteries', xp: 'expérience',
   prixAtelier: 'prix de l\'Atelier',
 };
@@ -139,7 +139,7 @@ export const EQUIPEMENT = [
   { id: 'plaques', emplacement: 'armure', nom: 'Plaques de coque', fabrication: { ferraille: 70, minerai: 25, echantillons: 3 }, stats: { defense: 6, pvMax: 25 },
     description: 'Découpées dans une épave et mises à sa taille.' },
   { id: 'exo', emplacement: 'armure', nom: 'Exo-armure', fabrication: { ferraille: 130, minerai: 55, echantillons: 10 }, stats: { defense: 10, pvMax: 45, vitesse: -5 },
-    description: 'Lourde, lente, presque rassurante.' },
+    description: 'Elle pèse une tonne, mais on s\'y sent à l\'abri.' },
   // Outils
   { id: 'pince', emplacement: 'outil', nom: 'Pince de récupérateur', stats: {},
     description: 'Pour ce qui ne veut pas se détacher.' },
@@ -151,17 +151,17 @@ export const EQUIPEMENT = [
     description: 'Il lit les vieilles mémoires. On apprend plus vite avec.' },
   // Lampes
   { id: 'frontale', emplacement: 'lampe', nom: 'Lampe frontale', stats: {},
-    description: 'Un cercle jaune et rien autour.' },
+    description: 'Un petit rond jaune. C\'est mieux que rien.' },
   { id: 'torche', emplacement: 'lampe', nom: 'Torche de chantier', prix: { ferraille: 30 }, stats: { porteeLampe: 2, batteries: 1 },
     description: 'Plus loin, plus longtemps.' },
   { id: 'projecteur', emplacement: 'lampe', nom: 'Projecteur ambré', fabrication: { ferraille: 50, minerai: 15, echantillons: 3 }, stats: { porteeLampe: 3, batteries: 2 },
     description: 'Une lumière chaude. Ils n\'aiment pas ça.' },
-  { id: 'phareportatif', emplacement: 'lampe', nom: 'Phare portatif', fabrication: { ferraille: 95, minerai: 35, echantillons: 9 }, stats: { porteeLampe: 6, batteries: 3 },
-    description: 'Un morceau du Phare, emporté à l\'épaule.' },
+  { id: 'phareportatif', emplacement: 'lampe', nom: 'Lanterne de poche', fabrication: { ferraille: 95, minerai: 35, echantillons: 9 }, stats: { porteeLampe: 6, batteries: 3 },
+    description: 'On l\'a décrochée d\'un couloir de la base. Elle éclaire très loin.' },
 ];
 
 // --- Consommables --------------------------------------------------------------------------
-// Gardés au Phare (champ consommables), emportés en expédition, utilisables tant qu'il en
+// Gardés à la base (champ consommables), emportés en expédition, utilisables tant qu'il en
 // reste. max : stock au plus. fabrication : à l'Atelier. ou : 'abordage' (à pied, E5) ou
 // 'espace' (dans le vaisseau). effet : soin (pv du héros), batterie (+1 charge de lampe),
 // coque (% de la coque réparée).
@@ -184,7 +184,7 @@ export const TEXTES_HEROS = {
   nom: 'Kael',
   metier: 'Récupérateur',
   histoire: 'Kael récupère des trucs pour la Régie, qui l\'a envoyé à la concession 40. Son armure n\'est pas à lui. Pour le reste, il faut retrouver ses journaux.',
-  ficheTitre: 'Fiche du héros',
+  ficheTitre: 'Fiche de Kael',
   niveau: 'Niveau {n}',
   niveauMax: 'Niveau maximal',
   xp: '{x} / {max} XP',
@@ -203,15 +203,15 @@ export const TEXTES_HEROS = {
   statsNoms: { pvMax: 'Points de vie', degats: 'Dégâts', defense: 'Défense', porteeLampe: 'Lampe', batteries: 'Batteries', vitesse: 'Allure' },
   pointDepense: '{voie} : rang {n}.',
   competenceAcquise: 'Nouvelle compétence : {nom}.',
-  niveauGagne: 'Kael passe au niveau {n} : 1 point de compétence à dépenser (Phare, Atelier ou fiche).',
+  niveauGagne: 'Kael passe au niveau {n} : 1 point de compétence à dépenser (Base, Atelier ou fiche).',
   xpGain: '+{n} XP',
   trouvaille: 'Trouvé : {nom}.',
   sacPlein: '{nom} trouvé, mais le sac est plein.',
   // Atelier
   atelierTitre: 'Atelier',
   atelierSous: 'L\'établi du récupérateur',
-  retour: 'Phare',
-  retourAide: 'Revenir au Phare (Échap)',
+  retour: 'Base',
+  retourAide: 'Revenir à la base (Échap)',
   ongletEquipement: 'Équipement',
   ongletConsommables: 'Consommables',
   ongletCompetences: 'Compétences',
@@ -227,7 +227,7 @@ export const TEXTES_HEROS = {
   fabrique: '{nom} fabriqué et équipé.',
   consommableFabrique: '{nom} fabriqué ({n} en stock).',
   equipeAnnonce: '{nom} équipé.',
-  bonusTitre: 'Bonus du héros',
+  bonusTitre: 'Bonus de Kael',
   bonusAucun: 'Aucun bonus : investissez des points ou changez d\'équipement.',
   emporteTitre: 'Emportés en expédition',
   emporteTexte: 'Tout le stock part avec Kael. Le kit de réparation s\'utilise en vol (bouton sous la soute) ; stimpaks et batteries servent à bord des épaves. On en trouve aussi en fouillant débris, signaux et épaves.',
@@ -237,5 +237,5 @@ export const TEXTES_HEROS = {
   kitInutile: 'La coque est intacte.',
   kitAucun: 'Plus de kit de réparation.',
   kitBouton: 'Kit de réparation (coque +30 %)',
-  ficheAide: 'Fiche du héros',
+  ficheAide: 'Fiche de Kael',
 };

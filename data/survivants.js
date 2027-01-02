@@ -1,29 +1,29 @@
-// Survivants du Phare vivant (étape « Phare vivant », 21 décembre). Aucune logique ici :
+// Survivants de la base vivant (étape « Vie de la base », 21 décembre). Aucune logique ici :
 // src/phareVivant.js lit ces valeurs. Noms et histoires originaux, ton sec et sombre.
 //
 // Un survivant se trouve pendant les expéditions, en faisant l'objectif d'un secteur qui le
 // cache (objectif : id d'un objectif de data/secteurs.js : épave clé fouillée, survivant
-// ramené à bord, débris retrouvés). Il monte alors à bord ; au retour au Phare, la fenêtre de
+// ramené à bord, débris retrouvés). Il monte alors à bord ; au retour à la base, la fenêtre de
 // sauvetage le présente, puis il s'installe à son emplacement (data/phareVivant.js) et son
 // service devient utilisable, sur l'écran du module qui l'accueille.
 //
 // - metier : ce qu'il était, affiché sous son nom.
-// - histoire : quelques lignes sombres (fenêtre de sauvetage, fiche du Phare).
+// - histoire : quelques lignes sombres (fenêtre de sauvetage, fiche de la base).
 // - indice : où le chercher, pour qu'un joueur tranquille sache quoi faire.
-// - emplacement : id de l'emplacement du Phare qu'il occupe (data/phareVivant.js).
+// - emplacement : id de l'emplacement de la base qu'il occupe (data/phareVivant.js).
 // - service : { id, nom, texte } ; id lu par le code :
 //   'archives' (lire les journaux de bord trouvés), 'troc' (échanges de TROC),
 //   'mecanique' (remise sur les niveaux du Chantier, REMISE_MECANIQUE),
 //   'soins' (un stimpak par retour, contre SOINS.cout), 'releves' (bonus de modificateurs),
 //   'prelevement' (plus d'échantillons sur les prises, data/prises.js), 'escorte' (ESCORTE de data/baie.js).
 // - bonus : bonus de modificateurs (src/modificateurs.js, source « phare ») une fois installé.
-// - arrivee : la ligne du journal du Phare quand il franchit le sas.
+// - arrivee : la ligne du journal de la base quand il franchit le sas.
 
 export const SURVIVANTS = [
   {
-    id: 'ilse', nom: 'Ilse', metier: 'Archiviste du Phare', genre: 'f',
+    id: 'ilse', nom: 'Ilse', metier: 'Archiviste de la base', genre: 'f',
     objectif: 's1a-epave',
-    histoire: "Elle s'occupait des registres du Phare. Quand les routes ont fermé, elle est partie sur l'Opale avec toutes ses caisses de papier, et elle a dormi deux ans à côté. Elle se souvient de tous les noms, sauf du sien, certains matins.",
+    histoire: "Elle s'occupait des registres de la base. Quand les routes ont fermé, elle est partie sur l'Opale avec toutes ses caisses de papier, et elle a dormi deux ans à côté. Elle se souvient de tous les noms, sauf du sien, certains matins.",
     indice: "Il y a peut-être encore quelqu'un à bord du ravitailleur Opale, à Vael-Cendre.",
     emplacement: 'archives',
     service: { id: 'archives', nom: 'Lecture des journaux', texte: 'Ilse lit et range les journaux de bord que vous rapportez. Vous pouvez les lire aux Archives.' },
@@ -60,7 +60,7 @@ export const SURVIVANTS = [
   {
     id: 'orvel', nom: 'Orvel', metier: 'Mécanicien des quais', genre: 'm',
     objectif: 's2b-survivant',
-    histoire: "Il vivait dans un caisson de réparation, au milieu des débris. Il connaît tous les vaisseaux qui sont passés au Phare, et il sait ce qui leur est arrivé. Il parle peu, et il fait un prix à ceux qui reviennent entiers.",
+    histoire: "Il vivait dans un caisson de réparation, au milieu des débris. Il connaît tous les vaisseaux qui sont passés à la base, et il sait ce qui leur est arrivé. Il parle peu, et il fait un prix à ceux qui reviennent entiers.",
     indice: "Un caisson de réparation, dans les débris gelés des Quais noyés.",
     emplacement: 'poste-mecanique',
     service: { id: 'mecanique', nom: 'Mécanique', texte: 'Orvel travaille au Chantier : les niveaux du vaisseau coûtent 15 % de moins.' },
@@ -82,11 +82,11 @@ export const SURVIVANTS = [
     indice: "Il y a une pilote vivante dans son cockpit, dans la Gorge Ardente.",
     emplacement: 'escorte',
     service: { id: 'escorte', nom: 'Escorte', texte: "Rhéa accompagne les gens de la Baie : ils sont beaucoup moins blessés et rapportent 20 % de plus." },
-    arrivee: "Rhéa a fait trois fois le tour du Phare avant de se poser. Elle cherchait les autres vaisseaux.",
+    arrivee: "Rhéa a fait trois fois le tour de la base avant de se poser. Elle cherchait les autres vaisseaux.",
   },
 ];
 
-// Troc de Maren : ce qu'on donne contre ce qu'on reçoit (réserves du Phare).
+// Troc de Maren : ce qu'on donne contre ce qu'on reçoit (réserves de la base).
 export const TROC = [
   { id: 'ferraille-minerai', donne: { ferraille: 20 }, recoit: { minerai: 10 } },
   { id: 'minerai-echantillons', donne: { minerai: 15 }, recoit: { echantillons: 3 } },
@@ -97,5 +97,5 @@ export const TROC = [
 // Mécanique d'Orvel : remise en % sur les niveaux des modules du vaisseau (arrondie au-dessus).
 export const REMISE_MECANIQUE = 15;
 
-// Soins de Hesse : un stimpak par retour au Phare, contre ce coût.
+// Soins de Hesse : un stimpak par retour à la base, contre ce coût.
 export const SOINS = { cout: { echantillons: 3 }, consommable: 'stimpak' };

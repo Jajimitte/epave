@@ -153,8 +153,8 @@ export const ARMES_CHANTIER = [
 export const TEXTES_CHANTIER = {
   titre: 'Chantier',
   sousTitre: 'Vaisseau amarré',
-  retour: 'Phare',
-  retourAide: 'Retour au Phare',
+  retour: 'Base',
+  retourAide: 'Retour à la base',
   ongletModules: 'Modules',
   ongletArmement: 'Armement',
   niveau: 'Niveau',

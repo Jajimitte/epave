@@ -63,7 +63,7 @@ const phare = creerPhare({
   baie: () => ecrans.afficher('baie'), // E7b
   menu: () => { partie.sauverMaintenant(); ecrans.afficher('titre'); },
 });
-// EC : une copie de secours à chaque retour au Phare (les trois dernières sont gardées).
+// EC : une copie de secours à chaque retour à la base (les trois dernières sont gardées).
 const expedition = creerExpedition({ terminer: (bilan) => { partie.copieDeSecours(); ecrans.afficher('bilan', bilan); } });
 const bilan = creerBilan({ continuer: () => ecrans.afficher('phare') });
 const chantier = creerChantier({ retour: () => ecrans.afficher('phare') });

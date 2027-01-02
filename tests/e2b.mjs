@@ -187,9 +187,9 @@ async function mesurerFluidite(page, ms = 3000) {
   await page.waitForFunction(() => window.EPAVE.expedition.pret, null, { timeout: 30000 });
   ok((await page.locator('.exp-soute-valeur').textContent()) === '4/4', 'départ : soute pleine affichée (4/4)');
   const G = graine('grande', 'lourde');
-  await page.getByRole('button', { name: 'Rentrer au Phare' }).click();
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
-  await page.getByRole('button', { name: 'Retour au Phare' }).click();
+  await page.getByRole('button', { name: 'Rentrer à la base' }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).click();
+  await page.getByRole('button', { name: 'Retour à la base' }).click();
   await page.evaluate((g) => window.EPAVE.partir(g), G);
   let e = await etat(page);
   ok(e.taille === 'grande' && e.rayon === TAILLES.find((t) => t.id === 'grande').rayon, `grande galaxie ${e.nom} (rayon ${e.rayon}, ${e.pois.length} points d'intérêt)`);
@@ -498,17 +498,17 @@ async function mesurerFluidite(page, ms = 3000) {
     await fermerPanneau(page);
   }
   ok(trouve, 'au moins une planète donne du carburant');
-  // Retour au Phare : rien n'est gardé ; nouveau départ : soute pleine.
+  // Retour à la base : rien n'est gardé ; nouveau départ : soute pleine.
   await page.evaluate(() => { window.EPAVE.partie.etat.expedition.carburant = 1; });
-  await page.getByRole('button', { name: 'Rentrer au Phare' }).tap();
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).tap();
-  // E3 : le bilan montre le carburant restant (parcours), mais il n'est pas rapporté au Phare.
+  await page.getByRole('button', { name: 'Rentrer à la base' }).tap();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).tap();
+  // E3 : le bilan montre le carburant restant (parcours), mais il n'est pas rapporté à la base.
   ok(!(await page.locator('#ecran-bilan').evaluate((b) => { const c = b.cloneNode(true); c.querySelector('.bilan-chiffres')?.remove(); return c.textContent; })).includes('Carburant'), 'écran de retour : le carburant n\'est pas rapporté');
-  await page.getByRole('button', { name: 'Retour au Phare' }).tap();
+  await page.getByRole('button', { name: 'Retour à la base' }).tap();
   const res = await page.evaluate(() => window.EPAVE.partie.etat.ressources);
-  ok(!('carburant' in res), 'réserves du Phare sans carburant');
+  ok(!('carburant' in res), 'réserves de la base sans carburant');
   await page.locator('.barre-ressources').tap();
-  ok(!(await page.locator('dialog[open]').textContent()).includes('Carburant'), 'fenêtre des réserves du Phare sans carburant');
+  ok(!(await page.locator('dialog[open]').textContent()).includes('Carburant'), 'fenêtre des réserves de la base sans carburant');
   await fermerPanneau(page);
   await page.screenshot({ path: `${dossier}/390-phare.png` });
   await page.getByRole('button', { name: /Partir en expédition/ }).tap();
@@ -574,9 +574,9 @@ for (const [l, h] of [[390, 844], [844, 390]]) {
   await un('touchEnd');
   ok(j1.y < j0.y - 40, `joystick : le vaisseau monte (${Math.round(j1.y - j0.y)})`);
   // Écran Commandes au doigt.
-  await page.getByRole('button', { name: 'Rentrer au Phare' }).tap();
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).tap();
-  await page.getByRole('button', { name: 'Retour au Phare' }).tap();
+  await page.getByRole('button', { name: 'Rentrer à la base' }).tap();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).tap();
+  await page.getByRole('button', { name: 'Retour à la base' }).tap();
   await page.getByRole('button', { name: 'Options' }).tap();
   await page.waitForTimeout(250);
   await page.screenshot({ path: `${dossier}/${l}-options.png` });
@@ -622,7 +622,7 @@ for (const [l, h] of [[390, 844], [844, 390]]) {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${dossier}/1366-migration-e2.png` });
   const d = await sauvegarde(page);
-  ok(d.version === VERSION && !('carburant' in d.ressources) && d.ressources.ferraille === 40 && d.expeditions === 3 && !d.expedition.note, 'migration v2 -> actuelle : carburant retiré du Phare, le reste gardé');
+  ok(d.version === VERSION && !('carburant' in d.ressources) && d.ressources.ferraille === 40 && d.expeditions === 3 && !d.expedition.note, 'migration v2 -> actuelle : carburant retiré de la base, le reste gardé');
   // Code d'export d'E2 : même migration.
   const code = await page.evaluate((G) => {
     const json = JSON.stringify({ version: 2, ressources: { ferraille: 5, carburant: 9 }, expedition: { graine: G, x: 0, y: 0, cargaison: { carburant: 3 } } });

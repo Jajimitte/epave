@@ -3,10 +3,10 @@
 //
 // Une épave légendaire est une épave ordinaire de sa galaxie, marquée (p.legende = id, p.nom) :
 // aucun point n'est ajouté ni déplacé, les sauvegardes d'expédition en cours restent justes.
-// Prise par le faisceau du Phare, elle l'est pour toujours, même si le vaisseau tombe ensuite.
+// Prise par le faisceau de la base, elle l'est pour toujours, même si le vaisseau tombe ensuite.
 //
 // État : etat.phare.quais = { id: 'vue' (repérée en expédition) | 'arrivee' (emportée par le
-//   faisceau, fenêtre du quai à montrer) | 'amarree' (vue au Phare) } ;
+//   faisceau, fenêtre du quai à montrer) | 'amarree' (vue à la base) } ;
 //   etat.expedition.tracteur = null | { id, x, y, actif, vagues } : épave remorquée, ou lâchée
 //   en route (elle reste où elle est jusqu'à la fin de l'expédition ou au prochain saut) ;
 //   etat.expedition.debris : débris ramassés dans cette galaxie, « i.k » séparés par « ; ».

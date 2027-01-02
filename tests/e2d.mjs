@@ -4,7 +4,7 @@
 // approche de chaque type de sortie, zone morte (aller et retour, 10 millions de km),
 // distorsion (traversée, arrêt automatique sur une découverte, sortie vers la zone morte),
 // qualité graphique, rechargement en cours d'expédition, migration d'une sauvegarde d'E2b,
-// retour au Phare, WebGL absent, mesures de temps par image, captures téléphone et PC.
+// retour à la base, WebGL absent, mesures de temps par image, captures téléphone et PC.
 // Nécessite Playwright. Chromium y tourne avec un WebGL logiciel (voir navigateur.mjs) :
 // les temps mesurés ici sont ceux d'un rendu sur processeur, bien plus lent qu'un vrai GPU.
 // Compte les échecs, ne s'arrête pas.
@@ -439,15 +439,15 @@ async function poserVitrine(page) {
   ok(Math.abs(e.x - avant.expedition.x) < 1 && Math.abs(e.y - avant.expedition.y) < 1, 'recharger puis Continuer : même endroit');
   ok(Math.abs(e.champVise - champRetenu) < 2, `niveau de zoom retenu (${Math.round(e.champVise)})`);
 
-  // j. Retour au Phare.
+  // j. Retour à la base.
   await commande(page, 'rentrer').click();
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).click();
   await page.waitForTimeout(300);
-  ok(await page.locator('#ecran-bilan').isVisible(), 'Rentrer au Phare : bilan affiché');
+  ok(await page.locator('#ecran-bilan').isVisible(), 'Rentrer à la base : bilan affiché');
   await page.screenshot({ path: `${dossier}/1366-bilan.png` });
-  await page.getByRole('button', { name: 'Retour au Phare' }).click();
+  await page.getByRole('button', { name: 'Retour à la base' }).click();
   await page.waitForTimeout(300);
-  ok(await page.locator('#ecran-phare').isVisible(), 'retour au Phare');
+  ok(await page.locator('#ecran-phare').isVisible(), 'retour à la base');
   await page.screenshot({ path: `${dossier}/1366-phare.png` });
   await verifierTailles(page, 'Phare 1366');
   ok(!page.erreurs.length, `console sans erreur (1366) ${page.erreurs.join(' | ')}`);
@@ -525,7 +525,7 @@ async function poserVitrine(page) {
   await page.screenshot({ path: `${dossier}/1366-sans-webgl.png` });
   await page.locator('.exp-message button').click();
   await page.waitForTimeout(300);
-  ok(await page.locator('#ecran-phare').isVisible() && await page.evaluate(() => Boolean(window.EPAVE.partie.etat.expedition)), 'sans WebGL : le bouton ramène au Phare, l\'expédition est gardée');
+  ok(await page.locator('#ecran-phare').isVisible() && await page.evaluate(() => Boolean(window.EPAVE.partie.etat.expedition)), 'sans WebGL : le bouton ramène à la base, l\'expédition est gardée');
   ok(!page.erreurs.length, `console sans erreur (sans WebGL) ${page.erreurs.join(' | ')}`);
   await ctx.close();
 }

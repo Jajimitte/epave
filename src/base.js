@@ -1,4 +1,4 @@
-// La base du Phare : quel bâtiment est debout, à quel niveau, sur quel terrain. Module pur
+// La base de la base : quel bâtiment est debout, à quel niveau, sur quel terrain. Module pur
 // (aucun DOM). Données : data/base.js ; écran : src/baseEcran.js ; 3D : src/base3d.js.
 //
 // État de la partie : etat.base = { niveaux: { id: 2 | 3 }, places: { id: terrain } }. Le

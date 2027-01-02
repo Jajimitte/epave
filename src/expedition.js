@@ -9,8 +9,8 @@
 // - nouvelleExpedition(graine, profondeur) -> état d'expédition neuf, vaisseau au départ,
 //   soute de carburant pleine (capaciteSoute()).
 // - creerExpedition({ terminer }) -> écran { element, entrer, sortir, ... }.
-//   terminer(bilan) est appelé après confirmation de « Rentrer au Phare », une fois la
-//   cargaison déchargée dans les réserves du Phare et l'expédition effacée (la soute n'est
+//   terminer(bilan) est appelé après confirmation de « Rentrer à la base », une fois la
+//   cargaison déchargée dans les réserves de la base et l'expédition effacée (la soute n'est
 //   pas gardée : elle sera pleine au prochain départ).
 //
 // Déplacement : les deux modes en même temps, via entree.js. Toucher/cliquer un point :
@@ -52,20 +52,20 @@
 // Cartographie des secteurs (cartographie.js), l'onglet « Journal » le journal du chapitre. Gardien (paliers 5, 10, 15) et Source (palier 20) : identifiés dès
 // l'arrivée, avec un repère au bord de l'écran tant qu'ils ne sont pas visités.
 // Rayon tracteur (RT, tracteurExpedition.js, tracteur3d.js) : le grappin de bord ramasse seul
-// les débris près des épaves ; une épave légendaire se remorque jusqu'au faisceau du Phare
+// les débris près des épaves ; une épave légendaire se remorque jusqu'au faisceau de la base
 // (vitesse réduite, ni croisière, ni distorsion, ni saut). État dans ex.tracteur et ex.debris.
 // Combat (E4, combat.js, combat3d.js, combatHud.js) : le tir devient celui des armes montées
 // (partie.etat.vaisseau.armes). Le tir automatique (option, activé par défaut) vise et tire
 // seul sur les ennemis agressifs ; le Tir (G) garde son rôle pour les cibles passives (nids,
 // et astéroïdes si un laser minier est monté : le canon ne mine pas). Coque et bouclier
 // (statsVaisseau) : barres dans la console, hologramme abîmé ; le bouclier se recharge après
-// quelques secondes sans dégâts, la coque seulement au Phare (au retour, gratuitement). État du
+// quelques secondes sans dégâts, la coque seulement à la base (au retour, gratuitement). État du
 // combat dans ex.combat (recopié avant chaque écriture). Coque à 0 : le vaisseau explose,
-// écran « Vaisseau perdu », la cargaison est perdue, retour au Phare et bilan.
+// écran « Vaisseau perdu », la cargaison est perdue, retour à la base et bilan.
 // Boss (E9, boss.js, boss3d.js, bossHud.js, panneauxBoss.js) : nid-mère (un par galaxie) et
 // gardien (paliers 5, 10, 15). Le panneau du boss s'ouvre une fois à son approche (« Affronter »
 // : le vaisseau se place à portée) ; tout près, le combat s'engage seul. Barre de vie en haut
-// de l'écran. Nid-mère détruit : +1 noyau dans les réserves du Phare, galaxie éteinte (fond
+// de l'écran. Nid-mère détruit : +1 noyau dans les réserves de la base, galaxie éteinte (fond
 // gris et froid, ennemis affaiblis). Gardien abattu : sa balise est posée (elle n'est plus posée
 // à l'arrivée, règle provisoire d'E3).
 // Prises (prises.js) : un essaim vaincu, un nid détruit, une épave fouillée ou un gardien abattu
@@ -290,7 +290,7 @@ export function creerExpedition({ terminer }) {
   const hudCombat = creerCombatHud({ ihm, parent: element, calqueReperes });
   const hudBoss = creerBossHud({ parent: element, profondeur: () => g?.profondeur || 1 });
 
-  // Rendu 3D : Three.js est chargé à la première expédition (le titre et le Phare n'en ont
+  // Rendu 3D : Three.js est chargé à la première expédition (le titre et la base n'en ont
   // pas besoin). Sans WebGL, un message clair remplace la scène.
   let rendu = null;
   let chargementRendu = null;
@@ -1571,7 +1571,7 @@ export function creerExpedition({ terminer }) {
     if (aBord && ex.abordage) { partie.modifier(() => { ex.abordage = null; synchroniser(partie.etat); }); }
     if (aBord) { charger(); signalTraite(); radio.length = 0; }
     const bilan = faireBilan();
-    bilan.coqueReparee = combat.coque < combat.max().coque - 0.5; // E4 : réparée au Phare, gratuitement
+    bilan.coqueReparee = combat.coque < combat.max().coque - 0.5; // E4 : réparée à la base, gratuitement
     partie.modifier((e) => {
       for (const [id, q] of Object.entries(bilan.cargaison)) if (id in e.ressources) e.ressources[id] += q;
       e.expedition = null; // la contamination retombe à 0 avec elle ; la soute n'est pas gardée

@@ -332,21 +332,21 @@ for (const [largeur, hauteur] of [[1366, 768], [1920, 1080]]) {
   await pret(page);
   await page.waitForSelector('.combat-chute.visible', { timeout: 4000 }).catch(() => {});
   ok(await page.locator('.combat-chute').isVisible(), `${nom} : rechargé pendant la chute : l'écran revient`);
-  await page.locator('.combat-chute').getByRole('button', { name: 'Retour au Phare' }).click();
+  await page.locator('.combat-chute').getByRole('button', { name: 'Retour à la base' }).click();
   await page.waitForTimeout(500);
   ok(await page.locator('#ecran-bilan').isVisible(), `${nom} : bilan après la chute`);
   const bilan = await page.locator('#ecran-bilan').textContent();
-  ok(bilan.includes('Vaisseau perdu') && bilan.includes('Cargaison perdue') && bilan.includes('Coque réparée au Phare'), `${nom} : bilan : vaisseau perdu, cargaison perdue, coque réparée`);
+  ok(bilan.includes('Vaisseau perdu') && bilan.includes('Cargaison perdue') && bilan.includes('Coque réparée à la base'), `${nom} : bilan : vaisseau perdu, cargaison perdue, coque réparée`);
   ok(!(await plein(page)), `${nom} : bilan sans défilement`);
-  await page.getByRole('button', { name: 'Retour au Phare' }).click();
+  await page.getByRole('button', { name: 'Retour à la base' }).click();
   const apresChute = await page.evaluate(() => window.EPAVE.partie.etat);
-  ok(apresChute.expedition === null && JSON.stringify(apresChute.ressources) === JSON.stringify(avantChute.ressources), `${nom} : réserves du Phare intactes (cargaison perdue, rien d'autre)`);
+  ok(apresChute.expedition === null && JSON.stringify(apresChute.ressources) === JSON.stringify(avantChute.ressources), `${nom} : réserves de la base intactes (cargaison perdue, rien d'autre)`);
   ok(JSON.stringify(apresChute.vaisseau) === JSON.stringify(avantChute.vaisseau) && JSON.stringify(apresChute.modules) === JSON.stringify(avantChute.modules), `${nom} : vaisseau, armes et modules gardés`);
   await page.getByRole('button', { name: /Partir en expédition/ }).click();
   await page.locator('.prep-partir').click(); // E7a : Préparer l'expédition
   await pret(page);
   c = await cbt(page);
-  ok(c.coque === c.max.coque && c.bouclier === c.max.bouclier && !c.tombe, `${nom} : nouvelle sortie : coque et bouclier pleins (réparés au Phare)`);
+  ok(c.coque === c.max.coque && c.bouclier === c.max.bouclier && !c.tombe, `${nom} : nouvelle sortie : coque et bouclier pleins (réparés à la base)`);
   ok(!page.erreurs.length, `${nom} : console sans erreur ${page.erreurs.join(' | ')}`);
   await ctx.close();
 }

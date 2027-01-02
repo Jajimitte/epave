@@ -9,7 +9,7 @@
 // - combat : un ennemi agressif en expédition, ou le héros qui se bat à pied pendant un
 //   abordage (E5 : ab.enCombat), et encore DETECTION.combatMaintien secondes après ;
 // - abordage : écran « abordage » (E5) ;
-// - crise : une crise active (E10 : criseActive de crises.js), sauf mise en attente, au Phare
+// - crise : une crise active (E10 : criseActive de crises.js), sauf mise en attente, à la base
 //   (et en expédition si DETECTION.criseEnExpedition) ;
 // - exploration : écran d'expédition ; phare : tous les autres écrans (titre, Phare,
 //   Chantier, préparation, bilan...).

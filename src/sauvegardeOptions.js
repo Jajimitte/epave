@@ -3,7 +3,7 @@
 // - creerSauvegardeOptions({ fermer, apresImport }) -> bouton « Fichier et copies · n » (sur
 //   la ligne du titre « Sauvegarde » des Options) qui ouvre sa fenêtre : « Exporter un fichier » et
 //   « Importer un fichier » (le fichier contient le code d'export, vérifié par sa somme de
-//   contrôle), puis les copies de secours (les trois dernières, une à chaque retour au Phare)
+//   contrôle), puis les copies de secours (les trois dernières, une à chaque retour à la base)
 //   avec « Restaurer » (confirmation).
 // - proposerRestauration({ apresRestauration, options }) : écran titre, sauvegarde illisible :
 //   fenêtre qui propose la copie la plus récente en un clic (et les autres).

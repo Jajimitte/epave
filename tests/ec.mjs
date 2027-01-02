@@ -1,11 +1,11 @@
 // Essai de l'étape EC « comme un vrai joueur » : node tests/ec.mjs [dossier-captures]
-// 1. Sauvegardes blindées : copie de secours au retour au Phare (3 au plus), export d'un
+// 1. Sauvegardes blindées : copie de secours au retour à la base (3 au plus), export d'un
 //    fichier depuis les Options puis import (partie remise), sauvegarde illisible au
 //    démarrage -> restauration en un clic, rechargement.
 // 2. Chapitre 1 complet (1366 x 768) : départ dans l'entrée du secteur, objectifs faits par
 //    les panneaux (signal, survivant, débris, nid, nid-mère, épave clé abordée et fouillée),
 //    indices comptés, gardien révélé, faille vers son repaire (verrouillée avant), gardien
-//    abattu, retour au Phare : faisceau rallumé, réponse à la question, secteur 2 ouvert,
+//    abattu, retour à la base : faisceau rallumé, réponse à la question, secteur 2 ouvert,
 //    Cartographie (départ choisi parmi les galaxies visitées), journal (J), rechargement.
 // 3. Galaxie secrète : la porte ancienne du Halo de Tessk mène à la Forge muette.
 // 4. Migration d'une partie v13 (record 12, balises 5 et 10) : tout est gardé, secteurs 1 et 2
@@ -58,10 +58,10 @@ async function partirSecteur(page) {
 }
 async function rentrer(page) {
   await fermerFenetres(page);
-  await page.getByRole('button', { name: 'Rentrer au Phare' }).click();
-  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer au Phare' }).click();
+  await page.getByRole('button', { name: 'Rentrer à la base' }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Rentrer à la base' }).click();
   await page.locator('#ecran-bilan:not([hidden])').waitFor({ timeout: 20000 });
-  await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour au Phare' }).click();
+  await page.locator('#ecran-bilan').getByRole('button', { name: 'Retour à la base' }).click();
   await page.waitForFunction(() => window.EPAVE.ecrans.actuel === 'phare');
   await page.waitForTimeout(500);
 }
@@ -196,7 +196,7 @@ async function faireObjectif(page, o) {
     await fermerFenetres(page);
   }
   const copies = await page.evaluate(() => window.EPAVE.partie.copies());
-  ok(copies.length === 3 && copies.every((c) => c.lisible) && copies[0].le >= copies[1].le, `4 retours au Phare : 3 copies de secours, la plus récente d'abord (${copies.length})`);
+  ok(copies.length === 3 && copies.every((c) => c.lisible) && copies[0].le >= copies[1].le, `4 retours à la base : 3 copies de secours, la plus récente d'abord (${copies.length})`);
   ok((await partie(page)).expeditions === 4, 'partie : 4 expéditions');
   // Options : « Fichier et copies » ouvre sa fenêtre (export, import, copies de secours).
   await page.locator('.phare-bas-secondaire .bouton-icone').first().click();
@@ -328,12 +328,12 @@ let sauvegardeChapitre = null;
   const victoire = await page.locator('.boss-victoire').textContent().catch(() => '');
   ok(/est à nous/i.test(victoire), `gardien abattu en ${t} s de jeu : « ${victoire.trim().slice(0, 60)} »`);
   pt = await partie(page);
-  ok(pt.secteurs.gardiens.includes(1) && !pt.secteurs.faisceaux.includes(1), 'secteur 1 repris, faisceau à montrer au Phare');
+  ok(pt.secteurs.gardiens.includes(1) && !pt.secteurs.faisceaux.includes(1), 'secteur 1 repris, faisceau à montrer à la base');
   await rentrer(page);
-  // Au Phare : le faisceau se rallume, la question reçoit sa réponse.
+  // À la base : le faisceau se rallume, la question reçoit sa réponse.
   await page.waitForSelector('dialog.fenetre-faisceau', { timeout: 8000 }).catch(() => {});
   const txt = await page.locator('dialog.fenetre-faisceau').textContent().catch(() => '');
-  ok(txt.includes('D\'où vient l\'essaim') && txt.includes(S1.question.reponse.slice(0, 30)) && txt.includes('Cimetière de Vesper'), 'Phare : « Le Phare rallume un faisceau », réponse provisoire, secteur 2 ouvert');
+  ok(txt.includes('D\'où vient l\'essaim') && txt.includes(S1.question.reponse.slice(0, 30)) && txt.includes('Cimetière de Vesper'), 'Phare : « La base rallume un faisceau », réponse provisoire, secteur 2 ouvert');
   ok(await sansDefilement(page), 'fenêtre du faisceau : rien ne défile');
   await page.screenshot({ path: `${dossier}/ec-faisceau-fenetre-1366.png` });
   await page.locator('dialog.fenetre-faisceau').getByRole('button', { name: 'Continuer' }).click();
@@ -346,15 +346,15 @@ let sauvegardeChapitre = null;
     return n;
   });
   const enBase = await page.evaluate(async () => document.querySelector('.phare-base') ? (await (await import('./src/base3d.js')).vueCourante())?.etat.faisceaux : null);
-  ok(enBase ? enBase.includes(1) : pixels > 500, `faisceau du secteur 1 rallumé au Phare (${enBase || pixels})`);
+  ok(enBase ? enBase.includes(1) : pixels > 500, `faisceau du secteur 1 rallumé à la base (${enBase || pixels})`);
   pt = await partie(page);
   ok(pt.secteurs.faisceaux.includes(1), 'faisceau montré une seule fois');
-  // Phare vivant : le chapitre 1 a ramené Ilse (l'Opale), Maren (Sel-4) et Aron (le Veilleur) ;
+  // Vie de la base : le chapitre 1 a ramené Ilse (l'Opale), Maren (Sel-4) et Aron (le Veilleur) ;
   // leur fenêtre de sauvetage suit celle du faisceau, un clic les installe.
   await page.waitForSelector('dialog.fenetre-sauvetage[open]', { timeout: 5000 }).catch(() => {});
   const rescapes = await page.locator('dialog.fenetre-sauvetage[open] .pv-sauvetage').getAttribute('data-survivants').catch(() => '');
-  ok((rescapes || '').split(' ').sort().join() === 'aron,ilse,maren', `Phare vivant : fenêtre de sauvetage après le faisceau (${rescapes})`);
-  if (rescapes) await page.locator('dialog.fenetre-sauvetage[open]').getByRole('button', { name: /installer au Phare/i }).click();
+  ok((rescapes || '').split(' ').sort().join() === 'aron,ilse,maren', `Vie de la base : fenêtre de sauvetage après le faisceau (${rescapes})`);
+  if (rescapes) await page.locator('dialog.fenetre-sauvetage[open]').getByRole('button', { name: /installer à la base/i }).click();
   await page.waitForTimeout(300);
   // Cartographie : secteur 2 ouvert, départ possible à son entrée.
   await page.locator('.phare-record').evaluate((b) => b.click());
@@ -373,10 +373,10 @@ let sauvegardeChapitre = null;
   ok(await sansDefilement(page), 'Cartographie : rien ne défile (1366 x 768)');
   await fermerFenetres(page);
   ok((await page.locator('.phare-record').textContent()).includes('Secteur 2'), `Phare : ${(await page.locator('.phare-record').textContent()).trim()}`);
-  // Journal (J) au Phare.
+  // Journal (J) à la base.
   await page.keyboard.press('KeyJ');
   await page.waitForTimeout(300);
-  ok(await page.locator('dialog.fenetre-journal').isVisible() && (await page.locator('dialog.fenetre-journal').textContent()).includes('Vesper'), 'touche J au Phare : journal du secteur 2');
+  ok(await page.locator('dialog.fenetre-journal').isVisible() && (await page.locator('dialog.fenetre-journal').textContent()).includes('Vesper'), 'touche J à la base : journal du secteur 2');
   await fermerFenetres(page);
   // Rechargement : tout est gardé, la fenêtre du faisceau ne revient pas.
   await page.reload();
@@ -393,9 +393,9 @@ let sauvegardeChapitre = null;
   await ctx.close();
 }
 // Temps de jeu du chapitre (joueur tranquille). Les vols et les actions sont mesurés ; un
-// joueur tranquille explore aussi autour (butin, minage, marchands), rentre au Phare quand sa
+// joueur tranquille explore aussi autour (butin, minage, marchands), rentre à la base quand sa
 // soute ou son carburant l'exigent (4 sauts par sortie) et passe au Chantier : un facteur 2,5
-// sur le temps « utile », plus 5 min par retour au Phare.
+// sur le temps « utile », plus 5 min par retour à la base.
 {
   const utile = (temps.vols + temps.actions) / 60;
   const retours = 3;

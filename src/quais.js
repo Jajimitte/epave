@@ -1,10 +1,10 @@
-// Les épaves légendaires à quai, à l'écran du Phare (étape RT). Règles : src/tracteur.js.
+// Les épaves légendaires à quai, à l'écran de la base (étape RT). Règles : src/tracteur.js.
 //
 // - creerQuais() -> { element, maj(etat) } : silhouettes amarrées de part et d'autre de la
 //   lanterne (rien tant qu'aucune épave n'est à quai).
 // - fenetreQuais(apres) -> true si une épave vient d'arriver : sa fenêtre s'ouvre (récit, bonus,
-//   ce que le Phare en tire), le journal du Phare la note ; apres() à la fermeture.
-// - listeQuais(etat) -> élément : les quatre places du quai, dans la fenêtre du Phare.
+//   ce que la base en tire), le journal de la base la note ; apres() à la fermeture.
+// - listeQuais(etat) -> élément : les quatre places du quai, dans la fenêtre de la base.
 
 import { el, svg, nombre } from './outils.js';
 import { ecrans } from './ecrans.js';

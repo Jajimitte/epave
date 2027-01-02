@@ -15,7 +15,7 @@
 //     'epaves'        (épaves visitées en tout depuis le début de la partie >= seuil),
 //     'tempsJeu'      (temps de jeu total >= seuil minutes).
 //   gene : ce que la crise bloque ou gêne tant qu'elle n'est ni guérie ni mise en attente.
-//     bloque : { action: texte } ; actions : 'saut', 'distorsion', 'module:<id du Phare>'.
+//     bloque : { action: texte } ; actions : 'saut', 'distorsion', 'module:<id de la base>'.
 //     modificateurs : bonus additifs en pourcentage (source « crises » de src/modificateurs.js).
 //     resume : une ligne, affichée partout où la crise est suivie.
 //   remede : le remède complet, par une quête.
@@ -24,13 +24,13 @@
 //       détruire), 'galaxie' (une sortie marquée mène à une galaxie marquée, où un point
 //       marqué attend : quete.pois = ses types possibles).
 //     objectif, objectifSortie (quête 'galaxie', avant d'atteindre la galaxie), fini : textes.
-//     recompense : ressources ajoutées aux réserves du Phare à la guérison.
-//   attente : solution d'attente : cout (réserves du Phare), expeditions (combien de départs
+//     recompense : ressources ajoutées aux réserves de la base à la guérison.
+//   attente : solution d'attente : cout (réserves de la base), expeditions (combien de départs
 //     la gêne est levée ; une attente prise en expédition compte celle en cours), puis la
 //     crise revient et les trois choix sont proposés de nouveau.
 //   sacrifice : fin immédiate de la crise, contre une perte définitive :
 //     perte.niveau : un module du vaisseau perd un niveau (s'il est au-dessus de 1),
-//     sinon perte.sinon (ressources du Phare, jamais sous 0) ;
+//     sinon perte.sinon (ressources de la base, jamais sous 0) ;
 //     perte.part : part retirée de chaque ressource listée dans perte.ressources.
 
 export const REGLES_CRISES = {
@@ -107,7 +107,7 @@ export const CRISES = [
     id: 'passager',
     nom: 'Passager',
     accroche: 'Quelque chose est rentré avec vous.',
-    texte: "Il y a des traces de pas dans les couloirs, et quelqu'un s'est servi dans les réserves. La nuit, au Phare, ça gratte derrière les murs de la Cartographie.",
+    texte: "Il y a des traces de pas dans les couloirs, et quelqu'un s'est servi dans les réserves. La nuit, à la base, ça gratte derrière les murs de la Cartographie.",
     declencheur: { type: 'epaves', seuil: 3 },
     gene: {
       bloque: { 'module:cartographie': 'Le Passager s\'est installé dans la Cartographie : impossible de choisir la galaxie de départ.' },
@@ -137,7 +137,7 @@ export const CRISES = [
   {
     id: 'ia',
     nom: 'IA parasite',
-    accroche: 'Le Phare ne vous obéit plus tout à fait.',
+    accroche: 'La base ne vous obéit plus tout à fait.',
     texte: "Les écrans du Chantier écrivent tout seuls, et les pinces se ferment toutes seules. Une voix polie demande qui vous êtes.",
     declencheur: { type: 'tempsJeu', seuil: 75 },
     gene: {
@@ -151,7 +151,7 @@ export const CRISES = [
       quete: { type: 'galaxie', pois: ['anomalie', 'signal', 'epave'] },
       objectifSortie: 'Sauter par la sortie marquée, vers la galaxie du relais.',
       objectif: 'Atteindre le relais marqué dans cette galaxie.',
-      fini: "Le relais est éteint. Au Phare, tous les écrans du Chantier se sont vidés. On n'entend plus la voix.",
+      fini: "Le relais est éteint. À la base, tous les écrans du Chantier se sont vidés. On n'entend plus la voix.",
       recompense: { donnees: 4 },
     },
     attente: {
@@ -217,7 +217,7 @@ export const TEXTES_CRISES = {
   cout: 'Coût',
   perte: 'Perte',
   recompense: 'Récompense',
-  vousAvez: 'Réserves du Phare : {liste}.',
+  vousAvez: 'Réserves de la base : {liste}.',
   manque: 'Il manque {liste}.',
   choisirRemede: 'Partir en quête',
   choisirAttente: 'Payer et attendre',

@@ -8,7 +8,7 @@
 //   à pied, créatures abattues, portes, caisses, consoles, stimpak.
 // - brancherSons({ expedition, abordage }) (main.js) : sons tenus suivis dix fois par seconde
 //   (réacteur qui suit la vitesse, boost, distorsion, laser et minage, tirs des Sentinelles,
-//   saut selon la sortie, pas du héros, ambiance de la station au Phare et de l'épave), et
+//   saut selon la sortie, pas du héros, ambiance de la station à la base et de l'épave), et
 //   sons de l'interface (survol, clic, achat, refus, fenêtre, crise) lus dans le DOM,
 //   sans toucher aux écrans. Fenêtre ouverte (pause), les sons tenus s'adoucissent ; rien ne
 //   coupe net : chaque son tenu suit son lissage (data/sons.js).
@@ -179,7 +179,7 @@ export function brancherSons({ expedition, abordage }) {
       if (casque) epave.regler({ niveau: 0.12, casque: true, effort: casque });
       else if (ecran === 'abordage' && !(abordage?.poste && !abordage.poste.dedans)) abordageSons(t, dt, pause);
       else { epave.arreter(); prochainGrincement = 0; prochaineGoutte = 0; posPas = null; }
-      // Le Phare et ses écrans : la station respire, des bruits lointains de temps en temps.
+      // La base et ses écrans : la station respire, des bruits lointains de temps en temps.
       const auPhare = ecran && !['expedition', 'abordage', 'titre'].includes(ecran);
       station.regler({ niveau: auPhare ? 1 : ecran === 'abordage' && abordage?.poste && !pause ? abordage.poste.son.station : 0 });
       if (auPhare && t > prochainTic) { if (prochainTic) jouerSon('station-tic', { pan: Math.random() * 1.6 - 0.8 }); prochainTic = t + entre(AMBIANCE.station.tic); } else if (!auPhare) prochainTic = 0;

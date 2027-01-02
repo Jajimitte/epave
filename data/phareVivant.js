@@ -1,11 +1,11 @@
-// Le Phare vivant (étape du 21 décembre) : emplacements fixes du Phare, états des faisceaux
+// La base vivant (étape du 21 décembre) : emplacements fixes de la base, états des faisceaux
 // et textes. Aucune logique ici : src/phareVivant.js et src/phareVivantEcran.js lisent ces
 // valeurs. Survivants : data/survivants.js ; plans : data/plans.js.
 //
-// Le Phare ne se construit pas librement : il a un nombre fixe d'emplacements, chacun
+// La base ne se construit pas librement : il a un nombre fixe d'emplacements, chacun
 // attend une seule chose (un survivant ou un plan). Un emplacement vide dit ce qu'il attend.
-// - module : le module du Phare (data/modules.js) dont l'écran accueille le service du
-//   survivant (null : une salle du Phare, rouverte par un plan).
+// - module : le module de la base (data/modules.js) dont l'écran accueille le service du
+//   survivant (null : une salle de la base, rouverte par un plan).
 // - attend : { survivant: id } ou { plan: id }.
 // Le quai des épaves (RT) reçoit les épaves légendaires une fois rouvert (data/tracteur.js).
 
@@ -24,20 +24,20 @@ export const EMPLACEMENTS_PHARE = [
   { id: 'quai', nom: 'Quai des épaves', module: null, attend: { plan: 'rayon-tracteur' } },
 ];
 
-// Journal du Phare : lignes gardées (les plus anciennes partent).
+// Journal de la base : lignes gardées (les plus anciennes partent).
 export const JOURNAL_PHARE_MAX = 40;
 
 export const TEXTES_PHARE_VIVANT = {
-  bouton: 'Le Phare',
-  boutonAide: 'Emplacements, faisceaux et journal du Phare',
-  titre: 'Le Phare',
+  bouton: 'La base',
+  boutonAide: 'Emplacements, faisceaux et journal de la base',
+  titre: 'La base',
   intro: "Une base, ça se répare avec des gens et avec ce qu'on ramène des épaves. Il vous faut les deux.",
   faisceauxTitre: 'Faisceaux',
   faisceauxAide: 'Chaque gardien abattu rallume un faisceau.',
   etatsFaisceau: { eteint: 'Éteint', vacillant: 'Vacillant', allume: 'Allumé' },
   faisceauInconnu: 'Secteur inconnu',
   aideFaisceau: {
-    coupe: "Coupé du Phare par l'essaim.",
+    coupe: "Coupé de la base par l'essaim.",
     eteint: 'Le gardien du secteur vit encore, caché.',
     vacillant: 'Le gardien est repéré. Il reste à le tuer.',
     allume: 'Le gardien est abattu. Le faisceau brûle.',
@@ -56,25 +56,25 @@ export const TEXTES_PHARE_VIVANT = {
   construire: 'Construire',
   construit: 'Rouvert',
   manque: 'Il manque {liste}.',
-  journalTitre: 'Journal du Phare',
+  journalTitre: 'Journal de la base',
   journalVide: 'Rien pour l\'instant.',
   fermer: 'Fermer',
-  // Fenêtre de sauvetage, au retour au Phare.
+  // Fenêtre de sauvetage, au retour à la base.
   sauvetageTitre: 'Sauvetage',
-  sauvetageTexte: '{nom} est ramené au Phare.',
-  sauvetageTexteF: '{nom} est ramenée au Phare.',
+  sauvetageTexte: '{nom} est ramené à la base.',
+  sauvetageTexteF: '{nom} est ramenée à la base.',
   sauvetageService: 'Une fois installé{e} : {service}.',
-  sauvetageInstaller: 'Installer au Phare',
-  sauvetageInstallerTous: 'Les installer au Phare',
+  sauvetageInstaller: 'Installer à la base',
+  sauvetageInstallerTous: 'Les installer à la base',
   sauvetagePlusTard: 'Plus tard',
   installeMessage: '{nom} s\'installe. {service} : ouvert.',
   // En expédition.
-  aBord: '{nom} est à bord. Elle rentrera au Phare avec vous.',
-  aBordM: '{nom} est à bord. Il rentrera au Phare avec vous.',
+  aBord: '{nom} est à bord. Elle rentrera à la base avec vous.',
+  aBordM: '{nom} est à bord. Il rentrera à la base avec vous.',
   aBordTitre: 'Survivant à bord',
-  planExpedition: 'Plan retrouvé : {nom}. Il attend au Phare.',
+  planExpedition: 'Plan retrouvé : {nom}. Il attend à la base.',
   planTitre: 'Plan retrouvé',
-  // Journal du Phare.
+  // Journal de la base.
   journalArrivee: '{arrivee}',
   journalInstalle: '{nom} s\'installe ({lieu}). {service} : ouvert.',
   journalPlan: 'Plan retrouvé : {nom}. Il sent la fumée, mais il est lisible.',

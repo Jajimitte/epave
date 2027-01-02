@@ -1,6 +1,6 @@
 // Chiffres de départ et réglages. Aucune logique ici : on équilibre en changeant ces valeurs.
 
-// Ressources au début d'une nouvelle partie (réserves du Phare). Le carburant n'en fait
+// Ressources au début d'une nouvelle partie (réserves de la base). Le carburant n'en fait
 // plus partie : c'est la soute du vaisseau (SOUTE).
 export const RESSOURCES_DEPART = {
   ferraille: 25,

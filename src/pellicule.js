@@ -3,7 +3,7 @@
 //
 // tirer(THREE) : à appeler avant de créer un moteur 3D. Le tirage est glissé dans le rendu des
 // couleurs de Three.js (ACES), que tous les écrans 3D du jeu utilisent déjà : une seule règle
-// pour l'expédition, l'abordage, le hangar, le Phare et la console, sans passe en plus.
+// pour l'expédition, l'abordage, le hangar, la base et la console, sans passe en plus.
 // GRAIN : fonction GLSL du grain (passe finale de l'expédition et de l'abordage).
 // Les couleurs de l'interface (css/) ont reçu le même tirage une fois pour toutes, avec
 // outils/tirage.py.

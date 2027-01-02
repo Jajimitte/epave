@@ -1,16 +1,16 @@
-// Le Phare vivant, à l'écran du Phare (étape du 21 décembre). Logique : src/phareVivant.js.
+// La base vivant, à l'écran de la base (étape du 21 décembre). Logique : src/phareVivant.js.
 //
-// - creerBoutonPhare() -> { element, maj(etat) } : le bouton « Le Phare · n/10 » sous les
+// - creerBoutonPhare() -> { element, maj(etat) } : le bouton « La base · n/10 » sous les
 //   réserves (un point ambre quand un survivant attend ou qu'un plan est constructible).
 // - creerVoyantsFaisceaux() -> { element, maj(etat) } : les quatre voyants des faisceaux,
 //   sous la lanterne (éteint, vacillant, allumé).
-// - ouvrirPhareVivant() : la fenêtre du Phare (faisceaux, emplacements, journal du Phare).
-// - entreePhare({ apres }) : à l'entrée au Phare, ce qui arrive (survivants, plans, faisceaux
+// - ouvrirPhareVivant() : la fenêtre de la base (faisceaux, emplacements, journal de la base).
+// - entreePhare({ apres }) : à l'entrée à la base, ce qui arrive (survivants, plans, faisceaux
 //   notés, récolte) puis une fenêtre de sauvetage pour les survivants ramenés. Renvoie true si une
 //   fenêtre s'ouvre ou attend ; apres() est appelé quand tout est vu.
 // - blocService(moduleId) -> élément du service du survivant installé (fenêtre du module), ou null.
 // - etiquetteModule(etat, moduleId) -> « Maren · Troc », ou null.
-// Le style reste celui du Phare (même boutons, mêmes fenêtres, mêmes encarts).
+// Le style reste celui de la base (même boutons, mêmes fenêtres, mêmes encarts).
 
 import { el, svg, nombre } from './outils.js';
 import { ecrans } from './ecrans.js';
@@ -43,7 +43,7 @@ export const pastilles = (cout, ressources) => el('span', { class: 'pv-cout' }, 
     el('span', { class: 'visuellement-cache' }, ` ${nomRes(id, q)}`))));
 const FMT = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-// --- Bouton et voyants sur l'écran du Phare ---------------------------------------------------
+// --- Bouton et voyants sur l'écran de la base ---------------------------------------------------
 export function creerBoutonPhare() {
   const compte = el('span', { class: 'pv-bouton-compte' });
   const point = el('span', { class: 'pv-bouton-point', hidden: true, 'aria-hidden': 'true' });
@@ -81,7 +81,7 @@ export function visage(S, classe) {
   return c;
 }
 
-// --- Fenêtre du Phare --------------------------------------------------------------------------
+// --- Fenêtre de la base --------------------------------------------------------------------------
 function carteEmplacement(x, etat, redessiner) {
   const { E, survivant: S, plan: P } = x;
   let ligne, action = null;
@@ -158,7 +158,7 @@ export function ouvrirPhareVivant() {
   ecrans.fenetre({ titre: T.titre, contenu: corps, classe: 'fenetre-phare-vivant', actions: [{ texte: T.fermer, principal: true }] });
 }
 
-// --- Entrée au Phare : arrivées, puis fenêtres de sauvetage ----------------------------------
+// --- Entrée à la base : arrivées, puis fenêtres de sauvetage ----------------------------------
 function apresFermeture(contenu, fn) {
   const obs = new MutationObserver(() => { if (!contenu.isConnected) { obs.disconnect(); fn(); } });
   obs.observe(document.body, { childList: true });

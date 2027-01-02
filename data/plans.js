@@ -1,16 +1,16 @@
-// Plans retrouvés du Phare vivant (étape « Phare vivant », 21 décembre). Aucune logique ici :
+// Plans retrouvés de la base vivant (étape « Vie de la base », 21 décembre). Aucune logique ici :
 // src/phareVivant.js lit ces valeurs. À ne pas confondre avec les plans de vaisseau d'EV
-// (etat.plans, « plan.xxx ») : ceux-ci rouvrent une salle du Phare.
+// (etat.plans, « plan.xxx ») : ceux-ci rouvrent une salle de la base.
 //
 // Un plan se retrouve dans l'épave clé d'un secteur (objectif : id d'un objectif de
-// data/secteurs.js, l'épave abordée et fouillée entièrement). Retrouvé, il apparaît au Phare
-// (fenêtre du Phare) ; le construire paie cout dans les réserves du Phare et rouvre son
+// data/secteurs.js, l'épave abordée et fouillée entièrement). Retrouvé, il apparaît à la base
+// (fenêtre de la base) ; le construire paie cout dans les réserves de la base et rouvre son
 // emplacement (data/phareVivant.js).
 //
-// - cout : ressources des réserves du Phare (ferraille, minerai, echantillons, donnees, noyaux).
+// - cout : ressources des réserves de la base (ferraille, minerai, echantillons, donnees, noyaux).
 // - effet : ce que la salle rouvre, en clair. bonus : modificateurs (source « phare ») ;
-//   recolte : ressources versées aux réserves à chaque retour au Phare.
-// - journal : la ligne du journal du Phare quand la salle est rouverte.
+//   recolte : ressources versées aux réserves à chaque retour à la base.
+// - journal : la ligne du journal de la base quand la salle est rouverte.
 
 export const PLANS = [
   {
@@ -19,7 +19,7 @@ export const PLANS = [
     indice: "Dans les soutes de la barge Kessel, à Orra Brisée.",
     emplacement: 'serre',
     cout: { ferraille: 40, minerai: 25, echantillons: 6 },
-    effet: 'Quatre échantillons poussent à chaque retour au Phare.',
+    effet: 'Quatre échantillons poussent à chaque retour à la base.',
     recolte: { echantillons: 4 },
     journal: "Les lampes de la serre sont allumées. Ça pousse. C'est pas tout à fait vert, mais ça pousse.",
   },
@@ -45,7 +45,7 @@ export const PLANS = [
   },
   {
     id: 'lentille', nom: 'Grande lentille', objectif: 's3b-epave',
-    description: 'Une grosse lentille pour la lumière du Phare. Elle portera beaucoup plus loin.',
+    description: 'Une grosse lentille pour la lumière de la base. Elle portera beaucoup plus loin.',
     indice: 'Dans le chasseur de primes, à Hélice-Grise.',
     emplacement: 'lanterne',
     cout: { ferraille: 100, minerai: 80, donnees: 10 },

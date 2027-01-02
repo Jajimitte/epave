@@ -1,17 +1,17 @@
-// Le Phare vivant (étape du 21 décembre) : survivants, plans, emplacements, faisceaux et
-// journal du Phare. Module pur : aucune dépendance au DOM (les essais Node l'importent).
+// La base vivant (étape du 21 décembre) : survivants, plans, emplacements, faisceaux et
+// journal de la base. Module pur : aucune dépendance au DOM (les essais Node l'importent).
 // Données : data/survivants.js, data/plans.js, data/phareVivant.js. Écran :
 // src/phareVivantEcran.js.
 //
-// Le Phare se reconstruit par l'aventure, jamais librement :
+// La base se reconstruit par l'aventure, jamais librement :
 // - un survivant se trouve en faisant l'objectif d'un secteur qui le cache (secteurs.js) : il
-//   est alors « à bord » ; au retour au Phare (synchroniser), il est sauvé (fenêtre de
+//   est alors « à bord » ; au retour à la base (synchroniser), il est sauvé (fenêtre de
 //   sauvetage), puis installé à son emplacement : son service devient utilisable ;
-// - un plan se trouve dans l'épave clé d'un secteur : au retour, il apparaît au Phare ; le
+// - un plan se trouve dans l'épave clé d'un secteur : au retour, il apparaît à la base ; le
 //   construire (ressources des réserves) rouvre son emplacement ;
 // - chaque gardien abattu rallume un faisceau (éteint, vacillant quand le gardien est repéré,
-//   allumé quand il est abattu) ; la fenêtre « Le Phare rallume un faisceau » d'EC reste
-//   celle de src/faisceaux.js, le journal du Phare en garde une ligne.
+//   allumé quand il est abattu) ; la fenêtre « La base rallume un faisceau » d'EC reste
+//   celle de src/faisceaux.js, le journal de la base en garde une ligne.
 // Tout se déduit des objectifs faits et des gardiens abattus (etat.secteurs, permanents) : une
 // chute ne fait rien perdre, une vieille sauvegarde retrouve ses survivants au retour.
 //
@@ -29,12 +29,12 @@
 // - survivant(id), plan(id), emplacement(id), survivantDeObjectif(o), planDeObjectif(o)
 // - etatSurvivant(etat, id) -> 'inconnu' | 'abord' | 'sauve' | 'attend' | 'installe'
 // - etatPlan(etat, id) -> 'inconnu' | 'trouve' | 'construit'
-// - synchroniser(etat, maintenant) -> { arrivees, plans, faisceaux, recolte } : au Phare
+// - synchroniser(etat, maintenant) -> { arrivees, plans, faisceaux, recolte } : à la base
 //   seulement (sans expédition en cours) ; sans effet la seconde fois (idempotent).
 // - installer(etat, id, maintenant), construirePlan(etat, id, maintenant),
 //   troquer(etat, trocId), soigner(etat), remiseChantier(etat, cout)
 // - emplacementsEtat(etat), faisceauxEtat(etat), occupant(etat, moduleId), aFaire(etat)
-// - noter(etat, texte, maintenant) : une ligne au journal du Phare.
+// - noter(etat, texte, maintenant) : une ligne au journal de la base.
 
 import { SURVIVANTS, TROC, REMISE_MECANIQUE, SOINS } from '../data/survivants.js';
 import { PLANS } from '../data/plans.js';
@@ -103,11 +103,11 @@ export function etatPlan(etat, id) {
   if (!P) return 'inconnu';
   const v = etat?.phare?.plans?.[id];
   if (v) return v;
-  // Pas encore apparu au Phare (synchroniser le fera au retour) : il est dans la soute.
+  // Pas encore apparu à la base (synchroniser le fera au retour) : il est dans la soute.
   return objectifFait(etat, P.objectif) ? 'trouve' : 'inconnu';
 }
 
-// Au Phare (aucune expédition en cours) : les survivants à bord arrivent, les plans
+// À la base (aucune expédition en cours) : les survivants à bord arrivent, les plans
 // retrouvés apparaissent, les faisceaux rallumés sont notés, la serre donne sa récolte.
 // Renvoie ce qui vient d'arriver (listes vides la seconde fois).
 export function synchroniser(etat, maintenant = Date.now()) {
@@ -190,7 +190,7 @@ export function construirePlan(etat, id, maintenant = Date.now()) {
 const installe = (etat, id) => etat?.phare?.survivants?.[id] === 'installe';
 export const serviceActif = (etat, serviceId) => SURVIVANTS.some((S) => S.service.id === serviceId && installe(etat, S.id));
 
-// Le survivant installé dont le service est accueilli par ce module du Phare, ou null.
+// Le survivant installé dont le service est accueilli par ce module de la base, ou null.
 export function occupant(etat, moduleId) {
   for (const E of EMPLACEMENTS_PHARE) {
     if (E.module !== moduleId || !E.attend.survivant) continue;
@@ -199,7 +199,7 @@ export function occupant(etat, moduleId) {
   return null;
 }
 
-// Le survivant prévu pour ce module du Phare, ou null.
+// Le survivant prévu pour ce module de la base, ou null.
 export function attenduAu(moduleId) {
   const E = EMPLACEMENTS_PHARE.find((x) => x.module === moduleId && x.attend.survivant);
   return E ? survivant(E.attend.survivant) : null;
@@ -218,7 +218,7 @@ export function troquer(etat, trocId) {
   return { ok: true };
 }
 
-// Soins de Hesse : un stimpak par retour au Phare (numéro d'expédition), contre SOINS.cout.
+// Soins de Hesse : un stimpak par retour à la base (numéro d'expédition), contre SOINS.cout.
 export function etatSoins(etat) {
   if (!serviceActif(etat, 'soins')) return 'ferme';
   const c = CONSOMMABLES.find((x) => x.id === SOINS.consommable);
@@ -248,7 +248,7 @@ export const remiseMecanique = () => REMISE_MECANIQUE;
 
 // --- Emplacements et faisceaux -----------------------------------------------------------------
 // Chaque emplacement : { E, etat, survivant, plan } ; etat : 'vide' (attend un survivant pas
-// encore trouvé), 'abord' (survivant à bord, en route), 'attente' (survivant au Phare, à
+// encore trouvé), 'abord' (survivant à bord, en route), 'attente' (survivant à la base, à
 // installer), 'occupe', 'ferme' (attend un plan pas encore trouvé), 'plan' (plan retrouvé, à
 // construire), 'rouvert'.
 // Un survivant ou un plan caché dans un secteur encore coupé : on ne nomme pas l'endroit.
@@ -273,12 +273,12 @@ export function emplacementsEtat(etat) {
 }
 export const occupes = (etat) => emplacementsEtat(etat).filter((x) => x.etat === 'occupe' || x.etat === 'rouvert').length;
 
-// Ce qui attend le joueur au Phare : survivants à installer, plans constructibles retrouvés.
+// Ce qui attend le joueur à la base : survivants à installer, plans constructibles retrouvés.
 export function aFaire(etat) {
   return emplacementsEtat(etat).filter((x) => x.etat === 'attente' || x.etat === 'plan').length;
 }
 
-// Faisceaux du Phare, un par secteur : 'eteint' (gardien vivant et caché), 'vacillant'
+// Faisceaux de la base, un par secteur : 'eteint' (gardien vivant et caché), 'vacillant'
 // (gardien repéré, pas encore abattu), 'allume' (gardien abattu ; secteur 4 : la Source s'est
 // tue, E11).
 export function faisceauxEtat(etat) {

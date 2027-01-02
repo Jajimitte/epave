@@ -13,9 +13,9 @@
 // salle d'où il vient) et ex.epaves[graine] (salles vues, caisses et consoles ouvertes,
 // ennemis tués, fouillée) sont recopiés avant chaque écriture : un rechargement reprend dans
 // l'épave, au même endroit (expedition.js renvoie ici tant que ex.abordage existe).
-// Sortie par le sas : le butin rejoint la cargaison (ressources), les consommables du Phare
+// Sortie par le sas : le butin rejoint la cargaison (ressources), les consommables de la base
 // (stimpaks), les journaux et plans de la partie ; ex.pvHeros garde la santé du héros pour
-// la suite de l'expédition (il est soigné au Phare). Chute : le butin de l'épave est perdu, le
+// la suite de l'expédition (il est soigné à la base). Chute : le butin de l'épave est perdu, le
 // héros revient au vaisseau avec HEROS_PIED.blesseApresChute de sa santé ; rien d'autre.
 // Pendant l'abordage, le temps de l'expédition et la contamination continuent.
 // Commandes : clic sur une salle (le héros y va), flèches ou ZQSD (salle voisine ; haut et bas

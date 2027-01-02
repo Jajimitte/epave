@@ -1,4 +1,4 @@
-// La Régie : elle possède tout, et le Phare est l'une de ses concessions. Aucune logique ici (src/regie.js).
+// La Régie : elle possède tout, et la base est l'une de ses concessions. Aucune logique ici (src/regie.js).
 //
 // Fil de l'histoire : la Régie a creusé ce rocher, y a logé quarante gardes, puis l'a rayé de ses cartes.
 // Soixante ans plus tard, elle y renvoie quelqu'un « remettre en service ». Elle ne dit jamais ce qu'elle

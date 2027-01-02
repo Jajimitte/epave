@@ -1,5 +1,5 @@
 // Essai de l'étape E7b « comme un vrai joueur » : node tests/e7b.mjs [dossier-captures]
-// Baie d'expédition : construction au Phare (1 noyau, refus clair sans noyau), recrutement
+// Baie d'expédition : construction à la base (1 noyau, refus clair sans noyau), recrutement
 // (3 au plus, clics frénétiques), envoi (profondeur bornée au record, durée, objet confié pris
 // dans les consommables), temps avancé en simulation (journal horodaté qui s'écrit), rappel
 // (retour en la moitié du temps passé dehors), blessure (repos plus long, départ refusé),
@@ -80,7 +80,7 @@ const envoyerAvecGraine = (page, id, params, graine) => page.evaluate(async ([id
   return res;
 }, [id, params, graine]);
 
-// --- 1. Construction au Phare -----------------------------------------------------------
+// --- 1. Construction à la base -----------------------------------------------------------
 const { ctx, page } = await ouvrir();
 await page.getByRole('button', { name: 'Nouvelle partie' }).click();
 let e = await etat(page);
@@ -149,7 +149,7 @@ await page.locator('.ba-envoyer').click();
 e = await etat(page);
 const rA = e.baie.recrues.find((r) => r.id === A);
 ok(rA.sortie?.profondeur === 5 && rA.sortie.duree === '2h' && rA.sortie.objet === 'stimpak', `sortie : profondeur ${rA.sortie?.profondeur}, ${rA.sortie?.duree}, objet ${rA.sortie?.objet}`);
-ok(e.consommables.stimpak === stimAvant - 1, 'le stimpak confié quitte le stock du Phare');
+ok(e.consommables.stimpak === stimAvant - 1, 'le stimpak confié quitte le stock de la base');
 ok(await page.locator('.ba-journal .ba-ligne').count() === 1 && await page.locator('.ba-rappeler').isVisible(), 'journal : la ligne du départ, bouton Rappeler');
 const reEnvoi = await envoyerAvecGraine(page, A, { profondeur: 1, duree: '30m' }, 5);
 ok(!reEnvoi.ok && reEnvoi.raison === 'dehors', 'un récupérateur dehors ne peut pas repartir');

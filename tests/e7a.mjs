@@ -66,7 +66,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
     `statsVaisseau au niveau 1 : ${JSON.stringify(v.stats)}`);
   ok(v.radar.portee === 40000 && v.radar.identifie === false && v.soute === 4, `radar ${v.radar.portee} km (type ${v.radar.identifie ? 'identifié' : 'inconnu'}), soute ${v.soute} : comme avant`);
 
-  // --- 2. Chantier ouvert depuis le Phare -------------------------------------------------
+  // --- 2. Chantier ouvert depuis la base -------------------------------------------------
   await page.locator('.module[data-id="chantier"]').click(); if (await page.locator('.phare-base').count()) await page.locator('.base-entrer').click();
   ok(await ecran(page) === 'chantier', 'Phare > Chantier : écran du Chantier');
   ok(await page.locator('.ch-panneau-modules .ch-module').count() === 6 && await page.locator('.ch-panneau-armement .ch-module[data-id="tourelles"]').count() === 1, '6 modules à améliorer, et les tourelles dans l\'onglet Armement');
@@ -137,7 +137,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
 
   // --- 6. Préparer l'expédition : changement d'arme -----------------------------------------
   await page.keyboard.press('Escape');
-  ok(await ecran(page) === 'phare', 'Échap : retour au Phare');
+  ok(await ecran(page) === 'phare', 'Échap : retour à la base');
   await page.locator('.bouton-partir').click();
   ok(await ecran(page) === 'preparation', 'Partir en expédition : écran de préparation');
   ok((await page.locator('.prep-depart-valeur').textContent()) === 'Vael-Cendre', 'point de départ : « Vael-Cendre », première galaxie du secteur 1');
@@ -362,7 +362,7 @@ const vaisseauModule = (page) => page.evaluate(async () => {
   await page.getByRole('tab', { name: 'Armement' }).click();
   await page.locator('[data-arme="laser"]').click();
   ok(JSON.stringify((await hangar()).armes) === '["canon","laser"]', `armes du modèle : ${JSON.stringify((await hangar()).armes)}`);
-  // Retour au Phare : le hangar s'arrête.
+  // Retour à la base : le hangar s'arrête.
   await page.locator('#ecran-chantier .ch-retour').click();
   const i1 = (await hangar()).images;
   await page.waitForTimeout(400);
