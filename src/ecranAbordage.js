@@ -30,7 +30,8 @@ import { creerSas } from './ecranSas.js';
 import { creerPoste } from './poste.js';
 import { prochaines, GRANDS, sceneIndice } from './escales.js';
 import { TEXTES_BOSS } from '../data/textesBoss.js';
-import { rescapeIci, sauves } from './rescapes.js';
+import { rescapeIci, sauves, souvenirIci } from './rescapes.js';
+import { lier } from './comptoir.js';
 import { commandesDoigt, auDoigt } from './tactile.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TYPES_POI } from '../data/galaxies.js';
@@ -306,6 +307,12 @@ export function creerEcranAbordage({ retour, barre = () => null }) {
     ex.epaves[String(p.graine)] = persistant;
   }
 
+  // L'affaire de quelqu'un, au fond d'une caisse : dans la poche tout de suite, on ne la perd pas en tombant.
+  function trouver(objet, r, genre) {
+    const q = genre === 'caisse' && enVisiere ? souvenirIci(epave, partie.etat) : null; if (!q || q.caisse !== objet.id) return;
+    partie.modifier((e) => lier(e, `${q.s.id}:trouve`)); r.souvenir = q.s; aSauver = true;
+  }
+
   function demarrer() {
     ex = partie.etat.expedition;
     const a = ex.abordage;
@@ -331,7 +338,7 @@ export function creerEcranAbordage({ retour, barre = () => null }) {
         tir: (de, vers, genre) => rendu3D && rendu.tir(de, vers, genre),
         mort: (e) => { if (e.type === 'sentinelle') { partie.etat.palmares.sentinelles++; aSauver = true; } if (rendu3D) rendu.mort(e); },
         entree: () => { aSauver = true; },
-        ouvert: (objet) => rendu3D && rendu.ouvert(objet),
+        ouvert: (objet, r, genre) => { trouver(objet, r, genre); if (rendu3D) rendu.ouvert(objet); },
         chute: () => chute(),
         sas: () => sortieSas(),
         changement: () => { aSauver = true; },

@@ -326,7 +326,7 @@ let sauvegardeChapitre = null;
   agir('gardien', t + 60);
   await page.waitForTimeout(1500);
   const victoire = await page.locator('.boss-victoire').textContent().catch(() => '');
-  ok(/repris/i.test(victoire), `gardien abattu en ${t} s de jeu : « ${victoire.trim().slice(0, 60)} »`);
+  ok(/est à nous/i.test(victoire), `gardien abattu en ${t} s de jeu : « ${victoire.trim().slice(0, 60)} »`);
   pt = await partie(page);
   ok(pt.secteurs.gardiens.includes(1) && !pt.secteurs.faisceaux.includes(1), 'secteur 1 repris, faisceau à montrer au Phare');
   await rentrer(page);

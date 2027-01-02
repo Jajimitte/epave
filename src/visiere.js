@@ -723,6 +723,7 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
       if (r.stimpak) lignes.push(['obj', 'Stimpak']);
       for (const j of r.journaux) lignes.push(['obj', `Journal · ${JOURNAUX.find((v) => v.id === j)?.titre || j}`]);
       if (r.plans.length) lignes.push(['plan', 'Plan de vaisseau']);
+      if (r.souvenir) { lignes.push(['obj', r.souvenir.nom]); plusTard(function dire() { if (CB.on || S.parle || S.doc) { plusTard(dire, 1500); return; } if (!S.dead) say(K, r.souvenir.kael); }, 1400); }
       if (direct.actif && g !== 'console') lignes.push(['obj', direct.trouver().texte]);
       if (cache) { if (alea() < 0.5) { S.fusees++; lignes.push(['obj', 'Fusée éclairante']); } else { S.leurres++; lignes.push(['obj', 'Leurre sonore']); } SFX.bump(); }
       monde.ouvrirVisuel(h);

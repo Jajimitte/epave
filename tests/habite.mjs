@@ -14,7 +14,7 @@ if (!partie1 || partie1 === 'regles') {
     while (file.length) { const n = file.pop(); if (vus.has(n)) continue; vus.add(n); if (!G.n[n]) { mauvais++; continue; } for (const c of G.n[n].choix) { if (c.vers) file.push(c.vers); if (!c.t) mauvais++; } }
     ok(!mauvais && Object.keys(G.n).every((n) => vus.has(n)), `${G.nom} : chaque réplique existe et s'atteint`);
     ok(G.machine || COUS[id], `${G.nom} : a son modèle`);
-    ok(Object.values(G.n).every((n) => n.texte.length < 330 && n.choix.length <= 5), `${G.nom} : textes courts`);
+    ok(Object.values(G.n).every((n) => n.texte.length < 330 && n.choix.filter((c) => !c.siLien && !c.aRendre).length <= 5 && n.choix.length <= 8), `${G.nom} : textes courts`);
   }
   ok(Object.keys(GENS).slice(0, 12).join() === 'seraphin,basile,nour,ade,tomas,lise,corvin,mirek,intendant,yse,oriane,anselme', 'les anciens gardent leur rang : les rencontres déjà faites ne se mélangent pas');
   for (const E of EQUIPAGES) {
@@ -28,6 +28,12 @@ if (!partie1 || partie1 === 'regles') {
     ok(avec > 15 && avec < 50 && places === avec && !bouge, `quelqu'un à trouver dans ${avec} épaves sur 90, toujours en place, rien d'autre ne bouge`);
     const c = GENS.rocher.n.debut.choix.find((x) => x.lien); lier(e, c.lien); ok(sauves(e).join() === 'rocher' && Array.from({ length: 90 }, (_, k) => rescapeIci(k * 7919 + 3, e)).every((q) => q !== 'rocher'), 'sauvée une fois, on ne la retrouve plus dans une épave');
     ok(avecSauves(STATIONS[0], e).salles.at(-1).gens.join() === 'odile,rocher' && !STATIONS[0].salles.at(-1).gens.includes('rocher') && avecSauves(EQUIPAGES[0], e) === EQUIPAGES[0], 'elle est à la cantine de la station'); }
+  { // Les affaires que des gens cherchent : une par épave, jamais deux fois la même, et Odile a un mot pour chacune.
+    const { souvenirIci, aRendre } = await import('../src/rescapes.js'), { SOUVENIRS } = await import('../data/souvenirs.js'), { validerComptoir, lie } = await import('../src/comptoir.js'), e = { comptoir: comptoirDepart(), expedition: { cargaison: {} }, consommables: {} }; let epaves = 0;
+    for (let k = 1; k <= 60 && SOUVENIRS.some((s) => !lie(e, `${s.id}:trouve`)); k++) { epaves++; const E = genererEpave(k * 7919 + 3, 1), q = souvenirIci(E, e); if (q && E.segments.some((s) => s.caisses.some((c) => c.id === q.caisse))) lier(e, `${q.s.id}:trouve`); }
+    ok(SOUVENIRS.every((s) => lie(e, `${s.id}:trouve`)) && epaves < 30, `${SOUVENIRS.length} affaires retrouvées en ${epaves} épaves`);
+    const mur = GENS.odile.n.mur.choix; ok(aRendre(e) && mur.length === SOUVENIRS.length, 'Odile les attend toutes'); mur.forEach((c) => lier(e, c.lien)); ok(!aRendre(e) && mur.every((c) => GENS.odile.n[c.vers] && Object.keys(c.gain).every((g) => ['ferraille', 'echantillons', 'donnees', 'stimpak', 'batterie'].includes(g))), 'rendues, chacune a sa réponse et sa récompense');
+    ok(Object.keys(validerComptoir(JSON.parse(JSON.stringify(e.comptoir))).liens).length === 2 * SOUVENIRS.length, 'et la sauvegarde s\'en souvient'); }
   const { PARTICULARITES } = await import('../data/galaxies.js'); let sans = 0, n = 0, morte = 0, double = 0; const vus = new Set();
   for (let g = 1; g <= 60; g++) { const G = genererGalaxie(g * 7919, 1 + (g % 8)), l = G.pois.filter((p) => p.type === 'marchand'); if (G.particularite.id === 'morte') { morte += l.length; continue; } n++; if (!l.length) sans++; if (new Set(l.map((p) => p.equipage)).size !== l.length) double++; l.forEach((p) => { if (p.equipage !== undefined) vus.add(p.equipage); }); }
   ok(PARTICULARITES.length > 0 && sans === 0, `un vaisseau habité dans chaque galaxie vivante (${n - sans}/${n})`); ok(double === 0, 'jamais deux fois le même équipage dans une galaxie'); ok(morte === 0, 'aucun dans une galaxie morte'); ok(vus.size === EQUIPAGES.length + STATIONS.length, 'tous les équipages se rencontrent');

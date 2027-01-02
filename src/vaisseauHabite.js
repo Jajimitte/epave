@@ -21,7 +21,7 @@ import { TEXTES } from '../data/textes.js';
 import { CONTAMINATION } from '../data/galaxies.js';
 import { habiteDe, GENS, TEXTES_EQUIPAGES as T } from '../data/equipages.js';
 import { offres, bourse, empecheAchat, acheterOffre } from './atelierStation.js';
-import { avecSauves } from './rescapes.js';
+import { avecSauves, aRendre } from './rescapes.js';
 import { lie, lier } from './comptoir.js'; // la base se souvient de certaines réponses
 
 const SORTES = { Q: 'quartiers', A: 'soute', M: 'machines', I: 'infirmerie', P: 'passerelle', L: 'laboratoire', R: 'reserve', S2: 'quartiers' };
@@ -124,7 +124,7 @@ export function creerDialogue({ enStation = () => false, hote, fait, noter, etat
     const A = N.atelier ? offres(e, N.atelier) : null; // ce qu'on peut faire monter, et tout ce qu'on peut dépenser
     if (A) cale.replaceChildren(`${T.atelier.bourse} : `, ...['ferraille', 'minerai', 'donnees'].flatMap((id, i) => [i ? ' · ' : '', el('b', {}, String(bourse(e, id))), ` ${T.noms[id]}`]));
     else cale.replaceChildren(`${T.cale} : `, ...RESSOURCES.flatMap((id, i) => [i ? ' · ' : '', el('b', {}, String(enCale(e, id))), ` ${T.noms[id]}`]));
-    const choix = [...(A || []), ...N.choix].filter((c) => !(c.id && fait(c.id)) && !(c.si && !fait(c.si)) && !(c.sauf && fait(c.sauf)) && !(c.lien && lie(e, c.lien.split(':')[0])) && !(c.siLien && !lie(e, c.siLien)));
+    const choix = [...(A || []), ...N.choix].filter((c) => !(c.id && fait(c.id)) && !(c.si && !fait(c.si)) && !(c.sauf && fait(c.sauf)) && !(c.lien && lie(e, c.lien.split(':')[0])) && !(c.siLien && !lie(e, c.siLien)) && !(c.aRendre && !aRendre(e)));
     // Un cadeau qu'on vous tend : pas moyen de l'oublier en partant.
     force = choix.length === 1 && Boolean(choix[0].id && choix[0].gain && !choix[0].cout && !choix[0].vers);
     const bouton = (n, t, l, non, f, classe, detail) => el('button', { type: 'button', class: detail ? 'offre' : classe || '', 'data-n': String(n), 'aria-disabled': non ? 'true' : 'false', onclick: (ev) => { ev.stopPropagation(); if (non) { mot.textContent = non; return; } f(); } },

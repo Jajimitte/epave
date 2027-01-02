@@ -17,6 +17,7 @@
 //   (src/atelierStation.js) avant ses propres choix.
 //   liens : { 'sujet:réponse' ou 'sujet': nœud } : par où commence la conversation si on a déjà répondu.
 
+import { SOUVENIRS, MUR } from './souvenirs.js';
 export const TEXTES_EQUIPAGES = {
   bouton: 'Monter à bord',
   aide: 'Des gens vivent ici. On peut leur parler, troquer, et revenir quand on veut.',
@@ -311,11 +312,14 @@ export const GENS = {
   odile: {
     nom: 'Odile', role: 'Tient la cantine', debut: 'debut', retour: 'encore',
     n: {
-      debut: { texte: "Assieds-toi, je te sers une soupe. Demande pas ce qu'il y a dedans, moi-même je suis pas sûre.", choix: [{ t: 'Prendre un bol', id: 1, effet: { soin: 0.5 }, vers: 'bol' }, { t: 'Qui vient ici ?', vers: 'gens' }, { t: 'J\'ai retrouvé Mme Rocher', siLien: 'rocher:sauve', lien: 'merci-rocher:dit', gain: { ferraille: 30, donnees: 2 }, vers: 'retrouve' }, { t: 'J\'ai retrouvé Paul', siLien: 'paul:sauve', lien: 'merci-paul:dit', gain: { ferraille: 30, donnees: 2 }, vers: 'retrouve' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
-      encore: { texte: "J'ai gardé ta place. Bon, j'ai surtout viré celui qui était dessus.", choix: [{ t: 'Prendre un bol', id: 1, effet: { soin: 0.5 }, vers: 'bol' }, { t: 'Qui vient ici ?', vers: 'gens' }, { t: 'J\'ai retrouvé Mme Rocher', siLien: 'rocher:sauve', lien: 'merci-rocher:dit', gain: { ferraille: 30, donnees: 2 }, vers: 'retrouve' }, { t: 'J\'ai retrouvé Paul', siLien: 'paul:sauve', lien: 'merci-paul:dit', gain: { ferraille: 30, donnees: 2 }, vers: 'retrouve' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
+      debut: { texte: "Assieds-toi, je te sers une soupe. Demande pas ce qu'il y a dedans, moi-même je suis pas sûre.", choix: [{ t: 'Prendre un bol', id: 1, effet: { soin: 0.5 }, vers: 'bol' }, { t: 'Qui vient ici ?', vers: 'gens' }, { t: MUR.choix, aRendre: true, vers: 'mur' }, { t: 'J\'ai retrouvé Mme Rocher', siLien: 'rocher:sauve', lien: 'merci-rocher:dit', gain: { ferraille: 30, donnees: 2 }, vers: 'retrouve' }, { t: 'J\'ai retrouvé Paul', siLien: 'paul:sauve', lien: 'merci-paul:dit', gain: { ferraille: 30, donnees: 2 }, vers: 'retrouve' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
+      encore: { texte: "J'ai gardé ta place. Bon, j'ai surtout viré celui qui était dessus.", choix: [{ t: 'Prendre un bol', id: 1, effet: { soin: 0.5 }, vers: 'bol' }, { t: 'Qui vient ici ?', vers: 'gens' }, { t: MUR.choix, aRendre: true, vers: 'mur' }, { t: 'J\'ai retrouvé Mme Rocher', siLien: 'rocher:sauve', lien: 'merci-rocher:dit', gain: { ferraille: 30, donnees: 2 }, vers: 'retrouve' }, { t: 'J\'ai retrouvé Paul', siLien: 'paul:sauve', lien: 'merci-paul:dit', gain: { ferraille: 30, donnees: 2 }, vers: 'retrouve' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
       bol: { texte: "Voilà, ça va mieux. T'étais tout gris en arrivant.", choix: [{ t: 'Qui vient ici ?', vers: 'gens' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
-      gens: { texte: "Des ferrailleurs, des familles. Et des gens qui cherchent quelqu'un. Ils laissent un mot sur le mur, à côté de la porte. Quand on retrouve la personne, on enlève le mot. Il y en a de plus en plus.", choix: [{ t: 'Acheter de quoi tenir', vers: 'etal' }] },
+      gens: { texte: "Des ferrailleurs, des familles. Et des gens qui cherchent quelqu'un. Ils laissent un mot sur le mur, à côté de la porte. Quand on retrouve la personne, on enlève le mot. Il y en a de plus en plus.", choix: [{ t: 'Je peux aider ?', vers: 'aide' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
       retrouve: { texte: "C'est vrai ? Alors enlève le mot toi-même, vas-y. Doucement, il est vieux, le papier. … On avait mis un peu d'argent de côté, pour ça. Si, si, tu prends.", choix: [{ t: 'Qui vient ici ?', vers: 'gens' }] },
+      aide: { texte: MUR.aide, choix: [{ t: MUR.choix, aRendre: true, vers: 'mur' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
+      mur: { texte: MUR.mur, choix: SOUVENIRS.map((s) => ({ t: s.t, siLien: `${s.id}:trouve`, lien: `rendu-${s.id}:dit`, gain: s.gain, vers: `mur-${s.id}` })) },
+      ...Object.fromEntries(SOUVENIRS.map((s) => [`mur-${s.id}`, { texte: s.odile, choix: [{ t: MUR.autre, aRendre: true, vers: 'mur' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] }])),
       etal: { texte: "C'est pas une boutique, c'est ce qu'il me reste. Je te le fais au prix où je l'ai payé.", choix: [{ t: 'Un stimpak', cout: { ferraille: 14 }, gain: { stimpak: 1 }, vers: 'etal' }, { t: 'Une batterie', cout: { ferraille: 7 }, gain: { batterie: 1 }, vers: 'etal' }] },
     },
   },
