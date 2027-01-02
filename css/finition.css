@@ -108,7 +108,7 @@
   box-shadow: var(--biseau), 0 0 0 1px #050607, 0 18px 50px rgba(0, 0, 0, .75), 0 0 40px rgba(155, 217, 148, .06);
 }
 .fenetre-entete { background: linear-gradient(180deg, rgba(255, 255, 255, .045), transparent); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .6); }
-.fenetre-entete h2 { letter-spacing: .14em; text-shadow: 0 0 10px rgba(155, 217, 148, .2); }
+.fenetre-entete h2 { text-shadow: 0 0 10px rgba(155, 217, 148, .2); }
 .fenetre[open] { animation: fenetre-deplie .24s cubic-bezier(.2, .8, .25, 1); }
 @keyframes fenetre-deplie {
   /* Dépliage par découpe (clip-path) : la taille et la place de la fenêtre ne changent pas pendant l'animation. */
@@ -145,7 +145,7 @@
   box-shadow: 0 0 0 2px #0b0d0f, 0 0 0 3px #616361, inset 0 2px 6px rgba(0, 0, 0, .8), inset 0 -1px 0 rgba(255, 255, 255, .08);
 }
 .module-echafaudage .module-visuel { box-shadow: 0 0 0 1px #3a342d; }
-.module-nom { letter-spacing: .12em; text-shadow: 0 1px 0 #000000, 0 0 10px rgba(251, 218, 162, .15); }
+.module-nom { text-shadow: 0 1px 0 #000000, 0 0 10px rgba(251, 218, 162, .15); }
 
 /* Entrée des écrans : les panneaux glissent en place, l'un après l'autre (une fois). */
 .ecran .module { animation: plaque-entree .35s cubic-bezier(.2, .8, .25, 1) both; }

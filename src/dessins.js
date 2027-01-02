@@ -131,7 +131,7 @@ export function creerSprites(dpr) {
     x.beginPath(); x.arc(0, 0, 13, 0, Math.PI * 2); x.stroke();
     x.setLineDash([]);
     x.fillStyle = C.lampe;
-    x.font = '700 18px "Chakra Petch", sans-serif';
+    x.font = '700 18px "Barlow Semi Condensed", sans-serif';
     x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillText('?', 0, 1);
   });

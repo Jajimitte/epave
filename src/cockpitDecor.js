@@ -20,6 +20,7 @@ const Z0 = 2; // la cloison arrière du poste
 const S0 = [1.62, 0.1, 0.98], S1 = [1.5, 1.9, 0.96], S2 = [0.82, 3.25, 0.92], T0 = [1.18, 0.1, 2.52], T1 = [0.96, 1.55, 2.52], T2 = [0.52, 2.42, 2.4];
 const g = (p) => [-p[0], p[1], p[2]];
 
+const borne0 = (x, a, b) => Math.max(a, Math.min(b, x));
 export async function creerInterieur(A, E, graine) {
   const { THREE, KM, kit, T, M } = A, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), du = ([x, y, z]) => V(x, z, Z0 - y);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(74, 1, 0.03, 60); scene.add(camera);
@@ -111,7 +112,7 @@ export async function creerInterieur(A, E, graine) {
 
   // --- Écrans ----------------------------------------------------------------------------------------------
   const AMB = '#ffb45a', PALE = '#ffe0ae', SOMBRE = 'rgba(255,170,80,.34)', R2 = '#ff6a48', TE = TEXTES.ecrans;
-  const police = (n, gras = 600) => `${gras} ${n}px "Chakra Petch",sans-serif`;
+  const police = (n, gras = 600) => `${gras} ${n}px "Barlow Semi Condensed",sans-serif`;
   function fondEcran(e) { const { x, c } = e, w = c.width, h = c.height; const gr = x.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * 0.7); gr.addColorStop(0, '#1c1007'); gr.addColorStop(1, '#070403'); x.fillStyle = gr; x.fillRect(0, 0, w, h); x.textBaseline = 'alphabetic'; x.lineWidth = 2; return [x, w, h]; }
   function lignes(e) { const { x, c } = e; x.fillStyle = 'rgba(0,0,0,.20)'; for (let y = 0; y < c.height; y += 4) x.fillRect(0, y, c.width, 2); e.t.needsUpdate = true; }
   // Un seul écran redessiné à la fois : les trois d'un coup faisaient un à-coup dix fois par seconde. quoi : 0, 1, 2, ou tous.
@@ -132,7 +133,7 @@ export async function creerInterieur(A, E, graine) {
     }
     if (quoi < 0 || quoi === 2) { // à droite : quoi faire
       const [x, w, h] = fondEcran(EC.droite); x.textAlign = 'left'; if (s.dest?.length) { // où aller : la ligne claire est celle qu'on prendra
-        x.fillStyle = AMB; x.font = police(30, 700); x.fillText(TE.ou, 24, 48); s.dest.slice(0, 4).forEach((c, i) => { const y = 66 + i * 56, oui = i === s.choix; if (oui) { x.fillStyle = 'rgba(255,170,80,.24)'; x.fillRect(14, y, w - 28, 50); x.fillStyle = PALE; x.fillRect(14, y, 6, 50); } x.fillStyle = oui ? PALE : AMB; x.font = police(36, oui ? 700 : 500); x.textAlign = 'left'; x.fillText(c.nom, 34, y + 37, w - 60 - (c.km || c.d !== undefined ? 150 : 0)); x.font = police(28); x.textAlign = 'right'; x.fillText(c.km ? `${Math.round(c.km)} km` : c.d === undefined ? '' : c.d > 999 ? `${(c.d / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(c.d)} m`, w - 26, y + 36); }); x.textAlign = 'left';
+        x.fillStyle = AMB; x.font = police(30, 700); x.fillText(TE.ou, 24, 48); const nl = s.dest.length, h0 = nl > 4 ? borne0(s.choix - 1, 0, nl - 4) : 0; if (nl > 4) { x.textAlign = 'right'; x.font = police(26); x.fillText(`${s.choix + 1}/${nl}`, w - 26, 46); } s.dest.slice(h0, h0 + 4).forEach((c, i) => { const y = 66 + i * 56, oui = h0 + i === s.choix; if (oui) { x.fillStyle = 'rgba(255,170,80,.24)'; x.fillRect(14, y, w - 28, 50); x.fillStyle = PALE; x.fillRect(14, y, 6, 50); } x.fillStyle = oui ? PALE : AMB; x.font = police(36, oui ? 700 : 500); x.textAlign = 'left'; x.fillText(c.nom, 34, y + 37, w - 60 - (c.km || c.d !== undefined ? 150 : 0)); x.font = police(28); x.textAlign = 'right'; x.fillText(c.km ? `${Math.round(c.km)} km` : c.d === undefined ? '' : c.d > 999 ? `${(c.d / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(c.d)} m`, w - 26, y + 36); }); x.textAlign = 'left';
         const note = s.dest[s.choix]?.note; if (note && s.dest.length < 3) { // ce qu'on en devine d'ici, sous la liste
           x.font = police(27, 500); x.fillStyle = AMB; let y = 66 + s.dest.length * 56 + 38, l = ''; for (const m of note.split(' ')) { const e = l ? `${l} ${m}` : m; if (l && x.measureText(e).width > w - 52) { x.fillText(l, 26, y); y += 35; l = m; } else l = e; } x.fillText(l, 26, y); }
         lignes(EC.droite); return; }

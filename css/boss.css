@@ -37,11 +37,11 @@
 .boss-icone { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #572c23; background: radial-gradient(circle, rgba(217, 77, 63, .28), rgba(19, 8, 8, .9) 70%); color: #f77157; }
 .boss-icone .icone { width: 24px; height: 24px; filter: drop-shadow(0 0 4px rgba(248, 80, 58, .8)); }
 .boss-titres { display: grid; min-width: 0; line-height: 1.1; }
-.boss-sur { font: 500 1rem/1.1 var(--police-ui); color: #c8a494; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.boss-nom { font: 700 1.3rem/1.1 var(--police-ui); letter-spacing: .14em; text-transform: uppercase; color: #ffe3ce; text-shadow: 0 0 10px rgba(217, 77, 63, .55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.boss-sur { font: 500 1rem/1.1 var(--police-ui); color: #c8a494; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.boss-nom { font: 700 1.3rem/1.1 var(--police-ui);  color: #ffe3ce; text-shadow: 0 0 10px rgba(217, 77, 63, .55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .boss-droite { display: grid; justify-items: end; gap: .15rem; }
 .boss-phase { font: 600 1rem/1.1 var(--police-ui); color: #fbb28e; white-space: nowrap; }
-.boss-expose { font: 700 1rem/1.1 var(--police-ui); color: #181007; background: linear-gradient(180deg, #f9d38a, #e5a54c); padding: .1rem .45rem; letter-spacing: .04em; white-space: nowrap; box-shadow: 0 0 10px rgba(244, 183, 97, .8); }
+.boss-expose { font: 700 1rem/1.1 var(--police-ui); color: #181007; background: linear-gradient(180deg, #f9d38a, #e5a54c); padding: .1rem .45rem; white-space: nowrap; box-shadow: 0 0 10px rgba(244, 183, 97, .8); }
 .boss-ligne { display: grid; grid-template-columns: minmax(0, 1fr) 3.4rem; align-items: center; gap: .5rem; }
 .boss-piste { position: relative; height: 16px; border: 1px solid #000000; background: repeating-linear-gradient(90deg, #150909 0 10px, #1c0d0b 10px 11px); box-shadow: inset 0 0 6px #000000, 0 0 0 1px #3b211b; overflow: hidden; }
 .boss-rempli, .boss-trace { position: absolute; inset: 0; transform-origin: left center; }
@@ -68,10 +68,10 @@
 }
 .boss-victoire.visible { animation: boss-victoire 1.1s cubic-bezier(.2, .8, .2, 1) forwards; }
 .boss-victoire:not(.visible) { transition: opacity .7s; }
-@keyframes boss-victoire { 0% { opacity: 0; letter-spacing: .02em; transform: translate(-50%, -46%) scale(.96); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
-.boss-victoire-titre { font: 700 2.6rem/1.05 var(--police-ui); letter-spacing: .22em; text-transform: uppercase; color: #fbdaa2; text-shadow: 0 0 18px rgba(244, 183, 97, .6), 0 2px 0 #000000; }
+@keyframes boss-victoire { 0% { opacity: 0; transform: translate(-50%, -46%) scale(.96); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+.boss-victoire-titre { font: 700 2.6rem/1.05 var(--police-ui);  color: #fbdaa2; text-shadow: 0 0 18px rgba(244, 183, 97, .6), 0 2px 0 #000000; }
 .boss-victoire-texte { margin: 0; max-width: 34rem; font: 500 1.15rem/1.35 var(--police-texte); color: var(--texte); text-shadow: 0 1px 2px #000000; }
-.boss-victoire-gain { margin: 0; font: 700 1.1rem/1.2 var(--police-ui); color: var(--console); letter-spacing: .04em; }
+.boss-victoire-gain { margin: 0; font: 700 1.1rem/1.2 var(--police-ui); color: var(--console); }
 .boss-victoire-trait { width: 70%; height: 2px; background: linear-gradient(90deg, transparent, #f4b761, transparent); }
 .boss-victoire[data-genre="eteinte"] .boss-victoire-titre { color: #e1e4dd; text-shadow: 0 0 20px rgba(169, 188, 193, .75), 0 2px 0 #000000; }
 .boss-victoire[data-genre="eteinte"] .boss-victoire-trait { background: linear-gradient(90deg, transparent, #b8c5c7, transparent); }

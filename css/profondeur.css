@@ -14,7 +14,7 @@
 .saut-passer {
   position: absolute; left: 50%; bottom: 13.5rem; z-index: 4; transform: translateX(-50%);
   margin: 0; padding: .35rem .8rem; pointer-events: none; white-space: nowrap;
-  font: 500 1rem/1.2 var(--police-ui); letter-spacing: .04em;
+  font: 500 1rem/1.2 var(--police-ui); 
   color: #d2d4c6; background: rgba(4, 7, 8, .75); border-radius: var(--rayon);
 }
 
@@ -74,7 +74,7 @@
 .carte-zone:first-child { border-left: 0; }
 .carte-zone-nom {
   position: absolute; top: .55rem; left: 50%; transform: translateX(-50%);
-  font: 600 1rem/1 var(--police-ui); letter-spacing: .22em; text-transform: uppercase; white-space: nowrap;
+  font: 600 1rem/1 var(--police-ui);  white-space: nowrap;
   color: color-mix(in srgb, var(--teinte) 55%, #ffffff); opacity: .8;
   text-shadow: 0 0 10px var(--teinte);
 }
@@ -115,7 +115,7 @@
   border-left: 2px solid #d3bfa1; border-radius: 0 var(--rayon) var(--rayon) 0;
   pointer-events: none;
 }
-.carte-hud-titre { font-size: 1rem; letter-spacing: .14em; text-transform: uppercase; color: #b2aba1; }
+.carte-hud-titre { font-size: 1rem;  color: #b2aba1; }
 .carte-hud strong { font-size: 1.25rem; color: #ffffff; }
 .carte-hud-region { color: #d8c6aa; }
 
@@ -211,7 +211,7 @@
 .legende-pastille.source { background: radial-gradient(circle, #000000 0 38%, #ecdde0 55%, rgba(196, 187, 100, .6) 70%, transparent 76%); box-shadow: 0 0 10px 3px rgba(196, 187, 100, .6); }
 .legende-pastille.source .icone { display: none; }
 
-.carto-titre { margin: .2rem 0 0; font-size: 1rem; color: var(--texte-2); text-transform: uppercase; letter-spacing: .1em; }
+.carto-titre { margin: .2rem 0 0; font-size: 1rem; color: var(--texte-2);  }
 .carto-choix-liste { display: flex; flex-wrap: wrap; gap: .6rem; align-items: stretch; }
 .carto-choix {
   display: flex; align-items: center; gap: .7rem; flex: 0 1 18rem;

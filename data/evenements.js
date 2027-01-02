@@ -14,107 +14,107 @@ export const SIGNAUX = [
   {
     id: 'detresse',
     titre: 'Appel de détresse',
-    texte: "Une voix d'homme, calme, donne une position et un nombre de survivants. Le message se répète. À chaque boucle, le nombre de survivants baisse d'un.",
+    texte: "Un homme donne sa position et dit combien ils sont. Le message tourne en boucle. À chaque fois, ils sont un de moins.",
     choix: [
-      { texte: "Remonter jusqu'à l'émetteur", resultat: { texte: "Une capsule vide, sas ouvert. L'émetteur tourne sur batterie de secours. Vous démontez ce qui peut servir.", ressources: { ferraille: 6 }, contamination: 4 } },
-      { texte: 'Enregistrer le message', resultat: { texte: 'Le Phare en gardera une copie. La voix compte maintenant à rebours depuis trois.', ressources: { donnees: 1 } } },
-      { texte: 'Couper la réception', resultat: { texte: 'Le silence revient dans la cabine. Il met un moment à paraître normal.' } },
+      { texte: "Remonter jusqu'à l'émetteur", resultat: { texte: "Une capsule vide, avec le sas ouvert. La radio marche encore sur la batterie. Vous prenez ce qui peut servir.", ressources: { ferraille: 6 }, contamination: 4 } },
+      { texte: 'Enregistrer le message', resultat: { texte: 'C\'est enregistré. Maintenant la voix compte à l\'envers, à partir de trois.', ressources: { donnees: 1 } } },
+      { texte: 'Couper la réception', resultat: { texte: 'Vous coupez. C\'est très calme, d\'un coup.' } },
     ],
   },
   {
     id: 'chant',
     titre: 'Chant',
-    texte: "Le signal n'a pas de contenu. Seulement une modulation lente, régulière, qui ressemble à une respiration. Elle se cale peu à peu sur la vôtre.",
+    texte: "Il n'y a pas de message. Juste un son lent qui monte et qui descend, comme quelqu'un qui dort. Au bout d'un moment, vous respirez pareil.",
     choix: [
-      { texte: "Écouter jusqu'au bout", resultat: { texte: "Quand le chant s'arrête, les enregistreurs ont capturé des motifs qu'aucun alphabet connu ne contient. Vous avez mal à la tête.", ressources: { donnees: 2 }, contamination: 7 } },
-      { texte: 'Trianguler la source', resultat: { texte: "Trois relevés suffisent. La source ne bouge pas. Elle attend.", reveler: true } },
-      { texte: 'Brouiller la fréquence', resultat: { texte: 'Le bruit blanc couvre tout. Vous le laissez tourner un long moment.' } },
+      { texte: "Écouter jusqu'au bout", resultat: { texte: "Ça s'arrête. Il y a des signes bizarres dans l'enregistrement, et vous avez mal à la tête.", ressources: { donnees: 2 }, contamination: 7 } },
+      { texte: 'Trianguler la source', resultat: { texte: "Trois mesures et on sait d'où ça vient. Ça ne bouge pas.", reveler: true } },
+      { texte: 'Brouiller la fréquence', resultat: { texte: 'Vous mettez du bruit par-dessus, et vous le laissez un bon moment.' } },
     ],
   },
   {
     id: 'capsule',
     titre: 'Capsule à la dérive',
-    texte: "Une capsule de survie tourne lentement sur elle-même. Le sas est verrouillé de l'intérieur. Le hublot est couvert de buée, des deux côtés.",
+    texte: "Une capsule de survie qui tourne sur elle-même. Le sas est fermé de l'intérieur. Il y a de la buée sur le hublot, des deux côtés.",
     choix: [
-      { texte: 'Forcer le sas', resultat: { texte: "Personne. Une couchette, des rations entamées, et sur les parois une couche fine et tiède que vous grattez dans un tube.", ressources: { echantillons: 3 }, contamination: 5 } },
-      { texte: 'Découper la coque', resultat: { texte: 'Vous prenez les plaques extérieures sans ouvrir. Le hublot reste embué.', ressources: { ferraille: 5 } } },
-      { texte: 'La laisser dériver', resultat: { texte: "La capsule s'éloigne. Quelque chose, à l'intérieur, frappe deux coups contre le hublot." } },
+      { texte: 'Forcer le sas', resultat: { texte: "Il n'y a personne. Un lit, des rations entamées, et un truc tiède sur les murs. Vous en mettez dans un tube.", ressources: { echantillons: 3 }, contamination: 5 } },
+      { texte: 'Découper la coque', resultat: { texte: 'Vous prenez les plaques dehors, sans ouvrir. Il y a toujours de la buée sur le hublot.', ressources: { ferraille: 5 } } },
+      { texte: 'La laisser dériver', resultat: { texte: "La capsule s'éloigne. Quelque chose tape deux coups sur le hublot." } },
     ],
   },
   {
     id: 'convoi',
     titre: 'Convoi fantôme',
-    texte: "Les codes d'identification de trois cargos arrivent en même temps, depuis la même position. Le radar n'y voit qu'un seul écho, beaucoup trop gros.",
+    texte: "Trois cargos donnent leur code en même temps, du même endroit. Mais le radar ne voit qu'un seul truc, et il est énorme.",
     choix: [
-      { texte: 'Suivre la position', resultat: { texte: "L'écho a disparu quand vous arrivez. Il reste des débris, et une direction gravée dans les relevés.", ressources: { ferraille: 3 }, reveler: true } },
-      { texte: 'Copier les codes', resultat: { texte: "Trois noms de navires. Les Archives du Phare sauront peut-être ce qu'ils sont devenus.", ressources: { donnees: 1 } } },
+      { texte: 'Suivre la position', resultat: { texte: "Il n'y a plus rien quand vous arrivez. Juste des débris, et une direction dans les relevés.", ressources: { ferraille: 3 }, reveler: true } },
+      { texte: 'Copier les codes', resultat: { texte: "Trois noms de vaisseaux. Les Archives du Phare sauront peut-être.", ressources: { donnees: 1 } } },
     ],
   },
   {
     id: 'phare',
     titre: 'Un autre phare',
-    texte: "Une balise lumineuse émet au loin, au rythme exact de celle du Phare d'Arkhal. Même cadence, mêmes silences. Personne n'a jamais signalé de second phare.",
+    texte: "Une lumière clignote au loin, exactement comme celle du Phare. Personne n'a jamais parlé d'un deuxième phare.",
     choix: [
-      { texte: 'Répondre', resultat: { texte: "La balise s'éteint à l'instant où vous émettez. Dans vos journaux, une transmission que vous n'avez pas envoyée.", ressources: { donnees: 2 }, contamination: 4 } },
-      { texte: 'Noter la position', resultat: { texte: "Le scanner relève l'endroit. Ce n'est pas là que la lumière brillait.", reveler: true } },
-      { texte: 'Se taire', resultat: { texte: 'Vous coupez vos feux de position et attendez. La lumière finit par se lasser.', contamination: -3 } },
+      { texte: 'Répondre', resultat: { texte: "Elle s'éteint dès que vous répondez. Et votre radio a envoyé un message que vous n'avez pas écrit.", ressources: { donnees: 2 }, contamination: 4 } },
+      { texte: 'Noter la position', resultat: { texte: "Le scanner a trouvé l'endroit. Ce n'est pas là que ça clignotait.", reveler: true } },
+      { texte: 'Se taire', resultat: { texte: 'Vous éteignez tout et vous attendez. La lumière finit par s\'arrêter.', contamination: -3 } },
     ],
   },
   {
     id: 'parasite',
     titre: 'Quelque chose sur la coque',
-    texte: "Le signal vient de votre propre vaisseau. Un capteur de coque relaie un battement lent, à l'arrière, près des réservoirs. Il n'y était pas au départ.",
+    texte: "Le signal vient de votre vaisseau. Il y a quelque chose sur la coque, à l'arrière, et ça bat. Ce n'était pas là au départ.",
     choix: [
-      { texte: 'Brûler la zone', resultat: { texte: "La coque rougit, puis le battement s'arrête. Il a fallu sacrifier une partie de la cargaison arrimée à l'arrière.", ressources: { ferraille: -4 }, contamination: -6 } },
-      { texte: "L'arracher en scaphandre", resultat: { texte: "C'est mou, chaud, et ça s'accroche. Vous en gardez un morceau sous scellé. Vos gants sont à jeter.", ressources: { echantillons: 2 }, contamination: 8 } },
-      { texte: "L'ignorer", resultat: { texte: 'Le battement continue. Au bout d\'un moment, vous ne l\'entendez plus. Il est toujours là.', contamination: 4 } },
+      { texte: 'Brûler la zone', resultat: { texte: "La coque devient rouge, et ça s'arrête de battre. Vous avez perdu une partie de ce qui était accroché à l'arrière.", ressources: { ferraille: -4 }, contamination: -6 } },
+      { texte: "L'arracher en scaphandre", resultat: { texte: "C'est mou et c'est chaud, et ça s'accroche. Vous en gardez un bout dans un bocal. Les gants sont foutus.", ressources: { echantillons: 2 }, contamination: 8 } },
+      { texte: "L'ignorer", resultat: { texte: 'Ça bat encore. Au bout d\'un moment vous n\'y faites plus attention.', contamination: 4 } },
     ],
   },
   {
     id: 'ravitailleur',
     titre: 'Ravitailleur muet',
-    texte: "Un petit ravitailleur dérive moteurs coupés, sa balise réglée sur le canal des pompes. Ses réservoirs sont pleins. Aucune trace de l'équipage, ni de la navette de secours.",
+    texte: "Un petit ravitailleur, moteurs coupés. Ses réservoirs sont pleins. Il n'y a plus personne, et la navette de secours est partie.",
     choix: [
-      { texte: 'Siphonner les réservoirs', resultat: { texte: "Le carburant passe d'une coque à l'autre sans un bruit. En vous détachant, vous remarquez que le sas intérieur est soudé, de l'intérieur.", ressources: { carburant: 2 }, contamination: 2 } },
-      { texte: 'Démonter la coque', resultat: { texte: 'Vous découpez des plaques sur le flanc opposé au sas. Personne ne frappe. Vous travaillez vite quand même.', ressources: { ferraille: 5 } } },
-      { texte: 'Passer au large', resultat: { texte: "Le ravitailleur reste derrière vous. Sa balise continue d'appeler, pour personne." } },
+      { texte: 'Siphonner les réservoirs', resultat: { texte: "Vous faites le plein. En partant, vous voyez que le sas a été soudé. De l'intérieur.", ressources: { carburant: 2 }, contamination: 2 } },
+      { texte: 'Démonter la coque', resultat: { texte: 'Vous découpez des plaques, du côté où il n\'y a pas le sas. Et vous faites vite.', ressources: { ferraille: 5 } } },
+      { texte: 'Passer au large', resultat: { texte: "Vous le laissez là. Sa balise continue d'appeler." } },
     ],
   },
 ];
 
 export const PLANETE_EVENEMENTS = [
-  { texte: 'Sous une tôle, le grappin accroche des galeries creusées dans le métal. Régulières. Trop régulières. Vous prélevez un fragment de paroi et ramenez le câble.', ressources: { echantillons: 2 }, contamination: 2 },
-  { texte: 'Un atelier entier dérive au milieu des tôles, projecteurs encore allumés. Personne ne répond. Vous prenez ce qui se démonte.', ressources: { ferraille: 5 } },
-  { texte: "Une cuve de ravitaillement coincée entre deux coques, scellée, encore sous pression. Le grappin s'y branche et pompe jusqu'à ce que la jauge de la soute ne bouge plus.", ressources: { carburant: 1 } },
-  { texte: "Le grappin ne revient pas. Au bout du câble, la coupure est nette, comme tranchée. Vous n'insistez pas." },
-  { texte: "Un bloc d'habitation flotte à part, presque intact. Aucune lumière, aucune chaleur. Le registre des habitants répond encore.", ressources: { donnees: 1 } },
+  { texte: 'Le grappin a accroché une tôle pleine de tunnels. C\'est trop régulier pour être de la rouille. Vous en gardez un morceau.', ressources: { echantillons: 2 }, contamination: 2 },
+  { texte: 'Un atelier entier, avec les lampes encore allumées. Personne ne répond. Vous prenez ce qui se démonte.', ressources: { ferraille: 5 } },
+  { texte: "Une cuve de carburant coincée entre deux coques, encore pleine. Vous branchez le grappin et vous pompez.", ressources: { carburant: 1 } },
+  { texte: "Le grappin ne revient pas. Le câble est coupé net. On n'insiste pas." },
+  { texte: "Un bloc d'habitation presque en bon état. Pas de lumière, pas de chauffage. L'ordinateur répond encore.", ressources: { donnees: 1 } },
 ];
 
 export const DESCRIPTIONS = {
   epave: [
-    "Une coque de transport ouverte comme une boîte de conserve. Les feux de position clignotent encore, sur batterie.",
-    "Un vaisseau minier couché sur le flanc, figé dans sa rotation. Les sas sont fermés. Pas tous de l'extérieur.",
-    "Ce qui reste d'une frégate : la moitié avant, nette, puis plus rien. La coupure n'a pas de traces de tir.",
+    "Un transport ouvert comme une boîte de conserve. Ses feux clignotent encore.",
+    "Un vaisseau minier couché sur le côté. Les sas sont fermés, et il y en a qu'on a fermés de l'intérieur.",
+    "La moitié d'une frégate. L'autre moitié n'est nulle part, et on ne voit pas ce qui a pu la couper.",
   ],
   planete: [
-    'Un convoi entier, plié et déchiré. Les conteneurs tournent encore autour des coques, retenus par leurs câbles.',
-    "Une station coupée en deux. La moitié de l'anneau manque, et rien autour ne dit où elle est passée.",
-    "Un avant-poste de mineurs boulonné sur un caillou. La foreuse est restée plantée. Le trou, lui, continue.",
+    'Tout un convoi, plié en deux. Les conteneurs pendent encore au bout des câbles.',
+    "Une station coupée en deux. On ne trouve pas l'autre moitié.",
+    "Un avant-poste de mineurs sur un caillou. La foreuse s'est arrêtée. Le trou est plus profond qu'elle.",
   ],
   signal: [
-    'Une émission faible, sur une fréquence de détresse. Elle semble vous attendre.',
-    "Un signal qui s'interrompt quand on s'en approche trop vite, puis reprend.",
+    'Un signal faible, sur une fréquence de détresse.',
+    "Un signal qui s'arrête quand on approche trop vite, et qui reprend après.",
   ],
   nid: [
-    "Une masse organique accrochée à un astéroïde, veinée de rouge. Elle se contracte quand le scanner la balaie.",
-    "Des filaments tendus entre deux rochers, et au centre une poche qui palpite. Des formes s'agitent à l'intérieur.",
+    "Une masse vivante accrochée à un astéroïde. Elle se serre quand le scanner passe dessus.",
+    "Des filaments entre deux rochers, avec une poche au milieu. Il y a des choses qui bougent dedans.",
   ],
   nidmere: [
-    "Le nid-mère. Une structure vivante de la taille d'une station, qui pulse lentement. Toute l'activité de l'essaim de cette galaxie converge ici.",
+    "Le nid-mère. C'est gros comme une station. Tout l'essaim de la galaxie sort d'ici.",
   ],
   anomalie: [
-    "L'espace se plie ici. Les étoiles derrière se dédoublent, et les instruments donnent deux lectures à la fois.",
-    "Une zone où la lumière arrive avec du retard. Votre propre vaisseau y apparaît, quelques secondes en arrière.",
+    "On voit les étoiles en double, ici. Et les instruments ne sont pas d'accord entre eux.",
+    "La lumière arrive en retard. On voit son propre vaisseau, avec quelques secondes de décalage.",
   ],
 };
 
@@ -126,7 +126,7 @@ export const A_VENIR = {
 };
 
 export const SORTIES_TEXTES = {
-  troudenoir: "Un trou noir, entouré d'un disque de matière qui s'effiloche. Au centre, la lumière ne revient pas.",
-  faille: "Une déchirure verticale dans l'espace, bordée d'une lueur froide. De l'autre côté, d'autres étoiles.",
-  porte: "Un anneau de métal ancien, plus vieux que toutes les cartes. Des glyphes s'allument un à un sur son pourtour.",
+  troudenoir: "Un trou noir, avec de la matière qui tourne autour.",
+  faille: "Une grande fente dans l'espace, avec une lueur froide sur les bords. De l'autre côté, on voit d'autres étoiles.",
+  porte: "Un très vieil anneau en métal. Des signes s'allument dessus quand on approche.",
 };

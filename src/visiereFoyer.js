@@ -83,10 +83,10 @@ export function creerFoyer({ THREE, KP, M, N, graine, dm, jeter, peindre, WALLS,
   const affiches = {};
   function matiereAffiche(nom) {
     if (affiches[nom]) return affiches[nom]; const A = { ...AFFICHES[nom] }; if (A.noms) { const la = N.habite?.retrouves || []; A.lignes = A.lignes.map((t) => (la.some((q) => A.noms[q] === t) ? '— — —' : t)); } /* un nom retrouvé est rayé du mur */ const c = document.createElement('canvas'), l = c.width = 384, h = c.height = 512, g = c.getContext('2d'), t = jeter(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-    peindre(t, ['600 36px "Chakra Petch"', '40px "Saira Stencil One"'], () => {
+    peindre(t, ['600 36px "Barlow Semi Condensed"', '40px "Saira Stencil One"'], () => {
       g.clearRect(0, 0, l, h); if (A.fond) { g.fillStyle = A.fond; g.fillRect(0, 0, l, h); }
       if (A.dessin) { g.lineCap = g.lineJoin = 'round'; DESSINS[A.dessin](g, l, h, A.encre); }
-      (A.lignes || []).forEach((s, i, L) => { g.fillStyle = A.encre; g.textAlign = 'center'; g.font = i === 0 ? '40px "Saira Stencil One",Impact,sans-serif' : '600 31px "Chakra Petch",sans-serif'; g.fillText(s, l / 2, h / 2 + (i - (L.length - 1) / 2) * 50 + 10, l - 34); });
+      (A.lignes || []).forEach((s, i, L) => { g.fillStyle = A.encre; g.textAlign = 'center'; g.font = i === 0 ? '40px "Saira Stencil One",Impact,sans-serif' : '600 31px "Barlow Semi Condensed",sans-serif'; g.fillText(s, l / 2, h / 2 + (i - (L.length - 1) / 2) * 50 + 10, l - 34); });
       if (A.fond) { for (let k = 0; k < 60; k++) { g.fillStyle = `rgba(${R() < 0.6 ? '40,28,16' : '240,225,190'},${R() * 0.1})`; g.beginPath(); g.ellipse(R() * l, R() * h, 3 + R() * 34, 2 + R() * 22, R() * 3, 0, 7); g.fill(); } g.fillStyle = 'rgba(0,0,0,.13)'; g.fillRect(0, h / 2, l, 1.5); g.fillRect(l / 2, 0, 1.5, h); }
     });
     return affiches[nom] = std({ map: t, roughness: 0.95, transparent: !A.fond, depthWrite: Boolean(A.fond), polygonOffset: true, polygonOffsetFactor: -2 });

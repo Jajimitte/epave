@@ -27,9 +27,11 @@ export async function lancerNavigateur() {
   const local = process.env.EPAVE_THREE;
   const threeLocal = local && existsSync(join(local, 'build/three.module.js'));
   const nouveau = navigateur.newContext.bind(navigateur);
-  navigateur.newContext = async ({ avisRendu = false, ...options } = {}) => {
+  navigateur.newContext = async ({ avisRendu = false, sansCarte = false, ...options } = {}) => {
     const ctx = await nouveau(options);
     if (!avisRendu) await ctx.addInitScript(() => { try { localStorage.setItem('epave.avis-rendu', '1'); } catch { /* page sans stockage */ } });
+    // Les essais d'avant le 2 janvier passent par la carte vue de dessus ; sansCarte: true joue comme un joueur.
+    if (!sansCarte) await ctx.addInitScript(() => { window.EPAVE_CARTE = true; });
     if (threeLocal) {
       await ctx.route(`${CDN}**`, (route) => {
         const chemin = join(local, decodeURIComponent(new URL(route.request().url()).pathname.slice('/npm/three@0.160.0/'.length)));

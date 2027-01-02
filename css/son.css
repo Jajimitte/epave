@@ -2,7 +2,7 @@
    (nom, curseur, valeur), alignées en colonnes. */
 .option-son { gap: .45rem; }
 .son-ligne { display: grid; grid-template-columns: 5.2em minmax(0, 1fr) 4.5em; align-items: center; column-gap: .8rem; }
-.son-nom { font: 500 1rem/1.2 var(--police-ui); color: var(--texte-2); letter-spacing: .03em; }
+.son-nom { font: 500 1rem/1.2 var(--police-ui); color: var(--texte-2); }
 .son-ligne .option-etat { min-width: 0; }
 
 /* Deux colonnes (écran large) : le réglage du son est haut ; pour que les colonnes restent

@@ -19,9 +19,9 @@
   --sain: #9ebb9f;
   --lampe: #fbdaa2;
 
-  --police-titre: 'Saira Stencil One', 'Chakra Petch', sans-serif;
-  --police-ui: 'Exo 2', 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
-  --police-texte: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --police-titre: 'Saira Stencil One', 'Barlow Semi Condensed', sans-serif;
+  --police-ui: 'Barlow Semi Condensed', 'Segoe UI', system-ui, sans-serif;
+  --police-texte: 'Barlow', 'Segoe UI', system-ui, sans-serif;
 
   --cible: 44px;
   --rayon: 3px;
@@ -69,7 +69,7 @@ body { touch-action: manipulation; }
 
 [hidden] { display: none !important; }
 
-h1, h2, h3 { margin: 0; font-family: var(--police-ui); font-weight: 600; letter-spacing: .02em; }
+h1, h2, h3 { margin: 0; font-family: var(--police-ui); font-weight: 600; }
 p { margin: 0; }
 .texte-secondaire { color: var(--texte-2); }
 .texte-alerte { color: var(--alerte); min-height: 1.45em; }
@@ -92,7 +92,6 @@ p { margin: 0; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 0 #030405, 0 4px 10px rgba(0, 0, 0, .4);
   color: var(--texte);
   font: 600 1rem/1.2 var(--police-ui);
-  letter-spacing: .04em;
   cursor: pointer;
   user-select: none;
   transition: transform .08s, border-color .15s, background .15s, box-shadow .15s;
@@ -166,7 +165,7 @@ p { margin: 0; }
   padding: .5rem .5rem .5rem 1.25rem;
   border-bottom: 1px solid var(--ligne);
 }
-.fenetre-entete h2 { font-size: 1.35rem; text-transform: uppercase; letter-spacing: .08em; }
+.fenetre-entete h2 { font-size: 1.35rem;  }
 
 .bouton-fermer {
   width: var(--cible); height: var(--cible);
@@ -214,8 +213,7 @@ p { margin: 0; }
   border: 1px solid currentColor;
   border-radius: 2px;
   font: 600 1rem/1.3 var(--police-ui);
-  letter-spacing: .06em;
-  text-transform: uppercase;
+ 
 }
 .etiquette-ok { color: var(--console); }
 .etiquette-verrou { color: var(--rouille); }

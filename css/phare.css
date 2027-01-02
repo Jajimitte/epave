@@ -45,7 +45,7 @@
 @media (max-width: 860px) { .pv-emplacements { grid-template-columns: 1fr; } }
 .pv-emplacement { display: grid; gap: .25rem; align-content: start; padding: .45rem .6rem; border: 1px solid var(--ligne); border-radius: var(--rayon);
   background: rgba(8, 10, 12, .55); font-size: 1rem; line-height: 1.3; }
-.pv-emplacement-nom { font: 600 .95rem/1.2 var(--police-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--texte-2); }
+.pv-emplacement-nom { font: 600 .95rem/1.2 var(--police-ui);  color: var(--texte-2); }
 .pv-e-occupe, .pv-e-rouvert { border-color: color-mix(in srgb, var(--console) 45%, var(--ligne)); }
 .pv-e-occupe .pv-emplacement-nom, .pv-e-rouvert .pv-emplacement-nom { color: var(--console); }
 .pv-e-attente, .pv-e-plan { border-color: var(--lampe); }
@@ -91,7 +91,7 @@
 .quai-epave:nth-child(odd)::after { left: 100%; }
 .quai-epave:nth-child(even)::after { right: 100%; }
 .quai-silhouette { width: clamp(6.5rem, 14vw, 10.5rem); height: auto; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--feu) 45%, transparent)); }
-.quai-nom { font: 600 .9rem/1 var(--police-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--texte-2); }
+.quai-nom { font: 600 .9rem/1 var(--police-ui);  color: var(--texte-2); }
 @media (max-width: 760px), (max-height: 560px) { .quais { display: none; } }
 .quai-liste { display: grid; gap: .3rem; }
 .quai-liste ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }

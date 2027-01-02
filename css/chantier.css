@@ -24,11 +24,10 @@
 .ch-titres { display: grid; justify-items: center; line-height: 1.1; }
 .ch-titres h2 {
   font-size: 1.6rem;
-  letter-spacing: .14em;
-  text-transform: uppercase;
+ 
   text-shadow: 0 0 18px rgba(251, 218, 162, .18);
 }
-.ch-sur { color: var(--texte-2); font: 500 1rem/1.2 var(--police-ui); letter-spacing: .06em; }
+.ch-sur { color: var(--texte-2); font: 500 1rem/1.2 var(--police-ui); }
 .ch-ressources {
   justify-self: end;
   display: flex;
@@ -68,8 +67,7 @@
 
 .ch-sous-titre {
   font: 600 1rem/1.2 var(--police-ui);
-  letter-spacing: .12em;
-  text-transform: uppercase;
+ 
   color: var(--texte-2);
 }
 
@@ -112,7 +110,7 @@
   border-left: 3px solid var(--console);
   background: rgba(155, 217, 148, .06);
 }
-.ch-legende-nom { font: 600 1rem/1.2 var(--police-ui); letter-spacing: .08em; text-transform: uppercase; color: #cae8bd; }
+.ch-legende-nom { font: 600 1rem/1.2 var(--police-ui);  color: #cae8bd; }
 .ch-legende-texte { color: var(--texte-2); line-height: 1.35; }
 
 .ch-fiche-cadre { display: grid; gap: .45rem; }
@@ -140,7 +138,7 @@
 .plan-vaisseau .pv-zone.allume { opacity: 1; }
 .plan-vaisseau .pv-piece.allume { filter: drop-shadow(0 0 3px #9bd994) drop-shadow(0 0 7px rgba(155, 217, 148, .55)); }
 .plan-vaisseau .pv-piece[data-piece="bouclier"].allume ellipse { stroke-opacity: .9; stroke-dasharray: none; stroke-width: 2; }
-.plan-vaisseau .pv-marquage { font: 600 9px var(--police-ui); letter-spacing: .2em; fill: #46494a; }
+.plan-vaisseau .pv-marquage { font: 600 9px var(--police-ui); fill: #46494a; }
 .plan-vaisseau .pv-numeros text { font: 700 13px var(--police-ui); fill: var(--lampe); }
 .plan-vaisseau .pv-vide { fill: rgba(155, 217, 148, .06); stroke: #9bd994; stroke-opacity: .55; stroke-dasharray: 3 3; }
 .plan-vaisseau .pv-emplacement.choisi { filter: drop-shadow(0 0 3px #9bd994) drop-shadow(0 0 6px rgba(155, 217, 148, .6)); }
@@ -171,8 +169,7 @@
   background: none;
   color: var(--texte-2);
   font: 600 1.05rem/1 var(--police-ui);
-  letter-spacing: .12em;
-  text-transform: uppercase;
+ 
   cursor: pointer;
 }
 .ch-onglet:hover { color: var(--texte); }
@@ -207,7 +204,7 @@
 .ch-module-desc { display: none; color: var(--texte-2); line-height: 1.35; }
 @media (min-height: 900px) { .ch-module-desc { display: block; } }
 .ch-module-tete { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
-.ch-module-nom { font-size: 1.05rem; letter-spacing: .1em; text-transform: uppercase; }
+.ch-module-nom { font-size: 1.05rem;  }
 .ch-niveau { display: inline-flex; align-items: center; gap: .25rem; font: 600 1rem/1 var(--police-ui); white-space: nowrap; }
 .ch-crans { display: inline-flex; gap: 3px; margin-left: .4rem; }
 .ch-crans i { width: 9px; height: 14px; border: 1px solid #46494a; background: #0d0e0e; transform: skewX(-12deg); }
@@ -298,7 +295,7 @@
 }
 .ch-arme-visuel .icone { width: 2.1rem; height: 2.1rem; }
 .ch-arme-texte { display: grid; align-content: start; gap: .35rem; min-width: 0; }
-.ch-arme-nom { font-size: 1.05rem; letter-spacing: .08em; text-transform: uppercase; }
+.ch-arme-nom { font-size: 1.05rem;  }
 .ch-arme-desc { color: var(--texte-2); line-height: 1.35; }
 .ch-arme-texte > .etiquette { justify-self: start; }
 .ch-arme-bientot { border-style: dashed; background: rgba(14, 12, 11, .7); }
@@ -329,7 +326,7 @@
   color: var(--lampe);
 }
 .prep-depart-icone .icone { width: 2rem; height: 2rem; }
-.prep-depart-valeur { font: 600 1.6rem/1.1 var(--police-ui); letter-spacing: .04em; }
+.prep-depart-valeur { font: 600 1.6rem/1.1 var(--police-ui); }
 .prep-rappel { grid-template-columns: minmax(0, 1fr); }
 
 .prep-armement { display: flex; flex-direction: column; gap: .7rem; }
@@ -352,7 +349,7 @@
 .prep-emplacement-texte { flex: 1; min-width: 0; }
 .prep-vide-icone { width: 1.9rem; height: 1.9rem; border: 1px dashed #46494a; border-radius: 50%; flex: none; }
 .prep-vider { min-height: 2.75rem; padding: .3em .8em; font-size: 1rem; }
-.prep-petit-titre { margin: .2rem 0 0; font: 600 1rem/1.2 var(--police-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--texte-2); }
+.prep-petit-titre { margin: .2rem 0 0; font: 600 1rem/1.2 var(--police-ui);  color: var(--texte-2); }
 .prep-armes { display: flex; flex-wrap: wrap; gap: .6rem; }
 .prep-arme {
   display: inline-flex;
@@ -377,7 +374,7 @@
 .prep-avis.prep-avis-alerte { color: var(--alerte); }
 .prep-avis:empty { display: none; }
 
-.prep-partir { width: 100%; min-height: 3.6rem; font-size: 1.15rem; letter-spacing: .14em; text-transform: uppercase; }
+.prep-partir { width: 100%; min-height: 3.6rem; font-size: 1.15rem;  }
 #ecran-preparation .ch-haut { width: min(100%, 84rem); }
 
 /* Écran étroit (téléphone, non suivi pour le moment) : tout reste atteignable, en colonne. */

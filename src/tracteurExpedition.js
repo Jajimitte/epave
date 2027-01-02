@@ -72,6 +72,7 @@ export function creerTracteurExpedition(hote) {
     if (!p || p.absente || !pret() || etat?.actif) return;
     if (!etat) etat = { id: D.id, x: p.x, y: p.y, actif: true, vagues: 0 };
     etat.actif = true;
+    if (hote.remorquer?.()) return; // depuis le poste : le trajet se fait d'un trait
     hote.arreterDistorsion();
     scene.remorque = p; scene.faisceau = faisceau;
     hote.viser(faisceau.x, faisceau.y); // le pilote automatique y mène ; on peut reprendre la main
@@ -211,6 +212,9 @@ export function creerTracteurExpedition(hote) {
       cible.nom = etatLegende(partie.etat, D.id) === 'inconnue' ? T.repereInconnue : T.repere;
       return cible;
     },
+    // Depuis le poste : ce que la liste des lieux en montre, et l'arrivée au faisceau.
+    get bord() { if (!p || p.absente || p.emportee || (!pret() && hote.etatPoi(p.i) < 2)) return null; const vue = etatLegende(partie.etat, D.id) !== 'inconnue', f = Boolean(hote.api.etatEpave(p)?.f); if (f && !pret()) return null; return { p, nom: vue ? D.nom : T.repereInconnue, pret: pret() && vue }; },
+    livrer() { prendre(); p.absente = 'maintenant'; prise = scene.prise = null; },
     bloque(action) {
       if (!etat?.actif) return null;
       return action === 'saut' ? T.bloqueSaut.replace('{nom}', D.nom) : T.bloqueDistorsion;

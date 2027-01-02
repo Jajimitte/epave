@@ -26,7 +26,7 @@
   box-shadow: inset 0 0 26px rgba(0, 0, 0, .8), inset 0 0 0 2px rgba(155, 217, 148, .75);
 }
 .phare-forge .module-echafaudage { background: rgba(9, 8, 7, .9); box-shadow: inset 0 0 0 1px rgba(220, 124, 68, .3); }
-.phare-forge .module-nom { font-size: 1.25rem; letter-spacing: .09em; }
+.phare-forge .module-nom { font-size: 1.25rem; }
 .phare-forge .module-vaisseau { display: none; }
 .phare-forge .phare-bas { padding-bottom: .3rem; }
 /* Écran de portable : moins de hauteur par bâtiment, une ligne de moins dans chacun. */

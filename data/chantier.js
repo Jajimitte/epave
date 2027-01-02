@@ -36,7 +36,7 @@ const km = (n) => `${new Intl.NumberFormat('fr-FR').format(n)} km`;
 export const MODULES_VAISSEAU = [
   {
     id: 'coque', nom: 'Coque', piece: 'coque',
-    description: 'Plaques de blindage rivetées sur la carcasse. Ce que le vaisseau encaisse avant de céder.',
+    description: 'Le blindage. Plus il y en a, plus on encaisse.',
     effets: [{ cle: 'coqueMax', nom: 'Coque', unite: ' pts' }],
     niveaux: [
       { valeurs: { coqueMax: 100 } },
@@ -48,7 +48,7 @@ export const MODULES_VAISSEAU = [
   },
   {
     id: 'bouclier', nom: 'Bouclier', piece: 'bouclier',
-    description: 'Un champ mince qui prend les coups avant la coque, puis se recharge seul.',
+    description: 'Un champ qui prend les coups avant la coque, et qui se recharge tout seul.',
     effets: [
       { cle: 'bouclierMax', nom: 'Bouclier', unite: ' pts' },
       { cle: 'bouclierRecharge', nom: 'Recharge', unite: ' pts/s' },
@@ -63,7 +63,7 @@ export const MODULES_VAISSEAU = [
   },
   {
     id: 'radar', nom: 'Radar', piece: 'radar',
-    description: 'L’antenne longue portée. Elle repère ce qui n’est pas encore découvert, bien au-delà du scanner.',
+    description: 'L’antenne longue portée. Elle voit ce qui est loin, avant le scanner.',
     effets: [
       { cle: 'radarPortee', nom: 'Portée', format: km },
       { nom: 'Type des échos', format: (_, n) => (n >= RADAR_IDENTIFIE_NIVEAU ? 'identifié' : 'inconnu') },
@@ -78,7 +78,7 @@ export const MODULES_VAISSEAU = [
   },
   {
     id: 'scanner', nom: 'Scanner', piece: 'scanner',
-    description: 'Les capteurs du nez. Ils lèvent le brouillard autour du vaisseau et identifient ce qui s’y trouve.',
+    description: 'Les capteurs de l\'avant. Ils disent ce que sont les échos autour de vous.',
     effets: [{ cle: 'scannerPortee', nom: 'Rayon', format: km }],
     niveaux: [
       { valeurs: { scannerPortee: SCANNER.rayon } },
@@ -102,7 +102,7 @@ export const MODULES_VAISSEAU = [
   },
   {
     id: 'moteurs', nom: 'Moteurs', piece: 'moteurs',
-    description: 'Les tuyères et leurs pompes. Plus de poussée : vitesse normale, croisière et boost en profitent.',
+    description: 'Plus de poussée, et on va plus vite partout.',
     effets: [{ cle: 'vitesse', nom: 'Vitesse', unite: ' km/s' }],
     niveaux: [
       { valeurs: { vitesse: VAISSEAU.vitesseMax } },
@@ -114,7 +114,7 @@ export const MODULES_VAISSEAU = [
   },
   { // onglet : sa carte est dans l'onglet Armement. Elles servent quand on est à bord (src/cockpitTourelle.js).
     id: 'tourelles', nom: 'Tourelles', piece: null, onglet: 'armement',
-    description: 'Elles se défendent seules quand un essaim vous suit au retour d’une épave. Rien à piloter.',
+    description: 'Elles tirent toutes seules quand un essaim vous suit. Vous n\'avez rien à faire.',
     effets: [
       { cle: 'tourelles', nom: 'Tourelles', unite: '' },
       { cle: 'tourellesPrecision', nom: 'Coups au but', unite: ' %' },
@@ -133,7 +133,7 @@ export const MODULES_VAISSEAU = [
 export const ARMES_CHANTIER = [
   {
     id: 'canon', nom: 'Canon à rafales', prix: null,
-    description: 'Deux tubes sous les ailes, des rafales courtes. Fiable, sans rien de spécial.',
+    description: 'Deux canons sous les ailes. Ça marche, c\'est tout ce qu\'on leur demande.',
   },
   {
     id: 'laser', nom: 'Laser minier', prix: { ferraille: 25 },
@@ -141,11 +141,11 @@ export const ARMES_CHANTIER = [
   },
   {
     id: 'roquettes', nom: 'Roquettes', prix: { ferraille: 70, minerai: 35, donnees: 1 }, bientot: !ARMES.roquettes.disponible,
-    description: 'Quatre missiles qui cherchent leur proie et explosent en zone. Longue portée, recharge lente.',
+    description: 'Quatre missiles à tête chercheuse. Ils vont loin, mais c\'est long à recharger.',
   },
   {
     id: 'arc', nom: 'Arc électrique', prix: { ferraille: 55, minerai: 25, donnees: 3 }, bientot: !ARMES.arc.disponible,
-    description: 'Une décharge qui saute sur quatre cibles. Terrible contre les Sentinelles et leurs circuits.',
+    description: 'Une décharge qui touche quatre cibles. Très fort contre les Sentinelles.',
   },
 ];
 

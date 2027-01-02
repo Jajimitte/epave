@@ -48,7 +48,7 @@ export const RANG_MAX_VOIE = 10;
 export const VOIES = [
   {
     id: 'combat', nom: 'Combat', couleur: '#e2853f',
-    description: 'Tenir debout plus longtemps que ce qui vit dans les épaves.',
+    description: 'Encaisser plus longtemps que ce qu\'il y a dans les épaves.',
     competences: [
       { rang: 1, id: 'poigne', nom: 'Poigne ferme', bonus: { degatsHeros: 10 } },
       { rang: 2, id: 'cuir', nom: 'Cuir épais', bonus: { pvHeros: 10 } },
@@ -66,7 +66,7 @@ export const VOIES = [
   },
   {
     id: 'technique', nom: 'Technique', couleur: '#9bd994',
-    description: 'Piratage, drones, et ce qu\'on tire d\'une carcasse quand on sait où couper.',
+    description: 'Le piratage, les drones, et tout ce qu\'on peut récupérer sur une machine.',
     competences: [
       { rang: 1, id: 'bricoleur', nom: 'Bricoleur', bonus: { butin: 5 } },
       { rang: 2, id: 'ingenieur', nom: 'Ingénieur', bonus: { bouclierMax: 10 } },
@@ -84,7 +84,7 @@ export const VOIES = [
   },
   {
     id: 'psi', nom: 'Psi', couleur: '#86bdb6',
-    description: 'Voir dans le noir. Entendre ce qui ne devrait plus parler, et le faire taire.',
+    description: 'Voir dans le noir, et entendre les choses avant qu\'elles arrivent.',
     competences: [
       { rang: 1, id: 'nyctalope', nom: 'Œil de nuit', bonus: { porteeLampe: 15 } },
       { rang: 2, id: 'clair', nom: 'Esprit clair', bonus: { contamination: -10 } },
@@ -124,20 +124,20 @@ export const EMPLACEMENTS_HEROS = [
 export const EQUIPEMENT = [
   // Armes
   { id: 'pistolet', emplacement: 'arme', nom: 'Fusil de bord', tir: 'Tire vite', stats: { degats: 0 },
-    description: 'Réglementaire, rayé, fiable. Il a déjà servi.' },
+    description: 'Le fusil fourni par la Régie. Il est rayé, il est vieux, il marche.' },
   { id: 'cloueur', emplacement: 'arme', nom: 'Cloueur à rivets', tir: 'Traverse et repousse', prix: { ferraille: 40 }, stats: { degats: 6 },
-    description: 'Un outil de coque qui crache des rivets chauffés à blanc. Ils traversent ce qu\'ils touchent.' },
+    description: 'Un outil de chantier qui tire des rivets brûlants. Ils traversent.' },
   { id: 'decoupeuse', emplacement: 'arme', nom: 'Découpeuse plasma', tir: 'Tranche net, de près', fabrication: { ferraille: 60, minerai: 20, echantillons: 4 }, stats: { degats: 14 },
-    description: 'Elle ouvre les cloisons. Et le reste. De près, elle tranche les membres.' },
+    description: 'Ça ouvre les murs, et le reste aussi. De près, ça coupe les membres.' },
   { id: 'lancearc', emplacement: 'arme', nom: 'Lance-arc', tir: 'Saute de cible en cible', fabrication: { ferraille: 110, minerai: 45, echantillons: 12 }, stats: { degats: 24 }, bonus: { degatsArmes: 5 },
-    description: 'Un arc électrique qui saute d\'une créature à l\'autre. Le câblage sert aussi au vaisseau.' },
+    description: 'Un arc électrique qui passe d\'une créature à l\'autre. Le câblage sert aussi au vaisseau.' },
   // Armures
   { id: 'combinaison', emplacement: 'armure', nom: 'Combinaison de vide', stats: {},
     description: 'Étanche, rapiécée aux coudes.' },
   { id: 'gilet', emplacement: 'armure', nom: 'Gilet lesté', prix: { ferraille: 35 }, stats: { defense: 3, pvMax: 10 },
-    description: 'Des plaques de blindage cousues dans la toile.' },
+    description: 'Des plaques de blindage cousues sur de la toile.' },
   { id: 'plaques', emplacement: 'armure', nom: 'Plaques de coque', fabrication: { ferraille: 70, minerai: 25, echantillons: 3 }, stats: { defense: 6, pvMax: 25 },
-    description: 'Taillées dans une épave et ajustées au corps.' },
+    description: 'Découpées dans une épave et mises à sa taille.' },
   { id: 'exo', emplacement: 'armure', nom: 'Exo-armure', fabrication: { ferraille: 130, minerai: 55, echantillons: 10 }, stats: { defense: 10, pvMax: 45, vitesse: -5 },
     description: 'Lourde, lente, presque rassurante.' },
   // Outils
@@ -148,14 +148,14 @@ export const EQUIPEMENT = [
   { id: 'foreuse', emplacement: 'outil', nom: 'Foreuse portative', fabrication: { ferraille: 55, minerai: 30, echantillons: 2 }, stats: {}, bonus: { butin: 10, degatsArmes: 3 },
     description: 'Elle perce les coffres et règle les canons.' },
   { id: 'scanner', emplacement: 'outil', nom: 'Scanner de poche', fabrication: { ferraille: 80, minerai: 20, echantillons: 8 }, stats: {}, bonus: { butin: 10, xp: 10 },
-    description: 'Il lit les mémoires mortes. On apprend vite, avec lui.' },
+    description: 'Il lit les vieilles mémoires. On apprend plus vite avec.' },
   // Lampes
   { id: 'frontale', emplacement: 'lampe', nom: 'Lampe frontale', stats: {},
     description: 'Un cercle jaune et rien autour.' },
   { id: 'torche', emplacement: 'lampe', nom: 'Torche de chantier', prix: { ferraille: 30 }, stats: { porteeLampe: 2, batteries: 1 },
     description: 'Plus loin, plus longtemps.' },
   { id: 'projecteur', emplacement: 'lampe', nom: 'Projecteur ambré', fabrication: { ferraille: 50, minerai: 15, echantillons: 3 }, stats: { porteeLampe: 3, batteries: 2 },
-    description: 'Une lumière chaude qui fait reculer ce qui s\'y cache.' },
+    description: 'Une lumière chaude. Ils n\'aiment pas ça.' },
   { id: 'phareportatif', emplacement: 'lampe', nom: 'Phare portatif', fabrication: { ferraille: 95, minerai: 35, echantillons: 9 }, stats: { porteeLampe: 6, batteries: 3 },
     description: 'Un morceau du Phare, emporté à l\'épaule.' },
 ];
@@ -167,11 +167,11 @@ export const EQUIPEMENT = [
 // coque (% de la coque réparée).
 export const CONSOMMABLES = [
   { id: 'stimpak', nom: 'Stimpak', ou: 'abordage', effet: { soin: 40 }, max: 9, fabrication: { ferraille: 8, echantillons: 2 },
-    description: 'Rend 40 points de vie. Ne pas regarder l\'aiguille.' },
+    description: 'Rend 40 points de vie. Ça pique.' },
   { id: 'batterie', nom: 'Batterie', ou: 'abordage', effet: { batterie: 1 }, max: 9, fabrication: { ferraille: 6, minerai: 4 },
     description: 'Une charge de plus pour la lampe.' },
   { id: 'kit', nom: 'Kit de réparation', ou: 'espace', effet: { coque: 30 }, max: 5, fabrication: { ferraille: 18, minerai: 8 },
-    description: 'Mousse de coque et rustines : répare 30 % de la coque, en vol.' },
+    description: 'De la mousse et des rustines : répare 30 % de la coque, en vol.' },
 ];
 export const CONSOMMABLES_DEPART = { stimpak: 2, batterie: 1, kit: 1 };
 
@@ -183,7 +183,7 @@ export const TROUVAILLES = { chance: 0.3, poids: { stimpak: 3, batterie: 3, kit:
 export const TEXTES_HEROS = {
   nom: 'Kael',
   metier: 'Récupérateur',
-  histoire: 'Récupérateur au service de la Régie, prêté à la concession 40. L\'armure ne lui appartient pas. Le reste est dans des journaux qu\'il n\'a pas encore retrouvés.',
+  histoire: 'Kael récupère des trucs pour la Régie, qui l\'a envoyé à la concession 40. Son armure n\'est pas à lui. Pour le reste, il faut retrouver ses journaux.',
   ficheTitre: 'Fiche du héros',
   niveau: 'Niveau {n}',
   niveauMax: 'Niveau maximal',

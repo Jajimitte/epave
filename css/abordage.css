@@ -5,7 +5,7 @@
   position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; justify-items: center;
   gap: 1rem; padding: 2rem; text-align: center; background: radial-gradient(ellipse at center, #111412, #030505 70%);
 }
-.ab-message h2 { color: var(--console); text-transform: uppercase; letter-spacing: .1em; }
+.ab-message h2 { color: var(--console);  }
 .ab-message p { max-width: 32rem; color: var(--texte-2); }
 .ab-visiere { position: absolute; inset: 0; z-index: 3; background: #000000; }
 .ab-visiere[hidden], .ab-poste[hidden] { display: none; }
@@ -55,11 +55,11 @@
   display: flex; flex-direction: column; justify-content: center;
   padding: 8px 18px 8px 16px; min-height: 56px; border-radius: 4px;
 }
-.ab-nom { font: 700 1.15rem/1.1 var(--police-ui); text-transform: uppercase; letter-spacing: .12em; color: var(--lampe); }
+.ab-nom { font: 700 1.15rem/1.1 var(--police-ui);  color: var(--lampe); }
 .ab-info { color: var(--texte-2); font: 500 1rem/1.3 var(--police-ui); }
 .ab-plaque-salle { min-width: 15rem; }
-.ab-salle { font: 700 1.1rem/1.15 var(--police-ui); color: var(--texte); letter-spacing: .04em; }
-.ab-etat { font: 600 1rem/1.3 var(--police-ui); color: var(--console); text-transform: uppercase; letter-spacing: .08em; }
+.ab-salle { font: 700 1.1rem/1.15 var(--police-ui); color: var(--texte); }
+.ab-etat { font: 600 1rem/1.3 var(--police-ui); color: var(--console);  }
 .ab-etat[data-etat="combat"] { color: #f7805e; }
 .ab-etat[data-etat="fuite"] { color: var(--lampe); }
 .ab-aide {
@@ -88,7 +88,7 @@
 .ab-portrait { width: 100%; height: 100%; display: block; }
 .ab-jauges { flex: 1; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .ab-jauge { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 14px; gap: 3px 8px; }
-.ab-jauge-titre { display: flex; align-items: center; gap: 6px; font: 600 1rem/1.2 var(--police-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--texte-2); }
+.ab-jauge-titre { display: flex; align-items: center; gap: 6px; font: 600 1rem/1.2 var(--police-ui);  color: var(--texte-2); }
 .ab-jauge-valeur { font: 700 1rem/1.2 var(--police-ui); font-variant-numeric: tabular-nums; color: var(--texte); }
 .ab-jauge-piste {
   grid-column: 1 / -1; position: relative; overflow: hidden;
@@ -117,7 +117,7 @@
 .ab-stimpak.vide .ab-compte { color: #f7805e; }
 .ab-stimpak .icone { color: #b8e6ad; }
 
-.ab-butin h3 { margin: 0 0 6px; font: 700 1rem/1.2 var(--police-ui); text-transform: uppercase; letter-spacing: .1em; color: var(--lampe); }
+.ab-butin h3 { margin: 0 0 6px; font: 700 1rem/1.2 var(--police-ui);  color: var(--lampe); }
 .ab-butin-liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
 .ab-butin-liste li { display: flex; align-items: center; gap: 6px; font: 500 1rem/1.35 var(--police-ui); color: var(--texte); min-width: 0; }
 .ab-butin-liste li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -137,7 +137,7 @@
 .ab-ligne-gain { color: #fff0c7 !important; }
 
 /* Rapport de sortie et de chute. */
-.ab-rapport h3 { margin: .2rem 0 .5rem; font: 700 1rem/1.2 var(--police-ui); text-transform: uppercase; letter-spacing: .1em; color: var(--lampe); }
+.ab-rapport h3 { margin: .2rem 0 .5rem; font: 700 1rem/1.2 var(--police-ui);  color: var(--lampe); }
 .ab-journal-texte { margin: .8rem 0; padding: .6rem .9rem; border-left: 3px solid var(--rouille); background: rgba(194, 104, 52, .08); }
 .ab-journal-texte strong { display: block; font-family: var(--police-ui); color: var(--lampe); }
 .ab-dernier-mot { margin: .9rem 0 0; font-family: var(--police-texte); font-style: italic; color: var(--texte); }
@@ -159,9 +159,9 @@
 .sas-jauge { position: absolute; left: 41.9%; top: 12.7%; width: 16.3%; height: 1.9%; background: #1d0b04; overflow: hidden; }
 .sas-jauge i { position: absolute; inset: 0; background: #ffe9c4; box-shadow: 0 0 1.2vw #ff9a3c; transform: scaleX(var(--part)); transform-origin: 0 50%; transition: transform .5s ease-out; }
 .sas-gyro { position: absolute; inset: 0; background: radial-gradient(ellipse 46% 60% at 50% 4%, rgba(255, 120, 40, .5), transparent 70%); mix-blend-mode: screen; animation: sas-gyro 1.5s ease-in-out infinite; }
-.sas-texte { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); min-width: 25rem; padding: .9rem 2rem 1rem; display: grid; justify-items: center; gap: .15rem; background: linear-gradient(90deg, transparent, rgba(8, 4, 2, .86) 18%, rgba(8, 4, 2, .86) 82%, transparent); color: #ffe6c4; text-transform: uppercase; font-family: var(--police-ui); }
-.sas-texte strong { font: 400 2rem/1.1 var(--police-titre); letter-spacing: .1em; }
-.sas-texte .sas-etape { margin: 0; font-size: 1.05rem; letter-spacing: .12em; color: #ffb15c; }
+.sas-texte { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); min-width: 25rem; padding: .9rem 2rem 1rem; display: grid; justify-items: center; gap: .15rem; background: linear-gradient(90deg, transparent, rgba(8, 4, 2, .86) 18%, rgba(8, 4, 2, .86) 82%, transparent); color: #ffe6c4;  font-family: var(--police-ui); }
+.sas-texte strong { font: 400 2rem/1.1 var(--police-titre); }
+.sas-texte .sas-etape { margin: 0; font-size: 1.05rem; color: #ffb15c; }
 .sas-part { font-size: 1rem; color: #cdb79c; font-variant-numeric: tabular-nums; }
 .sas.ouvert .sas-scene::before { opacity: 0; }
 .sas.ouvert .sas-vantail-g { transform: translateX(-17%); }

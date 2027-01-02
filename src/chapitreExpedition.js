@@ -255,6 +255,9 @@ export function creerChapitreExpedition(hote) {
       return T.meta.replace('{secteur}', S.court).replace('{taille}', g.taille.nom).replace('{particularite}', g.particularite.nom);
     },
 
+    // La fiche de l'indice que porte ce point, tant qu'il n'est pas trouvé.
+    fiche(p) { const o = L && p?.objectif ? objectif(p.objectif) : null; return o && !fait(o.id) ? o : null; },
+
     ouvrir(p) {
       if (!L || !p.objectif) return false;
       const o = objectif(p.objectif);

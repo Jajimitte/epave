@@ -496,6 +496,8 @@ export function creerBoss(hote, outils) {
     charger, exporter, maj, cible, frapper,
     vivant: (o) => Boolean(o?.boss && o.boss.etat !== 'mort'),
     engager(i, reprise = false) { const b = liste.find((x) => x.i === i); if (b) engager(b, reprise); return Boolean(b); },
+    // Abattu ailleurs (à la tourelle, src/poste.js) : mêmes suites.
+    abattre(i) { const b = liste.find((x) => x.i === i); if (b && b.etat !== 'mort') mourir(b); },
     etat(i) {
       const b = liste.find((x) => x.i === i);
       return b ? { type: b.type, pv: b.pv, pvMax: b.pvMax, phase: b.phase, phases: b.D.phases.length, etat: b.etat, expose: b.expose, x: b.x, y: b.y, rayon: b.D.rayon } : null;

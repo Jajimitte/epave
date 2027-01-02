@@ -129,7 +129,7 @@
   padding: .7rem .85rem; background: rgba(255, 255, 255, .03);
   border: 1px solid var(--ligne); border-top: 3px solid var(--secteur); border-radius: var(--rayon);
 }
-.detail-genre { font: 600 1rem/1.2 var(--police-ui); letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--secteur) 70%, #ffffff); }
+.detail-genre { font: 600 1rem/1.2 var(--police-ui);  color: color-mix(in srgb, var(--secteur) 70%, #ffffff); }
 .detail-nom { font-size: 1.35rem; }
 .detail-meta { color: var(--texte-2); }
 .detail-recit { color: #dddcce; }
@@ -157,7 +157,7 @@
   display: grid; align-content: start; gap: .2rem; min-width: 0; padding: .45rem .6rem;
   background: rgba(255, 255, 255, .03); border: 1px solid var(--ligne); border-radius: var(--rayon);
 }
-.bilan-titre { font: 600 1rem/1.1 var(--police-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--texte-2); }
+.bilan-titre { font: 600 1rem/1.1 var(--police-ui);  color: var(--texte-2); }
 .secteur-bilan strong { font-family: var(--police-ui); font-weight: 600; overflow-wrap: anywhere; }
 .bilan-crans { display: flex; gap: 3px; }
 .bilan-crans i { flex: 1; height: .55rem; min-width: .5rem; border-radius: 2px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .12); }
@@ -213,7 +213,7 @@
 .journal-mysteres strong, .journal-mysteres summary { font-family: var(--police-ui); font-weight: 600; }
 .journal-mysteres summary { cursor: pointer; }
 .journal-mysteres details p { margin-top: .15rem; }
-.journal-tete-aide { margin-left: .8rem; font: 400 1rem/1.2 var(--police-ui); color: var(--texte-2); letter-spacing: 0; }
+.journal-tete-aide { margin-left: .8rem; font: 400 1rem/1.2 var(--police-ui); color: var(--texte-2); }
 /* Écrans bas (1366 x 768) : l'aide de chaque objectif passe en infobulle. */
 @media (max-height: 860px) {
   .journal-aide { display: none; }

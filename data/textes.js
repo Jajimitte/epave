@@ -2,7 +2,7 @@
 
 export const TEXTES = {
   titre: {
-    sousTitre: "Au bord d'Arkhal, pour la Régie, le Phare tient encore.",
+    sousTitre: "Récupérateur au bord du vide. Payé au poids.",
     continuer: 'Continuer',
     nouvellePartie: 'Nouvelle partie',
     options: 'Options',
@@ -17,6 +17,8 @@ export const TEXTES = {
     avisRenduAide: "Pour une image nette\u00a0: dans les paramètres du navigateur, rubrique Système, activez «\u00a0Utiliser l'accélération graphique si disponible\u00a0», puis relancez le navigateur.",
     avisRenduOk: 'Compris',
   },
+  // La fenêtre ouverte depuis le poste de pilotage (touche B).
+  carnet: { titre: 'Carnet de bord', region: 'Où on est', contamination: 'Contamination', carburant: 'Carburant', options: 'Options', enquete: 'L\'enquête' },
   phare: {
     partir: 'Partir en expédition',
     options: 'Options',

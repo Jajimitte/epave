@@ -13,7 +13,7 @@ export const choisirArme = (id) => { choisie = ARMES.find((e) => e.id === id) ||
 export const avecArme = (stats) => ({ ...stats, degats: stats.degats + (choisie.stats.degats || 0) });
 
 const CSS = `#essai{position:fixed;inset:0;z-index:50;background:#050404;--tx:1}#essai .vue{position:absolute;inset:0}
-#essai .porte{position:absolute;inset:0;z-index:5;overflow:hidden;background:#070504;color:#efe6d6;font:17px/1.5 'IBM Plex Sans',sans-serif}#essai .porte[hidden]{display:none}
+#essai .porte{position:absolute;inset:0;z-index:5;overflow:hidden;background:#070504;color:#efe6d6;font:17px/1.5 'Barlow',sans-serif}#essai .porte[hidden]{display:none}
 #essai .fond{position:absolute;inset:0 0 0 24%;background-size:cover;background-position:center}#essai .fond::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#070504 0,rgba(7,5,4,.86) 22%,rgba(7,5,4,.18) 52%,rgba(7,5,4,0) 70%),linear-gradient(0deg,rgba(7,5,4,.7),rgba(7,5,4,0) 26%)}
 #essai .carte{position:absolute;inset:0 auto 0 0;width:min(620px,92vw);padding:4vh 0 4vh clamp(20px,5vw,90px);display:flex;flex-direction:column;justify-content:safe center;overflow:auto;box-sizing:content-box}
 #essai h1{font:700 40px/1.1 'Exo 2',sans-serif;margin:0 0 10px;color:#ffe2b8}#essai p{margin:0 0 20px;color:#ddd1bc;max-width:56ch}

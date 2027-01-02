@@ -70,7 +70,7 @@
 .ba-vide .icone { width: 2rem; height: 2rem; }
 
 .ba-carte-texte { display: grid; gap: .15rem; min-width: 0; align-content: center; }
-.ba-nom { font: 600 1.15rem/1.2 var(--police-ui); letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ba-nom { font: 600 1.15rem/1.2 var(--police-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ba-trait { color: #e3bb92; font: 500 1rem/1.25 var(--police-ui); }
 .ba-etat { font: 600 1rem/1.25 var(--police-ui); color: #cae8bd; }
 .ba-carte[data-phase="sortie"] .ba-etat, .ba-carte[data-phase="rappel"] .ba-etat { color: #fbdaa2; }
@@ -112,9 +112,9 @@
 .ba-portrait-entete, .ba-portrait-mini { object-view-box: inset(3% 17% 35% 17%); }
 .ba-portrait-entete { width: 4.6rem; height: 5rem; border: 1px solid #202222; border-radius: 2px; }
 .ba-entete-texte { display: grid; gap: .1rem; min-width: 0; }
-.ba-titre-detail { margin: 0; font: 600 1.35rem/1.2 var(--police-ui); letter-spacing: .06em; text-transform: uppercase; }
+.ba-titre-detail { margin: 0; font: 600 1.35rem/1.2 var(--police-ui);  }
 .ba-section { display: flex; gap: .8rem; align-items: baseline; margin: .2rem 0 0; padding-bottom: .35rem; border-bottom: 1px solid var(--ligne); }
-.ba-info-sortie { margin: 0; color: #fbdaa2; text-transform: none; letter-spacing: .02em; font-weight: 500; }
+.ba-info-sortie { margin: 0; color: #fbdaa2; text-transform: none; font-weight: 500; }
 
 .ba-form { display: grid; gap: .75rem; }
 .ba-champ { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: .8rem; align-items: start; }

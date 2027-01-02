@@ -19,14 +19,14 @@
 export const VAISSEAUX = [
   {
     id: 'canonniere', nom: 'Canonnière', classe: 'Récupérateur armé',
-    description: 'La coque de toujours. Rapiécée, fiable, assez de canons pour rentrer.',
+    description: 'Une canonnière toute simple. Elle a été réparée partout, mais elle rentre toujours.',
     emplacements: 2, bonus: {},
     forces: ['Équilibrée', '2 armes'],
     obtention: 'depart', teinte: '#c8642c',
   },
   {
     id: 'cargo', nom: 'Cargo lourd', classe: 'Transport de soute',
-    description: 'Un ventre d’acier et quatre moteurs qui toussent. Il rapporte plus, s’il rapporte.',
+    description: 'Un gros transporteur avec quatre moteurs fatigués. Lent, mais il en ramène plus.',
     emplacements: 1,
     bonus: { coqueMax: 35, bouclierMax: 10, vitesse: -18, soute: 50, butin: 15 },
     forces: ['Soute +50 %', 'Coque +35 %', 'Butin +15 %', 'Lent\u00a0: vitesse −18 %', '1 arme'],
@@ -34,7 +34,7 @@ export const VAISSEAUX = [
   },
   {
     id: 'intercepteur', nom: 'Intercepteur', classe: 'Chasseur léger',
-    description: 'Une aiguille avec un moteur. Il arrive avant le danger, et casse au premier coup.',
+    description: 'Très rapide, très fragile. Faut pas se faire toucher.',
     emplacements: 2,
     bonus: { vitesse: 22, degatsArmes: 15, scannerPortee: 10, coqueMax: -30, bouclierMax: -15 },
     forces: ['Vitesse +22 %', 'Dégâts des armes +15 %', 'Fragile\u00a0: coque −30 %', '2 armes'],
@@ -42,7 +42,7 @@ export const VAISSEAUX = [
   },
   {
     id: 'minier', nom: 'Navire minier', classe: 'Foreuse de roche',
-    description: 'Un bras de forage et des trémies. Il mange la roche que les autres contournent.',
+    description: 'Un vaisseau minier, avec un bras de forage. Il mange la roche.',
     emplacements: 2,
     bonus: { minerai: 60, coqueMax: 15, scannerPortee: 15, vitesse: -8 },
     forces: ['Minerai +60 %', 'Coque +15 %', 'Scanner +15 %', 'Vitesse −8 %', '2 armes'],
@@ -50,7 +50,7 @@ export const VAISSEAUX = [
   },
   {
     id: 'epave', nom: 'Épave relevée', classe: 'Origine inconnue',
-    description: 'Elle dérivait sans équipage, moteurs encore chauds. Quelqu’un l’a remise en état. Pas nous.',
+    description: 'On l\'a trouvée vide, avec les moteurs encore chauds. Quelqu’un venait de la réparer. C\'était pas nous.',
     emplacements: 3,
     bonus: { coqueMax: 25, bouclierMax: 25, radarPortee: 25, degatsArmes: 10, contamination: 10 },
     forces: ['Coque et bouclier +25 %', 'Radar +25 %', '3 armes', 'Contamination +10 %'],
@@ -69,7 +69,7 @@ export const TEXTES_VAISSEAUX = {
   acheter: 'Acheter',
   fabriquer: 'Fabriquer',
   verrouille: 'Signal à suivre',
-  histoire: 'Ce vaisseau viendra avec l’histoire : un signal mènera jusqu’à lui.',
+  histoire: 'Celui-là viendra plus tard : un signal vous mènera à lui.',
   planTrouve: 'Plan trouvé',
   planAbsent: 'Plan manquant',
   histoireCourt: 'Un signal mènera jusqu’à lui.',

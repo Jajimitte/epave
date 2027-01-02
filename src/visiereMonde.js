@@ -164,13 +164,13 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     if (!panneaux) {
       const noms = [...new Set([...Object.keys(zones), ...Object.keys(N.noms || {})].map(nomDe).concat('Régie'))], c = document.createElement('canvas'), W = PANNEAU.px, H = PANNEAU.py, col = Math.ceil(Math.sqrt(noms.length)), rg = Math.ceil(noms.length / col); c.width = W * col; c.height = H * rg; const g = c.getContext('2d');
       const map = jeter(new THREE.CanvasTexture(c)); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
-      peindre(map, ['700 60px "Chakra Petch"', '600 30px "Chakra Petch"'], () => noms.forEach((nom, i) => {
+      peindre(map, ['700 60px "Barlow Semi Condensed"', '600 30px "Barlow Semi Condensed"'], () => noms.forEach((nom, i) => {
         const X0 = (i % col) * W, Y0 = Math.floor(i / col) * H, [gros, petit] = nom.toUpperCase().split(', '); g.save(); g.beginPath(); g.rect(X0, Y0, W, H); g.clip(); g.translate(X0, Y0);
         g.fillStyle = '#1f201c'; g.fillRect(0, 0, W, H); g.strokeStyle = '#a3977a'; g.lineWidth = 5; g.strokeRect(13, 13, W - 26, H - 26); g.fillStyle = '#d8ccab'; g.textAlign = 'center';
         const mots = gros.split(' '); let l = [gros]; if (mots.length > 1) { let m = 99; for (let k = 1; k < mots.length; k++) { const a = mots.slice(0, k).join(' '), b = mots.slice(k).join(' '), q = Math.max(a.length, b.length); if (q < m) { m = q; l = [a, b]; } } }
-        const bas = H - 46; l.forEach((t, k) => { g.font = `700 ${l.length > 1 ? 56 : 68}px "Chakra Petch",sans-serif`; g.fillText(t, W / 2, (l.length > 1 ? 84 : 122) + k * 62, W - 52); });
+        const bas = H - 46; l.forEach((t, k) => { g.font = `700 ${l.length > 1 ? 56 : 68}px "Barlow Semi Condensed",sans-serif`; g.fillText(t, W / 2, (l.length > 1 ? 84 : 122) + k * 62, W - 52); });
         g.fillRect(34, bas - 42, W - 68, 3); g.beginPath(); g.moveTo(40, bas - 6); g.lineTo(74, bas - 28); g.lineTo(74, bas - 13); g.lineTo(122, bas - 13); g.lineTo(122, bas + 1); g.lineTo(74, bas + 1); g.lineTo(74, bas + 16); g.fill();
-        g.font = '600 30px "Chakra Petch",sans-serif'; g.textAlign = 'right'; g.fillText(petit || 'RÉGIE', W - 38, bas + 5, 210);
+        g.font = '600 30px "Barlow Semi Condensed",sans-serif'; g.textAlign = 'right'; g.fillText(petit || 'RÉGIE', W - 38, bas + 5, 210);
         for (const [x, y] of [[26, 26], [W - 26, 26], [26, H - 26], [W - 26, H - 26]]) { g.fillStyle = '#6f6754'; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); g.fillStyle = '#2a271f'; g.fillRect(x - 6, y - 1, 12, 2); }
         for (let k = 0; k < 120; k++) { const a = ((k * 73 + i * 41) % 97) / 97, b = ((k * 57 + i * 29) % 89) / 89, q = ((k * 31 + i * 17) % 23) / 23; g.fillStyle = k % 3 ? `rgba(24,20,14,${0.25 + q * 0.4})` : `rgba(150,120,80,${0.1 + q * 0.25})`; g.fillRect(a * W, b * H, 2 + q * 16, 1 + (k % 3)); }
         g.restore();
@@ -260,9 +260,9 @@ export function creerMonde(X, { niveau: N, regles, graine, ouverts, courant }) {
     if (!plaques) {
       const n = CASIERS.length, c = document.createElement('canvas'); c.width = 256; c.height = 208 * n; const g = c.getContext('2d');
       const map = jeter(new THREE.CanvasTexture(c)); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-      peindre(map, ['112px "Saira Stencil One"', '600 32px "Chakra Petch"'], () => CASIERS.forEach(([num, nom], i) => {
+      peindre(map, ['112px "Saira Stencil One"', '600 32px "Barlow Semi Condensed"'], () => CASIERS.forEach(([num, nom], i) => {
         const y = i * 208; g.fillStyle = '#23241f'; g.fillRect(0, y, 256, 208); g.strokeStyle = '#8d8268'; g.lineWidth = 5; g.strokeRect(9, y + 9, 238, 190);
-        g.fillStyle = '#cfc4a6'; g.textAlign = 'center'; g.font = '112px "Saira Stencil One",Impact,sans-serif'; g.fillText(num, 128, y + 122); g.font = '600 32px "Chakra Petch",sans-serif'; g.fillText(nom, 128, y + 172, 220);
+        g.fillStyle = '#cfc4a6'; g.textAlign = 'center'; g.font = '112px "Saira Stencil One",Impact,sans-serif'; g.fillText(num, 128, y + 122); g.font = '600 32px "Barlow Semi Condensed",sans-serif'; g.fillText(nom, 128, y + 172, 220);
         for (let k = 0; k < 70; k++) { const a = ((k * 73 + i * 41) % 97) / 97, b = ((k * 57 + i * 29) % 89) / 89; g.fillStyle = k % 3 ? 'rgba(20,18,14,.55)' : 'rgba(150,140,115,.35)'; g.fillRect(a * 250, y + b * 204, 2 + (k * 7) % 13, 1 + k % 3); }
       }));
       const m = jeter(new THREE.MeshStandardMaterial({ map, roughness: 0.62, metalness: 0.25 }));

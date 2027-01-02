@@ -64,13 +64,15 @@ export function validerExpeditionAbordage(x) {
       abordage.d = { l: a.d.l.slice(0, 6).map((c) => Object.fromEntries(Object.entries(c && typeof c === 'object' ? c : {}).filter(([k]) => /^(ferraille|minerai|echantillons|donnees|noyaux|carburant)$/.test(k)).map(([k, v]) => [k, petit(v, 0, 99)]))), t: petit(a.d.t, 0, 99), c: petit(a.d.c, -100, 100), q: petit(a.d.q, 0, 999) };
     }
     if (Number.isInteger(a.j) && a.j >= 1 && a.j <= 3) abordage.j = a.j; // une sortie passée aux commandes : son type
-    if (a.n) abordage.n = 1; // un nid attaqué à la tourelle
+    if (a.n) abordage.n = Number.isInteger(a.n) && a.n >= 1 && a.n <= 6 ? a.n : 1; // un nid attaqué à la tourelle (au-delà de 1 : un grand, src/escales.js NIDS)
+    if (a.l) abordage.l = a.l === 2 ? 2 : 1; // au large, entre deux lieux (2 : une épave en remorque)
+    if (Number.isInteger(a.ob) && a.ob >= 1 && a.ob <= 3) abordage.ob = a.ob; // un indice du chapitre, à examiner
     if (a.poste) abordage.poste = 1; // parti du poste de pilotage
     // Vue visière : « x,z,direction,fusées,leurres,munitions » (absent : reprise dans la salle du héros).
     if (typeof a.vis === 'string' && /^\d{1,3},\d{1,3},[0-3],\d{1,2},\d{1,2}(,\d{1,3})?$/.test(a.vis)) abordage.vis = a.vis;
     // Sa mémoire : « salle du combat en cours|salles écoutées|grilles armées|purge armée ».
     if (typeof a.memo === 'string' && a.memo.length < 2000 && /^([Scdr][0-9.]*)?\|([Scdr][0-9.]*,?)*\|([Scdr][0-9.]*,?)*\|[01]$/.test(a.memo)) abordage.memo = a.memo;
-    if (!epaves[String(graine)]) epaves[String(graine)] = { c: Math.floor(n(x.contamination)), v: '', o: '', m: '', f: 0 };
+    if (!abordage.l && !epaves[String(graine)]) epaves[String(graine)] = { c: Math.floor(n(x.contamination)), v: '', o: '', m: '', f: 0 };
   }
   // Le choix fait aux commandes devant un signal, appliqué au retour sur la carte : { i : point, s : événement + 1, k : choix }.
   const f = x.signalFait, fait = f && [f.i, f.s, f.k].every((v) => Number.isInteger(v) && v >= 0 && v < 1000) ? { signalFait: { i: f.i, s: f.s, k: f.k, ...(f.n ? { n: 1 } : {}), ...(f.j ? { j: 1 } : {}) } } : {};

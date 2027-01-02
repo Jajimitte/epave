@@ -84,24 +84,24 @@ export function panneauHabite(p, api) {
 
 // --- Conversation -----------------------------------------------------------------------------
 const STYLE = `
-.dlg{position:absolute;left:50%;bottom:5.5%;transform:translateX(-50%);width:min(920px,86%);z-index:30;font-family:"Chakra Petch",system-ui,sans-serif;color:#efe4d2;font-size:calc(17px*var(--tx,1));line-height:1.5;opacity:0;pointer-events:none;transition:opacity .25s}
+.dlg{position:absolute;left:50%;bottom:5.5%;transform:translateX(-50%);width:min(920px,86%);z-index:30;font-family:"Barlow Semi Condensed",system-ui,sans-serif;color:#efe4d2;font-size:calc(17px*var(--tx,1));line-height:1.5;opacity:0;pointer-events:none;transition:opacity .25s}
 .dlg.on{opacity:1;pointer-events:auto}
 
 .dlg-fixe{position:static;transform:none;width:100%}.dlg-fixe:not(.on){display:none}
-.dlg-boite{position:relative;padding:16px 26px 18px;background:linear-gradient(180deg,rgba(26,20,15,.94),rgba(12,9,7,.97));clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);border-left:4px solid #c8792c}
+.dlg-boite{position:relative;padding:16px 26px 18px;background:rgba(17,15,13,.9)}
 .dlg-tete{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
 .dlg-nom{font-size:1.24em;font-weight:700;color:#ffc27a;letter-spacing:.02em}.dlg-role{color:#a8977f;font-size:.88em}
 .dlg-cale{margin-left:auto;color:#a8977f;font-size:.82em}.dlg-cale b{color:#efe4d2;font-weight:600}
 .dlg-texte{min-height:3em;margin:0 0 12px;max-width:74ch}
 .dlg-choix{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:8px}
-.dlg-choix button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:46px;padding:8px 14px;cursor:pointer;background:#2a2018;border:1px solid #5d4630;color:#efe4d2}
-.dlg-choix button:hover,.dlg-choix button:focus-visible{background:#4a2f17;border-color:#e8923a;outline:none}
-.dlg-choix button[aria-disabled=true]{opacity:.5;cursor:default;background:#1b1612;border-color:#3b2f24}
+.dlg-choix button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:46px;padding:8px 14px;cursor:pointer;background:rgba(255,246,230,.07);color:#efe4d2}
+.dlg-choix button:hover,.dlg-choix button:focus-visible{background:rgba(255,246,230,.2);outline:none}
+.dlg-choix button[aria-disabled=true]{opacity:.5;cursor:default;background:none}
 .dlg-choix kbd{font:inherit;font-weight:700;color:#e8923a;min-width:1ch}.dlg-choix span{flex:1}
 .dlg-choix em{font-style:normal;font-size:.82em;text-align:right;color:#a8977f}.dlg-choix em i{display:block;font-style:normal}.dlg-choix em .plus{color:#a9d29a}.dlg-choix em .moins{color:#e8a878}
 .dlg-choix small{display:block;font-size:max(16px,.84em);color:#a9d29a;white-space:nowrap}.dlg-choix em i{white-space:nowrap}
 .dlg-choix .offre{flex-wrap:wrap;row-gap:0}.dlg-choix .offre em{font-size:max(16px,.84em);flex-basis:100%;display:flex;gap:14px;padding-left:calc(1ch + 12px);text-align:left}
-.dlg-choix .partir{background:transparent;border-style:dashed}
+.dlg-choix .partir{background:transparent}
 .dlg-mot:empty{display:none}.dlg-mot{margin:10px 0 0;color:#e8a878;font-size:.9em}`;
 
 export function creerDialogue({ enStation = () => false, hote, fait, noter, etat, echange, soigner, fini, son = () => {} }) {

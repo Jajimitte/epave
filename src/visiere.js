@@ -479,9 +479,9 @@ function dessinerPlan(mg){mg.clearRect(0,0,380,380);
         mg.beginPath();mg.moveTo(seg[0],seg[1]);mg.lineTo(mx-hx,my-hy);mg.moveTo(mx+hx,my+hy);mg.lineTo(seg[2],seg[3]);mg.stroke();if(D.verrou){mg.beginPath();mg.moveTo(mx-hx,my-hy);mg.lineTo(mx+hx,my+hy);mg.setLineDash([3,3]);mg.stroke();mg.setLineDash([])}mg.strokeStyle='rgba(255,179,71,.75)'}
       else{mg.beginPath();mg.moveTo(seg[0],seg[1]);mg.lineTo(seg[2],seg[3]);mg.stroke()}}}
   for(const L in S.scanned){if(S.seenRooms.has(L)&&S.scanned[L].k==='vide')continue;const cs=monde.roomCells[L],c=cs.reduce((a,v)=>[a[0]+v[0]/cs.length,a[1]+v[1]/cs.length],[0,0]);
-    mg.fillStyle=ROOMCOL[S.scanned[L].k];mg.font='bold 22px "Chakra Petch",sans-serif';mg.textAlign='center';mg.textBaseline='middle';mg.fillText(S.scanned[L].k==='orga'?'≋':S.scanned[L].k==='meca'?'⚙':S.scanned[L].k==='humain'?'♥':'·',MX+c[0]*MS+MS/2,MZ+c[1]*MS+MS/2)}
+    mg.fillStyle=ROOMCOL[S.scanned[L].k];mg.font='bold 22px "Barlow Semi Condensed",sans-serif';mg.textAlign='center';mg.textBaseline='middle';mg.fillText(S.scanned[L].k==='orga'?'≋':S.scanned[L].k==='meca'?'⚙':S.scanned[L].k==='humain'?'♥':'·',MX+c[0]*MS+MS/2,MZ+c[1]*MS+MS/2)}
   for(const h of HOT){if(h.done||h.hidden||!S.seenRooms.has(lab(...h.cell)))continue;mg.fillStyle='rgba(255,207,138,.9)';const p=h.o.position;mg.fillRect(MX+(p.x/CELL+.5)*MS-2,MZ+(p.z/CELL+.5)*MS-2,4,4)}
-  for(const h of HOT){if(!h.secretCell||h.hidden||h.done)continue;mg.fillStyle='#6fd6e0';mg.font='bold 22px "Chakra Petch",sans-serif';mg.textAlign='center';mg.textBaseline='middle';mg.fillText('?',MX+h.secretCell[0]*MS+MS/2,MZ+h.secretCell[1]*MS+MS/2)}}
+  for(const h of HOT){if(!h.secretCell||h.hidden||h.done)continue;mg.fillStyle='#6fd6e0';mg.font='bold 22px "Barlow Semi Condensed",sans-serif';mg.textAlign='center';mg.textBaseline='middle';mg.fillText('?',MX+h.secretCell[0]*MS+MS/2,MZ+h.secretCell[1]*MS+MS/2)}}
   mc.addEventListener('click', (e) => {
     if (gele() || CB.on) return;
     const r = mc.getBoundingClientRect(), x = Math.floor(((e.clientX - r.left) / r.width * 380 - MX) / MS), z = Math.floor(((e.clientY - r.top) / r.height * 380 - MZ) / MS), id = lab(x, z);

@@ -31,7 +31,7 @@ export const TEXTES_PHARE_VIVANT = {
   bouton: 'Le Phare',
   boutonAide: 'Emplacements, faisceaux et journal du Phare',
   titre: 'Le Phare',
-  intro: "Le Phare ne se rebâtit pas avec des briques. Il se rallume avec ceux qu'on ramène et ce qu'on arrache aux épaves.",
+  intro: "Une base, ça se répare avec des gens et avec ce qu'on ramène des épaves. Il vous faut les deux.",
   faisceauxTitre: 'Faisceaux',
   faisceauxAide: 'Chaque gardien abattu rallume un faisceau.',
   etatsFaisceau: { eteint: 'Éteint', vacillant: 'Vacillant', allume: 'Allumé' },
@@ -39,10 +39,10 @@ export const TEXTES_PHARE_VIVANT = {
   aideFaisceau: {
     coupe: "Coupé du Phare par l'essaim.",
     eteint: 'Le gardien du secteur vit encore, caché.',
-    vacillant: 'Le gardien est repéré : le faisceau tremble, il attend sa chute.',
+    vacillant: 'Le gardien est repéré. Il reste à le tuer.',
     allume: 'Le gardien est abattu. Le faisceau brûle.',
     sourceAllume: 'La Source s\'est tue. Le faisceau brûle.',
-    source: 'La Source. Personne ne sait ce qui rallumerait celui-là.',
+    source: 'La Source. Personne ne sait comment rallumer celui-là.',
   },
   emplacementsTitre: 'Emplacements',
   emplacementsCompte: '{n} sur {total} occupés',
@@ -57,7 +57,7 @@ export const TEXTES_PHARE_VIVANT = {
   construit: 'Rouvert',
   manque: 'Il manque {liste}.',
   journalTitre: 'Journal du Phare',
-  journalVide: 'Rien encore. Le Phare attend.',
+  journalVide: 'Rien pour l\'instant.',
   fermer: 'Fermer',
   // Fenêtre de sauvetage, au retour au Phare.
   sauvetageTitre: 'Sauvetage',
@@ -77,8 +77,8 @@ export const TEXTES_PHARE_VIVANT = {
   // Journal du Phare.
   journalArrivee: '{arrivee}',
   journalInstalle: '{nom} s\'installe ({lieu}). {service} : ouvert.',
-  journalPlan: 'Plan retrouvé : {nom}. Le papier sent la fumée.',
-  journalFaisceau: 'Le faisceau {couleur} brûle de nouveau : {secteur}. Quelque part, quelque chose l\'a vu.',
+  journalPlan: 'Plan retrouvé : {nom}. Il sent la fumée, mais il est lisible.',
+  journalFaisceau: 'Le faisceau {couleur} marche de nouveau : {secteur}.',
   couleursFaisceau: { 1: 'orangé', 2: 'bleu', 3: 'jaune pâle', 4: 'rouge' },
   journalRecolte: 'La serre a donné {n} échantillons.',
   // Services.

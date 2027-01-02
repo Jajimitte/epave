@@ -8,37 +8,37 @@
 export const MODULES = [
   {
     id: 'chantier', role: 'Vaisseau amarré', nom: 'Chantier', colonne: 'gauche', rang: 0, cout: 0,
-    description: "Le vaisseau est amarré ici, coque contre les pinces. On y améliore ses modules et on y achète ses armes.",
+    description: "Le vaisseau est garé ici. On améliore ses modules et on achète ses armes.",
     bientot: null, // écran du Chantier (src/chantier.js)
   },
   {
     id: 'atelier', role: 'Équipement du héros', nom: 'Atelier', colonne: 'gauche', rang: 1, cout: 0,
-    description: "L'établi du récupérateur. Arme, armure, outil et lampe s'y préparent avant chaque départ.",
+    description: "L'établi. On prépare l'arme, l'armure, l'outil et la lampe avant de partir.",
     bientot: null, // écran de l'Atelier (src/atelier.js, E8)
   },
   {
     id: 'labo', role: 'Remèdes et prélèvements', nom: 'Labo', colonne: 'gauche', rang: 2, cout: 0,
-    description: "Paillasses, cuves et échantillons sous verre. Ce que l'essaim laisse derrière lui finit ici, et parfois ça soigne.",
+    description: "Des cuves et des bocaux. On étudie ici ce que l'essaim laisse derrière lui. Parfois, ça soigne.",
     bientot: 'Des remèdes tirés de l\'essaim',
   },
   {
     id: 'marche', role: 'Commerce', nom: 'Marché', colonne: 'gauche', rang: 3, cout: 2,
-    description: "Un comptoir pour les marchands qui osent encore venir jusqu'au Phare.",
+    description: "Un comptoir pour les marchands qui viennent jusqu'ici.",
     bientot: 'Le commerce',
   },
   {
     id: 'cartographie', role: 'Carte des secteurs', nom: 'Cartographie', colonne: 'droite', rang: 0, cout: 0,
-    description: "La carte des quatre secteurs coupés par l'essaim. C'est ici qu'on choisit d'où repartir.",
+    description: "La carte des quatre secteurs. C'est ici qu'on choisit d'où partir.",
     bientot: null, // fenêtre de la Cartographie des secteurs (src/cartographie.js, EC)
   },
   {
     id: 'archives', role: 'Journaux et secrets', nom: 'Archives', colonne: 'droite', rang: 1, cout: 0,
-    description: 'Les journaux de bord et les secrets rapportés des épaves, rangés et relus.',
+    description: 'Les journaux de bord et les secrets trouvés dans les épaves.',
     bientot: 'Les journaux et secrets trouvés',
   },
   {
     id: 'infirmerie', role: 'Soins et repos', nom: 'Infirmerie', colonne: 'droite', rang: 2, cout: 1,
-    description: 'Des couchettes et une lumière douce, pour ceux qui rentrent blessés.',
+    description: 'Des lits, pour ceux qui rentrent blessés.',
     bientot: 'Un repos deux fois plus court pour les récupérateurs blessés', constructible: true,
     effet: "Les récupérateurs blessés de la Baie s'y reposent deux fois moins longtemps.", // E7b
   },

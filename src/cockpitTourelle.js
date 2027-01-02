@@ -79,7 +79,7 @@ export function creerTourelle(A, E, { espece = 'essaim' }) {
   const loin = (d) => { const u = defend ? -Math.PI / 2 + hasard(-0.8, 0.8) : Math.random() * 6.283; /* en défense, on les suit des yeux par la verrière */ return V(Math.cos(u) * d, defend ? hasard(6, 0.24 * d) : hasard(12, 0.42 * d), Math.sin(u) * d); };
   // Un nid lâche les siens par une poche encore vivante, du côté du vaisseau si possible.
   function pondre(n) {
-    const L = typeof n === 'number' ? NID.vagues[Math.min(n, NID.vagues.length - 1)] : n, vp = E.vaisseau.position, vives = nid.poches.filter((x) => x.pv > 0).sort((x, y) => x.p.distanceTo(vp) - y.p.distanceTo(vp)); if (!vives.length) return;
+    const L = typeof n === 'number' ? (nid.D || NID).vagues[Math.min(n, (nid.D || NID).vagues.length - 1)] : n, vp = E.vaisseau.position, vives = nid.poches.filter((x) => x.pv > 0).sort((x, y) => x.p.distanceTo(vp) - y.p.distanceTo(vp)); if (!vives.length) return;
     for (let i = 0; i < L.essaim + L.garde; i++) { const garde = i >= L.essaim; if (ennemis.filter((e) => e.garde === garde).length >= (garde ? 3 : 8)) continue; const x = vives[i % Math.min(2, vives.length)], v = x.n.clone().multiplyScalar(hasard(26, 40)).add(V(hasard(-9, 9), hasard(0, 14), hasard(-9, 9)));
       ennemis.push({ garde, p: x.p.clone().addScaledVector(x.n, 5 + i), v, pv: garde ? D.pvGarde : D.pv, r: garde ? 11 : 8, etat: 'degage', but: loin(hasard(110, 170)), delai: hasard(1.5, 3), t: 6.5 - i * 0.4, phase: Math.random(), flash: 0, roulis: 0 }); }
     for (const x of vives.slice(0, 2)) { flamme(x.p, 20, 0.9, null, 0.5); gerbe(x.p, x.n.clone().multiplyScalar(20), 14, 14); }

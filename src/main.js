@@ -76,7 +76,7 @@ const preparation = creerPreparation({
 });
 
 // E5 : abordage d'une épave ; retour au vaisseau dans la galaxie.
-const abordage = creerEcranAbordage({ retour: () => ecrans.afficher(partie.etat?.expedition ? 'expedition' : 'phare') });
+const abordage = creerEcranAbordage({ retour: () => ecrans.afficher(partie.etat?.expedition ? 'expedition' : 'phare'), barre: () => expedition.barre });
 racine.append(titre.element, phare.element, expedition.element, bilan.element, chantier.element, preparation.element, atelier.element, abordage.element, baie.element);
 musique.brancher({ expedition, abordage }); // E12 : la musique suit l'expédition et l'abordage
 brancherSons({ expedition, abordage }); // ES : bruitages et ambiances

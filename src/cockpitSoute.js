@@ -20,7 +20,7 @@ export function creerSoute(A, scene, monde, carre) {
   let vu = null;
   function manifeste({ lignes = [], total = 0, place = 0 } = {}) {
     const cle = JSON.stringify([lignes, total, place]); if (cle === vu) return; vu = cle;
-    const f = (n) => `600 ${n}px "Chakra Petch",sans-serif`; x.fillStyle = '#0b0703'; x.fillRect(0, 0, 640, 384); x.textBaseline = 'middle';
+    const f = (n) => `600 ${n}px "Barlow Semi Condensed",sans-serif`; x.fillStyle = '#0b0703'; x.fillRect(0, 0, 640, 384); x.textBaseline = 'middle';
     x.fillStyle = '#ffb45a'; x.font = f(58); x.fillText(D.titre, 30, 48); x.textAlign = 'right'; x.font = f(52); x.fillText(place ? `${total} / ${place}` : `${total}`, 610, 48); x.textAlign = 'left';
     x.fillStyle = 'rgba(255,170,80,.25)'; x.fillRect(30, 88, 580, place ? 18 : 3); const k = place ? Math.min(1, total / place) : 0; x.fillStyle = k > 0.92 ? '#ff6a48' : '#ffb45a'; x.fillRect(30, 88, 580 * k, 18);
     const l = lignes.filter(([, n]) => n > 0).slice(0, 4); x.font = f(48);
@@ -28,7 +28,7 @@ export function creerSoute(A, scene, monde, carre) {
     l.forEach(([nom, n], i) => { const y = 150 + i * 62; x.fillStyle = '#ffe0ae'; x.fillText(nom, 30, y); x.textAlign = 'right'; x.fillText(String(n), 610, y); x.textAlign = 'left'; x.fillStyle = 'rgba(255,170,80,.16)'; x.fillRect(30, y + 30, 580, 2); });
     x.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 0; y < 384; y += 4) x.fillRect(0, y, 640, 1.5); tx.needsUpdate = true;
   }
-  document.fonts?.load?.('600 36px "Chakra Petch"').then(() => { const [lignes, total, place] = JSON.parse(vu); vu = null; manifeste({ lignes, total, place }); }).catch(() => {});
+  document.fonts?.load?.('600 36px "Barlow Semi Condensed"').then(() => { const [lignes, total, place] = JSON.parse(vu); vu = null; manifeste({ lignes, total, place }); }).catch(() => {});
   manifeste();
 
   // --- Le palan, sur son rail au plafond : sa chaîne et son crochet partent dans les virages.

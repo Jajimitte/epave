@@ -6,7 +6,7 @@
 .info-holo { position: relative; }
 .info-defense { display: grid; gap: .2rem; width: 100%; min-width: 0; font-family: var(--police-ui); }
 .def-ligne { display: grid; grid-template-columns: 4.6rem minmax(1.5rem, 1fr) 2.1rem; align-items: center; gap: .35rem; }
-.def-nom { font: 600 1rem/1 var(--police-ui); letter-spacing: .02em; color: #c7e0ba; white-space: nowrap; }
+.def-nom { font: 600 1rem/1 var(--police-ui); color: #c7e0ba; white-space: nowrap; }
 .def-piste { position: relative; height: 10px; border: 1px solid rgba(0, 0, 0, .9); background: #0b0f0b; box-shadow: inset 0 0 4px #000000; overflow: hidden; }
 .def-rempli { position: absolute; inset: 0; transform-origin: left center; background: linear-gradient(180deg, #b8e6ae, #77b674); box-shadow: 0 0 6px rgba(155, 217, 148, .6); transition: transform .18s ease-out; }
 .def-val { font: 700 1rem/1 var(--police-ui); font-variant-numeric: tabular-nums; text-align: right; color: #e9f1d9; }
@@ -51,7 +51,7 @@
 @keyframes repere-pouls { 50% { opacity: .6; } }
 
 /* --- Chiffres de dégâts (discrets) ---------------------------------------------------- */
-.degat-flottant { position: absolute; left: 0; top: 0; will-change: transform, opacity; font: 600 1rem/1 var(--police-ui); color: #f4e6ca; letter-spacing: .02em; text-shadow: 0 1px 0 #000000, 0 0 4px #000000; white-space: nowrap; opacity: .9; }
+.degat-flottant { position: absolute; left: 0; top: 0; will-change: transform, opacity; font: 600 1rem/1 var(--police-ui); color: #f4e6ca; text-shadow: 0 1px 0 #000000, 0 0 4px #000000; white-space: nowrap; opacity: .9; }
 .degat-flottant[data-genre="vaisseau"] { color: #f7725e; font-weight: 700; }
 .degat-flottant[data-genre="bouclier"] { color: #c4ded7; }
 
@@ -76,9 +76,9 @@
   border: 1px solid #471f19; border-top: 2px solid var(--alerte); border-radius: 4px;
   background: linear-gradient(180deg, #140d0c, #0a0808); box-shadow: 0 20px 60px rgba(0, 0, 0, .8);
 }
-.chute-cadre h2 { color: #f7806c; font-size: 1.9rem; text-transform: uppercase; letter-spacing: .14em; }
-.chute-texte { color: var(--texte); font-family: 'IBM Plex Sans', system-ui, sans-serif; line-height: 1.45; }
-.chute-perdu h3 { font-size: 1rem; color: var(--texte-2); text-transform: uppercase; letter-spacing: .08em; margin-bottom: .35rem; }
+.chute-cadre h2 { color: #f7806c; font-size: 1.9rem;  }
+.chute-texte { color: var(--texte); font-family: 'Barlow', system-ui, sans-serif; line-height: 1.45; }
+.chute-perdu h3 { font-size: 1rem; color: var(--texte-2);  margin-bottom: .35rem; }
 .chute-perdu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
 .chute-perdu li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: .5rem; font-family: var(--police-ui); }
 .chute-perdu li strong { color: #f88f7a; font-variant-numeric: tabular-nums; }

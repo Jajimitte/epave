@@ -98,12 +98,12 @@ export function ouvrirPanneauSortie(s, api) {
         ligne(T.ligneLaisses, laisses ? String(laisses) : T.laissesAucun)),
       boutons([
         { texte: T.annuler, action: accueil },
-        ...(api.aborder && vueEpave() === 'visiere' ? [{ texte: T.piloter, id: 'piloter', action: () => { if (envoye) return; envoye = true; fermer(); api.aborder({ i: s.i, graine: deriver(api.galaxie.graine, 5100 + s.i) }, { poste: true, passage: PASSAGES_ORDRE.indexOf(s.type) + 1 }); } }] : []),
+        ...(api.aborder && !api.barre && vueEpave() === 'visiere' ? [{ texte: T.piloter, id: 'piloter', action: () => { if (envoye) return; envoye = true; fermer(); api.aborder({ i: s.i, graine: deriver(api.galaxie.graine, 5100 + s.i) }, { poste: true, passage: PASSAGES_ORDRE.indexOf(s.type) + 1 }); } }] : []),
         { texte: T.confirmer, id: 'confirmer', principal: true, action: () => {
           if (envoye) return; // clics frénétiques : un seul saut
           envoye = true;
           fermer();
-          api.sauter(s);
+          if (api.barre) api.aborder({ i: s.i, graine: deriver(api.galaxie.graine, 5100 + s.i) }, { poste: true, passage: PASSAGES_ORDRE.indexOf(s.type) + 1 }); else api.sauter(s);
         } },
       ], 'saut-boutons'),
     ]);

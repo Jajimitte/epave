@@ -1,0 +1,48 @@
+/* Chargée en dernier (2 janv.) : tout le jeu en aplats, comme une plaque d'atelier. Pas de métal dessiné, pas de rivets, pas de
+   lueur, pas de capitales espacées : du gris de tôle, du texte qui se lit, et l'orange réservé à ce qui lance quelque chose. */
+:root {
+  --police-ui: 'Barlow Semi Condensed', 'Segoe UI', system-ui, sans-serif; --police-texte: 'Barlow', 'Segoe UI', system-ui, sans-serif;
+  --grain-brosse: none; --grain-use: none; --rivet: none; --biseau: none; --encastre: inset 0 0 0 1px #0a0b0b;
+  --plat: #171817; --plat-2: #212220; --filet: #3a3b37;
+}
+.fenetre-cadre, .ch-baie, .ch-atelier, .prep-bloc, .ba-detail { background: var(--plat); border: 1px solid var(--filet); border-radius: 0; box-shadow: 0 16px 44px rgba(0, 0, 0, .6); }
+.cadres .fenetre-cadre { border-radius: 0; }
+.cadres :is(.fenetre-cadre, .ch-baie, .ch-atelier, .prep-bloc, .ba-detail)::before { border: 0; border-image: none; }
+.fenetre-actions::before, .fenetre-actions::after { display: none; }
+.fenetre-entete { background: none; box-shadow: none; border-bottom-color: var(--filet); }
+.fenetre-entete h2, .fenetre-crise .fenetre-entete h2 { text-transform: none; text-shadow: none; font-size: 1.6rem; font-weight: 600; }
+.fenetre[open] { animation: none; }
+.ch-module, .at-emplacement, .at-conso, .ch-arme, .ba-carte, .ba-choix, .module-construit { background: var(--plat-2); border-color: var(--filet); border-radius: 0; box-shadow: none; }
+.ch-module:hover, .at-emplacement:hover, .at-conso:hover, .ch-arme:hover, .ba-carte:hover { transform: none; filter: none; background: #292a27; box-shadow: none; }
+.ba-choix[aria-pressed="true"] { background: #2c3a2b; }
+.bouton { background: #2b2c29; border: 1px solid #50514b; border-radius: 0; box-shadow: none; text-shadow: none; }
+.bouton:hover { background: #393a35; border-color: #77786f; }
+.bouton-principal { background: #3f5f3d; border-color: #6c9468; box-shadow: none; }
+.bouton-principal:hover { background: #4b7048; box-shadow: none; }
+.ecran-vert { background: #101311; box-shadow: none; }
+.module-nom, .info-nom { text-shadow: none; }
+/* Les menus : mêmes aplats (css/menus.css leur donnait du verre vert et de la tôle). */
+.cadres :is(.ch-baie, .ch-atelier, .prep-bloc, .ba-detail, .fenetre-cadre) { background: var(--plat); }
+.cadres .fenetre-cadre { border: 1px solid var(--filet); }
+.cadres :is(.ch-module, .at-emplacement, .at-conso, .ch-arme, .ba-carte, .ba-choix) { background: var(--plat-2); border-color: transparent; }
+.cadres :is(.ch-module, .at-emplacement, .at-conso, .ch-arme, .ba-carte, .ba-choix):hover { background: #2a2b28; border-color: #5b5c55; }
+.cadres .ba-choix[aria-pressed="true"] { background: #2c3a2b; border-color: #6c9468; }
+.cadres .ch-haut, .ch-haut { border: 0; border-image: none; background: none; box-shadow: none; padding: .5rem .6rem; }
+.cadres .bilan-cadre { border: 1px solid var(--filet); border-image: none; background: var(--plat); }
+.cadres .fenetre-entete { background: none; border-bottom: 1px solid var(--filet); border-radius: 0; }
+.cadres .fenetre-crise .fenetre-cadre { background: #1f1210; border-color: #6a2a20; }
+.cadres .fenetre-crise .fenetre-entete { background: none; border-bottom-color: #4a211b; }
+.cadres .bouton-fermer, .cadres .bouton-fermer:hover { background: none; border-color: transparent; color: #e4dccb; }
+.cadres .bouton-fermer:hover { border-color: #77786f; }
+.cadres .ch-onglets { border-bottom: 1px solid var(--filet); gap: 0; }
+.cadres .ch-onglet, .cadres .ch-onglet:hover, .cadres .ch-onglet[aria-selected="true"] { clip-path: none; background: none; border: 0; border-bottom: 3px solid transparent; box-shadow: none; }
+.cadres .ch-onglet:hover { color: #fff; }
+.cadres .ch-onglet[aria-selected="true"] { border-bottom-color: #d8d2c0; color: #fff; }
+.cadres :is(.bouton-partir, .prep-partir, .ba-envoyer:not([disabled])), .cadres .fenetre-module .bouton + .bouton-principal, #ecran-titre .bouton-titre.bouton-principal { background: #e07a34; border-color: #e07a34; }
+.cadres :is(.bouton-partir, .prep-partir, .ba-envoyer:not([disabled])):is(:hover, :focus-visible), #ecran-titre .bouton-titre.bouton-principal:is(:hover, :focus-visible) { background: #ef914d; border-color: #ef914d; }
+#ecran-titre .bouton-titre { clip-path: none; background: none; border: 0; padding-left: 0; font-weight: 600; font-size: 1.4rem; min-height: 3rem; }
+#ecran-titre .bouton-titre.bouton-principal { padding-left: 1.2rem; font-size: 1.4rem; }
+#ecran-titre .bouton-titre:is(:hover, :focus-visible) { background: none; outline: none; padding-left: .6rem; color: #ffb877; }
+#ecran-titre .bouton-titre.bouton-principal:is(:hover, :focus-visible) { padding-left: 1.5rem; color: #1f0b02; }
+#ecran-titre .bouton-titre:focus-visible { outline: 2px solid #ffcf9a; outline-offset: 2px; }
+#ecran-titre .titre-jeu { text-shadow: none; }

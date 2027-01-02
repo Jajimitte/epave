@@ -96,7 +96,9 @@ import { creerConsole } from './console.js';
 import { creerMinicarte } from './minicarte.js';
 import { ouvrirOptions } from './options.js';
 import { radar, capaciteSoute, modeleVaisseau } from './vaisseau.js';
-import { optionsPoste } from './escales.js';
+import { optionsPoste, lieux } from './escales.js';
+import { ESCALES } from '../data/cockpit.js';
+import { deriver } from './alea.js';
 import { STATION, TEXTES_EQUIPAGES as TE } from '../data/equipages.js';
 import { majConsoleVaisseau, kaelReagit } from './consoleVaisseau.js';
 import { statsVaisseau } from './statsVaisseau.js';
@@ -185,6 +187,8 @@ function niveauContamination(c) {
   return n;
 }
 
+// Avec la vue 3D, la carte ne se montre plus : on choisit sa route depuis le poste. (EPAVE_CARTE : les essais de la carte elle-même.)
+const sansCarte = () => vueEpave() === 'visiere' && !window.EPAVE_CARTE;
 // Pendant un saut (E3), tout est bloqué comme quand une fenêtre est ouverte.
 let sautActif = false;
 const fenetreOuverte = () => sautActif || Boolean(document.querySelector('dialog[open]'));
@@ -414,7 +418,7 @@ export function creerExpedition({ terminer }) {
     tRadar = RADAR.intervalle; // premier balayage tout de suite
     rafraichirCargaison();
     herosExp.entrer(); // E8 : niveau, barre d'XP, kit de réparation
-    majConsoleVaisseau(ihm.el, () => mesurerDecalage()); // EV : hologramme du vaisseau piloté, portrait 3D du héros
+    if (!aBord) majConsoleVaisseau(ihm.el, () => mesurerDecalage()); // EV : hologramme du vaisseau piloté, portrait 3D du héros
     ihm.viderJournal();
     scanner(true);
     ihm.journal(TEXTES.console.arrivee.replace('{nom}', g.nom));
@@ -575,13 +579,16 @@ export function creerExpedition({ terminer }) {
     // Points repérés (identifiés) jamais visités, laissés derrière par un saut.
     nonVisites() { let n = 0; for (const e of etatsPois) if (e === 2) n++; return n; },
     sauter: (s) => sauter(s),
+    get barre() { return aBord; },
+    nidDetruit: (i) => combat.nidDetruitId(i),
     // E5 : abordage d'une épave (ecranAbordage.js) ; état gardé dans ex.epaves (fouillée...).
     etatEpave: (p) => ex.epaves?.[String(p.graine)] || null,
-    aborder(p, o) {
+    aborder(p, o, deja = false) {
       if (ex.abordage || chuteEnCours) return;
-      if (!o?.signal && !o?.debris && !o?.nid && !o?.passage && etatsPois[p.i] !== 3) { etatsPois[p.i] = 3; crisesExp.visite(p); } // un signal n'est traité qu'une fois le choix fait
+      if (aBord && !deja) { ecrans.actuel === 'abordage' ? hoteBarre.filer(() => api.aborder(p, o, true)) : api.aborder(p, o, true); return; } // le vaisseau s'élance d'abord
+      if (!o?.signal && !o?.debris && !o?.nid && !o?.passage && !o?.large && !o?.objectif && etatsPois[p.i] !== 3) { etatsPois[p.i] = 3; crisesExp.visite(p); } // un signal n'est traité qu'une fois le choix fait
       // Vaisseau habité sans la vue 3D : on parle à l'équipage dans une fenêtre.
-      if (p.equipage !== undefined && vueEpave() === 'coupe') { conversationsSansVue(p, ex); return; }
+      if (p.equipage !== undefined && !o?.large && vueEpave() === 'coupe') { conversationsSansVue(p, ex); return; }
       partie.modifier(() => { synchroniser(partie.etat); ex.abordage = nouvelAbordage(p, ex, o); });
       partie.sauverMaintenant();
       ecrans.afficher('abordage');
@@ -662,8 +669,9 @@ export function creerExpedition({ terminer }) {
   // Un signal traité aux commandes (ecranAbordage.js) : son effet arrive ici, une seule fois.
   function signalTraite() {
     const f = ex.signalFait; if (!f) return;
-    if (f.j) { const s = g.sorties[f.i]; partie.modifier(() => { delete ex.signalFait; }); if (s && sauter(s)) saut.anim.passer(); partie.sauverMaintenant(); return; } // passé aux commandes : la carte arrive de l'autre côté
+    if (f.j) { const s = g.sorties[f.i]; partie.modifier(() => { delete ex.signalFait; }); if (aBord) { if (s) sauterNet(s); } else if (s && sauter(s)) saut.anim.passer(); partie.sauverMaintenant(); return; } // passé aux commandes : la carte arrive de l'autre côté
     const p = g.pois[f.i], c = SIGNAUX[f.s - 1]?.choix[f.k]; partie.modifier(() => { delete ex.signalFait; });
+    if (f.n && p && SPECIAUX_NID.includes(p.type)) { api.marquerVisite(p); combat.boss.abattre(p.i); }
     if (p?.type === 'nid' && f.n) combat.creverNid(p); // crevé à la tourelle : butin et suites comme sur la carte
     if (p?.type === 'planete' && !f.s) api.marquerVisite(p); // des débris fouillés à la main : tout est déjà versé
     if (p?.type === 'signal' && c) { const e = appliquerSignal(p, c, api); if (e?.[1]) ihm.journal(`${TEXTES.panneaux.revele} : ${e[1].nom || TYPES_POI[e[1].type].nom}.`, 'info'); }
@@ -672,9 +680,64 @@ export function creerExpedition({ terminer }) {
 
   // La suite de la route, choisie aux commandes (src/escales.js) : le même trajet qu'à la carte, sans la regarder passer.
   function escaler() {
-    const i = ex.escale, p = g.pois[i]; if (i === undefined) return; partie.modifier(() => { delete ex.escale; }); const o = p && !saut && !chuteEnCours && !(p.type === 'nid' && combat.nidDetruitId(i)) ? optionsPoste(p, api) : null; if (!o) return;
+    const i = ex.escale, p = g.pois[i]; if (i === undefined) return false; partie.modifier(() => { delete ex.escale; }); const o = p && !saut && !chuteEnCours && !(p.type === 'nid' && combat.nidDetruitId(i)) ? optionsPoste(p, api, aBord ? chapitreExp.fiche(p) : null) : null; if (!o && !(aBord && p)) return false;
     const s = Math.hypot(p.x - v.x, p.y - v.y) / (vitesseBase * VAISSEAU.croisiere.multiplicateur); ex.dureeMs += s * 1000; api.changerContamination(tauxContamination * crisesExp.facteurContamination * s);
-    Object.assign(v, { x: p.x - 160, y: p.y, vx: 0, vy: 0 }); if (etatsPois[i] < 2) etatsPois[i] = 2; brouillard.reveler(p.x, p.y, g.rayonScanner * 0.6); api.aborder(p, o);
+    Object.assign(v, { x: p.x - 160, y: p.y, vx: 0, vy: 0 }); if (etatsPois[i] < 2) etatsPois[i] = 2; brouillard.reveler(p.x, p.y, g.rayonScanner * 0.6); if (aBord) { scanner(); partie.modifier(() => synchroniser(partie.etat)); crisesExp.ouvert(p); const F = chapitreExp.fiche(p); if (F && o && !o.objectif) radio.push(F.recit); }
+    if (!o) return false; api.aborder(p, o, true); return true;
+  }
+
+  // --- Tout depuis le poste de pilotage ------------------------------------------------
+  // Le joueur ne voit jamais cet écran : il garde la galaxie, les voyages et les comptes ; src/ecranAbordage.js montre le reste.
+  let aBord = false;
+  const radio = []; // ce que le copilote dira à la première occasion
+  const SPECIAUX_NID = ['nidmere', 'gardien', 'source'];
+  const hoteBarre = { filer: (fn) => fn() };
+  function aLaBarre() {
+    aBord = true; retirerAvant?.(); retirerAvant = null;
+    charger(); if (!ex) return;
+    retirerAvant = partie.avantEcriture(synchroniser);
+    if (combat.tombe) { perdreEtRentrer(); return; }
+    if (ex.abordage) { ecrans.afficher('abordage'); return; }
+    signalTraite();
+    if (!escaler()) auLarge();
+  }
+  function auLarge(remorque = false) { api.aborder({ i: 0, graine: deriver(g.graine, 9100 + Math.abs(Math.round(v.x / 300) * 31 + Math.round(v.y / 300)) % 4000) }, { poste: true, large: remorque ? 2 : 1 }, true); }
+  // Un saut sans la carte : payé, puis on est de l'autre côté.
+  function sauterNet(s) {
+    if (crisesExp.bloque('saut') || chapitreExp.verrou(s)) return;
+    let r = null; synchroniser(partie.etat); ex.combat = combat.exporter(); const visites = visitesIci(ex.visites);
+    partie.modifier((etat) => { r = appliquerSaut(etat, s, g.graine); if (r.ok) etat.expedition.visites = visites; });
+    if (!r?.ok) return;
+    partie.sauverMaintenant(); galaxiePrete = r.galaxie; charger();
+  }
+  // Ce que le poste demande (o.barre).
+  const barre = {
+    lieux() {
+      synchroniser(partie.etat);
+      const o = tracteurExp.bord, L = o && { nom: o.pret ? ESCALES.noms.remorquer.replace('{nom}', o.nom) : o.nom, d: Math.hypot(o.p.x - v.x, o.p.y - v.y), ...(o.pret ? { go: () => ouvrirIci(() => tracteurExp.ouvrir(o.p)) } : { i: o.p.i }) };
+      return lieux(partie.etat, { g, v, pois: etatsPois, sorties: etatsSorties, objectif: chapitreExp.cible, fiche: chapitreExp.fiche, crise: crisesExp.cible?.genre === 'poi' ? g.pois[crisesExp.cible.i] : null,
+        mort: (i) => combat.boss.etat(i)?.etat === 'mort', legende: L, destination: (s) => chapitreExp.nomDestination(s) || s.destination.nom,
+        passage: (s) => ouvrirIci(() => { etatsSorties[s.i] = 2; ouvrirPanneauSortie(s, api); }), rentrer: () => ouvrirIci(demanderRetour) });
+    },
+    maj(dt) { crisesExp.maj(dt); },
+    radio: () => radio.shift(),
+    indice(i, fini, sinon) {
+      const p = g.pois[i], F = chapitreExp.fiche(p); if (!F) { fini(); return; }
+      chapitreExp.ouvrir(p); const dlg = document.querySelector('dialog.fenetre-panneau[open]');
+      dlg?.addEventListener('close', () => { sinon(); if (!chapitreExp.fiche(p)) fini(); }, { once: true });
+    },
+    filer(f) { hoteBarre.filer = f; },
+    carnet: () => ouvrirCarnet(),
+  };
+  const ouvrirIci = (fn) => { if (!fenetreOuverte()) fn(); };
+  function ouvrirCarnet() {
+    if (fenetreOuverte() || !g) return;
+    const ligne = (a, b) => el('li', {}, el('span', { class: 'texte-secondaire' }, a), el('strong', {}, b)), L = TEXTES.carnet;
+    const fermer = ecrans.fenetre({ titre: L.titre, contenu: el('div', { class: 'fiche-galaxie' }, el('ul', { class: 'liste-faits' },
+      ligne(L.region, g.nom), ligne(T.tempsPasse, duree(ex.dureeMs)), ligne(L.contamination, `${Math.floor(ex.contamination)} %`), ligne(L.carburant, `${ex.carburant}/${capaciteSoute()}`),
+      RES_CARGO.map((id) => ligne(RESSOURCES.find((r) => r.id === id).nom, nombre(ex.cargaison[id] || 0))))),
+      actions: [{ texte: L.options, action: (f) => { f(); ouvrirOptions(); } }, { texte: L.enquete, action: (f) => { f(); ouvrirJournal(); } }, { texte: TEXTES.phare.fermer, principal: true }] });
+    return fermer;
   }
 
   // --- Scanner ----------------------------------------------------------------------
@@ -981,6 +1044,7 @@ export function creerExpedition({ terminer }) {
 
   // --- Zone morte -------------------------------------------------------------------
   function annoncer(titre, texte, dureeMs = 4500, danger = false) {
+    if (aBord) { radio.push(`${titre}. ${texte}`); return; }
     ihm.journal(`${titre}. ${texte}`, 'alerte');
     bandeau.classList.toggle('danger', danger); // E4 : annonce rouge (coque critique)
     bandeauTitre.textContent = titre;
@@ -1472,7 +1536,7 @@ export function creerExpedition({ terminer }) {
         tracteurExp.enRemorque ? el('p', {}, el('strong', {}, TEXTES_TRACTEUR.retour.replace('{nom}', tracteurExp.nom))) : null),
       actions: [
         { texte: T.rester },
-        { texte: T.rentrer, principal: true, action: (fermer) => { fermer(); rentrer(); } },
+        { texte: T.rentrer, principal: true, action: (fermer) => { fermer(); if (aBord) hoteBarre.filer(rentrer); else rentrer(); } },
       ],
     });
   }
@@ -1500,6 +1564,8 @@ export function creerExpedition({ terminer }) {
 
   function rentrer() {
     if (!partie.etat?.expedition || partie.etat.expedition !== ex) return;
+    if (aBord && ex.abordage) { partie.modifier(() => { ex.abordage = null; synchroniser(partie.etat); }); }
+    if (aBord) { charger(); signalTraite(); radio.length = 0; }
     const bilan = faireBilan();
     bilan.coqueReparee = combat.coque < combat.max().coque - 0.5; // E4 : réparée au Phare, gratuitement
     partie.modifier((e) => {
@@ -1611,6 +1677,7 @@ export function creerExpedition({ terminer }) {
   // RT : débris, épaves légendaires et remorquage (tracteurExpedition.js).
   const tracteurExp = creerTracteurExpedition({
     galaxie: () => g, expedition: () => ex, vaisseau: () => v, api,
+    remorquer: () => aBord && (hoteBarre.filer(() => { tracteurExp.livrer(); partie.modifier(() => { ex.abordage = null; synchroniser(partie.etat); }); auLarge(true); }), true),
     etatPoi: (i) => etatsPois[i],
     journal: (t, genre) => ihm.journal(t, genre),
     annoncer: (titre, texte, ms, danger) => annoncer(titre, texte, ms, danger),
@@ -1686,6 +1753,7 @@ export function creerExpedition({ terminer }) {
     const k = teinteCourante, c = ETEINTE.teinte;
     rendu?.teinte(1 + (c[0] - 1) * k, 1 + (c[1] - 1) * k, 1 + (c[2] - 1) * k);
   }
+  const victoire = (V) => { if (aBord) radio.push(`${V.titre}. ${V.texte}`); else hudBoss.victoire(V); };
   function evenementBoss(ev, b, d) {
     const nom = nomBoss(b);
     if (ev === 'approche') {
@@ -1718,14 +1786,14 @@ export function creerExpedition({ terminer }) {
       if (b.type === 'nidmere') {
         partie.modifier((e) => { e.ressources.noyaux = (e.ressources.noyaux || 0) + (b.D.noyaux || 1); });
         teinteVoulue = 1;
-        hudBoss.victoire({ titre: TB.eteinteTitre, texte: TB.eteinteTexte.replace('{galaxie}', g.nom), gain: [TB.eteinteNoyau, d?.butin].filter(Boolean).join(' '), genre: 'eteinte' });
+        victoire({ titre: TB.eteinteTitre, texte: TB.eteinteTexte.replace('{galaxie}', g.nom), gain: [TB.eteinteNoyau, d?.butin].filter(Boolean).join(' '), genre: 'eteinte' });
         chapitreExp.bossVaincu(b); // EC : nid-mère d'un objectif (indice compté après la victoire)
         ihm.journal(TB.journalEteinte, 'gain');
       } else if (b.type === 'source') { // E11 : le boss final (aucune balise : on en repart par la Cartographie)
         partie.modifier((e) => { e.ressources.noyaux = (e.ressources.noyaux || 0) + (b.D.noyaux || 0); });
         const ch = chapitreExp.bossVaincu(b);
         teinteVoulue = 1;
-        hudBoss.victoire({ titre: TB.sourceTitre, texte: ch || !chapitreExp.lieu ? TB.sourceTexte : TB.sourceEncore, gain: [TB.sourceNoyaux, d?.butin].filter(Boolean).join(' '), genre: 'eteinte' });
+        victoire({ titre: TB.sourceTitre, texte: ch || !chapitreExp.lieu ? TB.sourceTexte : TB.sourceEncore, gain: [TB.sourceNoyaux, d?.butin].filter(Boolean).join(' '), genre: 'eteinte' });
         ihm.journal(TB.journalSource, 'gain');
       } else {
         let deja = false;
@@ -1736,7 +1804,7 @@ export function creerExpedition({ terminer }) {
           ds.record = Math.max(ds.record || 1, n);
         });
         const ch = chapitreExp.bossVaincu(b); // EC : le gardien du secteur libère le secteur
-        hudBoss.victoire({ titre: (ch?.titre || TB.gardienTitre).replace('{nom}', nom), texte: ch ? ch.texte : chapitreExp.lieu ? TB.gardienTexteSecteur : (deja ? TB.gardienTexteDeja : TB.gardienTexte).replace('{n}', n), gain: d?.butin || '', genre: 'gardien' });
+        victoire({ titre: (ch?.titre || TB.gardienTitre).replace('{nom}', nom), texte: ch ? ch.texte : chapitreExp.lieu ? TB.gardienTexteSecteur : (deja ? TB.gardienTexteDeja : TB.gardienTexte).replace('{n}', n), gain: d?.butin || '', genre: 'gardien' });
         // Dans un secteur (EC), la profondeur n'est plus montrée ; sa libération a sa propre ligne.
         if (!chapitreExp.lieu) ihm.journal(TB.journalGardien.replace('{n}', n), 'gain');
         else if (!ch) ihm.journal(TB.journalGardienSecteur, 'gain');
@@ -2044,6 +2112,8 @@ export function creerExpedition({ terminer }) {
 
     entrer() {
       if (!partie.etat?.expedition) { ecrans.afficher('phare'); return; }
+      if (sansCarte()) { aLaBarre(); return; }
+      aBord = false;
       if (partie.etat.expedition.abordage) { ecrans.afficher('abordage'); return; } // E5 : reprise dans l'épave
       fond.mode('expedition');
       enCours = true;
@@ -2061,6 +2131,8 @@ export function creerExpedition({ terminer }) {
         afficherErreurRendu(erreur);
       });
     },
+    // Le poste de pilotage (src/ecranAbordage.js) ; null quand la carte sert encore (sans carte graphique).
+    get barre() { return aBord ? barre : null; },
     // Essais : le rendu 3D est prêt et la boucle tourne.
     get pret() { return Boolean(stop); },
     get rendu() { return rendu; },

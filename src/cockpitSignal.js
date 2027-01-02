@@ -10,11 +10,12 @@
 
 import { piece, matiere, pret, LUEUR } from './coques3d.js';
 import { creerAlea, deriver } from './alea.js';
-import { SIGNAL, DEBRIS, NID } from '../data/cockpit.js';
+import { SIGNAL, DEBRIS, NID, NIDS } from '../data/cockpit.js';
 
-export async function creerSignal(A, E, { id, graine, sorte = 0, n = 0 }) {
+export async function creerSignal(A, E, { id, graine, sorte = 0, n = 0, boss = '' }) {
+  if (id === 'large') return { id, large: true, sites: [], lots: [], image() {}, eteindre() {} }; // rien ici : on choisit où aller
   const { THREE } = A, { glow, detail } = E.outils, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), h = creerAlea(deriver(graine, 41)), surNous = id === 'parasite', debris = id === 'debris';
-  const modeles = { convoi: ['cargo', 'marchand', 'minier'], ravitailleur: ['cargo'], phare: ['signal'], chant: ['rocher'], nid: ['rocher'] }[id] || [];
+  const modeles = { convoi: ['cargo', 'marchand', 'minier'], ravitailleur: ['cargo'], phare: ['signal'], chant: ['rocher'], nid: [NIDS[boss]?.corps || 'rocher'] }[id] || [];
   await Promise.all([...modeles, 'debris0', 'debris1', 'debris2'].map(pret));
   const feux = [], tourne = []; let eteint = false, force = 1;
   const coque = (m, ech, lum = true) => { const o = new THREE.Mesh(piece(m, 'corps').geo, detail(matiere(m, 'cockpit'), ech)); if (lum) o.add(new THREE.Mesh(piece(m, 'corps').lueurs, LUEUR)); o.scale.setScalar(ech); return o; };
@@ -48,6 +49,7 @@ export async function creerSignal(A, E, { id, graine, sorte = 0, n = 0 }) {
       for (const x of [-16, 0, 15]) feu(g, x, 9, 3, 7, 0xff5a30, { bat: 1.6, ph: 0 }); const l = new THREE.PointLight(0xff5a2a, 160, 70, 1.6); l.position.set(0, 14, 18); g.add(l); feux.push({ l, ph: 0, souffle: 160 }); tourne.push([g, 0.012, 0.006]); }],
     phare: [16, (g) => { const o = coque('signal', 1.7); g.add(o); const s = feu(g, 0, 8, 0, 46, 0xffd9a0, { phare: 1 }); s.material.color.multiplyScalar(3); const l = new THREE.PointLight(0xffd9a0, 0, 160, 1.3); l.position.y = 9; g.add(l); feux.push({ l, ph: 0, phare: 900 }); tourne.push([o, 0.06, 0]); }],
     ravitailleur: [24, (g) => { const o = coque('cargo', 5, false); o.rotation.set(0.12, 0, 0.22); g.add(o); feu(g, 0, 8, 0, 7, 0xffa040, { bat: 1.3 }); for (const x of [-7, -2.5, 2, 6.5]) { const c = new THREE.Mesh(new THREE.CapsuleGeometry(1.9, 5, 8, 18).rotateX(Math.PI / 2), metal(0x9a5a30)); c.position.set(x, -4.6, 0); g.add(c); } tourne.push([g, 0.02, 0.01]); }],
+    carcasse: [20, (g) => { const o = coque('debris1', 1.5, true); o.rotation.set(0.3, 0.9, 0.2); g.add(o); feu(g, 2, 12, 0, 8, 0xffa040, { bat: 1.5 }); const l = new THREE.PointLight(0xffa050, 120, 60, 1.6); l.position.set(6, 12, 12); g.add(l); tourne.push([g, 0.015, 0.008]); }],
     balise: [14, (g) => { g.add(coque('signal', 1.2)); feu(g, 0, 7, 0, 9, 0xff5a30, { bat: 2 }); }],
   };
 
@@ -72,10 +74,14 @@ export async function creerSignal(A, E, { id, graine, sorte = 0, n = 0 }) {
     for (const s of E.bancs) s.position.sub(E.epave.position).multiplyScalar(0.8).add(g.position); E.vide.proches = lots; vrai = { nom: 'site0', pos: centre, r: 20, vrai: true }; chose = g;
   } else if (id === 'nid') {
     // Un rocher mangé : des racines partout, des cocons en grappes, et les poches, cerclées d'ergots, réparties tout autour.
-    const g = new THREE.Group(), corps = new THREE.Mesh(piece('rocher', 'corps').geo, detail(matiere('rocher', 'cockpit'), 9, 0)), R = NID.rayon; corps.material.color.set(0x6e5a4c); corps.scale.set(R, R * 0.74, R * 0.88); g.add(corps); g.position.set((h() - 0.5) * 60, 22, -NID.distance); g.rotation.set(0.2, h() * 6.28, 0.12); g.updateMatrixWorld(true); E.scene.add(g);
-    const rc = new THREE.Raycaster(), poches = [], vivant = new THREE.Group(), a0 = h() * 6.28, Y = V(0, 1, 0), sol = (d) => { rc.set(g.position.clone().addScaledVector(d, R * 3), d.clone().negate()); const u = rc.intersectObject(corps, false)[0]; return u ? { p: u.point, n: u.face.normal.clone().transformDirection(corps.matrixWorld).lerp(d, 0.55).normalize() } : { p: g.position.clone().addScaledVector(d, R * 0.8), n: d.clone() }; };
+    const g = new THREE.Group(), D = { ...NID, ...NIDS[boss] }, nef = Boolean(D.corps && D.corps !== 'rocher'), R = D.rayon; let corps, axe = null;
+    if (nef) { const geo = piece(D.corps, 'corps').geo; geo.computeBoundingBox(); const b = geo.boundingBox.getSize(V()), k = 2 * R / Math.max(b.x, b.y, b.z); corps = new THREE.Mesh(geo, detail(matiere(D.corps, 'cockpit'), k)); corps.add(new THREE.Mesh(piece(D.corps, 'corps').lueurs, LUEUR)); corps.scale.setScalar(k); corps.position.copy(geo.boundingBox.getCenter(V())).multiplyScalar(-k); axe = b.x >= b.z ? V(1, 0, 0) : V(0, 0, 1); }
+    else { corps = new THREE.Mesh(piece('rocher', 'corps').geo, detail(matiere('rocher', 'cockpit'), 9, 0)); corps.material.color.set(0x6e5a4c); corps.scale.set(R, R * 0.74, R * 0.88); }
+    g.add(corps); g.position.set((h() - 0.5) * 60, 22, -D.distance); g.rotation.set(0.2, h() * 6.28, 0.12); g.updateMatrixWorld(true); E.scene.add(g); if (axe) axe.transformDirection(g.matrixWorld);
+    // Sur une coque, tout se répartit le long de sa longueur ; sur un rocher, tout autour de son centre.
+    const rc = new THREE.Raycaster(), poches = [], vivant = new THREE.Group(), a0 = h() * 6.28, Y = V(0, 1, 0), sol = (d0) => { let d = d0; const c = g.position.clone(); if (axe) { c.addScaledVector(axe, d0.dot(axe) * R * 0.8); d = d0.clone().addScaledVector(axe, -d0.dot(axe)).normalize(); } rc.set(c.clone().addScaledVector(d, R * 3), d.clone().negate()); const u = rc.intersectObject(corps, false)[0]; return u ? { p: u.point, n: u.face.normal.clone().transformDirection(corps.matrixWorld).lerp(d, 0.55).normalize() } : { p: c.addScaledVector(d, R * (axe ? 0.15 : 0.8)), n: d.clone() }; };
     const poser = (n, ech, d, enfonce, tour = h() * 6.28) => { const u = sol(d), G = new THREE.Group(); G.position.copy(u.p).addScaledVector(u.n, -enfonce); G.quaternion.setFromUnitVectors(Y, u.n); vivant.add(G); return chair(G, n, ech, [0, 0, 0], [0, tour, 0]); };
-    const dirs = Array.from({ length: NID.poches }, (_, i) => { const a = a0 + i / NID.poches * 6.283 + (h() - 0.5) * 0.5; return V(Math.cos(a), -0.12 + h() * 0.6, Math.sin(a)).normalize(); });
+    const dirs = Array.from({ length: D.poches }, (_, i) => { const a = a0 + i / D.poches * 6.283 + (h() - 0.5) * 0.5, v = V(Math.cos(a), -0.12 + h() * 0.6, Math.sin(a)).normalize(); if (axe) { const u = ((i + 0.5) / D.poches - 0.5) * 1.8, w = V(0, -0.1 + h() * 0.7, 0).addScaledVector(V(0, 1, 0).cross(axe).normalize(), i % 2 ? 1 : -1); v.copy(w.normalize().multiplyScalar(Math.sqrt(1 - u * u)).addScaledVector(axe, u)); } return v; });
     for (let i = 0; i < 16; i++) { const y = 1 - (i + 0.5) / 8, a = i * 2.4 + a0; poser('racines', 15 + h() * 9, V(Math.cos(a) * Math.sqrt(1 - y * y), y, Math.sin(a) * Math.sqrt(1 - y * y)), 1.5); }
     for (let i = 0; i < 26; i++) { const d = dirs[i % dirs.length].clone().add(V(h() - 0.5, h() - 0.5, h() - 0.5).normalize().multiplyScalar(0.32 + h() * 0.35)).normalize(); poser(i % 3 ? 'cocon' : 'grappe', 6 + h() * 8, d, 1); }
     dirs.forEach((d, i) => {
@@ -84,15 +90,15 @@ export async function creerSignal(A, E, { id, graine, sorte = 0, n = 0 }) {
       for (let k = 0; k < po.count; k++) { const q = V().fromBufferAttribute(po, k), b = 1 + 0.07 * Math.sin(q.x * 1.3 + i) * Math.sin(q.y * 1.1) + 0.05 * Math.sin(q.z * 2.3 + q.y) ; q.multiplyScalar(b); q.y = q.y * 1.15 + L * 0.35; po.setXYZ(k, q.x, q.y, q.z); } geo.computeVertexNormals(); G.add(new THREE.Mesh(geo, peau));
       for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + h() * 0.4; chair(tour, 'cocon', 6 + h() * 3, [Math.cos(a) * L * 1.05, -1.5, Math.sin(a) * L * 1.05], [Math.sin(a) * -0.35, a, Math.cos(a) * 0.35]); }
       const p = u.p.clone().addScaledVector(u.n, L * 0.45), s = glow(0xff4a18, 30, 1); s.position.copy(p).addScaledVector(u.n, L); E.scene.add(s); const l = new THREE.PointLight(0xff4a20, 900, 70, 1.6); l.position.copy(p).addScaledVector(u.n, L * 2.2); E.scene.add(l);
-      poches.push({ p, n: u.n, r: L * 1.15, pv: NID.pv, pvMax: NID.pv, flash: 0, ph: i * 1.3, G, sac: G.children[0], peau, s, l });
+      poches.push({ p, n: u.n, r: L * 1.15, pv: D.pv, pvMax: D.pv, flash: 0, ph: i * 1.3, G, sac: G.children[0], peau, s, l });
     });
     // Tout ce qui a poussé se dessine en quelques lots.
     const lotsV = new Map(); vivant.updateMatrixWorld(true); vivant.traverse((m) => { if (m.isMesh) { const c = `${m.geometry.uuid}${[m.material].flat()[0].uuid}`; (lotsV.get(c) || lotsV.set(c, []).get(c)).push(m); } });
     for (const l of lotsV.values()) { const im = new THREE.InstancedMesh(l[0].geometry, l[0].material, l.length); l.forEach((m, i) => im.setMatrixAt(i, m.matrixWorld)); im.frustumCulled = false; E.scene.add(im); }
     for (const u of [V(1, 0.5, 0.6)]) { const l = new THREE.PointLight(0xff7038, 5200, 260, 1.5); l.position.copy(g.position).addScaledVector(u, 105); E.scene.add(l); feux.push({ l, ph: 0, souffle: 5200 }); }
-    E.degager(V(), g.position, 34, NID.orbite + 45); E.rochers.push({ p: g.position, r: NID.rayon * 0.92, i: -1 }); vrai = { nom: 'site0', pos: g.position, r: NID.rayon, vrai: true, g }; sites.push(vrai); chose = g;
+    E.degager(V(), g.position, 34, D.orbite + 45); E.rochers.push({ p: g.position, r: R * 0.92, i: -1 }); vrai = { nom: 'site0', pos: g.position, r: R, vrai: true, g }; sites.push(vrai); chose = g;
     for (const b2 of E.bancs) b2.position.sub(E.epave.position).multiplyScalar(0.9).add(g.position);
-    nid = { pos: g.position, r: NID.rayon * 0.92, poches, get reste() { return poches.filter((x) => x.pv > 0).length; }, crever(x) { x.pv = 0; x.t = 0; }, mourir() { eteint = true; } };
+    nid = { D, boss, pos: g.position, r: R * 0.92, poches, get reste() { return poches.filter((x) => x.pv > 0).length; }, crever(x) { x.pv = 0; x.t = 0; }, mourir() { eteint = true; } };
   } else if (surNous) {
     // Sur le dos de la coque, à l'arrière, près des réservoirs.
     const H = E.vide.hors, corps = H.children[0]; H.visible = true; E.vaisseau.position.set(0, 0, 0); E.vaisseau.quaternion.identity(); E.vaisseau.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(corps, true), rc = new THREE.Raycaster(V((b.min.x + b.max.x) / 2 + 1.5, b.max.y + 10, b.max.z - (b.max.z - b.min.z) * 0.24), V(0, -1, 0)), t = rc.intersectObject(corps, false)[0];

@@ -33,10 +33,10 @@ export const TEXTES_COMBAT = {
   nidPiloter: 'L\'attaquer à la tourelle (essai)',
   nidDetruitTexte: 'Le nid est éteint. La chair retombe, sèche et noire.',
   nidDetruitEtiquette: 'Détruit',
-  nidmere: "Le nid-mère est hors de portée de vos armes pour l'instant : il faudra un vaisseau bien mieux équipé (étape E9).",
+  nidmere: "Le nid-mère est trop gros pour vos armes. Il faudra un meilleur vaisseau.",
   // Chute.
   chuteTitre: 'Vaisseau perdu',
-  chuteTexte: 'La coque a cédé. La capsule de survie vous ramène au Phare ; le Chantier remet le vaisseau en état.',
+  chuteTexte: 'La coque a lâché. La capsule de survie vous ramène au Phare, et le Chantier répare le vaisseau.',
   chutePerdu: 'Perdu avec la cargaison',
   chuteRien: 'La cargaison était vide.',
   chuteGarde: 'Gardés : modules, armes et réserves du Phare.',

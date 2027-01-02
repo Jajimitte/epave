@@ -27,9 +27,9 @@
 .phare-base .module:is(:hover, .base-clavier *:focus) { z-index: 400 !important; }
 .phare-base .module:is(:hover, .base-clavier *:focus) .module-texte { opacity: 1; transform: translate(-50%, 0); }
 .phare-base.base-proche .station .module-texte, .phare-base.base-tourne .station .module-texte, .phare-base.base-proche .base-signal { display: none; }
-.phare-base .module-nom { font: 700 1.2rem/1.2 var(--police-ui); letter-spacing: .04em; text-transform: none; color: #fff2dc; }
+.phare-base .module-nom { font: 700 1.2rem/1.2 var(--police-ui); text-transform: none; color: #fff2dc; }
 .phare-base .module-role { display: none; }
-.phare-base .module-etat { font: 500 1rem/1.2 var(--police-ui); color: #b9c8b2; text-transform: none; letter-spacing: 0; }
+.phare-base .module-etat { font: 500 1rem/1.2 var(--police-ui); color: #b9c8b2; text-transform: none; }
 .phare-base .module-etat:not(:has(.module-occupant, .module-bloque)), .base-nv:empty { display: none; }
 .base-nv { font: 500 1rem/1.2 var(--police-ui); color: #b9c8b2; }
 .base-signal { position: absolute; left: 50%; top: 0; width: 2rem; height: 2rem; margin-left: -1rem; display: grid; place-items: center; font: 800 1.05rem/1 var(--police-ui); color: #1f0b02; background: linear-gradient(180deg, #ffb469, #dd6826); box-shadow: 0 0 0 2px #1a0d06, 0 6px 14px rgba(0, 0, 0, .5); clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%); padding-bottom: .35rem; pointer-events: none; animation: base-flotte 2.4s ease-in-out infinite; }
@@ -57,7 +57,7 @@
 .phare-base .phare-bas-secondaire { position: absolute; z-index: 501; top: 14px; right: 18px; display: flex; gap: 6px; width: auto; }
 .phare-base .bouton-partir.bouton { position: absolute; z-index: 500; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: .9rem; width: auto; min-width: 23rem; min-height: 68px; padding: .5rem 2rem; }
 .phare-base .partir-textes { justify-items: start; text-align: left; font-size: 1.3rem; line-height: 1.15; }
-.phare-base .partir-sous { font: 600 1rem/1.2 var(--police-ui); text-transform: none; letter-spacing: 0; opacity: .85; }
+.phare-base .partir-sous { font: 600 1rem/1.2 var(--police-ui); text-transform: none; opacity: .85; }
 .phare-base.base-deplace .bouton-partir { display: none; }
 .phare-base.base-proche .bouton-partir.bouton { left: calc((100% - 460px) / 2); } /* toujours là, à côté du panneau */
 
@@ -66,7 +66,7 @@
 .base-panneau[hidden] { display: none; }
 @keyframes base-glisse { from { transform: translateX(40px); opacity: 0; } }
 .base-panneau header { display: flex; align-items: center; justify-content: space-between; padding: .6rem .7rem .6rem 1.3rem; background: linear-gradient(90deg, #e0702a 0 6px, transparent 6px), linear-gradient(180deg, #3a403e, #1f2423); }
-.base-panneau h2 { font: 700 1.6rem/1.15 var(--police-ui); color: #fff2dc; letter-spacing: .02em; }
+.base-panneau h2 { font: 700 1.6rem/1.15 var(--police-ui); color: #fff2dc; }
 .base-corps { display: grid; align-content: start; gap: 1rem; padding: 1.1rem 1.3rem 1.3rem; overflow-y: auto; font-size: 1.05rem; line-height: 1.45; }
 .base-corps > * { margin: 0; }
 .base-niveau { display: flex; align-items: center; gap: 5px; font: 600 1rem/1 var(--police-ui); color: #c4efbb; }
