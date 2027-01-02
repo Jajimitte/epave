@@ -1134,7 +1134,7 @@ function qualite(){const n=performance.now(),ms=n-qP;qP=n;if(document.hidden)ret
       epave = ep; ab = a; stats = s; cmd = commandes; alea = creerAlea(deriver(ep.graine, 71, Date.now() & 0xffff));
       N = creerNiveau(ep, a.ennemis); R = creerRegles(N); lab = N.lab; DOORS = N.portes;
       courant = Boolean(N.verrou) && a.ouverts.has('k900');
-      const habite = Boolean(N.habite), eclaire = habite || courant || (!N.verrou && creerAlea(deriver(ep.graine, 72))() < 0.35);
+      const habite = Boolean(N.habite); $('app').classList.toggle('paisible', habite); const eclaire = habite || courant || (!N.verrou && creerAlea(deriver(ep.graine, 72))() < 0.35);
       monde = creerMonde(X, { niveau: N, regles: R, graine: ep.graine, ouverts: a.ouverts, courant }); scene.add(monde.world); monde.eclairage(eclaire);
       { const D = DESTINS[N.destin], A = D.air, U = dustMat.uniforms; patine.regler(D.patine); U.uAir.value.set(...(A?.couleur || [1, 0.92, 0.8])); U.uChute.value = A?.chute ?? 0.03; U.uPres.value = A?.presence ?? 0.03; }
       ({ HOT, MOBS, blockers } = monde); TOUTES = Object.values(monde.roomLights).flat();

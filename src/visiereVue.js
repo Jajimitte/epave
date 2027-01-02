@@ -178,6 +178,8 @@ button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
 
 /* Vaisseau habité : pas d'arme, pas de résonateur. Pendant une conversation, seul le visage compte. */
 #app.habite :is(#bScan,#if,#il,#menace){display:none}
+/* chez des gens (src/vaisseauHabite.js) : rien à surveiller, donc ni jauges ni soins à l'écran */
+#app.paisible #stats,#app.paisible .row:has(#i1){display:none}#app.paisible #bag{top:7%}
 #app.parle :is(#stats,#bag,#mapw,#acts,#pad,#bUse,#prise,#radio,#ret,#tip,#hov,#mks,#top,#toast){display:none!important}
 `;
 
