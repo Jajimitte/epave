@@ -76,6 +76,8 @@ export const TEXTES_SECTEURS = {
     nidmereCle: 'Ce nid-mère est un des indices ({titre}).',
     arriveeTitre: '{secteur} · {nom}',
     arriveeTexte: '{faits} sur {total} indices trouvés ici. Journal du chapitre : {touche}.',
+    // Dit par le copilote, depuis le poste.
+    arriveeDite: 'D\'après la carte, il reste {reste} choses à trouver dans le coin.', arriveeFini: 'On a déjà tout trouvé, ici.',
     arriveeRepaire: 'Le gardien du secteur est ici.',
     arriveeRepaireLibere: 'Le gardien est mort. On peut toujours revenir ici.',
     arriveeSource: 'La Source est ici. On ne va pas plus loin.',

@@ -155,6 +155,7 @@ export function lotsDebris(p, api) {
   const r = sonder(p, api), a = creerAlea(deriver(p.graine, 5)), l = Array.from({ length: DEBRIS.caisses }, () => ({}));
   let k = a.entier(0, DEBRIS.caisses - 1);
   for (const [id, q] of Object.entries(r.ressources)) for (let i = 0; i < q; i++) { const c = l[k++ % l.length]; c[id] = (c[id] || 0) + 1; }
+  if (api.barre) { const n = Math.round(a.entier(6, 14) * (1 + api.contamination / 200)); for (let i = 0; i < n; i++) { const c = l[a.entier(0, l.length - 1)]; c.minerai = (c.minerai || 0) + 1; } } // plus d'astéroïdes à miner sur la carte : la roche est dans les caisses
   return { l, t: PLANETE_EVENEMENTS.findIndex((e) => e.texte === r.texte) + 1, c: r.contamination, q: api.capaciteSoute() };
 }
 

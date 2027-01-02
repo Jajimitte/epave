@@ -66,11 +66,11 @@ export const NID = {
 
 // Les grands nids : le même combat, en plus gros. corps : ce sur quoi ils ont poussé (un rocher, ou une coque de src/coques3d.js).
 export const NIDS = {
-  nidmere: { corps: 'rocher', rayon: 74, poches: 8, pv: 30, orbite: 205, prise: 260, bas: 36, distance: 520, vitesse: 13, vagues: [{ essaim: 3, garde: 0 }, { essaim: 3, garde: 1 }, { essaim: 5, garde: 0 }, { essaim: 4, garde: 1 }] },
-  ruche: { corps: 'minier', rayon: 88, poches: 8, pv: 34, orbite: 200, prise: 260, bas: 30, distance: 520, vitesse: 16, vagues: [{ essaim: 5, garde: 0 }, { essaim: 6, garde: 0 }, { essaim: 5, garde: 1 }] },
-  croiseur: { corps: 'cargo', rayon: 120, poches: 9, pv: 38, orbite: 215, prise: 280, bas: 30, distance: 560, vitesse: 13, vagues: [{ essaim: 3, garde: 1 }, { essaim: 4, garde: 1 }, { essaim: 4, garde: 2 }] },
-  echo: { corps: 'signal', rayon: 70, poches: 9, pv: 40, orbite: 190, prise: 250, bas: 26, distance: 520, vitesse: 18, vagues: [{ essaim: 5, garde: 1 }, { essaim: 6, garde: 1 }, { essaim: 5, garde: 2 }] },
-  source: { corps: 'rocher', rayon: 100, poches: 11, pv: 42, orbite: 245, prise: 310, bas: 44, distance: 620, vitesse: 14, vagues: [{ essaim: 5, garde: 1 }, { essaim: 6, garde: 1 }, { essaim: 6, garde: 2 }, { essaim: 6, garde: 3 }] },
+  nidmere: { corps: 'rocher', rayon: 74, poches: 8, pv: 30, orbite: 205, prise: 260, bas: 36, distance: 520, vitesse: 18, vagues: [{ essaim: 3, garde: 0 }, { essaim: 3, garde: 1 }, { essaim: 5, garde: 0 }, { essaim: 4, garde: 1 }] },
+  ruche: { corps: 'minier', rayon: 88, poches: 8, pv: 34, orbite: 200, prise: 260, bas: 30, distance: 520, vitesse: 20, vagues: [{ essaim: 5, garde: 0 }, { essaim: 6, garde: 0 }, { essaim: 5, garde: 1 }] },
+  croiseur: { corps: 'cargo', rayon: 120, poches: 9, pv: 38, orbite: 215, prise: 280, bas: 30, distance: 560, vitesse: 18, vagues: [{ essaim: 3, garde: 1 }, { essaim: 4, garde: 1 }, { essaim: 4, garde: 2 }] },
+  echo: { corps: 'signal', rayon: 70, poches: 9, pv: 40, orbite: 190, prise: 250, bas: 26, distance: 520, vitesse: 22, vagues: [{ essaim: 5, garde: 1 }, { essaim: 6, garde: 1 }, { essaim: 5, garde: 2 }] },
+  source: { corps: 'rocher', rayon: 100, poches: 11, pv: 42, orbite: 245, prise: 310, bas: 44, distance: 620, vitesse: 19, vagues: [{ essaim: 5, garde: 1 }, { essaim: 6, garde: 1 }, { essaim: 6, garde: 2 }, { essaim: 6, garde: 3 }] },
 };
 
 // Changer de galaxie aux commandes. r : taille ; happe : distance (depuis son bord) où il nous prend tout seul ;
@@ -116,7 +116,7 @@ export const TEXTES = {
   direct: ['En direct', 'Dans l\'épave, vous visez et vous tirez.'],
   calme: ['En direct, calme', 'Dans l\'épave, le temps ralentit tout seul avant chaque coup.'],
   aide: 'Souris regarder · Z S gaz · Q D côté · Maj pousser · R scanner · L projecteur · M le laisser faire',
-  aideAuto: 'R scanner · Z S choisir où aller · E partir · Espace se lever · V voir le vaisseau · F tout couper · M piloter à la main',
+  aideAuto: 'Z S choisir · E partir · R scanner · Espace se lever · F tout couper · M piloter à la main',
   seul: 'Accoster tout seul', seulSignal: 'S\'approcher tout seul', sasSignal: { titre: 'En route', etapes: ['Réglage du cap', 'Dans la poussière', 'Moteurs au ralenti', 'Au poste'] }, seulNid: 'Y aller tout seul', carte: 'Retour à la carte', ailleurs: 'Aller ailleurs', bord: 'Carnet de bord', poches: 'Poches {n}',
   sas: { titre: 'En approche', etapes: ['Réglage du cap', 'Freinage', 'Moteurs froids', 'Au poste'] },
   aideVide: 'Z S Q D avancer · Espace monter · C descendre · Maj plus vite · E agir · lâcher les touches freine',
@@ -241,7 +241,7 @@ export const TEXTES = {
     hublotstation: ['Des grues, des projecteurs, des gens qui bossent.', 'Quelqu\'un vous fait signe derrière une vitre. Vous répondez.'],
     hublotepave: ['Elle est plus grosse que prévu. Tout est éteint.', 'Il y a un grand trou sur le côté. On dirait que ça a été ouvert de l\'intérieur.'],
     route: ['On est sur la bonne route, vous pouvez vous lever si vous voulez.', 'Ça craque un peu. C\'est normal, il est vieux.', 'On y est bientôt.'] },
-  ecrans: { carte: 'LA CARTE', rester: 'RESTER :', ou: 'OÙ ALLER', echo: 'ÉCHO', nid: 'LE NID', passage: 'LE PASSAGE', oreille: 'OREILLE', coque: 'COQUE', air: 'AIR', gaz: 'GAZ', vitesse: 'm/s', projecteur: 'PROJECTEUR', moteurs: 'MOTEURS', coupe: 'COUPÉ', marche: 'MARCHE', balise: 'BALISE', epave: 'ÉPAVE', inconnu: '???', caisse: 'CAISSE', bat: 'ÇA BAT', mort: 'TÔLE', poche: 'POCHE' },
+  ecrans: { carte: 'LA CARTE', rester: 'RESTER,', ou: 'OÙ ALLER', echo: 'ÉCHO', nid: 'LE NID', passage: 'LE PASSAGE', oreille: 'OREILLE', coque: 'COQUE', air: 'AIR', gaz: 'GAZ', vitesse: 'm/s', projecteur: 'PROJECTEUR', moteurs: 'MOTEURS', coupe: 'COUPÉ', marche: 'MARCHE', balise: 'BALISE', epave: 'ÉPAVE', inconnu: '???', caisse: 'CAISSE', bat: 'ÇA BAT', mort: 'TÔLE', poche: 'POCHE' },
   fin: ['Fin de l\'essai', 'Vous êtes sorti de la ceinture en un seul morceau. Dites ce qui vous a plu, ce qui vous a gêné, et ce qui manque.'],
   tombe: ['Vous êtes tombé dans l\'épave', 'Le vaisseau est toujours arrimé dehors. Recommencez depuis le début.'],
   erreur: ['La vue 3D n\'a pas pu démarrer', 'Rechargez la page. Si ça recommence, envoyez une capture de cet écran.'],

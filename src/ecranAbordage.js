@@ -75,9 +75,10 @@ export const visiereIndisponible = () => visiereEnPanne;
 export const vueEpave = () => (visiereEnPanne ? 'coupe' : vueChoisie());
 // Le choix des Options, même si la visière est en panne jusqu'au prochain chargement.
 export function vueChoisie() {
+  if (renduLogiciel() === false) return 'visiere'; // avec une carte graphique, tout se joue à la première personne
   const v = reglages.valeurs.vueEpave;
   if (v === 'visiere' || v === 'coupe') return v;
-  return renduLogiciel() === false ? 'visiere' : 'coupe';
+  return 'coupe';
 }
 
 // Ce lieu n'est pas une épave : un signal, des débris ou un nid, aux commandes du vaisseau.

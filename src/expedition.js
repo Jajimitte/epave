@@ -584,8 +584,8 @@ export function creerExpedition({ terminer }) {
     // E5 : abordage d'une épave (ecranAbordage.js) ; état gardé dans ex.epaves (fouillée...).
     etatEpave: (p) => ex.epaves?.[String(p.graine)] || null,
     aborder(p, o, deja = false) {
+      if (aBord && !deja && ecrans.actuel === 'abordage') { hoteBarre.filer(() => { quitterLieu(); api.aborder(p, o, true); }); return; } // le vaisseau s'élance d'abord
       if (ex.abordage || chuteEnCours) return;
-      if (aBord && !deja) { ecrans.actuel === 'abordage' ? hoteBarre.filer(() => api.aborder(p, o, true)) : api.aborder(p, o, true); return; } // le vaisseau s'élance d'abord
       if (!o?.signal && !o?.debris && !o?.nid && !o?.passage && !o?.large && !o?.objectif && etatsPois[p.i] !== 3) { etatsPois[p.i] = 3; crisesExp.visite(p); } // un signal n'est traité qu'une fois le choix fait
       // Vaisseau habité sans la vue 3D : on parle à l'équipage dans une fenêtre.
       if (p.equipage !== undefined && !o?.large && vueEpave() === 'coupe') { conversationsSansVue(p, ex); return; }
@@ -691,6 +691,8 @@ export function creerExpedition({ terminer }) {
   let aBord = false;
   const radio = []; // ce que le copilote dira à la première occasion
   const SPECIAUX_NID = ['nidmere', 'gardien', 'source'];
+  // On part de là où on est : ce qu'on y a fait est compté avant d'aller plus loin.
+  function quitterLieu() { partie.modifier(() => { ex.abordage = null; }); signalTraite(); }
   const hoteBarre = { filer: (fn) => fn() };
   function aLaBarre() {
     aBord = true; retirerAvant?.(); retirerAvant = null;
@@ -1044,7 +1046,7 @@ export function creerExpedition({ terminer }) {
 
   // --- Zone morte -------------------------------------------------------------------
   function annoncer(titre, texte, dureeMs = 4500, danger = false) {
-    if (aBord) { radio.push(`${titre}. ${texte}`); return; }
+    if (aBord) { if (titre !== T.zoneMorteTitre) radio.push(`${titre.replace(' · ', ', ')}. ${texte}`); return; }
     ihm.journal(`${titre}. ${texte}`, 'alerte');
     bandeau.classList.toggle('danger', danger); // E4 : annonce rouge (coque critique)
     bandeauTitre.textContent = titre;
@@ -1677,7 +1679,7 @@ export function creerExpedition({ terminer }) {
   // RT : débris, épaves légendaires et remorquage (tracteurExpedition.js).
   const tracteurExp = creerTracteurExpedition({
     galaxie: () => g, expedition: () => ex, vaisseau: () => v, api,
-    remorquer: () => aBord && (hoteBarre.filer(() => { tracteurExp.livrer(); partie.modifier(() => { ex.abordage = null; synchroniser(partie.etat); }); auLarge(true); }), true),
+    remorquer: () => aBord && (hoteBarre.filer(() => { quitterLieu(); tracteurExp.livrer(); auLarge(true); }), true),
     etatPoi: (i) => etatsPois[i],
     journal: (t, genre) => ihm.journal(t, genre),
     annoncer: (titre, texte, ms, danger) => annoncer(titre, texte, ms, danger),
@@ -2133,6 +2135,7 @@ export function creerExpedition({ terminer }) {
     },
     // Le poste de pilotage (src/ecranAbordage.js) ; null quand la carte sert encore (sans carte graphique).
     get barre() { return aBord ? barre : null; },
+    get galaxie() { return g; }, // essais
     // Essais : le rendu 3D est prêt et la boucle tourne.
     get pret() { return Boolean(stop); },
     get rendu() { return rendu; },

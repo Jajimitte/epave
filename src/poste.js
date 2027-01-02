@@ -24,7 +24,7 @@ import { VOL, LIEUX, ECOUTE, ESCALES, PASSAGE, PANNE, PARTIE, VIDE, CHASSE, TOUR
 import { EQUIPEMENT } from '../data/heros.js';
 
 const CSS = `.poste-bord{position:absolute;inset:0;pointer-events:none;color:#ffe0b0;text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.8)}.poste-bord[hidden]{display:none}
-.poste-geste{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);font:600 20px 'Barlow Semi Condensed',sans-serif;display:flex;align-items:center;gap:12px;opacity:0;transition:opacity .15s;white-space:nowrap;}.poste-geste.on{opacity:1}
+.poste-geste{position:absolute;left:50%;bottom:calc(5% + 84px);transform:translateX(-50%);font:600 20px 'Barlow Semi Condensed',sans-serif;display:flex;align-items:center;gap:12px;opacity:0;transition:opacity .15s;white-space:nowrap;}.poste-geste.on{opacity:1}
 .poste-geste i{font-style:normal;min-width:34px;height:34px;display:grid;place-items:center;border-radius:3px;color:#17120c;background:#e9dcc4;text-shadow:none}.poste-geste u{position:absolute;left:0;bottom:-10px;height:4px;background:#ffb347;width:0}
 .poste-parole{text-wrap:balance;position:absolute;left:50%;bottom:5%;transform:translateX(-50%);width:min(760px,88vw);text-align:center;font:500 21px/1.4 'Barlow',sans-serif;padding:8px 24px;background:linear-gradient(90deg,transparent,rgba(8,5,3,.72) 18%,rgba(8,5,3,.72) 82%,transparent);opacity:0;transition:opacity .3s}.poste-parole.on{opacity:1}
 .poste-tache{position:absolute;left:4%;top:5%;font:700 18px 'Barlow Semi Condensed',sans-serif;opacity:0;transition:opacity .4s}.poste-tache small{display:block;font:500 16px 'Barlow',sans-serif;color:#d5c8b2}.poste-tache.on{opacity:1}
@@ -45,7 +45,7 @@ export function creerPoste(o) {
 const { racine } = o;
 if (!document.getElementById('style-poste')) { const st = document.createElement('style'); st.id = 'style-poste'; st.textContent = CSS; document.head.append(st); }
 const bord = document.createElement('div'), noir = document.createElement('div'); bord.className = 'poste-bord'; bord.hidden = true; noir.className = 'poste-noir';
-bord.innerHTML = `<div class="poste-point"></div><div class="poste-camera" hidden><span>${TX.cameraTitre}</span></div><div class="poste-clic" hidden>${TX.clic}</div><div class="poste-reps"></div><div class="poste-tache"><span></span><small></small></div><div class="poste-geste"><i></i><span></span><u></u></div><div class="poste-parole" role="status"></div><div class="poste-chaleur" hidden><i></i></div><div class="poste-aide" hidden>${TX.aide}</div><div class="poste-coin"><button type="button" class="poste-oeil" hidden><span>${TX.camera}</span><kbd>V</kbd></button><button type="button" class="poste-seul" hidden>${TX.seul}<kbd>P</kbd></button><button type="button" class="poste-bord-livre" hidden>${TX.bord}<kbd>B</kbd></button><button type="button" class="poste-carte" hidden>${TX.carte}<kbd>X</kbd></button></div>`;
+bord.innerHTML = `<div class="poste-point"></div><div class="poste-camera" hidden><span>${TX.cameraTitre}</span></div><div class="poste-clic" hidden>${TX.clic}</div><div class="poste-reps"></div><div class="poste-tache"><span></span><small></small></div><div class="poste-geste"><i></i><span></span><u></u></div><div class="poste-parole" role="status"></div><div class="poste-chaleur" hidden><i></i></div><div class="poste-aide" hidden>${TX.aide}</div><div class="poste-coin"><button type="button" tabindex="-1" class="poste-oeil" hidden><span>${TX.camera}</span><kbd>V</kbd></button><button type="button" tabindex="-1" class="poste-seul" hidden>${TX.seul}<kbd>P</kbd></button><button type="button" tabindex="-1" class="poste-bord-livre" hidden>${TX.bord}<kbd>B</kbd></button><button type="button" tabindex="-1" class="poste-carte" hidden>${TX.carte}<kbd>X</kbd></button></div>`;
 racine.append(bord, noir);
 const q = (s) => bord.querySelector(`.poste-${s}`), elGeste = q('geste'), elParole = q('parole'), elTache = q('tache'), clic = q('clic'), bCarte = q('carte'), bSeul = q('seul'), bOeil = q('oeil'), bBord = q('bord-livre'); bBord.hidden = !o.barre; if (o.barre) bCarte.firstChild.data = TX.ailleurs; const quitterLieu = () => (o.barre ? (ailleurs(), prendre()) : o.fin('carte'));
 bOeil.onclick = () => { regarderDehors(); prendre(); }; bCarte.onclick = () => quitterLieu(); bBord.onclick = () => o.barre?.carnet(); bSeul.onclick = () => { seul(); prendre(); };
@@ -64,7 +64,8 @@ const phrase = (cle) => (St && ((Nef && TX.nef.dire[cle]) || TX.station.dire[cle
 function dire(cle) { file.push(phrase(cle) || cle); }
 function paroles(dt) { tParole -= dt; if (tParole > 0) return; if (file.length) { const t = file.shift(); elParole.textContent = t; dits.push(t); if (dits.length > 8) dits.shift(); elParole.classList.add('on'); tParole = Math.max(3.2, t.length * 0.062); } else elParole.classList.remove('on'); }
 const bref = (cle) => { if (file.length || (tParole > 0 && elParole.textContent === phrase(cle))) return; tParole = 0; dire(cle); };
-function tache(cle) { etat.tache = cle; const t = etat.tacheMots = (St && ((Nef && TX.nef.taches[cle]) || TX.station.taches[cle])) || (nomNid && cle === 'nid' ? [nomNid.toUpperCase(), TX.taches.nid[1]] : TX.taches[cle]); elTache.children[0].textContent = t[0]; elTache.children[1].textContent = t[1]; }
+const joli = (t) => (t === t.toUpperCase() ? t[0] + t.slice(1).toLowerCase() : t); // les écrans du bord écrivent en capitales, pas ce qu'on lit par-dessus
+function tache(cle) { etat.tache = cle; const t = etat.tacheMots = (St && ((Nef && TX.nef.taches[cle]) || TX.station.taches[cle])) || (nomNid && cle === 'nid' ? [nomNid.toUpperCase(), TX.taches.nid[1]] : TX.taches[cle]); elTache.children[0].textContent = St && t[0] !== TX.taches[cle]?.[0] || nomNid && cle === 'nid' ? (St || nomNid) : joli(t[0]); elTache.children[1].textContent = t[1]; }
 
 // --- Mise en place ----------------------------------------------------------------------------------------------
 async function preparer(v, progres = () => {}, lieu = {}) {
@@ -180,7 +181,7 @@ function route() {
 function ailleurs() {
   const s = etat; if (!o.barre || s.auto || s.amarre || s.vide || s.tour || !s.assis || ['route', 'cycle', 'chasse', 'ombre'].includes(s.etape)) return; const d = s.etape, mots = s.tacheMots; route(); s.ici = { d, mots };
 }
-function revenirIci() { const s = etat, i = s.ici; if (!i) return; s.ici = null; s.etape = i.d; s.tache = i.d; s.tacheMots = i.mots; elTache.children[0].textContent = i.mots[0]; elTache.children[1].textContent = i.mots[1]; s.choix = 0; }
+function revenirIci() { const s = etat, i = s.ici; if (!i) return; s.ici = null; s.etape = i.d; s.tache = i.d; s.tacheMots = i.mots; elTache.children[0].textContent = joli(i.mots[0]); elTache.children[1].textContent = i.mots[1]; s.choix = 0; }
 // La suite de la route, sans passer par la carte : il se tourne vers le vide, pousse, et l'hôte fait le trajet.
 function cingler(e) {
   const s = etat; if (s.etape !== 'route' || s.auto) return; s.etape = 'manoeuvre'; s.tete = [0, 0]; file.length = 0; tParole = 0; dire('enroute'); jouerSon('courant', { hauteur: -4, volume: 0.6 });
@@ -214,11 +215,11 @@ function versEpave() {
 }
 function destinations() {
   const s = etat, L = []; if (s.main || s.auto || s.coupe || s.amarre || s.vide || s.tour || s.nid || s.alerte) return L; const loin = (p) => p.distanceTo(s.p), T = TX.ecrans;
-  if (!Sg) { if (s.etape === 'balise') { if (loin(E.contacts.balise.pos) > LIEUX.balise.portee) L.push({ nom: T.balise, d: loin(E.contacts.balise.pos), go: versBalise }); if (s.connus) L.push({ nom: St ? St.toUpperCase() : T.epave, d: loin(E.quai.approche), go: versEpave, note: St ? '' : o.indice?.() }); } else if (s.etape === 'epave') L.push({ nom: St ? St.toUpperCase() : T.epave, d: loin(E.quai.approche), go: versEpave, note: St ? '' : o.indice?.() }); }
+  if (!Sg) { if (s.etape === 'balise') { if (loin(E.contacts.balise.pos) > LIEUX.balise.portee) L.push({ nom: T.balise, d: loin(E.contacts.balise.pos), go: versBalise }); if (s.connus) L.push({ nom: St ? St.toUpperCase() : T.epave, dit: St, d: loin(E.quai.approche), go: versEpave, note: St ? '' : o.indice?.() }); } else if (s.etape === 'epave') L.push({ nom: St ? St.toUpperCase() : T.epave, dit: St, d: loin(E.quai.approche), go: versEpave, note: St ? '' : o.indice?.() }); }
   else if (Sg.passage) { if (s.etape === 'passage') L.push({ nom: T.passage, d: loin(Sg.passage.pos), go: passer }); }
-  else if (Sg.nid) { const c = viser(); if (c) L.push({ nom: nomNid ? nomNid.toUpperCase() : T.nid, d: loin(c.pos), go: () => approcher(c) }); }
+  else if (Sg.nid) { const c = viser(); if (c) L.push({ nom: nomNid ? nomNid.toUpperCase() : T.nid, dit: nomNid, d: loin(c.pos), go: () => approcher(c) }); }
   else if (s.etape === 'suivre') Sg.sites.forEach((c, i) => { if (s.entendus.has(c.nom) && !s.morts.has(c.nom) && loin(c.pos) > c.r + SIGNAL.portee && !(s.sur && !c.vrai && !c.caisse)) L.push({ nom: c.vrai && s.sur ? T.bat : `${T.echo} ${i + 1}`, d: loin(c.pos), go: () => approcher(c) }); });
-  if (s.etape === 'route' && s.assis && s.escales && o.rejoindre) { if (s.ici) L.push({ nom: `${T.rester} ${s.ici.mots[0]}`, go: revenirIci }); for (const e of s.escales) L.push({ nom: e.nom.toUpperCase(), km: e.d, go: () => (e.go ? e.go() : cingler(e)) }); if (!o.barre) L.push({ nom: T.carte, go: () => o.fin('route') }); }
+  if (s.etape === 'route' && s.assis && s.escales && o.rejoindre) { if (s.ici) L.push({ reste: true, nom: `${T.rester} ${s.ici.mots[0]}`, go: revenirIci }); for (const e of s.escales) L.push({ nom: e.nom.toUpperCase(), dit: e.nom, km: e.d, go: () => (e.go ? e.go() : cingler(e)) }); if (!o.barre) L.push({ nom: T.carte, go: () => o.fin('route') }); }
   s.choix = borne(s.choix, 0, Math.max(0, L.length - 1)); return L;
 }
 const seLever = () => { const s = etat; return s.assis && s.siege > 0.98 && !s.tour && !s.vide && !['cycle', 'ombre'].includes(s.etape) && (s.auto ? !s.auto.plonge : s.v.length() < 3 || !s.main); };
@@ -423,7 +424,7 @@ function gestes() {
       return c.vrai ? { t: G.examiner, fn: () => o.examiner(Sg.id) } : { t: G.tole, fn: () => { Sg.prendre(c); s.morts.add(c.nom); I.butin(borne(I.nButin + 1, 0, 6)); jouerSon('tracteur-clic'); jouerSon('ramasse'); s.secousse = 0.3; o.trouve?.(c.n, Sg.sites.indexOf(c)); tParole = 0; dire(TX.dire.tole.replace('{n}', `+${c.n}`)); } }; }
     if (s.etape === 'partir') return { t: G.partir, fn: partir };
     if (s.etape === 'route' && !s.dest.length && !o.barre) return { t: G.route, fn: () => o.fin('route') };
-    if (s.dest.length) { const c = s.dest[s.choix]; return { t: `${G.aller} : ${c.nom}${s.dest.length > 1 ? ` · ${G.changer}` : ''}`, fn: () => { c.go(); s.choix = 0; } }; }
+    if (s.dest.length) { const c = s.dest[s.choix]; return { t: `${c.reste ? joli(c.nom) : `${G.aller} : ${c.dit || joli(c.nom)}`}${s.dest.length > 1 ? ` · ${G.changer}` : ''}`, fn: () => { c.go(); s.choix = 0; } }; }
     if (!s.main && !s.coupe && s.delai <= 0 && ['ecouter', 'signal'].includes(s.etape)) return { t: G.scanner, touche: 'R', fn: () => ecouter() }; // la première chose à faire, avant de se lever
     return s.v.length() < 3 || !s.main || s.amarre || s.alerte ? { t: G.lever, fn: lever, muet: s.main && !s.amarre && !s.alerte } : null;
   }
