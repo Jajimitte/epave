@@ -175,7 +175,7 @@ export function creerNiveau(epave, ennemis = []) {
   // Quelqu'un de coincé (src/rescapes.js), dans la salle la plus loin du sas où rien ne dort. Posé après tout le reste, lui aussi.
   if (epave.rescape) {
     const pleines = new Set(ennemis.map((e) => e.seg)), s = salles.filter((q) => !pleines.has(q.i) && `r${q.i}` !== verrou).sort((p, q) => q.pont - p.pont || Math.abs(q.cx) - Math.abs(p.cx))[0];
-    if (s) { const id = `r${s.i}`, cp = portesSalle.get(id), [x, z] = [...zones[id].cases].sort((p, q) => Math.abs(q[0] - cp) - q[1] - (Math.abs(p[0] - cp) - p[1]))[0]; poses.push({ genre: 'personne', id: 'p900', qui: epave.rescape, x, z, libre: [0, -0.5], face: Math.atan2((cp - x) * 4, (s.pont * 3 + 1.6 - z) * 4 + 0.5) }); }
+    if (s) { const id = `r${s.i}`, cp = portesSalle.get(id), gene = ([x, z]) => (poses.some((q) => q.x === x && q.z === z) ? 9 : 0), /* jamais devant une caisse, si l'on peut */ [x, z] = [...zones[id].cases].sort((p, q) => gene(p) - gene(q) || Math.abs(q[0] - cp) - q[1] - (Math.abs(p[0] - cp) - p[1]))[0]; poses.push({ genre: 'personne', id: 'p900', qui: epave.rescape, x, z, libre: [0, -0.5], face: Math.atan2((cp - x) * 4, (s.pont * 3 + 1.6 - z) * 4 + 0.5) }); }
   }
   // Une inscription ou deux, sur les murs des coursives.
   const ecrits = [];
