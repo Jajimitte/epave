@@ -99,6 +99,7 @@ const STYLE = `
 .dlg-choix button[aria-disabled=true]{opacity:.5;cursor:default;background:#1b1612;border-color:#3b2f24}
 .dlg-choix kbd{font:inherit;font-weight:700;color:#e8923a;min-width:1ch}.dlg-choix span{flex:1}
 .dlg-choix em{font-style:normal;font-size:.82em;text-align:right;color:#a8977f}.dlg-choix em i{display:block;font-style:normal}.dlg-choix em .plus{color:#a9d29a}.dlg-choix em .moins{color:#e8a878}
+.dlg-choix small{display:block;font-size:.84em;color:#a9d29a;white-space:nowrap}.dlg-choix em i{white-space:nowrap}
 .dlg-choix .partir{background:transparent;border-style:dashed}
 .dlg-mot:empty{display:none}.dlg-mot{margin:10px 0 0;color:#e8a878;font-size:.9em}`;
 
@@ -111,7 +112,6 @@ export function creerDialogue({ enStation = () => false, hote, fait, noter, etat
 
   function prix(ch) {
     const l = [];
-    if (ch.detail) l.push(['plus', ch.detail]);
     for (const [id, n] of Object.entries(ch.cout || {})) l.push(['moins', `−${n} ${T.noms[id]}`]);
     if (ch.cout || !ch.vers) for (const [id, n] of Object.entries(ch.gain || {})) l.push(['plus', `+${n} ${T.noms[id]}`]);
     if (ch.effet?.contamination) l.push([ch.effet.contamination > 0 ? 'moins' : 'plus', `${ch.effet.contamination > 0 ? '+' : '−'}${Math.abs(ch.effet.contamination)} % ${T.contamination}`]);
@@ -126,9 +126,9 @@ export function creerDialogue({ enStation = () => false, hote, fait, noter, etat
     const choix = [...(A || []), ...N.choix].filter((c) => !(c.id && fait(c.id)) && !(c.si && !fait(c.si)) && !(c.sauf && fait(c.sauf)) && !(c.lien && lie(e, c.lien.split(':')[0])) && !(c.siLien && !lie(e, c.siLien)));
     // Un cadeau qu'on vous tend : pas moyen de l'oublier en partant.
     force = choix.length === 1 && Boolean(choix[0].id && choix[0].gain && !choix[0].cout && !choix[0].vers);
-    const bouton = (n, t, l, non, f, classe) => el('button', { type: 'button', class: classe || '', 'data-n': String(n), 'aria-disabled': non ? 'true' : 'false', onclick: (ev) => { ev.stopPropagation(); if (non) { mot.textContent = non; return; } f(); } },
-      el('kbd', {}, String(n)), el('span', {}, t), l.length ? el('em', {}, l.map(([k, v]) => el('i', { class: k }, v))) : null);
-    liste.replaceChildren(...choix.map((c, i) => bouton(i + 1, c.t, prix(c), empeche(e, c), () => choisir(c))), ...(force ? [] : [bouton(choix.length + 1, T.partir, [], null, fermer, 'partir')]));
+    const bouton = (n, t, l, non, f, classe, detail) => el('button', { type: 'button', class: classe || '', 'data-n': String(n), 'aria-disabled': non ? 'true' : 'false', onclick: (ev) => { ev.stopPropagation(); if (non) { mot.textContent = non; return; } f(); } },
+      el('kbd', {}, String(n)), el('span', {}, t, detail ? el('small', {}, detail) : null), l.length ? el('em', {}, l.map(([k, v]) => el('i', { class: k }, v))) : null);
+    liste.replaceChildren(...choix.map((c, i) => bouton(i + 1, c.t, prix(c), empeche(e, c), () => choisir(c), '', c.detail)), ...(force ? [] : [bouton(choix.length + 1, T.partir, [], null, fermer, 'partir')]));
   }
   // Plus rien à monter : on le dit, au lieu de proposer une liste vide.
   const texteDe = () => { const N = GENS[qui].n[noeud]; return N.atelier && !offres(etat(), N.atelier).length ? (N.atelier === 'plein' ? `${T.atelier.dejaPlein}.` : T.atelier.tout) : N.texte; };

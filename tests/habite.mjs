@@ -105,14 +105,14 @@ if (!partie1 || partie1 === 'visite') {
     await p.evaluate(() => window.EPAVE.partie.modifier((e) => { e.ressources.ferraille = 300; e.ressources.minerai = 200; e.ressources.donnees = 9; e.expedition.carburant = 1; }));
     const dans = (f) => p.evaluate(`(${f})(document.querySelector('.ab-visiere').shadowRoot)`), n = () => dans((r) => r.querySelectorAll('.dlg [data-n]').length);
     await p.keyboard.press('Digit1'); await p.waitForTimeout(300); const a = await niv(), nb = await n();
-    ok(nb === 7, `l'atelier propose les six modules (${nb} choix)`); await photo(p, `${rang}-atelier`);
+    ok(nb === 8, `l'atelier propose les six modules (${nb} choix)`); await photo(p, `${rang}-atelier`);
     await p.setViewportSize({ width: 1280, height: 720 }); await p.waitForTimeout(300);
     ok(await dans((r) => [...r.querySelectorAll('.dlg [data-n]')].every((b) => { const q = b.getBoundingClientRect(); return q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth; })), 'et tous tiennent à l\'écran en 1280 × 720'); await p.setViewportSize({ width: 800, height: 450 });
-    await p.keyboard.press('Digit1'); await p.waitForTimeout(300); const b = await niv(); ok(b.coque === a.coque + 1 && b.f === a.f - 20, `coque : niveau ${a.coque} puis ${b.coque}, ferraille ${a.f} puis ${b.f}`); ok(await n() === 7, 'on reste à l\'établi');
+    await p.keyboard.press('Digit1'); await p.waitForTimeout(300); const b = await niv(); ok(b.coque === a.coque + 1 && b.f === a.f - 20, `coque : niveau ${a.coque} puis ${b.coque}, ferraille ${a.f} puis ${b.f}`); ok(await n() === 8, 'on reste à l\'établi');
     await V(p, (v) => v.dialogue.fermer()); await V(p, (v) => v.parler('lothar')); await p.waitForTimeout(200); await p.keyboard.press('Digit1'); await p.waitForTimeout(200); await p.keyboard.press('Digit1'); await p.waitForTimeout(200); ok((await niv()).tourelles === a.tourelles + 1, 'l\'armurier monte une tourelle');
     await V(p, (v) => v.dialogue.fermer()); await V(p, (v) => v.parler('garance')); await p.waitForTimeout(200); await p.keyboard.press('Digit2'); await p.waitForTimeout(200); await p.keyboard.press('Digit1'); await p.waitForTimeout(200); ok((await niv()).c > 1, `le plein est fait (${(await niv()).c})`); await V(p, (v) => v.dialogue.fermer());
     // Une partie d'avant les stations : un point de moins dans la sauvegarde, et rien d'oublié.
-    const points = await p.evaluate(() => { const x = window.EPAVE.partie.etat.expedition, n = window.EPAVE.expedition.etat.pois.length; window.EPAVE.partie.modifier((e) => { e.expedition.pois = `3${'0'.repeat(n - 2)}`; }); window.EPAVE.partie.sauverMaintenant(); return { n, garde: x.pois.length }; });
+    const points = await p.evaluate(() => { const x = window.EPAVE.partie.etat.expedition, n = x.pois.length; window.EPAVE.partie.modifier((e) => { e.expedition.pois = `3${'0'.repeat(n - 2)}`; }); window.EPAVE.partie.sauverMaintenant(); return { n, garde: window.EPAVE.partie.etat.expedition.pois.length }; });
     await p.setViewportSize({ width: 640, height: 400 }); await p.reload(); await p.waitForFunction(() => window.EPAVE?.pret); await p.getByRole('button', { name: 'Continuer' }).click(); await attendre(p); avantStations = points;
     ok((await niv()).coque === b.coque && (await V(p, (v) => v.objets.filter((h) => h.pose.genre === 'personne').length)) === gens.length, 'après un rechargement : toujours à la station, et l\'amélioration aussi');
   } else await V(p, (v) => v.dialogue.fermer());

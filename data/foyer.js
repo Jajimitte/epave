@@ -54,7 +54,7 @@ export const FOYER = {
       { murs: ['outils', 'rayon:boites', 'ballots', 'affiche:quai', 'rayon:boites', 'ballots'], fils: 0.4 },
       { murs: ['etabli', 'outils', 'affiche:chantier', 'etabli', 'rayon:boites', 'outils'], fils: 1 },
       { murs: ['ratelier', 'affiche:consigne', 'ratelier', 'etabli', 'rayon:boites'] },
-      { murs: ['marmite', 'rayon:bocaux', 'affiche:noms', 'rayon:lampes', 'affiche:menu', 'ballots'], devant: { odile: 'comptoir' }, tapis: 'carreaux', fils: 1 },
+      { murs: ['tablee', 'rayon:bocaux', 'affiche:noms', 'rayon:vaisselle', 'affiche:menu', 'tablee', 'marmite'], devant: { odile: 'service' }, tapis: 'carreaux', fils: 1 },
     ],
     coursive: { murs: ['affiche:noms', 'ballots', 'affiche:quai', 'outils'], fils: 0.7 },
   },

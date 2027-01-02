@@ -1066,7 +1066,7 @@ function update(dt,t){
     for(let i=0;i<8;i++){tmpV.set(i&1?bx.max.x:bx.min.x,i&2?bx.max.y:bx.min.y,i&4?bx.max.z:bx.min.z).project(camera);const sx=(tmpV.x+1)/2*L.w,sy=(1-tmpV.y)/2*L.h;x0=Math.min(x0,sx);y0=Math.min(y0,sy);x1=Math.max(x1,sx);y1=Math.max(y1,sy)}
     x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(L.w,x1);y1=Math.min(L.h,y1);
     hv.style.display='block';hv.style.left=x0-6+'px';hv.style.top=y0-6+'px';hv.style.width=x1-x0+12+'px';hv.style.height=y1-y0+12+'px';hv.style.borderColor=p.mob?'#ff4a3a':'#ffb347';
-    tp.style.display=direct.actif&&p.hot&&p.hot===cible?.h?'none':'block';/* le bouton du bas le dit déjà */tp.style.left=Math.min(L.w-240,mx*L.w+16)+'px';tp.style.top=my*L.h+16+'px';
+    tp.style.display=p.hot&&p.hot===cible?.h?'none':'block';/* le bouton du bas le dit déjà */tp.style.left=Math.min(L.w-240,mx*L.w+16)+'px';tp.style.top=my*L.h+16+'px';
     if(p.mob)tp.innerHTML=CB.on?`Tirer sur ${p.mob.nom} ${p.mob.lettre}`:`${p.mob.nom}${p.mob.state==='dort'?(p.mob.type==='sentinelle'?' en veille':' · dort'):''}<small>${p.mob.state==='dort'?'clic : attaquer par surprise':''}</small>`;
     else{const h=p.hot;tp.textContent='';tp.append(h.label);const s=document.createElement('small');s.textContent=h.done&&ouvrable(h)?'déjà fouillé, vide':p.dist>3.4?'approche-toi':(direct.actif?'E : ':'clic ou E : ')+h.verb;tp.append(s)}canvas.style.cursor='pointer'}
   else{hv.style.display='none';tp.style.display='none';canvas.style.cursor='crosshair'}
