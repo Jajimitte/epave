@@ -424,7 +424,7 @@ function gestes() {
       return c.vrai ? { t: G.examiner, fn: () => o.examiner(Sg.id) } : { t: G.tole, fn: () => { Sg.prendre(c); s.morts.add(c.nom); I.butin(borne(I.nButin + 1, 0, 6)); jouerSon('tracteur-clic'); jouerSon('ramasse'); s.secousse = 0.3; o.trouve?.(c.n, Sg.sites.indexOf(c)); tParole = 0; dire(TX.dire.tole.replace('{n}', `+${c.n}`)); } }; }
     if (s.etape === 'partir') return { t: G.partir, fn: partir };
     if (s.etape === 'route' && !s.dest.length && !o.barre) return { t: G.route, fn: () => o.fin('route') };
-    if (s.dest.length) { const c = s.dest[s.choix]; return { t: `${c.reste ? G.rester : `${G.aller} : ${c.dit || joli(c.nom)}`}${s.dest.length > 1 ? ` · ${G.changer}` : ''}`, fn: () => { c.go(); s.choix = 0; } }; }
+    if (s.dest.length) { const c = s.dest[s.choix]; return { t: `${c.reste ? G.rester : `${s.etape === 'epave' ? G.accoster : G.aller} : ${c.dit || joli(c.nom)}`}${s.dest.length > 1 ? ` · ${G.changer}` : ''}`, fn: () => { c.go(); s.choix = 0; } }; }
     if (!s.main && !s.coupe && s.delai <= 0 && ['ecouter', 'signal'].includes(s.etape)) return { t: G.scanner, touche: 'R', fn: () => ecouter() }; // la première chose à faire, avant de se lever
     return s.v.length() < 3 || !s.main || s.amarre || s.alerte ? { t: G.lever, fn: lever, muet: s.main && !s.amarre && !s.alerte } : null;
   }

@@ -154,18 +154,21 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
       const im = new THREE.InstancedMesh(geo, mat, n), c = new THREE.Color(); let m = 0; for (let i = 0; i < n; i++) { const e = taille[0] + Math.pow(h(), 2.2) * (taille[1] - taille[0]), p = place(e * (plein || 1), pres, loin); if (!p) continue; o.position.copy(p); o.rotation.set(h() * 6.28, h() * 6.28, h() * 6.28); o.scale.setScalar(e); o.updateMatrix(); im.setMatrixAt(m, o.matrix); const g = 0.6 + h() * 0.7; im.setColorAt(m++, c.setRGB(g, g * 0.95, g * 0.88)); if (plein) rochers.push({ p, r: e * plein, i: -1 }); }
       im.count = m; im.frustumCulled = false; scene.add(im); semis.push(im);
     };
-    // Une tôle : bombée, le bord déchiré, ses raidisseurs au dos.
+    // Une plaque de coque : deux bords droits, coupés aux joints ; les deux autres arrachés, et le coin qui a plié.
     const tole = (nx, ny, barres) => {
-      const P = [], N = [], tri = (...q) => { const n = q[1].clone().sub(q[0]).cross(q[2].clone().sub(q[0])).normalize(); for (const v of q) { P.push(v.x, v.y, v.z); N.push(n.x, n.y, n.z); } }, g = [], b = 0.12 + h() * 0.25;
-      for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const x = i / nx - 0.5, y = j / ny - 0.5, bord = i % nx === 0 || j % ny === 0, e = bord ? 0.75 + h() * 0.5 : 1; g.push(V(x * e * 2, y * e * 1.3, x * x * b * 4 + (bord ? (h() - 0.5) * 0.22 : 0))); }
-      const G = (i, j) => g[j * (nx + 1) + i]; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const coin = (i === 0 || i === nx - 1) && (j === 0 || j === ny - 1); if (coin && h() < 0.6) continue; tri(G(i, j), G(i + 1, j), G(i + 1, j + 1)); if (!(j === ny - 1 && h() < 0.4)) tri(G(i, j), G(i + 1, j + 1), G(i, j + 1)); }
+      const P = [], N = [], tri = (...q) => { const n = q[1].clone().sub(q[0]).cross(q[2].clone().sub(q[0])).normalize(); for (const v of q) { P.push(v.x, v.y, v.z); N.push(n.x, n.y, n.z); } }, g = [], b = 0.12 + h() * 0.25, mord = [ny, nx].map((n) => { let m = h() * 0.1; return Array.from({ length: n + 1 }, () => { m = Math.max(0, Math.min(0.24, m + (h() - 0.5) * 0.16)); return m; }); });
+      for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const x = i / nx - 0.5, y = j / ny - 0.5, tx = i === nx ? mord[0][j] : 0, ty = j === ny ? mord[1][i] : 0, pli = Math.max(0, x + y * 0.4 - 0.22); g.push(V((x - tx) * 2, (y - ty) * 1.3, x * x * b * 4 + pli * pli * b * 9 + (tx + ty) * 0.25)); }
+      const G = (i, j) => g[j * (nx + 1) + i]; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { if (i === nx - 1 && j === ny - 1) continue; tri(G(i, j), G(i + 1, j), G(i + 1, j + 1)); tri(G(i, j), G(i + 1, j + 1), G(i, j + 1)); }
       for (const [x, y, z, l, k, m] of barres) { const q = new THREE.BoxGeometry(l, k, m).toNonIndexed(); q.translate(x, y, z); P.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); q.dispose(); }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return geo;
     };
     const met = (c) => detail(new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.55, side: THREE.DoubleSide }), 3);
-    semer(tole(7, 5, [[0, 0.3, -0.05, 1.7, 0.05, 0.12], [0, -0.3, -0.05, 1.5, 0.05, 0.12]]), met(0xa89a86), D.toles, [0.7, 7], 60, D.loin);
+    if (!station) { // autour d'un chantier qui travaille, on ramasse
+    semer(tole(7, 5, [[0, 0.3, -0.05, 1.7, 0.05, 0.12], [0, -0.3, -0.05, 1.5, 0.05, 0.12]]), met(0xa89a86), D.toles >> 1, [0.7, 7], 60, D.loin);
+    semer(tole(9, 3, [[0, 0, -0.05, 1.6, 0.05, 0.12]]), met(0x8f8778), D.toles >> 1, [0.7, 7], 60, D.loin);
     semer(tole(4, 6, [[0.1, 0, -0.06, 0.06, 1.5, 0.14]]), met(0x94604a), D.toles >> 1, [0.6, 5], 60, D.loin);
     semer(tole(1, 1, [[0, 0, 0, 3.4, 0.07, 0.07], [0.2, 0.4, 0, 3, 0.07, 0.07], ...[-1.2, -0.6, 0, 0.6, 1.2].map((x) => [x, 0.2, 0, 0.05, 0.46, 0.05])]), met(0x8a8174), D.toles >> 1, [0.8, 5], 60, D.loin);
+    }
     semer(piece('debris0', 'corps').geo, matiere('debris0', 'cockpit'), D.gros, [0.35, 0.95], 150, D.loin, 22);
   }
 
