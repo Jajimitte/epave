@@ -44,8 +44,8 @@ export const CHASSE = {
   // coque : vues du dehors, posées sur le dos (part de la largeur et de la longueur, taille).
   // places : repère du vaisseau, et la taille ; tourne : radians par seconde ; salve, repos : tirs d'affilée, secondes entre deux.
   auto: { places: [[-3.3, 1.0, -2.5, 0.34], [3.3, 1.0, -2.5, 0.34], [-5.4, 0.95, -1.7, 0.4], [5.4, 0.95, -1.7, 0.4], [-5.4, 1.7, -4.6, 0.32], [5.4, 1.7, -4.6, 0.32]], coque: [[0, 0.2, 1.7], [-0.42, 0.72, 1.7], [0.42, 0.72, 1.7], [0, 0.46, 1.5], [-0.2, 0.33, 1.3], [0.2, 0.33, 1.3]], nombre: 3, tourne: 2.6, cadence: 7, salve: [5, 10], repos: [0.35, 0.9], precision: 0.4, portee: 190 },
-  // Aux tourelles automatiques, le vaisseau tourne doucement le nez vers ceux qui attaquent : on voit le combat. Radians par seconde ; seuil : écart toléré.
-  face: { tourne: 0.2, assiette: 0.09, seuil: 0.22, haut: 0.3, degats: 0.75 },
+  // Aux tourelles automatiques, le vaisseau tourne doucement le nez vers ceux qui attaquent : on voit le combat. Radians par seconde ; seuil : écart toléré ; choc : secousse quand la coque encaisse.
+  face: { tourne: 0.2, assiette: 0.09, seuil: 0.22, haut: 0.3, degats: 0.75, choc: 0.32 },
 };
 
 // Regarder son vaisseau du dehors : centre (repère du vaisseau), recul et ses bornes, angles de départ, hauteur la plus basse et la plus haute.
@@ -114,7 +114,7 @@ export const TEXTES = {
   aideDebris: 'Z S Q D avancer · Espace monter · C descendre · Maj plus vite · R écouter · E grappin · lâcher les touches freine',
   aideAuto2: 'Les tourelles tirent toutes seules · E en prendre une · Espace se lever',
   aideTour: 'Souris viser · clic tirer (maintenir) · le tir se corrige tout seul',
-  canons: 'Canons', coqueC: 'Coque {c} %',
+  canons: 'Canons', coqueC: 'Coque {c} %', defense: 'Vague {v} sur {t} · encore {n} · coque {c} %',
   air: 'Air {t}',
   camera: 'Voir le vaisseau', cameraRetour: 'Revenir au poste', cameraTitre: 'Caméra de coque',
   aideCamera: 'Souris tourner autour · molette s\'approcher · V revenir au poste',
