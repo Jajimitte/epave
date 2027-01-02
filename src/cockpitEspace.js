@@ -270,7 +270,7 @@ export async function creerEspace(A, { graine = LIEUX.graine, sorte = 0, coque: 
     for (const c of vide.butins) if (c.o.visible) { c.o.rotation.x += c.tour.x * dt; c.o.rotation.y += c.tour.y * dt; c.o.rotation.z += c.tour.z * dt; }
     // Deux éclats, un silence : on la repère de loin, son feu ne rapetisse pas tout à fait.
     const u = t % 1.9, coup = (a) => (u < a ? 0 : Math.exp(-(u - a) * 9)), bat = Math.min(1, coup(0) + coup(0.28) * 0.8); feu.material.opacity = 0.16 + bat * 0.84; feu.scale.setScalar(Math.max(6, camera.position.distanceTo(balise.position) * 0.045) * (0.7 + 0.5 * bat)); feuL.intensity = 26 + bat * 150; if (balise.visible) balise.rotation.set(Math.sin(t * 0.11) * 0.4, t * 0.13, 0.3);
-    for (const l of lieu.userData.lampes) l.sprite.material.opacity = l.base * (Math.sin(t * 9 + l.ph * 7) * Math.sin(t * 2.3 + l.ph) > -0.55 ? 1 : 0.1);
+    for (const l of lieu.userData.lampes) l.sprite.material.opacity = l.base * (station || Math.sin(t * 9 + l.ph * 7) * Math.sin(t * 2.3 + l.ph) > -0.55 ? 1 : 0.1);
     for (const s of quai.feux) s.material.opacity = 0.35 + 0.65 * (Math.sin(t * 3.2) > 0 ? 1 : 0);
     for (const s of bancs) { s.position.x += dt * 0.35; s.material.opacity = 0.2 * Math.min(1, Math.max(0, (s.position.distanceTo(oeil) - 45) / 130)); }
   }
