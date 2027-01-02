@@ -45,6 +45,13 @@ const CSS = `#direct{position:absolute;inset:0;pointer-events:none;display:none}
 #arcs{position:absolute;left:50%;top:50%;width:0;height:0}#arcs i{position:absolute;left:-150px;top:-150px;width:300px;height:300px;border-radius:50%;opacity:0;background:conic-gradient(from -22deg,transparent,#ff4a2a 22deg,transparent 44deg);-webkit-mask:radial-gradient(closest-side,transparent 91%,#000 92%);mask:radial-gradient(closest-side,transparent 91%,#000 92%)}
 #arcs i.coup{left:-190px;top:-190px;width:380px;height:380px;-webkit-mask:radial-gradient(closest-side,transparent 82%,#000 84%);mask:radial-gradient(closest-side,transparent 82%,#000 84%)}
 #evl{position:absolute;left:50%;top:27%;transform:translateX(-50%);width:190px;text-align:center;font-size:calc(16px*var(--tx));color:#e8dcc4;opacity:0;transition:opacity .3s;text-shadow:0 1px 3px #000}#evl.on{opacity:1}#evl div{height:5px;margin-top:4px;background:rgba(0,0,0,.55)}#evl div i{display:block;height:100%;background:linear-gradient(90deg,#ffcf8a,#ff4a2a)}
+/* Le casque n'a pas de fenêtres : des mots posés sur la vitre, et c'est tout. Au doigt, les boutons gardent leur fond. */
+#app.direct:not(.doigt) :is(#bag,#poche span:not(.piege)){background:none;border-color:transparent;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.9)}#app.direct:not(.doigt) #bag{padding-left:0}
+#app.direct:not(.doigt) #poche{gap:16px}#app.direct:not(.doigt) #poche span{padding:6px 4px}#app.direct:not(.doigt) #poche kbd{opacity:.8}
+#app.direct #map{border:0;border-radius:50%;background:radial-gradient(closest-side,rgba(6,5,4,.62) 62%,transparent)}
+#app.direct #radio{background:linear-gradient(90deg,rgba(8,6,4,.74) 60%,transparent)}#app.direct #compass{border-bottom-color:transparent}
+#app.direct #conseil{border:0;background:linear-gradient(90deg,transparent,rgba(8,6,4,.78) 16%,rgba(8,6,4,.78) 84%,transparent);padding:8px 44px}
+#app.direct #tip{border:0;background:rgba(8,6,4,.72)}#app.direct:not(.doigt) #bUse{background:none;border-color:transparent;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.9);font-size:calc(19px*var(--tx))}#app.direct:not(.doigt) #bUse small{color:#17120c;background:#e9dcc4;border-radius:3px;padding:2px 9px;text-shadow:none;margin-left:10px}
 @media (max-height:520px){#chg b{font-size:28px}#conseil{font-size:calc(16px*var(--tx))}#poche span{padding:3px 8px;font-size:calc(16px*var(--tx))}}
 `;
 const HTML = `<div id="arcs"></div><div id="rt"><i></i><i></i><i></i><i></i><u></u></div><div id="coche"></div>
