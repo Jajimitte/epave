@@ -10,12 +10,13 @@ const { EQUIPAGES, STATIONS, STATION, habiteDe, GENS, COUS } = await import('../
 if (!partie1 || partie1 === 'regles') {
   const { genererGalaxie } = await import('../src/galaxie.js');
   for (const [id, G] of Object.entries(GENS)) {
-    const vus = new Set(), file = [G.debut, G.retour, ...Object.values(G.liens || {})]; let mauvais = 0;
+    const vus = new Set(), file = [G.debut, G.retour, ...Object.values(G.liens || {}), ...(G.n.cantine ? ['cantine'] : [])]; let mauvais = 0;
     while (file.length) { const n = file.pop(); if (vus.has(n)) continue; vus.add(n); if (!G.n[n]) { mauvais++; continue; } for (const c of G.n[n].choix) { if (c.vers) file.push(c.vers); if (!c.t) mauvais++; } }
     ok(!mauvais && Object.keys(G.n).every((n) => vus.has(n)), `${G.nom} : chaque réplique existe et s'atteint`);
     ok(G.machine || COUS[id], `${G.nom} : a son modèle`);
     ok(Object.values(G.n).every((n) => n.texte.length < 330 && n.choix.length <= 5), `${G.nom} : textes courts`);
   }
+  ok(Object.keys(GENS).slice(0, 12).join() === 'seraphin,basile,nour,ade,tomas,lise,corvin,mirek,intendant,yse,oriane,anselme', 'les anciens gardent leur rang : les rencontres déjà faites ne se mélangent pas');
   for (const E of EQUIPAGES) {
     const ids = E.salles.flatMap((s) => s.gens).flatMap((g) => Object.values(GENS[g].n).flatMap((n) => n.choix.map((c) => [g, c.id]))).filter((x) => x[1]), par = new Map(); let partage = 0;
     for (const [g, i] of ids) { if (par.has(i) && par.get(i) !== g) partage++; par.set(i, g); }

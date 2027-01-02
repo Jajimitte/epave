@@ -172,6 +172,11 @@ export function creerNiveau(epave, ennemis = []) {
     const id = `r${s.i}`, p = NIVEAU.fut[zones[id].t] || 0;
     for (const k of [0, 1]) if (bf() < (k ? p * 0.35 : p)) placer(id, 'fut', bf, { id: `f${s.i}-${k}` });
   }
+  // Quelqu'un de coincé (src/rescapes.js), dans la salle la plus loin du sas où rien ne dort. Posé après tout le reste, lui aussi.
+  if (epave.rescape) {
+    const pleines = new Set(ennemis.map((e) => e.seg)), s = salles.filter((q) => !pleines.has(q.i) && `r${q.i}` !== verrou).sort((p, q) => q.pont - p.pont || Math.abs(q.cx) - Math.abs(p.cx))[0];
+    if (s) { const id = `r${s.i}`, cp = portesSalle.get(id), [x, z] = [...zones[id].cases].sort((p, q) => Math.abs(q[0] - cp) - q[1] - (Math.abs(p[0] - cp) - p[1]))[0]; poses.push({ genre: 'personne', id: 'p900', qui: epave.rescape, x, z, libre: [0, -0.5], face: Math.atan2((cp - x) * 4, (s.pont * 3 + 1.6 - z) * 4 + 0.5) }); }
+  }
   // Une inscription ou deux, sur les murs des coursives.
   const ecrits = [];
   const coursives = Object.keys(zones).filter((id) => zones[id].t === 'c');

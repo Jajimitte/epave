@@ -21,13 +21,15 @@ import { TEXTES } from '../data/textes.js';
 import { CONTAMINATION } from '../data/galaxies.js';
 import { habiteDe, GENS, TEXTES_EQUIPAGES as T } from '../data/equipages.js';
 import { offres, bourse, empecheAchat, acheterOffre } from './atelierStation.js';
+import { sauves } from './rescapes.js';
 import { lie, lier } from './comptoir.js'; // la base se souvient de certaines réponses
 
 const SORTES = { Q: 'quartiers', A: 'soute', M: 'machines', I: 'infirmerie', P: 'passerelle', L: 'laboratoire', R: 'reserve', S2: 'quartiers' };
 const RESSOURCES = ['ferraille', 'echantillons', 'donnees'], CONSOMMABLES = ['stimpak', 'batterie'];
 
-export function genererHabite(rang, graine) {
-  const habite = habiteDe(rang);
+export function genererHabite(rang, graine, etat = null) {
+  let habite = habiteDe(rang); const la = habite.station && etat ? sauves(etat) : []; // ceux qu'on a ramenés sont à table
+  if (la.length) habite = { ...habite, salles: habite.salles.map((s) => (s.t === 'Q' ? { ...s, l: 3, gens: [...s.gens, ...la] } : s)) };
   const segments = [];
   let c = 0;
   const ajouter = (sorte, l, extra = {}) => { segments.push({ i: segments.length, sorte, pont: 0, c0: c, c1: c + l, x0: c * CASE, x1: (c + l) * CASE, cx: (c + l / 2) * CASE, caisses: [], console: null, haut: false, bas: false, fouillable: false, ...extra }); c += l; };
@@ -101,7 +103,7 @@ const STYLE = `
 .dlg-choix .partir{background:transparent;border-style:dashed}
 .dlg-mot:empty{display:none}.dlg-mot{margin:10px 0 0;color:#e8a878;font-size:.9em}`;
 
-export function creerDialogue({ hote, fait, noter, etat, echange, soigner, fini, son = () => {} }) {
+export function creerDialogue({ enStation = () => false, hote, fait, noter, etat, echange, soigner, fini, son = () => {} }) {
   const nom = el('span', { class: 'dlg-nom' }), role = el('span', { class: 'dlg-role' }), cale = el('span', { class: 'dlg-cale' });
   const texte = el('p', { class: 'dlg-texte', 'aria-live': 'polite' }), liste = el('div', { class: 'dlg-choix' }), mot = el('p', { class: 'dlg-mot', role: 'status' });
   const element = el('div', { class: 'dlg', role: 'dialog', 'aria-label': T.verbe }, el('style', {}, STYLE), el('div', { class: 'dlg-boite' }, el('div', { class: 'dlg-tete' }, nom, role, cale), texte, liste, mot));
@@ -122,7 +124,7 @@ export function creerDialogue({ hote, fait, noter, etat, echange, soigner, fini,
     const A = N.atelier ? offres(e, N.atelier) : null; // ce qu'on peut faire monter, et tout ce qu'on peut dépenser
     if (A) cale.replaceChildren(`${T.atelier.bourse} : `, ...['ferraille', 'minerai', 'donnees'].flatMap((id, i) => [i ? ' · ' : '', el('b', {}, String(bourse(e, id))), ` ${T.noms[id]}`]));
     else cale.replaceChildren(`${T.cale} : `, ...RESSOURCES.flatMap((id, i) => [i ? ' · ' : '', el('b', {}, String(enCale(e, id))), ` ${T.noms[id]}`]));
-    const choix = [...(A || []), ...N.choix].filter((c) => !(c.id && fait(c.id)) && !(c.si && !fait(c.si)) && !(c.sauf && fait(c.sauf)) && !(c.lien && lie(e, c.lien.split(':')[0])));
+    const choix = [...(A || []), ...N.choix].filter((c) => !(c.id && fait(c.id)) && !(c.si && !fait(c.si)) && !(c.sauf && fait(c.sauf)) && !(c.lien && lie(e, c.lien.split(':')[0])) && !(c.siLien && !lie(e, c.siLien)));
     // Un cadeau qu'on vous tend : pas moyen de l'oublier en partant.
     force = choix.length === 1 && Boolean(choix[0].id && choix[0].gain && !choix[0].cout && !choix[0].vers);
     const bouton = (n, t, l, non, f, classe) => el('button', { type: 'button', class: classe || '', 'data-n': String(n), 'aria-disabled': non ? 'true' : 'false', onclick: (ev) => { ev.stopPropagation(); if (non) { mot.textContent = non; return; } f(); } },
@@ -143,7 +145,7 @@ export function creerDialogue({ hote, fait, noter, etat, echange, soigner, fini,
   }
   function ouvrir(id) {
     qui = id; const G = GENS[id], deja = fait(`9${Object.keys(GENS).indexOf(id) + 10}`);
-    nom.textContent = G.nom; role.textContent = G.role; element.classList.add('on'); { const l = Object.keys(G.liens || {}).find((q) => lie(etat(), q)); aller(l ? G.liens[l] : deja ? G.retour : G.debut); }
+    const chezEux = enStation(); nom.textContent = G.nom; role.textContent = chezEux && G.n.cantine ? T.station.rescape : G.role; element.classList.add('on'); { const l = Object.keys(G.liens || {}).find((q) => lie(etat(), q)); aller(l ? (chezEux && G.n.cantine ? 'cantine' : G.liens[l]) : deja ? G.retour : G.debut); }
     noter(`9${Object.keys(GENS).indexOf(id) + 10}`);
   }
   function fermer() { if (!qui) return; qui = null; element.classList.remove('on'); fini?.(); }

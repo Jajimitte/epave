@@ -34,7 +34,8 @@ export const TEXTES_EQUIPAGES = {
   contamination: 'contamination',
   soin: 'soins',
   sansVue: 'À bord',
-  station: { signale: 'Balise reçue : {nom}, chantier naval. On peut y accoster.', piloter: 'Y aller', bouton: 'Accoster tout de suite', aide: 'Un chantier, une cantine, du monde. On peut y faire améliorer son vaisseau, et revenir quand on veut.', objectif: 'Faire un tour · X pour rentrer au vaisseau' },
+  rescape: 'Quelqu\'un est encore en vie, là-dedans.',
+  station: { rescape: 'De retour', signale: 'Balise reçue : {nom}, chantier naval. On peut y accoster.', piloter: 'Y aller', bouton: 'Accoster tout de suite', aide: 'Un chantier, une cantine, du monde. On peut y faire améliorer son vaisseau, et revenir quand on veut.', objectif: 'Faire un tour · X pour rentrer au vaisseau' },
   atelier: {
     niveau: '{nom}, niveau {n}', effet: '{nom} : {a} → {b}', plein: 'Faire le plein', dejaPlein: 'Tes réservoirs sont déjà pleins', autre: 'Autre chose',
     tout: 'Tout ce que je sais monter est déjà dessus. Tu voles avec ce qui se fait de mieux.', bourse: 'Cale et réserves',
@@ -57,6 +58,8 @@ export const STATIONS = [
     salles: [{ t: 'A', l: 3, nom: 'Hangar', gens: [] }, { t: 'M', l: 3, nom: 'Atelier', gens: ['garance'] }, { t: 'R', l: 2, nom: 'Armurerie', gens: ['lothar'] }, { t: 'Q', l: 3, nom: 'Cantine', gens: ['odile'] }],
   },
 ];
+// Une épave sur trois garde quelqu'un, tant qu'il reste quelqu'un à trouver (src/rescapes.js).
+export const RESCAPES = ['rocher', 'paul'];
 export const habiteDe = (rang) => (rang >= STATION ? STATIONS[(rang - STATION) % STATIONS.length] : EQUIPAGES[rang % EQUIPAGES.length]);
 
 export const EQUIPAGES = [
@@ -92,38 +95,8 @@ export const EQUIPAGES = [
   },
 ];
 
+// L'ordre compte : on se souvient d'une rencontre par le rang. Les nouveaux venus vont toujours à la fin.
 export const GENS = {
-  // ------------------------------------------------------------------ La Carène
-  garance: {
-    nom: 'Garance', role: 'Dirige l\'atelier', debut: 'debut', retour: 'encore',
-    n: {
-      debut: { texte: "C'est toi, le bruit de casserole dans mon quai ? J'ai entendu ta pompe gauche avant de voir tes feux. Pose-toi, je regarde ce qu'on peut sauver.", choix: [{ t: 'Améliorer le vaisseau', vers: 'monter' }, { t: 'Faire le plein', vers: 'plein' }, { t: 'Il est si mal en point ?', vers: 'etat' }] },
-      encore: { texte: "Te revoilà, et la coque aussi. Les deux en un morceau, je suis presque fière.", choix: [{ t: 'Améliorer le vaisseau', vers: 'monter' }, { t: 'Faire le plein', vers: 'plein' }, { t: 'Tu en vois passer beaucoup ?', vers: 'passage' }] },
-      monter: { atelier: 'modules', texte: "Choisis ce qui te fait le plus peur de perdre, et commence par ça. C'est monté le temps d'un café.", choix: [{ t: 'Autre chose', vers: 'encore' }] },
-      plein: { atelier: 'plein', texte: "Le carburant, je le distille ici. Il sent mauvais, il brûle bien.", choix: [{ t: 'Autre chose', vers: 'encore' }] },
-      etat: { texte: "Il vole, c'est déjà une opinion. Celui qui l'a soudé savait ce qu'il faisait, celui qui l'a repeint beaucoup moins. Je ne touche à rien sans te demander.", choix: [{ t: 'Améliorer le vaisseau', vers: 'monter' }] },
-      passage: { texte: "Moins qu'avant. Ceux qui reviennent ont des trous que je ne connais pas. Je les rebouche, je ne pose pas de questions, et le soir j'y pense.", choix: [{ t: 'Améliorer le vaisseau', vers: 'monter' }] },
-    },
-  },
-  lothar: {
-    nom: 'Lothar', role: 'Armurier', debut: 'debut', retour: 'encore',
-    n: {
-      debut: { texte: "On ne court pas dans mon armurerie. Tu as des tourelles, à ce qu'on dit. Elles tirent toutes seules : tant mieux, tu as l'air de quelqu'un qui cligne des yeux.", choix: [{ t: 'Voir mes tourelles', vers: 'monter' }, { t: 'Un conseil ?', vers: 'conseil' }] },
-      encore: { texte: "Tu as encore tous tes doigts. Bien. Qu'est-ce que je règle ?", choix: [{ t: 'Voir mes tourelles', vers: 'monter' }, { t: 'Un conseil ?', vers: 'conseil' }] },
-      monter: { atelier: 'tourelles', texte: "Une tourelle de plus, c'est un angle mort de moins. Le reste, c'est du réglage.", choix: [{ t: 'Autre chose', vers: 'encore' }] },
-      conseil: { texte: "Laisse-les faire. Ceux qui reprennent les commandes en plein combat reviennent avec la coque en dentelle et l'estomac dans les bottes.", choix: [{ t: 'Voir mes tourelles', vers: 'monter' }] },
-    },
-  },
-  odile: {
-    nom: 'Odile', role: 'Tient la cantine', debut: 'debut', retour: 'encore',
-    n: {
-      debut: { texte: "Assieds-toi, tu as la tête de ceux qui mangent debout. Il y a de la soupe. Ne demande pas à quoi, demande si elle est chaude.", choix: [{ t: 'Prendre un bol', id: 1, effet: { soin: 0.5 }, vers: 'bol' }, { t: 'Qui vient ici ?', vers: 'gens' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
-      encore: { texte: "Ta place est libre. Enfin, elle l'est redevenue quand on t'a vu entrer.", choix: [{ t: 'Prendre un bol', id: 1, effet: { soin: 0.5 }, vers: 'bol' }, { t: 'Qui vient ici ?', vers: 'gens' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
-      bol: { texte: "Voilà. Tu as repris une couleur. Je ne dirai pas laquelle.", choix: [{ t: 'Qui vient ici ?', vers: 'gens' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
-      gens: { texte: "Des ferrailleurs, des familles, des gens qui ont perdu quelqu'un. Ils accrochent un mot au mur, près de la porte. Quand un nom est retrouvé, on enlève le mot. Le mur se remplit plus vite qu'il ne se vide.", choix: [{ t: 'Acheter de quoi tenir', vers: 'etal' }] },
-      etal: { texte: "Ce n'est pas un comptoir, c'est ce qui me reste. Le prix est celui que je l'ai payé.", choix: [{ t: 'Un stimpak', cout: { ferraille: 14 }, gain: { stimpak: 1 }, vers: 'etal' }, { t: 'Une batterie', cout: { ferraille: 7 }, gain: { batterie: 1 }, vers: 'etal' }] },
-    },
-  },
   // ------------------------------------------------------------------ La Tardive
   seraphin: {
     nom: 'Séraphin', role: 'Tient le comptoir', debut: 'debut', retour: 'encore', liens: { 'tardive:quai': 'voisin' },
@@ -311,6 +284,61 @@ export const GENS = {
       entend: { texte: "Pas des mots. Une impatience. Quelque chose est né tout petit, dans une pierre, et on lui apporte de la lumière tous les jours. Il se demande pourquoi on est si gentils.", choix: [
         { t: 'Et qu\'est-ce que vous répondez ?', id: 801, gain: { donnees: 2 }, vers: 'reponse' }] },
       reponse: { texte: "Je lui dis d'attendre. C'est tout ce que je sais faire. J'ai noté les heures, tiens. Tu verras, elles se rapprochent.", choix: [] },
+    },
+  },
+  // ------------------------------------------------------------------ La Carène
+  garance: {
+    nom: 'Garance', role: 'Dirige l\'atelier', debut: 'debut', retour: 'encore',
+    n: {
+      debut: { texte: "C'est toi, le bruit de casserole dans mon quai ? J'ai entendu ta pompe gauche avant de voir tes feux. Pose-toi, je regarde ce qu'on peut sauver.", choix: [{ t: 'Améliorer le vaisseau', vers: 'monter' }, { t: 'Faire le plein', vers: 'plein' }, { t: 'Il est si mal en point ?', vers: 'etat' }] },
+      encore: { texte: "Te revoilà, et la coque aussi. Les deux en un morceau, je suis presque fière.", choix: [{ t: 'Améliorer le vaisseau', vers: 'monter' }, { t: 'Faire le plein', vers: 'plein' }, { t: 'Tu en vois passer beaucoup ?', vers: 'passage' }] },
+      monter: { atelier: 'modules', texte: "Choisis ce qui te fait le plus peur de perdre, et commence par ça. C'est monté le temps d'un café.", choix: [{ t: 'Autre chose', vers: 'encore' }] },
+      plein: { atelier: 'plein', texte: "Le carburant, je le distille ici. Il sent mauvais, il brûle bien.", choix: [{ t: 'Autre chose', vers: 'encore' }] },
+      etat: { texte: "Il vole, c'est déjà une opinion. Celui qui l'a soudé savait ce qu'il faisait, celui qui l'a repeint beaucoup moins. Je ne touche à rien sans te demander.", choix: [{ t: 'Améliorer le vaisseau', vers: 'monter' }] },
+      passage: { texte: "Moins qu'avant. Ceux qui reviennent ont des trous que je ne connais pas. Je les rebouche, je ne pose pas de questions, et le soir j'y pense.", choix: [{ t: 'Améliorer le vaisseau', vers: 'monter' }] },
+    },
+  },
+  lothar: {
+    nom: 'Lothar', role: 'Armurier', debut: 'debut', retour: 'encore',
+    n: {
+      debut: { texte: "On ne court pas dans mon armurerie. Tu as des tourelles, à ce qu'on dit. Elles tirent toutes seules : tant mieux, tu as l'air de quelqu'un qui cligne des yeux.", choix: [{ t: 'Voir mes tourelles', vers: 'monter' }, { t: 'Un conseil ?', vers: 'conseil' }] },
+      encore: { texte: "Tu as encore tous tes doigts. Bien. Qu'est-ce que je règle ?", choix: [{ t: 'Voir mes tourelles', vers: 'monter' }, { t: 'Un conseil ?', vers: 'conseil' }] },
+      monter: { atelier: 'tourelles', texte: "Une tourelle de plus, c'est un angle mort de moins. Le reste, c'est du réglage.", choix: [{ t: 'Autre chose', vers: 'encore' }] },
+      conseil: { texte: "Laisse-les faire. Ceux qui reprennent les commandes en plein combat reviennent avec la coque en dentelle et l'estomac dans les bottes.", choix: [{ t: 'Voir mes tourelles', vers: 'monter' }] },
+    },
+  },
+  odile: {
+    nom: 'Odile', role: 'Tient la cantine', debut: 'debut', retour: 'encore',
+    n: {
+      debut: { texte: "Assieds-toi, tu as la tête de ceux qui mangent debout. Il y a de la soupe. Ne demande pas à quoi, demande si elle est chaude.", choix: [{ t: 'Prendre un bol', id: 1, effet: { soin: 0.5 }, vers: 'bol' }, { t: 'Qui vient ici ?', vers: 'gens' }, { t: 'J\'ai retrouvé Mme Rocher', siLien: 'rocher:sauve', lien: 'merci-rocher:dit', gain: { ferraille: 30, donnees: 2 }, vers: 'retrouve' }, { t: 'J\'ai retrouvé Paul', siLien: 'paul:sauve', lien: 'merci-paul:dit', gain: { ferraille: 30, donnees: 2 }, vers: 'retrouve' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
+      encore: { texte: "Ta place est libre. Enfin, elle l'est redevenue quand on t'a vu entrer.", choix: [{ t: 'Prendre un bol', id: 1, effet: { soin: 0.5 }, vers: 'bol' }, { t: 'Qui vient ici ?', vers: 'gens' }, { t: 'J\'ai retrouvé Mme Rocher', siLien: 'rocher:sauve', lien: 'merci-rocher:dit', gain: { ferraille: 30, donnees: 2 }, vers: 'retrouve' }, { t: 'J\'ai retrouvé Paul', siLien: 'paul:sauve', lien: 'merci-paul:dit', gain: { ferraille: 30, donnees: 2 }, vers: 'retrouve' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
+      bol: { texte: "Voilà. Tu as repris une couleur. Je ne dirai pas laquelle.", choix: [{ t: 'Qui vient ici ?', vers: 'gens' }, { t: 'Acheter de quoi tenir', vers: 'etal' }] },
+      gens: { texte: "Des ferrailleurs, des familles, des gens qui ont perdu quelqu'un. Ils accrochent un mot au mur, près de la porte. Quand un nom est retrouvé, on enlève le mot. Le mur se remplit plus vite qu'il ne se vide.", choix: [{ t: 'Acheter de quoi tenir', vers: 'etal' }] },
+      retrouve: { texte: "Alors enlève le mot toi-même. Doucement, le papier est vieux. … On s'était cotisés, au cas où. Prends. Ne discute pas.", choix: [{ t: 'Qui vient ici ?', vers: 'gens' }] },
+      etal: { texte: "Ce n'est pas un comptoir, c'est ce qui me reste. Le prix est celui que je l'ai payé.", choix: [{ t: 'Un stimpak', cout: { ferraille: 14 }, gain: { stimpak: 1 }, vers: 'etal' }, { t: 'Une batterie', cout: { ferraille: 7 }, gain: { batterie: 1 }, vers: 'etal' }] },
+    },
+  },
+  // ------------------------------------------------------------------ Ceux qu'on cherche (leur nom est au mur de la Carène)
+  rocher: {
+    nom: 'Mme Rocher', role: 'Coincée à bord', debut: 'debut', retour: 'encore', liens: { 'rocher:sauve': 'sauve' },
+    n: {
+      debut: { texte: "Parle doucement. Elles entendent les mots, pas les pas, j'ai eu le temps de vérifier. Tu es réel ? Le dernier ne l'était pas.", choix: [{ t: 'Mon vaisseau est amarré. Venez.', lien: 'rocher:sauve', vers: 'sauve' }, { t: 'Depuis quand êtes-vous là ?', vers: 'quand' }] },
+      encore: { texte: "Encore toi. Alors c'est bien toi.", choix: [{ t: 'Mon vaisseau est amarré. Venez.', lien: 'rocher:sauve', vers: 'sauve' }, { t: 'Depuis quand êtes-vous là ?', vers: 'quand' }] },
+      quand: { texte: "J'ai compté onze repas et il m'en restait neuf. Je ne suis pas douée en calcul, mais je suis têtue.", choix: [{ t: 'Mon vaisseau est amarré. Venez.', lien: 'rocher:sauve', vers: 'sauve' }] },
+      sauve: { texte: "J'y vais seule, je connais le chemin : je l'ai fait dans ma tête tous les jours. Dépose-moi à la Carène. Et finis ce que tu es venu faire.", choix: [] },
+      cantine: { texte: "On a retiré mon nom du mur. Ça fait un trou dans la liste, tout le monde le regarde. Assieds-toi, la soupe n'est pas bonne, c'est merveilleux.", choix: [{ t: 'Ça fait plaisir de vous voir.', vers: 'plaisir' }] },
+      plaisir: { texte: "J'ai gardé l'habitude de parler tout bas. Odile croit que je lui confie des secrets.", choix: [] },
+    },
+  },
+  paul: {
+    nom: 'Paul', role: 'Coincé à bord', debut: 'debut', retour: 'encore', liens: { 'paul:sauve': 'sauve' },
+    n: {
+      debut: { texte: "Non. Non, non. J'avais dit à personne de venir. … Tu as une arme. D'accord. Bonjour. Moi c'est Paul.", choix: [{ t: 'On te cherche, Paul. Viens.', lien: 'paul:sauve', vers: 'sauve' }, { t: 'Pourquoi personne ?', vers: 'pourquoi' }] },
+      encore: { texte: "Je n'ai pas bougé. Bouger, c'était l'erreur des autres.", choix: [{ t: 'On te cherche, Paul. Viens.', lien: 'paul:sauve', vers: 'sauve' }, { t: 'Pourquoi personne ?', vers: 'pourquoi' }] },
+      pourquoi: { texte: "Parce que ceux qui viennent chercher quelqu'un, on finit par les chercher aussi. J'ai vu la liste s'allonger. Je ne voulais pas en être la cause.", choix: [{ t: 'On te cherche, Paul. Viens.', lien: 'paul:sauve', vers: 'sauve' }] },
+      sauve: { texte: "Ils ont mis mon nom au mur ? Vraiment ? … Je passe devant. Je cours vite quand je sais où.", choix: [] },
+      cantine: { texte: "J'ai demandé à garder le papier avec mon nom. Garance l'a encadré avec des rivets. C'est affreux. Je l'adore.", choix: [{ t: 'Tu vas repartir ?', vers: 'repartir' }] },
+      repartir: { texte: "Un jour. Pour l'instant je visse des trucs, et le soir je compte les gens qui rentrent.", choix: [] },
     },
   },
 };

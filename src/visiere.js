@@ -35,6 +35,7 @@ import { creerMatieres } from './visiereMatieres.js';
 import { creerPatine } from './visiereDestins.js';
 import { DESTINS } from '../data/destins.js';
 import { creerDialogue } from './vaisseauHabite.js';
+import { lie } from './comptoir.js';
 import { TEXTES_EQUIPAGES as TQ } from '../data/equipages.js';
 import { creerCreatures } from './visiereCreatures.js';
 import { creerDirect } from './visiereDirect.js';
@@ -699,6 +700,7 @@ function followPath(){if(S.parle||!S.path.length||busy()||gele()||CB.on)return;r
   const ouvrable = (h) => Boolean(h.pose.objet) || h.pose.genre === 'courant'; // ne sert qu'une fois
   // Parler à quelqu'un : le regard se pose sur lui, la souris est rendue, le monde continue.
   const dialogue = creerDialogue({
+    enStation: () => Boolean(N?.habite?.station),
     hote: $('app'), etat: () => cmd.etat(), fait: (id) => Boolean(ab?.ouverts.has(`k${id}`)), noter: (id) => ab?.main.noter(`k${id}`), echange: (c) => cmd.echange(c),
     soigner(part) { ab.soigner(part); repairCracks(); }, son: jouerSon,
     fini() { const h = S.parle; S.parle = null; if (h) h.ecoute = false; if (!ab) return; S.look = null; S.yawT = S.yaw; cap(); $('app').classList.remove('parle'); updInv(); updBag(); $('app').focus({ preventScroll: true }); voulue = !refusee; },
@@ -1010,6 +1012,8 @@ function hotCenter(h){if(!h.ctr||h.dyn){h.ctr=h.ctr||new THREE.Vector3();tmpBox.
 const mkPool=[];function marker(i){if(!mkPool[i]){const d=document.createElement('div');d.className='mk';$('mks').appendChild(d);mkPool[i]=d}return mkPool[i]}
 // Conversation : la caméra s'avance jusqu'au visage, un peu décalée pour laisser la place au texte, et revient.
 const PQ={pos:new THREE.Vector3(),yaw:0,yaw0:0,dyaw:0,tang:0,h:null},vQ=new THREE.Vector3();
+// Celui qu'on a envoyé à bord s'en va dès qu'on ne le regarde plus.
+function partirSeul(){if(N.habite||S.parle||!epave.rescape)return;const h=HOT.find(q=>q.pose.genre==='personne');if(!h||h.hidden||!cmd.etat||!lie(cmd.etat(),`${h.pose.qui}:sauve`))return;const dx=h.o.position.x-S.pos.x,dz=h.o.position.z-S.pos.z,d=Math.hypot(dx,dz)||1;if(d<9&&(-Math.sin(S.yaw)*dx-Math.cos(S.yaw)*dz)/d>.35)return;h.hidden=h.done=true;h.o.visible=false;const i=monde.obstacles.findIndex(q=>q.h===h);if(i>=0)monde.obstacles.splice(i,1);jouerSon('porte',ou(h.o.position))}
 function regarderQui(dt){const h=S.parle;S.zoom+=((h?1:0)-S.zoom)*(1-Math.exp(-dt*(h?3.4:5)));if(h)PQ.h=h;if(S.zoom<.002&&!h){S.zoom=0;return}
   if(!h&&!PQ.h){S.zoom=0;return}const o=PQ.h.o.position,y=PQ.h.ctr.y;vQ.set(S.pos.x-o.x,0,S.pos.z-o.z);if(vQ.lengthSq()<.01)vQ.set(0,0,1);vQ.normalize();const d=Math.min(.92,Math.hypot(S.pos.x-o.x,S.pos.z-o.z));
   PQ.pos.set(o.x+vQ.x*d,y+.02,o.z+vQ.z*d);PQ.yaw=Math.atan2(vQ.x,vQ.z);PQ.tang=-.17;PQ.yaw0=S.yaw+(prise?0:(.5-mx)*.45*(h?0:1));PQ.dyaw=Math.atan2(Math.sin(PQ.yaw-PQ.yaw0),Math.cos(PQ.yaw-PQ.yaw0))}
@@ -1027,7 +1031,7 @@ function update(dt,t){
   visee(dt);
   const bob=S.mt<1?Math.sin(S.mt*Math.PI)*.05:S.marche>.1?Math.sin(foulee/MARCHE.foulee*Math.PI)*.045*S.marche:Math.sin(t*1.4)*.008;S.shake=Math.max(0,S.shake-dt);const sh=S.shake*.12;
   camera.position.set(S.pos.x+(Math.random()-.5)*sh,1.62-direct.yeux+bob+(Math.random()-.5)*sh,S.pos.z);
-  dialogue.avancer(dt);regarderQui(dt);
+  dialogue.avancer(dt);regarderQui(dt);partirSeul();
   if(S.zoom>.001){const z=S.zoom*S.zoom*(3-2*S.zoom);camera.position.lerp(PQ.pos,z);camera.rotation.set((prise?S.tang:(.5-my)*.5+penche)*(1-z)+PQ.tang*z,PQ.yaw0+PQ.dyaw*z,0,'YXZ')}
   else if(prise)camera.rotation.set(S.tang*(fige()?.3:1),S.yaw,0,'YXZ');else camera.rotation.set((.5-my)*.5+(S.mt<1?-.02:0)+penche,S.yaw+(.5-mx)*.45,0,'YXZ');
   for(const k in DOORS){const D=DOORS[k];if(!D.pl)continue;const near=!D.verrou&&(Math.hypot(D.mid.x-S.pos.x,D.mid.z-S.pos.z)<3.3||(direct.actif&&direct.presPorte(D)));const tg=D.casse?1:D.shut?0:near?1:(fige()?D.open>.5?1:0:0);if(Math.abs(D.open-tg)>.01){if(D.open<.02&&tg===1)SFX.door();D.open+=(tg-D.open)*Math.min(1,dt*6);D.pl.position.x=-.4-D.open*.78;D.pr.position.x=.4+D.open*.78}}

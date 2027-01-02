@@ -29,6 +29,7 @@ import { jouerSon } from './sons.js';
 import { creerSas } from './ecranSas.js';
 import { creerPoste } from './poste.js';
 import { prochaines } from './escales.js';
+import { rescapeIci, sauves } from './rescapes.js';
 import { commandesDoigt, auDoigt } from './tactile.js';
 import { RESSOURCES } from '../data/ressources.js';
 import { TYPES_POI } from '../data/galaxies.js';
@@ -246,6 +247,11 @@ export function creerEcranAbordage({ retour }) {
     if (!partie.etat?.expedition?.abordage) return;
     partie.modifier((etat) => { etat.expedition.abordage = null; }); partie.sauverMaintenant();
   }
+  // Ceux qu'on va rencontrer : l'équipage, ou celui qui attend dans l'épave ; à la station, aussi ceux qu'on a ramenés.
+  async function chargerLesGens(a) {
+    const E = a.h ? habiteDe(a.h - 1) : null; if (E) await visiere.chargerGens(E.id);
+    if (E ? E.station && sauves(partie.etat).length : rescapeIci(a.graine, partie.etat)) await visiere.chargerGens('rescapes');
+  }
   function demarrerPoste() {
     ex = partie.etat.expedition; graineVol = ex.abordage.graine; hoteVisiere.hidden = hotePoste.hidden = false; hotePoste.classList.remove('dedans');
     poste.commencer(enSignal(ex.abordage) ? 'signal' : 'partie', { contamination: ex.contamination, calme: !sorties++, pris: (i) => (ex.epaves[String(ex.abordage.graine)]?.o || '').split(';').includes(`c99${i}`) });
@@ -294,7 +300,8 @@ export function creerEcranAbordage({ retour }) {
     ex = partie.etat.expedition;
     const a = ex.abordage;
     p = { graine: a.graine, i: a.poi };
-    epave = a.h ? genererHabite(a.h - 1, a.graine) : genererEpave(a.graine, ex.profondeur);
+    epave = a.h ? genererHabite(a.h - 1, a.graine, partie.etat) : genererEpave(a.graine, ex.profondeur);
+    if (!a.h && enVisiere) epave.rescape = rescapeIci(a.graine, partie.etat);
     const persistant = ex.epaves?.[String(a.graine)] || { c: Math.floor(ex.contamination), v: '', o: '', m: '', f: 0 };
     ex.epaves ||= {};
     ex.epaves[String(a.graine)] = persistant;
@@ -625,7 +632,7 @@ export function creerEcranAbordage({ retour }) {
       const lancer = async () => {
         enVisiere = vueEpave() === 'visiere';
         if (enVisiere) {
-          try { await preparerVisiere(); if (vol && j === jeton) { creerLePoste(); await poste.preparer(visiere, (k) => sas?.avancer(0.6 + k * 0.4), { graine: x.abordage.graine, sorte: x.abordage.graine % 3, coque: modeleVaisseau(), passage: PASSAGES_ORDRE[(x.abordage.j || 0) - 1], signal: x.abordage.j ? 'passage' : x.abordage.n ? 'nid' : x.abordage.d ? 'debris' : SIGNAUX[(x.abordage.s || 0) - 1]?.id || '', lots: x.abordage.d?.l.length, station: x.abordage.h ? habiteDe(x.abordage.h - 1).nom : '', espece: ESPECES_PAR_SECTEUR[Math.min(ESPECES_PAR_SECTEUR.length, lieuParGraine(x.graine)?.secteur || 1 + Math.floor((x.profondeur - 1) / 5)) - 1] }); if (x.abordage.h) await visiere.chargerGens(habiteDe(x.abordage.h - 1).id); if (j === jeton) demarrerPoste(); return; } const rang = partie.etat.expedition?.abordage?.h; if (rang) await visiere.chargerGens(habiteDe(rang - 1).id); if (j === jeton) demarrer(); return; } catch (e) {
+          try { await preparerVisiere(); if (vol && j === jeton) { creerLePoste(); await poste.preparer(visiere, (k) => sas?.avancer(0.6 + k * 0.4), { graine: x.abordage.graine, sorte: x.abordage.graine % 3, coque: modeleVaisseau(), passage: PASSAGES_ORDRE[(x.abordage.j || 0) - 1], signal: x.abordage.j ? 'passage' : x.abordage.n ? 'nid' : x.abordage.d ? 'debris' : SIGNAUX[(x.abordage.s || 0) - 1]?.id || '', lots: x.abordage.d?.l.length, station: x.abordage.h ? habiteDe(x.abordage.h - 1).nom : '', espece: ESPECES_PAR_SECTEUR[Math.min(ESPECES_PAR_SECTEUR.length, lieuParGraine(x.graine)?.secteur || 1 + Math.floor((x.profondeur - 1) / 5)) - 1] }); await chargerLesGens(x.abordage); if (j === jeton) demarrerPoste(); return; } if (partie.etat.expedition?.abordage) await chargerLesGens(partie.etat.expedition.abordage); if (j === jeton) demarrer(); return; } catch (e) {
             console.info('Visière :', e);
             visiereEnPanne = true; enVisiere = false; visiere?.liberer();
             if (j === jeton) { hoteVisiere.hidden = true; ecrans.refus(TV.echec, 5000); if (enSignal(x.abordage)) { renoncer(); retour(); return; } }

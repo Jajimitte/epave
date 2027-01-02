@@ -17,6 +17,9 @@ EQUIPAGES = {
     # La Cadence : les pèlerins
     'e-oriane': r(F, .95, .4, 0, .6, C, {'head/head-oval': .5, 'nose/nose-hump-incr': .4, 'cheek/§-cheek-volume-decr': .7, 'eyes/§-eye-bag-incr': .9, 'mouth/mouth-scale-horiz-incr': .2}, (206, 172, 154), GRIS, .8, 1.3, .4, PALE, crane=.6),
     'e-anselme': r(H, .45, .5, 0, .8, C, {'head/head-rectangular': .5, 'cheek/§-cheek-volume-decr': .9, 'cheek/§-cheek-bones-incr': .6, 'eyes/§-eye-bag-incr': .6}, (178, 158, 146), GRIS, .4, .9, .6, PALE, long=0, crane=.15, barbe=.0, cernes=2.),
+    # Ceux qu'on cherche : coincés dans une épave, leur nom est au mur de la station
+    'e-rocher': r(F, .8, .35, .2, .1, C, {'head/head-rectangular': .4, 'nose/nose-scale-vert-incr': .5, 'cheek/§-cheek-bones-incr': .5, 'chin/chin-prominent-incr': .4, 'eyes/§-eye-bag-incr': .6}, (212, 176, 156), GRIS, .9, 1.1, 1.1, BLEU, crane=.8, cernes=1.6),
+    'e-paul': r(H, .15, .5, 0, .4, mix(.5, .5), {'head/head-triangular': .3, 'nose/nose-width1-incr': .3, 'eyes/§-eye-scale-incr': .2, 'mouth/mouth-scale-horiz-incr': .3}, (196, 152, 124), NOIR, 0, .35, 1.3, BRUNY, barbe=.3, cernes=1.7),
     # La Carène : le chantier naval où l'on fait réparer et améliorer son vaisseau
     'e-garance': r(F, .5, .8, .3, 0, C, {'head/head-round': .3, 'chin/chin-width-incr': .3, 'nose/nose-volume-incr': .3, 'cheek/§-cheek-volume-incr': .3, 'mouth/mouth-angles-up': .3}, (204, 152, 126), ROUX, .12, .8, 1.3, VERT, rougeur=1.2),
     'e-lothar': r(H, .65, 1., .7, 0, C, {'head/head-square': .6, 'neck/neck-scale-horiz-incr': .7, 'nose/nose-hump-incr': .6, 'cheek/§-cheek-volume-incr': .4, 'eyes/§-eye-bag-incr': .6}, (186, 140, 118), GRIS, .55, 1., .8, BLEU, crane=.25, barbe=.9, cic=[([(-.66, 1.1), (-.5, .2)], .014)]),
@@ -26,7 +29,7 @@ EQUIPAGES = {
 # Des visages taillés par le froid et le travail : arcades fortes, pommettes, nez marqués, peau tannée.
 RUDE = {H: {'eyebrows/eyebrows-trans-forward': .75, 'eyebrows/eyebrows-trans-down': .45, 'cheek/§-cheek-bones-incr': .55, 'chin/chin-width-incr': .35, 'chin/chin-prominent-incr': .25, 'nose/nose-volume-incr': .35, 'nose/nose-hump-incr': .35, 'cheek/§-cheek-inner-decr': .3},
         F: {'eyebrows/eyebrows-trans-forward': .35, 'eyebrows/eyebrows-trans-down': .3, 'cheek/§-cheek-bones-incr': .5, 'chin/chin-width-incr': .15, 'nose/nose-hump-incr': .2, 'cheek/§-cheek-inner-decr': .2}}
-ELLES = ('nour', 'ade', 'lise', 'mirek', 'yse', 'oriane', 'garance', 'odile')
+ELLES = ('nour', 'ade', 'lise', 'mirek', 'yse', 'oriane', 'garance', 'odile', 'rocher')
 OCRE, ENCRE, CRAIE, ROUILLE = (150, 58, 30), (26, 30, 34), (196, 188, 172), (112, 34, 24)
 MARQUES = {'nour': dict(peinture=[('bande', ENCRE, .85)]), 'basile': dict(peinture=[('griffes', CRAIE, .8)], cicatrices=[([(.2, 1.9), (.5, 1.6)], .013), ([(-.62, .8), (-.45, .1)], .014)]), 'mirek': dict(peinture=[('joue', OCRE, .85)]), 'oriane': dict(peinture=[('ligne', ROUILLE, .8)]),
            'corvin': dict(cicatrices=[([(.42, 1.55), (.5, 1.15), (.56, .55)], .014)]), 'seraphin': dict(cicatrices=[([(-.3, .55), (-.62, .2)], .012)]), 'ade': dict(peinture=[('joue', CRAIE, .75)]), 'tomas': dict(), 'anselme': dict(peinture=[('ligne', ENCRE, .5)])}

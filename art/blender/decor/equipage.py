@@ -504,9 +504,21 @@ def odile():                                                  # cantinière : la
     return C, tt
 
 
-GENS = dict(garance=garance, lothar=lothar, odile=odile, seraphin=seraphin, nour=nour, basile=basile, ade=ade, tomas=tomas, lise=lise, corvin=corvin, mirek=mirek, yse=yse, oriane=oriane, anselme=anselme)
+def rocher():                                                 # rescapée : manteau de voyage usé, couverture de survie sur les épaules
+    C = personne('rocher', 'mains'); w = Z(C, 'spine05'); torse(C, 'toile_r', -.03, .024, plis=.014, col=False); finitions(C, 'toile_r', False); jambes(C, 'toile_f'); gants(C, 'laine', nu=True); pan(C, 'toile_r', w + .05, .34, 16, 344, .08, 24, 6, 12.); ceinturon(C, w + .05, .045); poche(C, .17, w - .05, .10, .13, 'cuir'); mantelet(C, 'fourrure_g', .14, long=.045, combien=620)
+    def tt(H): cheveux(H, 'chev_gris', .005, .004); chevelure(H, 'gris', .14, 'arriere', 340, .017, haut=.010, onde=.10); sourcils(H, 'gris', combien=34)
+    return C, tt
 
-NEFS = dict(carene=['garance', 'lothar', 'odile'], tardive=['seraphin', 'basile', 'nour'], quatrieme=['ade', 'tomas', 'lise'], constance=['corvin', 'mirek'], sommeil=['yse'], cadence=['oriane', 'anselme'])
+
+def paul():                                                   # rescapé : combinaison de pont, harnais, manche déchirée
+    C = personne('paul', 'repos'); w = Z(C, 'spine05'); sh = Z(C, 'upperarm01.L'); torse(C, 'toile_o', -.03, .018, plis=.013, gilet='toile_k', col=False); jambes(C, 'toile_o', genoux='cuir_n'); gants(C, 'cuir', nu=True); ceinturon(C, w + .03, .055); [sangle(C, [(s * .10, sh + .03), (s * .07, w + .25), (s * .12, w + .03)], .030, 'gomme', ep=.010) for s in (-1, 1)]; sangle(C, [(-.10, w + .25), (.10, w + .25)], .030, 'gomme', ep=.012, n=12); poche(C, .18, w - .05, .09, .13, 'toile_k'); bracelets(C, 'cuir')
+    def tt(H): cheveux(H, 'chev_noir', .006, .005); chevelure(H, 'noir', .07, 'raie', 360, .016, haut=.012, onde=.12); barbe(H, 'noir', .018, 200, .010, menton=1.2); sourcils(H, 'noir')
+    return C, tt
+
+
+GENS = dict(rocher=rocher, paul=paul, garance=garance, lothar=lothar, odile=odile, seraphin=seraphin, nour=nour, basile=basile, ade=ade, tomas=tomas, lise=lise, corvin=corvin, mirek=mirek, yse=yse, oriane=oriane, anselme=anselme)
+
+NEFS = dict(rescapes=['rocher', 'paul'], carene=['garance', 'lothar', 'odile'], tardive=['seraphin', 'basile', 'nour'], quatrieme=['ade', 'tomas', 'lise'], constance=['corvin', 'mirek'], sommeil=['yse'], cadence=['oriane', 'anselme'])
 
 
 def garder_meches(o):
